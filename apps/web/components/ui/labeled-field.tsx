@@ -88,7 +88,10 @@ export function OutlinedField({
  * sits in flow under the field (3px margin, 12px/1.66 caption) — an
  * always-on helper keeps the field's height, and an error helper reflows
  * the content below. min/max/step/readOnly pass straight through to the
- * input via props.
+ * input via props. A readOnly field is a computed result, not an input:
+ * it stays out of the tab order (tabIndex -1) so keyboard users never
+ * stop on a control they cannot edit, while its text stays selectable
+ * with the pointer for copy-paste.
  */
 export function LabeledField({
   label,
@@ -127,6 +130,12 @@ export function LabeledField({
                 'peer h-14 w-full rounded-sm bg-transparent px-3.5 text-base leading-5.75 outline-none',
                 unit && 'pr-14',
               )}
+              // A readOnly field is a computed result, not a control: a
+              // keyboard stop on an uneditable field is a dead end, so it
+              // stays out of the tab order — while pointer users can still
+              // select its text for copy-paste (a caller can pass its own
+              // tabIndex to opt back in).
+              tabIndex={props.readOnly ? -1 : undefined}
               {...props}
             />
             {unit && (

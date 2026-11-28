@@ -76,6 +76,48 @@ describe('AcidAdjustingPage', () => {
     );
   });
 
+  it('renders computed results as read-only fields that stay out of the tab order', async () => {
+    const { user } = await setupApp(await AcidAdjustingPage());
+
+    // A computed result is selectable text, not a control: the screen
+    // reader role keeps the value findable, but the field carries the
+    // readonly flag and no tab stop.
+    const solution = screen.getByRole('textbox', { name: 'Acid solution to add' });
+    expect(solution).toHaveAttribute('readonly');
+    expect(solution).toHaveAttribute('tabindex', '-1');
+
+    // Keyboard users tab from the target acidity straight to the next
+    // interactive control, never stopping on a field they cannot edit.
+    const targetAcidity = screen.getByRole('spinbutton', { name: 'Target acidity' });
+    await user.click(targetAcidity);
+    await user.tab();
+    expect(
+      screen.getByRole('button', { name: 'Reset juice adjustment to defaults' }),
+    ).toHaveFocus();
+  });
+
+  it('does not edit computed results by pointer or keyboard', async () => {
+    const onUrlUpdate = vi.fn();
+    const { user } = await setupApp(await AcidAdjustingPage(), {
+      nuqsOptions: { onUrlUpdate },
+    });
+
+    const solution = screen.getByRole('textbox', { name: 'Acid solution to add' });
+
+    // Pointer users can still select the computed text for copy-paste;
+    // clicking it changes nothing.
+    await user.click(solution);
+    expect(solution).toHaveValue('5');
+
+    // Typing over a computed result (pointer-selected, then keys) is a
+    // no-op: the value stays what the calculator computed.
+    await user.type(solution, '9');
+    expect(solution).toHaveValue('5');
+
+    // Nothing "simulated" an update: no URL parameter ever moved.
+    expect(onUrlUpdate).not.toHaveBeenCalled();
+  });
+
   it('calculates solution dosing and a scalable Lime solution recipe', async () => {
     const { user } = await setupApp(await AcidAdjustingPage());
 
