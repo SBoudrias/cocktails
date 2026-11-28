@@ -76,9 +76,18 @@ describe('MilkClarificationCalculatorPage', () => {
       'If following a recipe, use its specified milk quantity instead of this general starting point.',
     );
 
+    const milkSelect = screen.getByRole('combobox', { name: 'Milk' });
     const defaultRatio = screen.getByRole('textbox', { name: 'Milk-to-batch ratio' });
     expect(defaultRatio).toHaveValue('25');
     expect(defaultRatio).toHaveAttribute('readonly');
+
+    // Field order: Cocktail batch volume -> Milk -> Milk-to-batch ratio
+    expect(
+      batchVolume.compareDocumentPosition(milkSelect) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      milkSelect.compareDocumentPosition(defaultRatio) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     const campariGuide = screen.getByRole('link', {
       name: 'Campari Academy milk punch guide',

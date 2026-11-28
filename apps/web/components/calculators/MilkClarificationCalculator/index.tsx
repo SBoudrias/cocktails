@@ -188,23 +188,31 @@ export default function MilkClarificationCalculator() {
       <Card m={1}>
         <CardContent>
           <section aria-label="Milk quantity" className="flex flex-col gap-4">
+            <LabeledField
+              label="Cocktail batch volume"
+              unit={unit}
+              value={batchVolumeValue}
+              type="number"
+              onChange={(event) => {
+                dispatch({ type: 'change-batch-volume', value: event.target.value });
+              }}
+              error={!isBatchVolumeValid}
+              helperText={
+                isBatchVolumeValid
+                  ? 'Cocktail mixture before adding milk.'
+                  : 'Must be greater than 0'
+              }
+              min={0}
+              step="any"
+            />
             <div className="flex flex-col gap-4 min-[600px]:flex-row">
-              <LabeledField
-                label="Cocktail batch volume"
-                unit={unit}
-                value={batchVolumeValue}
-                type="number"
-                onChange={(event) => {
-                  dispatch({ type: 'change-batch-volume', value: event.target.value });
+              <Select
+                label="Milk"
+                value={milkType}
+                options={milkOptions}
+                onChange={(value) => {
+                  dispatch({ type: 'change-milk-type', value });
                 }}
-                error={!isBatchVolumeValid}
-                helperText={
-                  isBatchVolumeValid
-                    ? 'Cocktail mixture before adding milk.'
-                    : 'Must be greater than 0'
-                }
-                min={0}
-                step="any"
                 className="min-w-0 flex-1"
               />
               <LabeledField
@@ -219,14 +227,6 @@ export default function MilkClarificationCalculator() {
                 className="min-w-0 flex-1"
               />
             </div>
-            <Select
-              label="Milk"
-              value={milkType}
-              options={milkOptions}
-              onChange={(value) => {
-                dispatch({ type: 'change-milk-type', value });
-              }}
-            />
             <UnitSelector
               value={unit}
               onChange={(nextUnit) => {
