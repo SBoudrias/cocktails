@@ -2,7 +2,7 @@
 
 import { cn } from 'cn';
 import Link from 'next/link';
-import { useQueryState } from 'nuqs';
+import { parseAsString, useQueryState } from 'nuqs';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 import { Alert } from '#/components/ui/alert';
@@ -14,6 +14,10 @@ import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group';
 
 const DEFAULT_TARGET_ACIDITY = 6;
 const DEFAULT_SOLUTION_VOLUME = 100;
+
+/** The ?juiceAmount URL parameter, shared by the compact calculator's input
+ * and its full-calculator link (both read and write the same state). */
+const juiceAmountParser = parseAsString.withDefault('1');
 
 type AcidProfile = 'lime' | 'lemon';
 
@@ -289,9 +293,10 @@ function SolutionCalculator({
   defaultAcidity: number;
   showFullCalculatorLink: boolean;
 }) {
-  const [juiceAmountValue, setJuiceAmount] = useQueryState('juiceAmount', {
-    defaultValue: '1',
-  });
+  const [juiceAmountValue, setJuiceAmount] = useQueryState(
+    'juiceAmount',
+    juiceAmountParser,
+  );
   const [initialJuiceAmount] = useState(juiceAmountValue);
   const [targetAcidityValue, setTargetAcidity] = useState(() =>
     DEFAULT_TARGET_ACIDITY.toString(),
@@ -385,7 +390,7 @@ function SolutionCalculator({
 
 // A text button shape rendered on the link itself.
 function FullCalculatorLink() {
-  const [juiceAmount] = useQueryState('juiceAmount', { defaultValue: '1' });
+  const [juiceAmount] = useQueryState('juiceAmount', juiceAmountParser);
 
   return (
     <Link

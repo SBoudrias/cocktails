@@ -1,6 +1,6 @@
 'use client';
 
-import { parseAsString, useQueryState } from 'nuqs';
+import { useQueryState } from 'nuqs';
 import { useState } from 'react';
 import { match } from 'ts-pattern';
 import { Button } from '#/components/ui/button';
@@ -15,10 +15,9 @@ import { LabeledField } from '#/components/ui/labeled-field';
 import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group';
 import { formatAmount } from '#/modules/formatAmount';
 import {
-  DEFAULT_CITRUS,
   type SuperJuiceCitrus,
   calculateSuperJuice,
-  isSuperJuiceCitrus,
+  superJuiceCitrusParser,
 } from '#/modules/superJuice';
 
 const DEFAULT_PEEL_WEIGHT = 100;
@@ -58,8 +57,7 @@ function formatGrams(value: number, fractionDigits = 2) {
 }
 
 export default function SuperJuiceCalculator() {
-  const [citrusParam, setCitrus] = useQueryState('citrus', parseAsString);
-  const citrus = isSuperJuiceCitrus(citrusParam) ? citrusParam : DEFAULT_CITRUS;
+  const [citrus, setCitrus] = useQueryState('citrus', superJuiceCitrusParser);
   const [inputWeightValue, setInputWeight] = useState<string | number>(
     DEFAULT_PEEL_WEIGHT,
   );

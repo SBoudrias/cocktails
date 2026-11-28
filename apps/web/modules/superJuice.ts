@@ -1,15 +1,22 @@
-import { match } from 'ts-pattern';
+import { parseAsStringLiteral } from 'nuqs';
 
 export type SuperJuiceCitrus = 'lemon' | 'lime' | 'orange' | 'grapefruit' | 'kumquat';
 
-export const DEFAULT_CITRUS: SuperJuiceCitrus = 'lime';
+const DEFAULT_CITRUS: SuperJuiceCitrus = 'lime';
 
-/** The URL param is a free string; this narrows it to a known citrus. */
-export const isSuperJuiceCitrus = (value: string | null): value is SuperJuiceCitrus =>
-  value != null &&
-  match(value)
-    .with('lemon', 'lime', 'orange', 'grapefruit', 'kumquat', () => true)
-    .otherwise(() => false);
+/** The ?citrus URL parameter: the parser narrows the free string to a known
+ * citrus, falling back to the lime default for a missing or unknown value.
+ * `clearOnDefault: false` keeps an explicit ?citrus=lime in the URL — the
+ * value is shareable and stays in the address bar as written. */
+export const superJuiceCitrusParser = parseAsStringLiteral([
+  'lemon',
+  'lime',
+  'orange',
+  'grapefruit',
+  'kumquat',
+] as const)
+  .withOptions({ clearOnDefault: false })
+  .withDefault(DEFAULT_CITRUS);
 
 /**
  * Acid, MSG and water additions per gram of input weight, from the published

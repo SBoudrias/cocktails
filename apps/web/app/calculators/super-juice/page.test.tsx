@@ -65,6 +65,23 @@ describe('SuperJuiceCalculatorPage', () => {
     );
   });
 
+  it('writes the default citrus to the URL rather than dropping it', async () => {
+    const onUrlUpdate = vi.fn();
+    const { user } = await setupApp(<SuperJuiceCalculatorPage />, {
+      nuqsOptions: { onUrlUpdate },
+    });
+
+    // Selecting grapefruit first, then back to lime: lime is the default,
+    // but the URL must keep an explicit ?citrus=lime (the value is shareable
+    // and independent of whatever the app later treats as default).
+    await user.click(screen.getByRole('radio', { name: 'Grapefruit' }));
+    await user.click(screen.getByRole('radio', { name: 'Lime' }));
+
+    expect(onUrlUpdate).toHaveBeenLastCalledWith(
+      expect.objectContaining({ queryString: '?citrus=lime' }),
+    );
+  });
+
   it('reads the citrus from the URL', async () => {
     mockRouter.setCurrentUrl('?citrus=orange');
     await setupApp(<SuperJuiceCalculatorPage />);
