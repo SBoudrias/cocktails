@@ -6,6 +6,7 @@ import {
   parseAsStringLiteral,
 } from 'nuqs/server';
 import { match } from 'ts-pattern';
+import { strong, type Instruction } from './instructions';
 
 /** Published starting percentages (fat volume as % of spirit volume), sorted
  * alphabetically with the catch-all "Other fat" last:
@@ -32,9 +33,8 @@ const MELTABLE_FATS = new Set(['butter', 'brown butter', 'cacao butter']);
 const WARMABLE_FATS = new Set(['coconut oil', 'bacon fat']);
 
 const DEFAULT_ROOM_TEMP_DURATION_MINUTES = 240;
-const DEFAULT_SOUS_VIDE_TEMP = '65°C (149°F), or as instructed,';
+const DEFAULT_SOUS_VIDE_TEMP = '65°C (149°F)';
 const DEFAULT_SOUS_VIDE_DURATION = '1 to 2 hours';
-
 function parseAsNumberInRange(
   min: number,
   max: number,
@@ -187,7 +187,8 @@ export function getFatWashIngredients(
  * Step-by-step fat-wash instructions shared by recipe pages and the fat-wash
  * calculator. Every wash either infuses at room temperature or cooks
  * sous-vide, then rests undisturbed until the fat separates before freezing
- * and straining off the solid cap.
+ * and straining off the solid cap. Measurements and ingredient names carry
+ * emphasis so they pop at a glance.
  */
 export function buildFatWashSteps({
   fatType,
@@ -208,42 +209,48 @@ export function buildFatWashSteps({
   method: FatWashMethod;
   durationMinutes?: number;
   temperatureC?: number;
-}): string[] {
+}): Instruction[] {
   const fatLower = fatType.toLowerCase();
   const fatDisplayName = normalizeFatType(fatType).displayName;
 
-  const prepStep = MELTABLE_FATS.has(fatLower)
-    ? [`Melt the ${fatLower} gently.`]
+  const prepStep: Instruction[] = MELTABLE_FATS.has(fatLower)
+    ? [['Melt the ', strong(fatLower), ' gently.']]
     : WARMABLE_FATS.has(fatLower)
-      ? [`Warm the ${fatLower} until liquid.`]
+      ? [['Warm the ', strong(fatLower), ' until liquid.']]
       : [];
 
   const fatSpec =
     fatPercentage != null ? `${fatPercentage}% ${fatDisplayName}` : fatDisplayName;
-  const mixture = fatAmount
-    ? `${fatAmount} with ${spiritName}`
-    : `${spiritName} with ${fatSpec}`;
-
-  const combineStep = match(method)
-    .with('sous-vide', () => `Seal ${mixture} in a sous-vide bag.`)
-    .with('room-temp', () => `Combine ${mixture} in a sealed container.`)
+  const { verb, container } = match(method)
+    .with('sous-vide', () => ({ verb: 'Seal', container: 'sous-vide bag' }))
+    .with('room-temp', () => ({ verb: 'Combine', container: 'sealed container' }))
     .exhaustive();
+
+  const combineStep: Instruction = [
+    `${verb} `,
+    ...(fatAmount != null
+      ? [strong(fatAmount), ' with ', strong(spiritName)]
+      : [strong(spiritName), ' with ', strong(fatSpec)]),
+    ` in a ${container}.`,
+  ];
 
   const duration =
     durationMinutes != null ? formatDurationMinutes(durationMinutes) : undefined;
   const temperature = temperatureC != null ? formatTemperatureC(temperatureC) : undefined;
 
-  const infuseStep = match(method)
-    .with(
-      'sous-vide',
-      () =>
-        `Cook sous-vide at ${temperature ?? DEFAULT_SOUS_VIDE_TEMP} for ${duration ?? DEFAULT_SOUS_VIDE_DURATION}.`,
-    )
-    .with(
-      'room-temp',
-      () =>
-        `Infuse at room temperature for ${duration ?? formatDurationMinutes(DEFAULT_ROOM_TEMP_DURATION_MINUTES)}. Stir the mixture from time to time or use a magnetic stirrer.`,
-    )
+  const infuseStep: Instruction = match(method)
+    .with('sous-vide', () => [
+      'Cook sous-vide at ',
+      strong(temperature ?? DEFAULT_SOUS_VIDE_TEMP),
+      temperature == null ? ', or as instructed, for ' : ' for ',
+      strong(duration ?? DEFAULT_SOUS_VIDE_DURATION),
+      '.',
+    ])
+    .with('room-temp', () => [
+      'Infuse at room temperature for ',
+      strong(duration ?? formatDurationMinutes(DEFAULT_ROOM_TEMP_DURATION_MINUTES)),
+      '. Stir the mixture from time to time or use a magnetic stirrer.',
+    ])
     .exhaustive();
 
   return [

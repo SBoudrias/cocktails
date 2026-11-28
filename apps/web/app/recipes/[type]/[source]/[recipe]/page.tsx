@@ -85,7 +85,7 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
         >
           <FatWashInstructions ingredients={recipe.ingredients} />
           {Array.isArray(recipe.instructions) && recipe.instructions.length > 0 && (
-            <InstructionList instructions={recipe.instructions} />
+            <InstructionList title="The build" instructions={recipe.instructions} />
           )}
         </RecipePreparation>
         {recipe.attributions.length > 0 && (

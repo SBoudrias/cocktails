@@ -2,6 +2,7 @@ import { tryConvertVolume } from '@cocktails/conversion';
 import type { Recipe, RecipeTechnique } from '@cocktails/data';
 import { P, match } from 'ts-pattern';
 import type { Unit } from '#/components/Quantity/Selector';
+import { strong, type Instruction } from './instructions';
 
 function isAppliedToTheServing(ingredient: Recipe['ingredients'][number]) {
   return match(ingredient.technique)
@@ -99,7 +100,8 @@ export function getMilkClarificationContext({
 /**
  * Step-by-step milk clarification instructions shared by recipe pages and the
  * milk clarification calculator. Coconut milk prepends an emulsifying step;
- * the calculator also reminds users to check batch acidity.
+ * the calculator also reminds users to check batch acidity. The milk amount
+ * carries emphasis so it pops at a glance.
  */
 export function buildMilkClarificationSteps({
   milkType,
@@ -112,20 +114,32 @@ export function buildMilkClarificationSteps({
   milkAmount?: string;
   /** Whether to include the acidity reminder for custom calculator batches. */
   includeAcidityCheck?: boolean;
-}): string[] {
+}): Instruction[] {
   const normalizedMilkType = milkType.trim().replaceAll(/\s+/g, ' ').toLowerCase();
-  const milkPhrase = milkAmount ?? 'the milk';
+  const putStep: Instruction = milkAmount
+    ? [
+        'Put ',
+        strong(milkAmount),
+        ' in a large container and slowly stir in one third of the cocktail.',
+      ]
+    : 'Put the milk in a large container and slowly stir in one third of the cocktail.';
 
   return [
     ...match(normalizedMilkType)
-      .with('coconut milk', () => ['Warm the coconut milk first if needed to emulsify.'])
+      .with('coconut milk', () => [
+        [
+          'Warm the ',
+          strong('coconut milk'),
+          ' first if needed to emulsify.',
+        ] as Instruction,
+      ])
       .otherwise(() => []),
     ...(includeAcidityCheck
       ? [
           'Make sure the cocktail batch has enough acidity or astringency to curdle the milk.',
         ]
       : []),
-    `Put ${milkPhrase} in a large container and slowly stir in one third of the cocktail.`,
+    putStep,
     'Stop stirring when curds form, then gently add the rest without stirring.',
     'Rest for at least 15 minutes, then filter gently through a coffee filter or fine strainer without disturbing the curds.',
     'Pour the first cloudy filtrate back through the same curd bed.',

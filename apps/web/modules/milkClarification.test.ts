@@ -1,5 +1,6 @@
 import type { Recipe } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
+import { formatInstruction, strong } from './instructions';
 import {
   buildMilkClarificationSteps,
   getBatchVolumeMilliliters,
@@ -151,33 +152,45 @@ describe('getMilkClarificationContext', () => {
 
 describe('buildMilkClarificationSteps', () => {
   it('builds concise numbered recipe steps for whole milk', () => {
-    expect(
-      buildMilkClarificationSteps({
-        milkType: 'Whole milk',
-        milkAmount: '5 oz of whole milk',
-      }),
-    ).toEqual([
+    const steps = buildMilkClarificationSteps({
+      milkType: 'Whole milk',
+      milkAmount: '5 oz of whole milk',
+    });
+
+    expect(steps.map(formatInstruction)).toEqual([
       'Put 5 oz of whole milk in a large container and slowly stir in one third of the cocktail.',
       'Stop stirring when curds form, then gently add the rest without stirring.',
       'Rest for at least 15 minutes, then filter gently through a coffee filter or fine strainer without disturbing the curds.',
       'Pour the first cloudy filtrate back through the same curd bed.',
     ]);
+
+    // The milk amount carries emphasis so it pops at a glance.
+    expect(steps[0]).toEqual([
+      'Put ',
+      strong('5 oz of whole milk'),
+      ' in a large container and slowly stir in one third of the cocktail.',
+    ]);
   });
 
   it('prepends the coconut milk warming step and supports the calculator acidity check', () => {
-    expect(
-      buildMilkClarificationSteps({
-        milkType: 'Coconut milk',
-        milkAmount: '250 ml of coconut milk',
-        includeAcidityCheck: true,
-      }),
-    ).toEqual([
+    const steps = buildMilkClarificationSteps({
+      milkType: 'Coconut milk',
+      milkAmount: '250 ml of coconut milk',
+      includeAcidityCheck: true,
+    });
+
+    expect(steps.map(formatInstruction)).toEqual([
       'Warm the coconut milk first if needed to emulsify.',
       'Make sure the cocktail batch has enough acidity or astringency to curdle the milk.',
       'Put 250 ml of coconut milk in a large container and slowly stir in one third of the cocktail.',
       'Stop stirring when curds form, then gently add the rest without stirring.',
       'Rest for at least 15 minutes, then filter gently through a coffee filter or fine strainer without disturbing the curds.',
       'Pour the first cloudy filtrate back through the same curd bed.',
+    ]);
+    expect(steps[0]).toEqual([
+      'Warm the ',
+      strong('coconut milk'),
+      ' first if needed to emulsify.',
     ]);
   });
 

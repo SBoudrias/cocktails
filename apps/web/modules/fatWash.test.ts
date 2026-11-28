@@ -11,6 +11,7 @@ import {
   normalizeFatType,
   parseFatWashSearchParams,
 } from './fatWash';
+import { formatInstruction, strong } from './instructions';
 
 describe('FAT_TYPES & getFatTypeOptions', () => {
   it('keeps canonical fats alphabetically sorted with Other fat last', () => {
@@ -191,35 +192,67 @@ describe('getFatWashIngredients', () => {
 
 describe('buildFatWashSteps', () => {
   it('builds room-temp steps with fat prep, stirring guidance, separation, freezing, and straining', () => {
-    expect(
-      buildFatWashSteps({
-        fatType: 'Butter',
-        fatAmount: '115 ml of butter',
-        method: 'room-temp',
-      }),
-    ).toEqual([
+    const steps = buildFatWashSteps({
+      fatType: 'Butter',
+      fatAmount: '115 ml of butter',
+      method: 'room-temp',
+    });
+
+    expect(steps.map(formatInstruction)).toEqual([
       'Melt the butter gently.',
       'Combine 115 ml of butter with the spirit in a sealed container.',
       'Infuse at room temperature for 4 hours. Stir the mixture from time to time or use a magnetic stirrer.',
       'Let sit undisturbed until the fat separates, then freeze until solid.',
       'Remove the solid fat cap and strain through a coffee filter.',
     ]);
+
+    // The amounts and ingredient names carry emphasis so they pop at a glance.
+    expect(steps).toEqual([
+      ['Melt the ', strong('butter'), ' gently.'],
+      [
+        'Combine ',
+        strong('115 ml of butter'),
+        ' with ',
+        strong('the spirit'),
+        ' in a sealed container.',
+      ],
+      [
+        'Infuse at room temperature for ',
+        strong('4 hours'),
+        '. Stir the mixture from time to time or use a magnetic stirrer.',
+      ],
+      'Let sit undisturbed until the fat separates, then freeze until solid.',
+      'Remove the solid fat cap and strain through a coffee filter.',
+    ]);
   });
 
   it('builds sous-vide steps with water bath temperature and duration or recommended default', () => {
-    expect(
-      buildFatWashSteps({
-        fatType: 'cacao butter',
-        fatPercentage: 10,
-        spiritName: 'Plymouth Gin',
-        method: 'sous-vide',
-        temperatureC: 65,
-        durationMinutes: 60,
-      }),
-    ).toEqual([
+    const steps = buildFatWashSteps({
+      fatType: 'cacao butter',
+      fatPercentage: 10,
+      spiritName: 'Plymouth Gin',
+      method: 'sous-vide',
+      temperatureC: 65,
+      durationMinutes: 60,
+    });
+
+    expect(steps.map(formatInstruction)).toEqual([
       'Melt the cacao butter gently.',
       'Seal Plymouth Gin with 10% cacao butter in a sous-vide bag.',
       'Cook sous-vide at 65°C (149°F) for 1 hour.',
+      'Let sit undisturbed until the fat separates, then freeze until solid.',
+      'Remove the solid fat cap and strain through a coffee filter.',
+    ]);
+    expect(steps).toEqual([
+      ['Melt the ', strong('cacao butter'), ' gently.'],
+      [
+        'Seal ',
+        strong('Plymouth Gin'),
+        ' with ',
+        strong('10% cacao butter'),
+        ' in a sous-vide bag.',
+      ],
+      ['Cook sous-vide at ', strong('65°C (149°F)'), ' for ', strong('1 hour'), '.'],
       'Let sit undisturbed until the fat separates, then freeze until solid.',
       'Remove the solid fat cap and strain through a coffee filter.',
     ]);
@@ -229,29 +262,45 @@ describe('buildFatWashSteps', () => {
         fatType: 'Butter',
         fatAmount: '115 ml of butter',
         method: 'sous-vide',
-      })[2],
-    ).toBe('Cook sous-vide at 65°C (149°F), or as instructed, for 1 to 2 hours.');
+      }).map(formatInstruction),
+    ).toEqual([
+      'Melt the butter gently.',
+      'Seal 115 ml of butter with the spirit in a sous-vide bag.',
+      'Cook sous-vide at 65°C (149°F), or as instructed, for 1 to 2 hours.',
+      'Let sit undisturbed until the fat separates, then freeze until solid.',
+      'Remove the solid fat cap and strain through a coffee filter.',
+    ]);
   });
 
   it('omits melting step for liquid oils and warms solid fats like bacon fat', () => {
-    const sesameSteps = buildFatWashSteps({
-      fatType: 'sesame oil',
-      fatPercentage: 1,
-      spiritName: 'Gin',
-      method: 'room-temp',
-    });
-    expect(sesameSteps[0]).toBe('Combine Gin with 1% sesame oil in a sealed container.');
-
-    const baconSteps = buildFatWashSteps({
-      fatType: 'bacon fat',
-      fatPercentage: 6,
-      spiritName: 'Four Roses Bourbon',
-      method: 'room-temp',
-      durationMinutes: 240,
-    });
-    expect(baconSteps[0]).toBe('Warm the bacon fat until liquid.');
-    expect(baconSteps[2]).toBe(
+    expect(
+      buildFatWashSteps({
+        fatType: 'sesame oil',
+        fatPercentage: 1,
+        spiritName: 'Gin',
+        method: 'room-temp',
+      }).map(formatInstruction),
+    ).toEqual([
+      'Combine Gin with 1% sesame oil in a sealed container.',
       'Infuse at room temperature for 4 hours. Stir the mixture from time to time or use a magnetic stirrer.',
-    );
+      'Let sit undisturbed until the fat separates, then freeze until solid.',
+      'Remove the solid fat cap and strain through a coffee filter.',
+    ]);
+
+    expect(
+      buildFatWashSteps({
+        fatType: 'bacon fat',
+        fatPercentage: 6,
+        spiritName: 'Four Roses Bourbon',
+        method: 'room-temp',
+        durationMinutes: 240,
+      }).map(formatInstruction),
+    ).toEqual([
+      'Warm the bacon fat until liquid.',
+      'Combine Four Roses Bourbon with 6% bacon fat in a sealed container.',
+      'Infuse at room temperature for 4 hours. Stir the mixture from time to time or use a magnetic stirrer.',
+      'Let sit undisturbed until the fat separates, then freeze until solid.',
+      'Remove the solid fat cap and strain through a coffee filter.',
+    ]);
   });
 });
