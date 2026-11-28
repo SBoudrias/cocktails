@@ -167,8 +167,8 @@ describe('RecipePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Increment' }));
 
-    // One more serving on top of the author's 10-serving batch
-    expect(techniqueDetails).toHaveTextContent('165 ml Whole milk');
+    // One more serving on top of the author's 5-serving batch
+    expect(techniqueDetails).toHaveTextContent('180 ml Whole milk');
     expect(calculatorLink).toHaveTextContent(/^Calculate milk for a batch$/);
   });
 

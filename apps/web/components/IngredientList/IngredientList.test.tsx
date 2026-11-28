@@ -1,4 +1,5 @@
 import type { Recipe } from '@cocktails/data';
+import { getRecipe } from '@cocktails/data/recipes';
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { beforeEach } from 'vitest';
 import IngredientList from './index';
@@ -120,6 +121,40 @@ describe('IngredientList', () => {
 
     // Should now show 2 ¼ (0.75 * 3 = 2.25, displayed as 2 ¼)
     expect(screen.getByText('2 ¼')).toBeInTheDocument();
+  });
+
+  it('never renders a sub-measure quantity as 0 when scaling a batch down', async () => {
+    // Real recipe: after-eight is a 10-serving cup-based milk punch whose
+    // quantities collapse to "0 cup XXXX" at 1 serving when the scaler
+    // divides without converting units.
+    const afterEight = await getRecipe(
+      { type: 'youtube-channel', slug: 'educated-barfly' },
+      'after-eight',
+    );
+
+    render(
+      <IngredientList
+        ingredients={afterEight.ingredients}
+        techniques={afterEight.techniques}
+        defaultServings={afterEight.servings ?? 1}
+      />,
+    );
+
+    fireEvent.change(screen.getByLabelText('Number of servings'), {
+      target: { value: '1' },
+    });
+
+    const ingredientList = screen.getByRole('list', { name: 'Ingredients' });
+    const techniqueList = screen.getByRole('list', { name: 'Milk clarification' });
+    const scaledText = `${ingredientList.textContent} ${techniqueList.textContent}`;
+    // Cups step down to measurable ounces: 1.5 cup gin → 1.2 oz, 1 cup lime
+    // juice and 1 cup milk → 0.8 oz, 0.5 cup syrup → 0.4 oz, 0.25 cup
+    // Cointreau and crème de cacao → 0.2 oz.
+    expect(ingredientList).toHaveTextContent('1 ¼');
+    expect(ingredientList).toHaveTextContent('¾');
+    expect(ingredientList).toHaveTextContent('⅓');
+    expect(ingredientList).toHaveTextContent('¼');
+    expect(scaledText).not.toMatch(/0\s*(cup|oz|tbsp|tsp)/i);
   });
 
   it('keeps counting quantities in their source unit when metric display is selected', () => {
