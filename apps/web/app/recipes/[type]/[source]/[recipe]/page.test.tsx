@@ -189,13 +189,13 @@ describe('RecipePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Increment' }));
 
-    // One more serving on top of the author's 10-serving batch
+    // One more serving on top of the author's 5-serving batch
     expect(within(clarificationSection).getAllByRole('listitem')[0]).toHaveTextContent(
-      '1. Put 165 ml of whole milk in a large container and slowly stir in one third of the cocktail.',
+      '1. Put 180 ml of whole milk in a large container and slowly stir in one third of the cocktail.',
     );
     expect([...getCalculatorUrl().searchParams.entries()]).toEqual([
       ['milkType', 'Whole milk'],
-      ['amount', '627'],
+      ['amount', '684'],
       ['unit', 'ml'],
       ['ratio', '0.2632'],
     ]);
