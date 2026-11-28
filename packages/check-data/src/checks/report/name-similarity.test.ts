@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { areSimilarNames, levenshtein } from './name-similarity';
 
@@ -60,5 +61,79 @@ describe('areSimilarNames', () => {
 
   it('returns false when edit distance exceeds threshold', () => {
     expect(areSimilarNames('Giuseppe Gonzalez', 'Abigail Guimaraes')).toBe(false);
+  });
+});
+
+describe('areSimilarNames properties', () => {
+  // A small alphabet makes near-collisions common; 'İ' lowercases to two
+  // UTF-16 units, so the lowercased lengths differ from the input lengths.
+  const letter = fc.constantFrom('a', 'b', 'c', 'A', 'B', ' ', 'é', 'İ');
+
+  // One edit at a position (wrapped to the name's length): inserting a
+  // letter, replacing one, or deleting one.
+  const edit = fc.oneof(
+    fc
+      .tuple(fc.nat(), letter, fc.constantFrom(0, 1))
+      .map(([position, char, replaced]) => (name: string) => {
+        const at = position % (name.length + 1);
+        return name.slice(0, at) + char + name.slice(at + replaced);
+      }),
+    fc.nat().map((position) => (name: string) => {
+      const at = position % (name.length + 1);
+      return name.slice(0, at) + name.slice(at + 1);
+    }),
+  );
+
+  const applyEdits = (name: string, edits: readonly ((name: string) => string)[]) =>
+    edits.reduce((current, apply) => apply(current), name);
+
+  // Pairs a name with a copy one to four edits away, so both sides of the
+  // distance and length thresholds (4, 8) come up; long names (past the 128-wide scratch
+  // buffers) exercise the band's growth.
+  const namePair = fc
+    .tuple(
+      fc.oneof(
+        {
+          arbitrary: fc.string({ unit: letter, minLength: 3, maxLength: 12 }),
+          weight: 4,
+        },
+        {
+          arbitrary: fc.string({ unit: letter, minLength: 120, maxLength: 160 }),
+          weight: 1,
+        },
+      ),
+      fc.array(edit, { minLength: 1, maxLength: 4 }),
+    )
+    .map(([name, edits]) => [name, applyEdits(name, edits)] as const);
+
+  // Invariant: the banded, prefix/suffix-trimmed search is exactly the
+  // documented rule on the plain Levenshtein distance — distinct names at
+  // least 4 long, at most 2 edits apart and at most a quarter of the longer
+  // name changed. The band is an optimization; it must never change a verdict.
+  it('agrees with the plain Levenshtein rule', () => {
+    fc.assert(
+      fc.property(namePair, ([a, b]) => {
+        const la = a.toLowerCase();
+        const lb = b.toLowerCase();
+        const distance = levenshtein(la, lb);
+        const expected =
+          la !== lb &&
+          Math.min(la.length, lb.length) >= 4 &&
+          distance <= 2 &&
+          distance / Math.max(la.length, lb.length) <= 0.25;
+
+        expect(areSimilarNames(a, b)).toBe(expected);
+      }),
+    );
+  });
+
+  // Invariant: similarity is symmetric, so the check-data scans that only
+  // visit each pair once (i < j) never miss a pair in the other order.
+  it('is symmetric', () => {
+    fc.assert(
+      fc.property(namePair, ([a, b]) => {
+        expect(areSimilarNames(a, b)).toBe(areSimilarNames(b, a));
+      }),
+    );
   });
 });
