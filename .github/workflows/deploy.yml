@@ -107,18 +107,27 @@ jobs:
         timeout-minutes: 10
         run: node apps/web/tools/verify-offline.ts
 
+      # A re-run after a failed deploy attempt uploads a SECOND
+      # artifact while the first still exists; deploy-pages then fails
+      # with 'Multiple artifacts named github-pages were unexpectedly
+      # found'. Delete this run's earlier artifacts BEFORE the fresh
+      # upload so a re-run self-heals immediately (retention alone
+      # would leave the collision in place for the whole retention
+      # window — no good when a failed deploy wants fixing now).
+      - name: Clear stale Pages artifacts 🧹
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          for id in $(gh api "repos/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}/artifacts" --jq '.artifacts[] | select(.name == "github-pages") | .id'); do
+            gh api -X DELETE "repos/${GITHUB_REPOSITORY}/actions/artifacts/${id}"
+            echo "Deleted stale github-pages artifact ${id}"
+          done
+
       - name: Upload Pages artifact 📦
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./apps/web/out
-          # A re-run after a failed deploy attempt uploads a SECOND
-          # artifact while the first still exists; deploy-pages then
-          # fails with 'Multiple artifacts named github-pages were
-          # unexpectedly found'. One-day retention lets the stale
-          # artifact from a failed attempt expire instead of colliding
-          # (the Pages deploy itself consumes the artifact immediately,
-          # so nothing needs it beyond the run).
-          retention-days: 1
 
       - name: Deploy to GitHub Pages 🚀
         id: deploy
