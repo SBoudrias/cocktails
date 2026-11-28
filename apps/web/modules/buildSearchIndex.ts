@@ -29,7 +29,7 @@ export type SearchIndexEntry = { name: string; source: string; searchText: strin
  * ingredient, author, bar, and the catalog source types. Suggestions pick
  * their icon and label by kind.
  */
-export type SearchIndexEntityKind =
+type SearchIndexEntityKind =
   | 'category'
   | 'ingredient'
   | 'author'
@@ -104,7 +104,7 @@ export function toSearchIndexItems(
  * worth that is one the catalog leans on (Rum, not a bottle a single recipe
  * lists once), so low-reference names never surface as suggestions.
  */
-export const MIN_ENTITY_REFERENCES = 3;
+const MIN_ENTITY_REFERENCES = 3;
 
 /**
  * Project every navigable entity — categories, ingredients, authors, bars,

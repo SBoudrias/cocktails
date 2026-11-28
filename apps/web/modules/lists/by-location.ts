@@ -1,6 +1,6 @@
 import { compareByName } from './by-name';
 
-export const UNKNOWN_CITY = 'Unknown';
+const UNKNOWN_CITY = 'Unknown';
 
 /**
  * The group label for a bar in city mode: its full location string

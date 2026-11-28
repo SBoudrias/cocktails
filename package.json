@@ -23,7 +23,7 @@
     "@vitejs/plugin-react": "^6.3.0",
     "@vitest/browser": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
-    "knip": "^6.45.1",
+    "knip": "^6.48.0",
     "msw": "^3.0.7",
     "nano-staged": "^1.0.2",
     "oxfmt": "^0.80.0",
