@@ -1,6 +1,7 @@
 import type { Recipe } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
 import {
+  buildMilkClarificationSteps,
   getBatchVolumeMilliliters,
   getMilkClarificationContext,
   getMilkRatio,
@@ -123,6 +124,20 @@ describe('getMilkClarificationContext', () => {
     });
   });
 
+  it('scales the batch volume cleanly while preserving the exact recipe ratio', () => {
+    expect(
+      getMilkClarificationContext({
+        milkClarification: wholeMilkClarification,
+        ingredients: clarifiedNewYorkSourIngredients,
+        preferredUnit: 'oz',
+        scaleFactor: 1.1,
+      }),
+    ).toEqual({
+      batchQuantity: { amount: 21.45, unit: 'oz' },
+      ratio: 150 / 585,
+    });
+  });
+
   it('returns undefined when the batch volume is not measurable', () => {
     expect(
       getMilkClarificationContext({
@@ -131,5 +146,48 @@ describe('getMilkClarificationContext', () => {
         preferredUnit: 'oz',
       }),
     ).toBeUndefined();
+  });
+});
+
+describe('buildMilkClarificationSteps', () => {
+  it('builds concise numbered recipe steps for whole milk', () => {
+    expect(
+      buildMilkClarificationSteps({
+        milkType: 'Whole milk',
+        milkAmount: '5 oz of whole milk',
+      }),
+    ).toEqual([
+      'Put 5 oz of whole milk in a large container and slowly stir in one third of the cocktail.',
+      'Stop stirring when curds form, then gently add the rest without stirring.',
+      'Rest for at least 15 minutes, then filter gently through a coffee filter or fine strainer without disturbing the curds.',
+      'Pour the first cloudy filtrate back through the same curd bed.',
+    ]);
+  });
+
+  it('prepends the coconut milk warming step and supports the calculator acidity check', () => {
+    expect(
+      buildMilkClarificationSteps({
+        milkType: 'Coconut milk',
+        milkAmount: '250 ml of coconut milk',
+        includeAcidityCheck: true,
+      }),
+    ).toEqual([
+      'Warm the coconut milk first if needed to emulsify.',
+      'Make sure the cocktail batch has enough acidity or astringency to curdle the milk.',
+      'Put 250 ml of coconut milk in a large container and slowly stir in one third of the cocktail.',
+      'Stop stirring when curds form, then gently add the rest without stirring.',
+      'Rest for at least 15 minutes, then filter gently through a coffee filter or fine strainer without disturbing the curds.',
+      'Pour the first cloudy filtrate back through the same curd bed.',
+    ]);
+  });
+
+  it('falls back to "the milk" when no formatted milk amount is supplied', () => {
+    const steps = buildMilkClarificationSteps({
+      milkType: 'Whole milk',
+    });
+
+    expect(steps[0]).toBe(
+      'Put the milk in a large container and slowly stir in one third of the cocktail.',
+    );
   });
 });
