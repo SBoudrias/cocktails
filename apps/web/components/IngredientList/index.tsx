@@ -2,11 +2,12 @@
 
 import type { Recipe, RecipeTechnique } from '@cocktails/data';
 import { compareIngredients } from '@cocktails/ingredient-sorting';
-import { Calculator, ChevronRight } from 'lucide-react';
-import type { LinkProps } from 'next/link';
+import { cn } from 'cn';
+import { Calculator } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useMemo, useState } from 'react';
 import { match } from 'ts-pattern';
+import { LinkListItem } from '#/components/list/LinkList';
 import Quantity from '#/components/Quantity';
 import UnitSelector, { type Unit } from '#/components/Quantity/Selector';
 import { List, ListRow, ListSubheader } from '#/components/ui/list';
@@ -19,28 +20,6 @@ import ServingSelector from './ServingSelector';
 import styles from './style.module.css';
 
 const EMPTY_TECHNIQUES: RecipeTechnique[] = [];
-
-// The ingredient row: a divider-bottomed row (8px vertical padding, 16px
-// left, the 48px trailing zone for the chevron).
-function IngredientRow<RouteType>({
-  href,
-  children,
-}: {
-  href: LinkProps<RouteType>['href'];
-  children: React.ReactNode;
-}) {
-  return (
-    <li>
-      <Link
-        href={href}
-        className="flex w-full items-center border-b py-2 pr-12 pl-4 text-base capitalize transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <span className="my-1 flex-1 text-left">{children}</span>
-        <ChevronRight className="size-6 shrink-0 text-foreground" aria-hidden="true" />
-      </Link>
-    </li>
-  );
-}
 
 // The technique row: the plain ListRow without the link, chevron or
 // trailing zone.
@@ -66,26 +45,26 @@ function IngredientLine({
     ingredient.categories[0] != null
   ) {
     const label = ingredient.categories[0].name;
-    category = <div className={styles.category}>{label}</div>;
+    category = <span className={cn('block', styles.category)}>{label}</span>;
   }
 
   let brix;
   if ('brix' in ingredient) {
-    brix = <div className={styles.category}>{ingredient.brix} Brix</div>;
+    brix = <span className={cn('block', styles.category)}>{ingredient.brix} Brix</span>;
   }
 
   return (
-    <div className="flex flex-row items-baseline gap-1">
+    <span className="flex flex-row items-baseline gap-1">
       <Quantity preferredUnit={preferredUnit} quantity={ingredient.quantity} />{' '}
-      <div>
-        <div className={styles.name}>
+      <span className="block">
+        <span className={cn('block', styles.name)}>
           {formatIngredientName(ingredient)}
           {ingredient.optional && <span className={styles.optional}> (optional)</span>}
-        </div>
+        </span>
         {category}
         {brix}
-      </div>
-    </div>
+      </span>
+    </span>
   );
 }
 
@@ -110,14 +89,28 @@ export default function IngredientList({
   ingredients,
   techniques = EMPTY_TECHNIQUES,
   defaultServings = 1,
+  preferredUnit: controlledUnit,
+  onUnitChange,
+  controls = 'all',
+  getIngredientHref = getRecipeIngredientUrl,
 }: {
   ingredients: Recipe['ingredients'];
   techniques?: RecipeTechnique[];
   defaultServings?: number;
+  preferredUnit?: Unit;
+  onUnitChange?: (unit: Unit) => void;
+  controls?: 'all' | 'unit' | 'serving' | false;
+  getIngredientHref?: (
+    ingredient: Recipe['ingredients'][number],
+  ) => ReturnType<typeof getRecipeIngredientUrl> | undefined;
 }) {
-  const [preferredUnit, setPreferredUnit] = useLocalStorage<Unit>('preferred_unit', 'oz');
+  const [storedUnit, setStoredUnit] = useLocalStorage<Unit>('preferred_unit', 'oz');
+  const preferredUnit = controlledUnit ?? storedUnit;
+  const handleUnitChange = onUnitChange ?? setStoredUnit;
   const [servings, setServings] = useState(defaultServings);
   const scaleFactor = calculateScaleFactor(defaultServings, servings);
+  const showUnitControl = controls === 'all' || controls === 'unit';
+  const showServingControl = controls === 'all' || controls === 'serving';
 
   const scaledIngredients = useMemo(
     () =>
@@ -142,17 +135,18 @@ export default function IngredientList({
 
   return (
     <>
-      <List aria-label="Ingredients" className="bg-transparent px-0">
+      <List aria-label="Ingredients">
         <ListSubheader>Ingredients</ListSubheader>
         <div className="surface">
           {scaledIngredients.toSorted(compareIngredients).map((ingredient) => {
             return (
-              <IngredientRow
+              <LinkListItem
                 key={ingredient.slug}
-                href={getRecipeIngredientUrl(ingredient)}
-              >
-                <IngredientLine ingredient={ingredient} preferredUnit={preferredUnit} />
-              </IngredientRow>
+                href={getIngredientHref(ingredient)}
+                primary={
+                  <IngredientLine ingredient={ingredient} preferredUnit={preferredUnit} />
+                }
+              />
             );
           })}
         </div>
@@ -205,11 +199,20 @@ export default function IngredientList({
         );
       })}
       {/* The toolbar row's responsive metrics: 8px padding and 56px
-          min-height, doubling to 24px/64px from 600px up. */}
-      <div className="flex min-h-14 items-center justify-between px-2 min-[600px]:min-h-16 min-[600px]:px-6">
-        <UnitSelector value={preferredUnit} onChange={setPreferredUnit} />
-        <ServingSelector servings={servings} onChange={setServings} />
-      </div>
+          min-height, doubling to 24px/64px from 600px up. Unit always sits on
+          the left and servings on the right, even when only one is shown. */}
+      {(showUnitControl || showServingControl) && (
+        <div className="flex min-h-14 items-center gap-2 px-2 min-[600px]:min-h-16 min-[600px]:px-6">
+          {showUnitControl && (
+            <UnitSelector value={preferredUnit} onChange={handleUnitChange} />
+          )}
+          {showServingControl && (
+            <div className="ml-auto">
+              <ServingSelector servings={servings} onChange={setServings} />
+            </div>
+          )}
+        </div>
+      )}
     </>
   );
 }

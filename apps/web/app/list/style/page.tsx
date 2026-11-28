@@ -23,7 +23,7 @@ export default async function StyleListPage() {
   return (
     <>
       <AppHeader title="Cocktails by Style" />
-      <List className="mt-4 py-2">
+      <List className="mt-4">
         <LinkList
           header="Styles"
           items={styles.filter(({ recipeCount }) => recipeCount > 0)}

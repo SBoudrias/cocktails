@@ -133,7 +133,7 @@ export default function VirtualGroupedList<const T extends { href: string }>({
         computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
         components={{ TopItemList: StickyTopItemList }}
         groupContent={(groupIndex) => (
-          <ListSubheader role="heading" aria-level={2}>
+          <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
             {groups[groupIndex]?.label}
           </ListSubheader>
         )}

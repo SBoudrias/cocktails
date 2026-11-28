@@ -48,7 +48,7 @@ function getEntityView(kind: EntitySuggestion['kind']) {
  * The entities strongly matching the search term, above the recipe results.
  * No visible subheader: the icon-led rows set the section apart, an
  * aria-label keeps the list addressable for screen readers, and the bottom
- * padding separates it from the recipe results below.
+ * margin separates it from the recipe results below.
  */
 export default function EntitySuggestions({
   suggestions,
@@ -64,7 +64,7 @@ export default function EntitySuggestions({
   if (links.length === 0) return null;
 
   return (
-    <List aria-label="Matching entities" className="pt-2 pb-4">
+    <List aria-label="Matching entities" className="mt-2 mb-4">
       <div className="surface">
         {links.map((suggestion) => {
           const { icon } = getEntityView(suggestion.kind);

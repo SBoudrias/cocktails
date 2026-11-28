@@ -38,7 +38,7 @@ export default function StickyGroupHeader({
       className="sticky z-1"
       style={{ top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
-      <ListSubheader>{children}</ListSubheader>
+      <ListSubheader className="my-0 py-4">{children}</ListSubheader>
     </li>
   );
 }
