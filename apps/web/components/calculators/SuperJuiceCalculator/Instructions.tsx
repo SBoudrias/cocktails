@@ -1,14 +1,10 @@
 'use client';
 
-import { useQueryState, parseAsString } from 'nuqs';
+import { useQueryState } from 'nuqs';
 import { match } from 'ts-pattern';
 import { InstructionSteps } from '#/components/calculators/InstructionSteps';
 import { Card, CardContent } from '#/components/ui/card';
-import {
-  DEFAULT_CITRUS,
-  isSuperJuiceCitrus,
-  type SuperJuiceCitrus,
-} from '#/modules/superJuice';
+import { superJuiceCitrusParser } from '#/modules/superJuice';
 
 /**
  * The super-juice instructions as their own card: a client component
@@ -18,10 +14,7 @@ import {
  * calculator pages, with no props threaded through the calculator.
  */
 export default function SuperJuiceInstructions() {
-  const [citrusParam] = useQueryState('citrus', parseAsString);
-  const citrus: SuperJuiceCitrus = isSuperJuiceCitrus(citrusParam)
-    ? citrusParam
-    : DEFAULT_CITRUS;
+  const [citrus] = useQueryState('citrus', superJuiceCitrusParser);
 
   // Whole-fruit kumquats get their own procedure (Kevin Kos's kumquat recipe);
   // every other citrus is peeled and measured by peel weight.
