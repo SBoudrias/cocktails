@@ -12,6 +12,7 @@ import { checkFileIntegrity } from './file-integrity.ts';
 import { applyKeyOrdering } from './key-order.ts';
 import { createMissingMetadata } from './metadata-creation.ts';
 import { checkRefs } from './refs.ts';
+import { checkServings } from './servings.ts';
 
 /**
  * The per-file validation pass: walks every data file, runs the integrity
@@ -51,6 +52,7 @@ export async function validateFiles(): Promise<void> {
     checkRefs(fileInput);
     checkAuthorSources(fileInput);
     checkAttributions(fileInput);
+    checkServings(fileInput);
 
     const preCanonicalizationIngredients: Ingredient[] = data.ingredients ?? [];
     await canonicalizeFile(fileInput);

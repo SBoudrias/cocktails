@@ -149,6 +149,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@cocktails/check-data@workspace:packages/check-data"
   dependencies:
+    "@cocktails/conversion": "workspace:*"
     "@cocktails/ingredient-sorting": "workspace:*"
     "@cocktails/jsonschema-formatter": "workspace:*"
     "@sindresorhus/slugify": "npm:^4.0.1"
