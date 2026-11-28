@@ -19,6 +19,7 @@ Start by reading @README.md
 
 # Code style
 
+- Grouped list blocks follow one markup shape: `<List>` (`ul`) renders the `ListSubheader` and a plain `<ul className="surface">` of `ListRow`/`LinkListItem` rows — never nest a `<li>` inside a `<li>` or wrap the subheader in a stray `<li>`; testing-library flags it and the padding collapses. Prefer default parameter values at the function boundary (e.g. `durationMinutes = DEFAULT_ROOM_TEMP_DURATION_MINUTES`) over conditional branches on `undefined` inside `match()` blocks.
 - Don't force types. Don't use patterns like `any` or `as Type` with typescript.
 - Imports within the Next.js web-app (`apps/web/`) should use `#/...` subpath imports for local files. For data and types, import from `@cocktails/data`.
 - Always use `ts-pattern` when matching on types. (instead of `switch` or `if`)
@@ -239,7 +240,7 @@ import { getAllSources, getSource } from '@cocktails/data/sources';
 ### Technique Specs on Ingredients
 
 - An ingredient in a recipe can carry a `technique` object (or array) with the prep spec — e.g. fat-wash: `{ "technique": "fat-wash", "fat": "bacon fat", "percentage": 6, "method": "room-temp", "duration_minutes": 240 }`. Store what the source publishes, not derived ratios: the schema is `percentage` (fat volume as % of spirit volume) with `method` required (`room-temp` | `sous-vide`); freezing is the separation step after infusing, so there is deliberately no `freezer` method.
-- A technique's ingredient-name fields are canonical ingredient references, not free text: the fat-wash `fat` name needs its own ingredient file (check-data's floating-ingredient check counts it as referenced, and `getRecipesByIngredientSlug` indexes recipes by fat slug so the fat's page lists what washes with it). Use the plain product name (`bacon fat`, `brown butter`, `avocado oil`), never a brand-specific one.
+- A technique's ingredient-name fields are canonical ingredient references, not free text: whatever name you write must resolve to an ingredient file (check-data's floating-ingredient check counts the fat-wash `fat` as referenced, and `getRecipesByIngredientSlug` indexes recipes by fat slug so the fat's page lists what washes with it). Search the existing ingredient data first and match it — a brand name is fine when the brand is what the source specifies and matters to the recipe (the Baileys fat-wash), a plain product name (`bacon fat`, `brown butter`) when it doesn't.
 
 ### Category Files
 
