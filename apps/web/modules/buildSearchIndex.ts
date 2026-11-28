@@ -29,7 +29,7 @@ export type SearchIndexEntry = { name: string; source: string; searchText: strin
  * ingredient, author, bar, and the catalog source types. Suggestions pick
  * their icon and label by kind.
  */
-export type SearchIndexEntityKind =
+type SearchIndexEntityKind =
   | 'category'
   | 'ingredient'
   | 'author'
