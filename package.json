@@ -24,7 +24,7 @@
     "@vitest/browser": "^5.1.1",
     "@vitest/coverage-v8": "^5.1.1",
     "knip": "^6.45.1",
-    "msw": "^3.0.5",
+    "msw": "^3.0.7",
     "nano-staged": "^1.0.2",
     "oxfmt": "^0.80.0",
     "oxlint": "^1.95.0",
