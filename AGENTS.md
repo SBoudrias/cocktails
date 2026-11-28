@@ -4,6 +4,7 @@ Start by reading @README.md
 
 - Module: `esm`. Use ES modules (import/export) syntax, not CommonJS (require)
 - Package manager: `yarn`. In a new worktree, do NOT run `yarn install` from scratch: the agent sandbox caps single-file writes (~50 MB) and yarn's fetch step (large zips in `.yarn/cache`) dies with EFBIG. Instead reuse the shared checkout's dependencies: `ln -sfn /Users/simon.boudrias/github/cocktails/node_modules node_modules` and prefix commands with `PATH=/Users/simon.boudrias/github/cocktails/node_modules/.bin:$PATH`. Add `.yarn/install-state.gz` if present. If a genuinely new dependency is needed, ask main to run the install in the shared shell.
+- Worktree typecheck: `tsc`/`yarn lint` resolves `@cocktails/*` imports through the symlinked `node_modules` to the shared checkout, so an export added to another package in this worktree fails with "has no exported member" even though vitest passes (`vitest.config.mts` re-aliases `@cocktails/data` subpaths back to this checkout). Work around it with a temporary tsconfig adding explicit `paths` for the affected subpaths; don't commit it.
 - Node version: >=24. This means scripts should always be `*.ts` files and simply executed with `node file.ts` with the built-in type-stripping support. This also means you must use modern JavaScript features, like `toSorted` instead of `sort`, etc.
 - Framework: Next.js.
 - Monorepo: Yarn workspaces with packages in `apps/` and `packages/`
@@ -18,6 +19,7 @@ Start by reading @README.md
 
 # Code style
 
+- Grouped list blocks follow one markup shape: `<List>` (`ul`) renders the `ListSubheader` and a plain `<ul className="surface">` of `ListRow`/`LinkListItem` rows — never nest a `<li>` inside a `<li>` or wrap the subheader in a stray `<li>`; testing-library flags it and the padding collapses. Prefer default parameter values at the function boundary (e.g. `durationMinutes = DEFAULT_ROOM_TEMP_DURATION_MINUTES`) over conditional branches on `undefined` inside `match()` blocks.
 - Don't force types. Don't use patterns like `any` or `as Type` with typescript.
 - Imports within the Next.js web-app (`apps/web/`) should use `#/...` subpath imports for local files. For data and types, import from `@cocktails/data`.
 - Always use `ts-pattern` when matching on types. (instead of `switch` or `if`)
@@ -235,6 +237,11 @@ import { getAllSources, getSource } from '@cocktails/data/sources';
 - Categorized by ingredient type
 - Reuse existing ingredient names when possible
 
+### Technique Specs on Ingredients
+
+- An ingredient in a recipe can carry a `technique` object (or array) with the prep spec — e.g. fat-wash: `{ "technique": "fat-wash", "fat": "bacon fat", "percentage": 6, "method": "room-temp", "duration_minutes": 240 }`. Store what the source publishes, not derived ratios: the schema is `percentage` (fat volume as % of spirit volume) with `method` required (`room-temp` | `sous-vide`); freezing is the separation step after infusing, so there is deliberately no `freezer` method.
+- A technique's ingredient-name fields are canonical ingredient references, not free text: whatever name you write must resolve to an ingredient file (check-data's floating-ingredient check counts the fat-wash `fat` as referenced, and `getRecipesByIngredientSlug` indexes recipes by fat slug so the fat's page lists what washes with it). Search the existing ingredient data first and match it — a brand name is fine when the brand is what the source specifies and matters to the recipe (the Baileys fat-wash), a plain product name (`bacon fat`, `brown butter`) when it doesn't.
+
 ### Category Files
 
 - Path: `packages/data/data/categories/[slug].json`
@@ -244,6 +251,11 @@ import { getAllSources, getSource } from '@cocktails/data/sources';
 - Use `parents` for genuine subtypes, never for synonyms; a generic parent grouping substitution-friendly variants (e.g. `Falernum` → `Falernum liqueur`, `Falernum syrup`) is the sanctioned pattern — declare it with `parents` so `yarn check-data` doesn't flag it as a duplicate
 - When a category's children are flavor or appellation islands that cannot substitute with one another (e.g. `Vodka`'s flavored children), declare `"substitutable": false` on the parent: the substitution lists then keep the parent itself but drop the siblings. If only some children substitute as a group, split them under an intermediate category (e.g. `Aged brandy (grapes)` / `Unaged brandy (grapes)`) and flag the family root
 - `yarn check-data` warns about redundant category names and auto-fixes category references to canonical names, but cannot detect translation duplicates — always search the categories directory first
+
+# Pull requests
+
+- The `react-doctor` bot posts review summaries and inline warnings on PR threads. Address its findings (fix, or justify per the repo rules) before reporting done, same as a human reviewer.
+- The preview workflow only deploys when the PR diff touches files that can reach the built export (see `paths` in `.github/workflows/preview.yml`); a docs-only or test-only PR correctly skips the preview — don't chase a preview link for it. Verify client-side pages (calculators are `'use client'` and render nothing in the static HTML) with a browser screenshot, not curl; recipe pages are server-rendered, so curl does carry their markup.
 
 # ui-sdk
 
