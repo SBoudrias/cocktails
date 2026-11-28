@@ -23,7 +23,7 @@ export function getCategoryUrl(category: { slug: string }): Route<`/category/${s
 
 export function getIngredientUrl(
   ingredient: Omit<RecipeIngredient, 'quantity'>,
-): Route<`/category/${string}`> | Route<`/ingredient/${string}/${string}`> {
+): Route<`/category/${string}` | `/ingredient/${string}/${string}`> {
   if (ingredient.type === 'category') return getCategoryUrl(ingredient);
 
   return `/ingredient/${ingredient.type}/${ingredient.slug}`;

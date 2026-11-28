@@ -1,35 +1,19 @@
 'use client';
 
-import type { Recipe, RecipeTechnique } from '@cocktails/data';
+import type { Recipe } from '@cocktails/data';
 import { compareIngredients } from '@cocktails/ingredient-sorting';
 import { cn } from 'cn';
-import { Calculator } from 'lucide-react';
-import Link from 'next/link';
-import { Fragment, useMemo, useState } from 'react';
-import { match } from 'ts-pattern';
+import { useMemo, useState } from 'react';
 import { LinkListItem } from '#/components/list/LinkList';
 import Quantity from '#/components/Quantity';
 import UnitSelector, { type Unit } from '#/components/Quantity/Selector';
-import { List, ListRow, ListSubheader } from '#/components/ui/list';
+import { List, ListSubheader } from '#/components/ui/list';
 import useLocalStorage from '#/hooks/useLocalStorage';
-import { getMilkClarificationContext } from '#/modules/milkClarification';
 import { calculateScaleFactor, scaleQuantity } from '#/modules/scaling';
-import { formatIngredientName, formatRecipeTechniqueName } from '#/modules/technique';
-import { getMilkClarificationCalculatorUrl, getRecipeIngredientUrl } from '#/modules/url';
+import { formatIngredientName } from '#/modules/technique';
+import { getRecipeIngredientUrl } from '#/modules/url';
 import ServingSelector from './ServingSelector';
 import styles from './style.module.css';
-
-const EMPTY_TECHNIQUES: RecipeTechnique[] = [];
-
-// The technique row: the plain ListRow without the link, chevron or
-// trailing zone.
-function TechniqueRow({ children }: { children: React.ReactNode }) {
-  return (
-    <ListRow className="pr-0 capitalize">
-      <span className="my-1 flex-1 text-left">{children}</span>
-    </ListRow>
-  );
-}
 
 function IngredientLine({
   ingredient,
@@ -68,37 +52,22 @@ function IngredientLine({
   );
 }
 
-function TechniqueDetails({
-  technique,
-  preferredUnit,
-}: {
-  technique: RecipeTechnique;
-  preferredUnit: Unit;
-}) {
-  return match(technique)
-    .with({ technique: 'clarification', method: 'milk' }, (milkClarification) => (
-      <div className="flex flex-row items-baseline gap-1">
-        <Quantity preferredUnit={preferredUnit} quantity={milkClarification.quantity} />{' '}
-        <div className={styles.name}>{milkClarification.milk_type}</div>
-      </div>
-    ))
-    .exhaustive();
-}
-
 export default function IngredientList({
   ingredients,
-  techniques = EMPTY_TECHNIQUES,
   defaultServings = 1,
   preferredUnit: controlledUnit,
   onUnitChange,
+  servings: controlledServings,
+  onServingsChange,
   controls = 'all',
   getIngredientHref = getRecipeIngredientUrl,
 }: {
   ingredients: Recipe['ingredients'];
-  techniques?: RecipeTechnique[];
   defaultServings?: number;
   preferredUnit?: Unit;
   onUnitChange?: (unit: Unit) => void;
+  servings?: number;
+  onServingsChange?: (servings: number) => void;
   controls?: 'all' | 'unit' | 'serving' | false;
   getIngredientHref?: (
     ingredient: Recipe['ingredients'][number],
@@ -107,7 +76,9 @@ export default function IngredientList({
   const [storedUnit, setStoredUnit] = useLocalStorage<Unit>('preferred_unit', 'oz');
   const preferredUnit = controlledUnit ?? storedUnit;
   const handleUnitChange = onUnitChange ?? setStoredUnit;
-  const [servings, setServings] = useState(defaultServings);
+  const [uncontrolledServings, setUncontrolledServings] = useState(defaultServings);
+  const servings = controlledServings ?? uncontrolledServings;
+  const handleServingsChange = onServingsChange ?? setUncontrolledServings;
   const scaleFactor = calculateScaleFactor(defaultServings, servings);
   const showUnitControl = controls === 'all' || controls === 'unit';
   const showServingControl = controls === 'all' || controls === 'serving';
@@ -121,16 +92,6 @@ export default function IngredientList({
             quantity: scaleQuantity(ingredient.quantity, scaleFactor),
           })),
     [ingredients, scaleFactor],
-  );
-  const scaledTechniques = useMemo(
-    () =>
-      scaleFactor === 1
-        ? techniques
-        : techniques.map((recipeTechnique) => ({
-            ...recipeTechnique,
-            quantity: scaleQuantity(recipeTechnique.quantity, scaleFactor),
-          })),
-    [scaleFactor, techniques],
   );
 
   return (
@@ -151,53 +112,6 @@ export default function IngredientList({
           })}
         </div>
       </List>
-      {scaledTechniques.map((recipeTechnique) => {
-        const headingId = `recipe-technique-${recipeTechnique.technique}-heading`;
-        const calculatorUrl = match(recipeTechnique)
-          .with({ technique: 'clarification', method: 'milk' }, (milkClarification) =>
-            getMilkClarificationCalculatorUrl({
-              milkType: milkClarification.milk_type,
-              ...getMilkClarificationContext({
-                milkClarification,
-                ingredients: scaledIngredients,
-                preferredUnit,
-              }),
-            }),
-          )
-          .exhaustive();
-
-        return (
-          <Fragment key={recipeTechnique.technique}>
-            <ListSubheader>
-              <div className="flex items-center justify-between">
-                <span id={headingId}>{formatRecipeTechniqueName(recipeTechnique)}</span>
-                <Link
-                  href={calculatorUrl}
-                  className="inline-flex items-center gap-1 text-foreground no-underline"
-                >
-                  {/* The Calculate glyph sits low in its viewBox; lift it into
-                      the text cap band */}
-                  <Calculator
-                    className="size-[13px] translate-y-[-1.5px]"
-                    aria-hidden="true"
-                  />
-                  Calculate milk for a batch
-                </Link>
-              </div>
-            </ListSubheader>
-            <List aria-labelledby={headingId} className="bg-transparent px-0">
-              <div className="surface">
-                <TechniqueRow>
-                  <TechniqueDetails
-                    technique={recipeTechnique}
-                    preferredUnit={preferredUnit}
-                  />
-                </TechniqueRow>
-              </div>
-            </List>
-          </Fragment>
-        );
-      })}
       {/* The toolbar row's responsive metrics: 8px padding and 56px
           min-height, doubling to 24px/64px from 600px up. Unit always sits on
           the left and servings on the right, even when only one is shown. */}
@@ -208,7 +122,7 @@ export default function IngredientList({
           )}
           {showServingControl && (
             <div className="ml-auto">
-              <ServingSelector servings={servings} onChange={setServings} />
+              <ServingSelector servings={servings} onChange={handleServingsChange} />
             </div>
           )}
         </div>

@@ -8,11 +8,11 @@ import FixBugCard from '#/components/card/FixBugCard';
 import SourceAboutCard from '#/components/card/SourceAboutCard';
 import VideoListCard from '#/components/card/VideoListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
-import IngredientList from '#/components/IngredientList';
 import InstructionList from '#/components/InstructionList';
 import { getRecipeEditUrl } from '#/modules/url';
 import RecipeAttributionList from './RecipeAttributionList';
 import RecipeBadges from './RecipeBadges';
+import RecipePreparation from './RecipePreparation';
 import WebsiteListCard from './WebsiteListCard';
 
 type Params = { type: Source['type']; source: string; recipe: string };
@@ -78,15 +78,16 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           would nest (Lighthouse landmark-one-main). */}
       <div>
         <RecipeBadges recipe={recipe} />
-        <IngredientList
+        <RecipePreparation
           ingredients={recipe.ingredients}
           techniques={recipe.techniques}
           defaultServings={recipe.servings}
-        />
-        <FatWashInstructions ingredients={recipe.ingredients} />
-        {Array.isArray(recipe.instructions) && recipe.instructions.length > 0 && (
-          <InstructionList instructions={recipe.instructions} />
-        )}
+        >
+          <FatWashInstructions ingredients={recipe.ingredients} />
+          {Array.isArray(recipe.instructions) && recipe.instructions.length > 0 && (
+            <InstructionList instructions={recipe.instructions} />
+          )}
+        </RecipePreparation>
         {recipe.attributions.length > 0 && (
           <RecipeAttributionList attributions={recipe.attributions} />
         )}

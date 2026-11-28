@@ -76,9 +76,18 @@ describe('MilkClarificationCalculatorPage', () => {
       'If following a recipe, use its specified milk quantity instead of this general starting point.',
     );
 
+    const milkSelect = screen.getByRole('combobox', { name: 'Milk' });
     const defaultRatio = screen.getByRole('textbox', { name: 'Milk-to-batch ratio' });
     expect(defaultRatio).toHaveValue('25');
     expect(defaultRatio).toHaveAttribute('readonly');
+
+    // Field order: Cocktail batch volume -> Milk -> Milk-to-batch ratio
+    expect(
+      batchVolume.compareDocumentPosition(milkSelect) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(
+      milkSelect.compareDocumentPosition(defaultRatio) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
 
     const campariGuide = screen.getByRole('link', {
       name: 'Campari Academy milk punch guide',
@@ -324,16 +333,16 @@ describe('MilkClarificationCalculatorPage', () => {
 
     const instructions = screen.getByRole('region', { name: 'Instructions' });
     // The "Instructions" subheader is itself an <li>, like on recipe pages
-    expect(within(instructions).getAllByRole('listitem')).toHaveLength(4);
+    expect(within(instructions).getAllByRole('listitem')).toHaveLength(6);
 
     expect(instructions).toHaveTextContent('1. Make sure the cocktail batch');
     expect(instructions).toHaveTextContent(
-      '2. Put the 250 ml of whole milk in a large container',
+      '2. Put 250 ml of whole milk in a large container',
     );
-    expect(instructions).toHaveTextContent('3. Rest for at least 15 minutes');
-    expect(instructions).toHaveTextContent(/stop stirring when curds form/i);
+    expect(instructions).toHaveTextContent('3. Stop stirring when curds form');
+    expect(instructions).toHaveTextContent('4. Rest for at least 15 minutes');
     expect(instructions).toHaveTextContent(
-      /pour the first cloudy filtrate back through/i,
+      '5. Pour the first cloudy filtrate back through',
     );
   });
 
@@ -354,8 +363,10 @@ describe('MilkClarificationCalculatorPage', () => {
 
     const instructions = screen.getByRole('region', { name: 'Instructions' });
     // Coconut milk prepends the warming step; the subheader is also an <li>
-    expect(within(instructions).getAllByRole('listitem')).toHaveLength(5);
-    expect(instructions).toHaveTextContent('1. Warm it first if needed to emulsify.');
+    expect(within(instructions).getAllByRole('listitem')).toHaveLength(7);
+    expect(instructions).toHaveTextContent(
+      '1. Warm the coconut milk first if needed to emulsify.',
+    );
     expect(instructions).toHaveTextContent('2. Make sure the cocktail batch');
   });
 

@@ -111,7 +111,7 @@ describe('RecipePage', () => {
     expect(absinthe).toHaveAccessibleName(/St\. George Absinthe Verte \(optional\)/i);
   });
 
-  it('renders whole-recipe clarification in a scalable technique section', async () => {
+  it('renders milk clarification as an instruction section after cocktail instructions and scales with unit and servings', async () => {
     const clarifiedRecipe = await getRecipe(
       { type: 'youtube-channel', slug: 'truffles-on-the-rocks' },
       'clarified-new-york-sour',
@@ -133,28 +133,42 @@ describe('RecipePage', () => {
     expect(badges).toHaveTextContent('stirred');
     expect(screen.queryByText('Whole milk clarified')).not.toBeInTheDocument();
 
-    const technique = screen.getByRole('list', { name: 'Milk clarification' });
-    const techniqueDetails = within(technique).getByRole('listitem');
-    expect(techniqueDetails).not.toHaveTextContent('Milk clarification');
-    expect(techniqueDetails).toHaveTextContent('5 oz Whole milk');
-    expect(within(technique).queryByRole('link')).not.toBeInTheDocument();
+    // Milk is no longer rendered inside the ingredient list.
+    const ingredientsList = screen.getByRole('list', { name: 'Ingredients' });
+    expect(ingredientsList).not.toHaveTextContent(/whole milk/i);
 
-    const calculatorLink = screen.getByRole('link', {
-      name: 'Calculate milk for a batch',
+    const clarificationSection = screen.getByRole('region', {
+      name: 'Milk clarification',
     });
-    // The action is separate from the milk quantity, not a label overriding it.
-    expect(calculatorLink).toHaveTextContent(/^Calculate milk for a batch$/);
-    expect(calculatorLink).not.toHaveAttribute('aria-label');
-    const calculatorUrl = new URL(
-      calculatorLink.getAttribute('href') ?? '',
-      'https://cocktail-index.test',
-    );
+    const steps = within(clarificationSection).getAllByRole('listitem');
+    expect(steps.map((step) => step.textContent)).toEqual([
+      '1. Put 5 oz of whole milk in a large container and slowly stir in one third of the cocktail.',
+      '2. Stop stirring when curds form, then gently add the rest without stirring.',
+      '3. Rest for at least 15 minutes, then filter gently through a coffee filter or fine strainer without disturbing the curds.',
+      '4. Pour the first cloudy filtrate back through the same curd bed.',
+    ]);
 
-    expect(calculatorUrl.pathname).toBe(
+    // The Milk clarification section sits after the cocktail's own instructions.
+    const instructionsSection = screen.getByRole('region', { name: 'Instructions' });
+    expect(
+      instructionsSection.compareDocumentPosition(clarificationSection) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+
+    const calculatorLink = within(clarificationSection).getByRole('link', {
+      name: 'Calculator',
+    });
+    expect(calculatorLink).toHaveTextContent(/^Calculator$/);
+    expect(calculatorLink).not.toHaveAttribute('aria-label');
+
+    const getCalculatorUrl = () =>
+      new URL(calculatorLink.getAttribute('href') ?? '', 'https://cocktail-index.test');
+
+    expect(getCalculatorUrl().pathname).toBe(
       getMilkClarificationCalculatorUrl({ milkType: 'Whole milk' }).pathname,
     );
     // 19 oz batch: the floated red wine is not part of the clarified mixture
-    expect([...calculatorUrl.searchParams.entries()]).toEqual([
+    expect([...getCalculatorUrl().searchParams.entries()]).toEqual([
       ['milkType', 'Whole milk'],
       ['amount', '19'],
       ['unit', 'oz'],
@@ -163,13 +177,28 @@ describe('RecipePage', () => {
 
     await user.click(screen.getByRole('radio', { name: 'ml' }));
 
-    expect(techniqueDetails).toHaveTextContent('150 ml Whole milk');
+    expect(within(clarificationSection).getAllByRole('listitem')[0]).toHaveTextContent(
+      '1. Put 150 ml of whole milk in a large container and slowly stir in one third of the cocktail.',
+    );
+    expect([...getCalculatorUrl().searchParams.entries()]).toEqual([
+      ['milkType', 'Whole milk'],
+      ['amount', '570'],
+      ['unit', 'ml'],
+      ['ratio', '0.2632'],
+    ]);
 
     await user.click(screen.getByRole('button', { name: 'Increment' }));
 
     // One more serving on top of the author's 5-serving batch
-    expect(techniqueDetails).toHaveTextContent('180 ml Whole milk');
-    expect(calculatorLink).toHaveTextContent(/^Calculate milk for a batch$/);
+    expect(within(clarificationSection).getAllByRole('listitem')[0]).toHaveTextContent(
+      '1. Put 180 ml of whole milk in a large container and slowly stir in one third of the cocktail.',
+    );
+    expect([...getCalculatorUrl().searchParams.entries()]).toEqual([
+      ['milkType', 'Whole milk'],
+      ['amount', '684'],
+      ['unit', 'ml'],
+      ['ratio', '0.2632'],
+    ]);
   });
 
   it('links fat-washed ingredients to the bottle and renders a multi-step Fat wash section before instructions', async () => {

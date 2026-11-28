@@ -11,6 +11,7 @@ import { Card, CardContent } from '#/components/ui/card';
 import { LabeledField } from '#/components/ui/labeled-field';
 import { Select } from '#/components/ui/select';
 import { formatAmount } from '#/modules/formatAmount';
+import { buildMilkClarificationSteps } from '#/modules/milkClarification';
 
 const DEFAULT_BATCH_VOLUME = 1000;
 const DEFAULT_MILK_RATIO = 0.25;
@@ -170,43 +171,48 @@ export default function MilkClarificationCalculator() {
     : Number.NaN;
   const milkQuantityText = isBatchVolumeValid
     ? `${formatAmount(milkVolume)} ${unit} of ${milkType.toLowerCase()}`
-    : 'the milk';
+    : undefined;
 
   const milkGuidance = match(milkType)
     .with('Whole milk', () => undefined)
     .otherwise(() => 'Results vary by product, so test a small batch before scaling up.');
 
-  const instructions = [
-    ...match(milkType)
-      .with('Coconut milk', () => ['Warm it first if needed to emulsify.'])
-      .otherwise(() => []),
-    'Make sure the cocktail batch has enough acidity or astringency to curdle the milk.',
-    `Put the ${milkQuantityText} in a large container. Slowly stir in one third of the cocktail. Stop stirring when curds form, then gently add the rest without stirring.`,
-    'Rest for at least 15 minutes, then filter gently through a coffee filter or fine strainer without disturbing the curds. Pour the first cloudy filtrate back through the same curd bed.',
-  ];
+  const instructions = buildMilkClarificationSteps({
+    milkType,
+    milkAmount: milkQuantityText,
+    includeAcidityCheck: true,
+  });
 
   return (
     <>
       <Card m={1}>
         <CardContent>
           <section aria-label="Milk quantity" className="flex flex-col gap-4">
+            <LabeledField
+              label="Cocktail batch volume"
+              unit={unit}
+              value={batchVolumeValue}
+              type="number"
+              onChange={(event) => {
+                dispatch({ type: 'change-batch-volume', value: event.target.value });
+              }}
+              error={!isBatchVolumeValid}
+              helperText={
+                isBatchVolumeValid
+                  ? 'Cocktail mixture before adding milk.'
+                  : 'Must be greater than 0'
+              }
+              min={0}
+              step="any"
+            />
             <div className="flex flex-col gap-4 min-[600px]:flex-row">
-              <LabeledField
-                label="Cocktail batch volume"
-                unit={unit}
-                value={batchVolumeValue}
-                type="number"
-                onChange={(event) => {
-                  dispatch({ type: 'change-batch-volume', value: event.target.value });
+              <Select
+                label="Milk"
+                value={milkType}
+                options={milkOptions}
+                onChange={(value) => {
+                  dispatch({ type: 'change-milk-type', value });
                 }}
-                error={!isBatchVolumeValid}
-                helperText={
-                  isBatchVolumeValid
-                    ? 'Cocktail mixture before adding milk.'
-                    : 'Must be greater than 0'
-                }
-                min={0}
-                step="any"
                 className="min-w-0 flex-1"
               />
               <LabeledField
@@ -221,14 +227,6 @@ export default function MilkClarificationCalculator() {
                 className="min-w-0 flex-1"
               />
             </div>
-            <Select
-              label="Milk"
-              value={milkType}
-              options={milkOptions}
-              onChange={(value) => {
-                dispatch({ type: 'change-milk-type', value });
-              }}
-            />
             <UnitSelector
               value={unit}
               onChange={(nextUnit) => {
