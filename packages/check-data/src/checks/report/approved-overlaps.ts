@@ -15,11 +15,14 @@ export type OverlapKind = (typeof OVERLAP_KINDS)[number];
 export type ApprovedOverlaps = Record<OverlapKind, string[]>;
 
 export function normalizeName(name: string): string {
+  // Whitespace goes with the trailing punctuation: stripping only the
+  // punctuation leaves "Bar !" as "bar " (a trailing space), which neither
+  // matches the registry's "bar" nor normalizes to itself.
   return name
-    .trim()
     .toLowerCase()
     .replaceAll(/\s+/g, ' ')
-    .replaceAll(/[.,;:!?]+$/g, '');
+    .replaceAll(/[\s.,;:!?]+$/g, '')
+    .trim();
 }
 
 export function isApprovedOverlap(

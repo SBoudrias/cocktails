@@ -1,3 +1,4 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   isApprovedOverlap,
@@ -28,6 +29,59 @@ describe('normalizeName', () => {
 
   it('keeps internal punctuation', () => {
     expect(normalizeName('Death & Co')).toBe('death & co');
+  });
+
+  it('strips the whitespace before trailing punctuation', () => {
+    expect(normalizeName('Death Co !')).toBe('death co');
+  });
+
+  // Names mixing letters (accented and multi-unit lowercase ones included),
+  // whitespace of several kinds, and the punctuation the normalizer strips.
+  const messyName = fc
+    .array(
+      fc.oneof(
+        fc.constantFrom(' ', '  ', '\t', '\u00a0', '.', ',', ';', ':', '!', '?', '&'),
+        fc.string({ unit: 'grapheme', minLength: 1, maxLength: 3 }),
+      ),
+      { maxLength: 12 },
+    )
+    .map((parts) => parts.join(''));
+
+  // Invariant: normalizing is idempotent. The registry check flags an entry
+  // whose normalized form differs from itself, so a normalized name must be
+  // a fixed point or a correct entry would be flagged forever.
+  it('is idempotent', () => {
+    fc.assert(
+      fc.property(messyName, (name) => {
+        expect(normalizeName(normalizeName(name))).toBe(normalizeName(name));
+      }),
+    );
+  });
+
+  // Invariant: casing, surrounding or repeated whitespace and trailing
+  // punctuation never change what an ASCII name normalizes to, so the noisy
+  // spellings found in recipe files still match their registry entry.
+  it('is stable under casing, whitespace and trailing punctuation noise', () => {
+    const word = fc.stringMatching(/^[a-z&]{1,8}$/);
+    const noisyName = fc.record({
+      words: fc.array(fc.record({ word, uppercase: fc.boolean() }), {
+        minLength: 1,
+        maxLength: 4,
+      }),
+      separator: fc.constantFrom(' ', '  ', '\t', ' \u00a0'),
+      padding: fc.constantFrom('', ' ', '\n '),
+      trailing: fc.constantFrom('', '.', ' !', '?!', ' ,. '),
+    });
+
+    fc.assert(
+      fc.property(noisyName, ({ words, separator, padding, trailing }) => {
+        const clean = words.map(({ word }) => word).join(' ');
+        const noisy = words
+          .map(({ word, uppercase }) => (uppercase ? word.toUpperCase() : word))
+          .join(separator);
+        expect(normalizeName(`${padding}${noisy}${trailing}${padding}`)).toBe(clean);
+      }),
+    );
   });
 });
 

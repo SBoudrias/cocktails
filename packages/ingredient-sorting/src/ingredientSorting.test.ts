@@ -1,5 +1,12 @@
+import fc from 'fast-check';
 import { describe, it, expect } from 'vitest';
-import { type SortableIngredient, compareIngredients } from './ingredientSorting.ts';
+import {
+  APPLICATION_PRIORITIES,
+  INGREDIENT_PRIORITIES,
+  type SortableIngredient,
+  UNIT_PRIORITIES,
+  compareIngredients,
+} from './ingredientSorting.ts';
 
 function createTestIngredient(
   partial: Omit<Partial<SortableIngredient>, 'quantity'> & {
@@ -263,5 +270,80 @@ describe('compareIngredients', () => {
       createTestIngredient({ type: 'category' }),
       createTestIngredient({ type: 'soda' }),
     ]);
+  });
+});
+
+describe('compareIngredients properties', () => {
+  // Every known unit, type and application method, plus unknown ones that
+  // hit the fallback priorities; imperial and metric amounts mix so the ml
+  // conversion decides ties.
+  const technique = fc.oneof(
+    fc.constantFrom(...Object.keys(APPLICATION_PRIORITIES), 'garnish').map((method) => ({
+      technique: 'application',
+      method,
+    })),
+    fc.constantFrom('shaken', 'muddled').map((name) => ({ technique: name })),
+  );
+  const ingredient: fc.Arbitrary<SortableIngredient> = fc.record(
+    {
+      type: fc.constantFrom(...Object.keys(INGREDIENT_PRIORITIES), 'unknown-type'),
+      categoryType: fc.constantFrom(...Object.keys(INGREDIENT_PRIORITIES)),
+      quantity: fc.record({
+        amount: fc.double({ min: 0, max: 1000, noNaN: true }),
+        unit: fc.constantFrom(...Object.keys(UNIT_PRIORITIES), 'unknown-unit'),
+      }),
+      technique: fc.oneof(technique, fc.array(technique, { maxLength: 3 })),
+    },
+    { requiredKeys: ['type', 'quantity'] },
+  );
+
+  // Invariant: the comparator is antisymmetric — a sorts before b exactly
+  // when b sorts after a — so no two lines can each claim to go first.
+  // (Compared as booleans: a tie is 0 one way and -0 the other.)
+  it('is antisymmetric', () => {
+    fc.assert(
+      fc.property(ingredient, ingredient, (a, b) => {
+        expect(compareIngredients(a, b) < 0).toBe(compareIngredients(b, a) > 0);
+        expect(compareIngredients(a, b) > 0).toBe(compareIngredients(b, a) < 0);
+      }),
+    );
+  });
+
+  // Invariant: the comparator is transitive — if a goes no later than b and
+  // b no later than c, a goes no later than c — so sorting has one answer.
+  it('is transitive', () => {
+    fc.assert(
+      fc.property(ingredient, ingredient, ingredient, (...lines) => {
+        const [a, b, c] = lines.toSorted(compareIngredients);
+        expect(compareIngredients(a!, b!)).toBeLessThanOrEqual(0);
+        expect(compareIngredients(b!, c!)).toBeLessThanOrEqual(0);
+        expect(compareIngredients(a!, c!)).toBeLessThanOrEqual(0);
+      }),
+    );
+  });
+
+  // Invariant: the canonical order doesn't depend on the order a recipe file
+  // lists its lines in (up to lines that tie), so check-data's auto-sort
+  // settles in one pass instead of rewriting files back and forth.
+  it('sorts any shuffle of the same lines into the same order', () => {
+    fc.assert(
+      fc.property(
+        fc
+          .array(ingredient, { maxLength: 10 })
+          .chain((lines) =>
+            fc.tuple(
+              fc.constant(lines),
+              fc.shuffledSubarray(lines, { minLength: lines.length }),
+            ),
+          ),
+        ([lines, shuffled]) => {
+          const sorted = lines.toSorted(compareIngredients);
+          const sortedShuffle = shuffled.toSorted(compareIngredients);
+          for (const [index, line] of sorted.entries()) {
+            expect(compareIngredients(line, sortedShuffle[index]!)).toBe(0);
+          }
+        },
+      ),
+    );
   });
 });

@@ -1,5 +1,7 @@
+import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { findSimilarIngredientPairs } from './ingredient-similarity.ts';
+import { areSimilarNames } from './name-similarity.ts';
 
 describe('findSimilarIngredientPairs', () => {
   it('finds pairs that differ by a single letter', () => {
@@ -63,5 +65,41 @@ describe('findSimilarIngredientPairs', () => {
     const names = Array.from({ length: 1000 }, (_, i) => `Ingredient ${i}`);
     const pairs = findSimilarIngredientPairs(names);
     expect(pairs).toEqual([]);
+  });
+});
+
+describe('findSimilarIngredientPairs properties', () => {
+  // Short names over a tiny alphabet with digits, so near-misspellings,
+  // digit-only differences and duplicate names all come up.
+  const ingredientName = fc.string({
+    unit: fc.constantFrom('a', 'b', 'A', ' ', '1', '2'),
+    minLength: 3,
+    maxLength: 9,
+  });
+
+  const pairKey = (a: string, b: string) =>
+    [a, b].toSorted((x, y) => (x < y ? -1 : x > y ? 1 : 0)).join('\u0000');
+
+  // Invariant: bucketing names by digit-stripped length only skips pairs that
+  // cannot be similar — the result is exactly the brute-force scan of every
+  // pair, compared with their digits stripped.
+  it('finds the same pairs as comparing every pair', () => {
+    const stripDigits = (name: string) =>
+      name.toLowerCase().replaceAll(/\d+/g, '').trim();
+
+    fc.assert(
+      fc.property(fc.array(ingredientName, { maxLength: 20 }), (names) => {
+        const expected = names.flatMap((a, i) =>
+          names
+            .slice(i + 1)
+            .filter((b) => areSimilarNames(stripDigits(a), stripDigits(b)))
+            .map((b) => pairKey(a, b)),
+        );
+
+        const actual = findSimilarIngredientPairs(names).map(({ a, b }) => pairKey(a, b));
+
+        expect(actual.toSorted()).toEqual(expected.toSorted());
+      }),
+    );
   });
 });
