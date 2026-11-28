@@ -98,10 +98,44 @@ describe('scaling module', () => {
       expect(result.unit).toBe('tbsp');
     });
 
-    it('should not convert very small amounts', () => {
+    it('steps amounts below the smallest measurable fraction down to a smaller unit', () => {
+      // 0.05 oz is a sixteenth of a jigger mark: 0.1 tbsp, still below a
+      // quarter tablespoon, lands on 0.3 tsp instead.
       const result = getOptimalUnit(0.05, 'oz');
-      expect(result.amount).toBe(0.05);
-      expect(result.unit).toBe('oz');
+      expect(result.amount).toBe(0.3);
+      expect(result.unit).toBe('tsp');
+    });
+
+    it('converts sub-measure cups down to oz (the after-eight bug)', () => {
+      // Scaling a 10-serving cup-based batch to 1 serving divides by 10.
+      expect(getOptimalUnit(0.05, 'cup')).toEqual({ amount: 0.4, unit: 'oz' });
+      expect(getOptimalUnit(0.1, 'cup')).toEqual({ amount: 0.8, unit: 'oz' });
+      expect(getOptimalUnit(0.025, 'cup')).toEqual({ amount: 0.2, unit: 'oz' });
+      expect(getOptimalUnit(0.15, 'cup')).toEqual({ amount: 1.2, unit: 'oz' });
+    });
+
+    it('keeps a quarter cup in cups: the floor of the measuring grid', () => {
+      const result = getOptimalUnit(0.25, 'cup');
+      expect(result).toEqual({ amount: 0.25, unit: 'cup' });
+    });
+
+    it('steps ounces below an eighth down through tablespoons to teaspoons', () => {
+      // 0.1 oz is 0.2 tbsp, still below a quarter tablespoon: it lands on
+      // 0.6 tsp, the first measurable step.
+      expect(getOptimalUnit(0.1, 'oz')).toEqual({ amount: 0.6, unit: 'tsp' });
+    });
+
+    it('steps teaspoons below a quarter down to drops', () => {
+      expect(getOptimalUnit(0.2, 'tsp')).toEqual({ amount: 19.2, unit: 'drop' });
+    });
+
+    it('steps fractional dashes down to drops', () => {
+      expect(getOptimalUnit(0.5, 'dash')).toEqual({ amount: 9, unit: 'drop' });
+    });
+
+    it('leaves counting units and zero amounts untouched', () => {
+      expect(getOptimalUnit(0.05, 'unit')).toEqual({ amount: 0.05, unit: 'unit' });
+      expect(getOptimalUnit(0, 'oz')).toEqual({ amount: 0, unit: 'oz' });
     });
 
     it('should not convert non-optimizable units', () => {

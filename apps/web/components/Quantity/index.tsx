@@ -51,6 +51,16 @@ const unitType: Record<
   part: 'counting',
 };
 
+// A scaled-down amount can fall below the unit's smallest friendly step
+// (a tenth of an egg, a twentieth of a pinch): keep the decimal instead of
+// letting the rounding collapse it to a bare 0. Amounts that sit on a
+// fraction glyph (an eighth of a teaspoon of absinthe) render as that
+// fraction.
+function formatSubMeasure(amount: number) {
+  const rounded = Math.round(amount * 1000) / 1000;
+  return displayFraction[rounded] ?? rounded;
+}
+
 function formatAmount(
   amount: number,
   unit: RecipeIngredient['quantity']['unit'],
@@ -60,6 +70,9 @@ function formatAmount(
     const base = Math.floor(rounded);
     const fraction = Math.round((rounded - base + Number.EPSILON) * 100) / 100;
 
+    if (rounded === 0 && amount > 0) {
+      return formatSubMeasure(amount);
+    }
     if (fraction === 0) {
       return base;
     }
@@ -71,10 +84,15 @@ function formatAmount(
     return rounded;
   }
   if (unitType[unit] === 'metric') {
-    return roundToFriendlyMl(amount);
+    const roundedMl = roundToFriendlyMl(amount);
+    return roundedMl === 0 && amount > 0 ? formatSubMeasure(amount) : roundedMl;
   }
   if (unitType[unit] === 'weight') {
-    return Math.round(amount * 10) / 10;
+    const roundedGram = Math.round(amount * 10) / 10;
+    return roundedGram === 0 && amount > 0 ? formatSubMeasure(amount) : roundedGram;
+  }
+  if (amount > 0 && Math.round(amount) === 0) {
+    return formatSubMeasure(amount);
   }
   return Math.round(amount);
 }
