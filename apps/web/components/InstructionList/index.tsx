@@ -17,7 +17,7 @@ export default function InstructionList({
   const headingId = useId();
 
   return (
-    <section aria-labelledby={headingId} className="py-2">
+    <section aria-labelledby={headingId} className="my-2">
       <ListSubheader>
         <div className="flex items-center justify-between gap-2">
           <span id={headingId}>{title}</span>

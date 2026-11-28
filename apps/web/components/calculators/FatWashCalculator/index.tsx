@@ -227,7 +227,7 @@ function WashIngredients({
             }
           />
         ) : (
-          <div className="py-2">
+          <div className="my-2">
             <ListSubheader>Ingredients</ListSubheader>
             <p className="surface px-4 py-3 text-base">
               Enter a valid spirit volume and percentage to calculate the fat to add.

@@ -2,18 +2,23 @@
 // rows split by dividers (the rows sit in plain <ul>s at the call sites).
 import { cn } from 'cn';
 
-// The ul the app's grouped lists render: vertical padding around the
-// surface block of rows. Extra classes (mt-4, pt-2 pb-4) and aria
-// attributes pass through to the underlying element.
+// The ul the app's grouped lists render: vertical margin around the
+// surface block of rows so adjacent blocks (cards, lists, subheaders)
+// collapse their vertical rhythm instead of stacking paddings. Extra
+// classes (mt-4, mt-2 mb-4) and aria attributes pass through.
 export function List({ className, ...props }: React.ComponentProps<'ul'>) {
-  return <ul className={cn('py-2', className)} {...props} />;
+  return <ul className={cn('my-2', className)} {...props} />;
 }
 
+// A list section header: horizontal padding and vertical margin so it
+// collapses with the enclosing list and any preceding card or section.
+// Sticky headers override this to vertical padding so their pinned glass
+// backdrop pads the label cleanly.
 export function ListSubheader({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       className={cn(
-        'p-4 text-sm leading-[1.4rem] font-medium text-muted-foreground',
+        'my-4 px-4 text-sm leading-[1.4rem] font-medium text-muted-foreground',
         className,
       )}
       {...props}

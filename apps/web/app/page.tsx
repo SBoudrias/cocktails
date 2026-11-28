@@ -76,7 +76,7 @@ export default async function HomePage() {
   return (
     <>
       <AppHeader title="Indexotica" />
-      <List className="mt-4 py-2">
+      <List className="mt-4">
         <div className="surface">
           <LinkListItem
             href={getRecipeListUrl()}

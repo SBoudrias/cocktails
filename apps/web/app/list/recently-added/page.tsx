@@ -21,7 +21,7 @@ export default async function RecentlyAddedPage() {
   return (
     <>
       <AppHeader title="Recently Added" />
-      <List className="mt-4 py-2">
+      <List className="mt-4">
         {groups.map(({ day, label, items }) => {
           const headerId = `group-header-${day}`;
 
