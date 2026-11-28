@@ -111,6 +111,14 @@ jobs:
         uses: actions/upload-pages-artifact@v5
         with:
           path: ./apps/web/out
+          # A re-run after a failed deploy attempt uploads a SECOND
+          # artifact while the first still exists; deploy-pages then
+          # fails with 'Multiple artifacts named github-pages were
+          # unexpectedly found'. One-day retention lets the stale
+          # artifact from a failed attempt expire instead of colliding
+          # (the Pages deploy itself consumes the artifact immediately,
+          # so nothing needs it beyond the run).
+          retention-days: 1
 
       - name: Deploy to GitHub Pages 🚀
         id: deploy
