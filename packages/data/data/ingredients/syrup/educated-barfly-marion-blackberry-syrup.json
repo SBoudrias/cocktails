@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Educated Barfly Marion Blackberry Syrup",
+  "type": "syrup",
+  "refs": [
+    {
+      "type": "website",
+      "name": "The Educated Barfly",
+      "url": "https://theeducatedbarfly.com/products/marion-blackberry-syrup"
+    }
+  ]
+}

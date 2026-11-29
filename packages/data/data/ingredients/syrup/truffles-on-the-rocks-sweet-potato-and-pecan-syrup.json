@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Truffles On The Rocks Sweet Potato & Pecan Syrup",
+  "type": "syrup",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "H6K4zeBN-HU",
+      "channel": "truffles-on-the-rocks"
+    }
+  ]
+}
