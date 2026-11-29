@@ -1,5 +1,0 @@
-{
-  "$schema": "../../schemas/author.schema.json",
-  "name": "Make and Drink",
-  "links": ["https://www.youtube.com/@makeanddrink"]
-}
