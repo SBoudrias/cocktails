@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Educated Barfly Apple Pie Syrup",
+  "type": "syrup",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "Jv7ol2BUGR4",
+      "channel": "educated-barfly"
+    }
+  ]
+}
