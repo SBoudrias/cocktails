@@ -8,6 +8,7 @@
     "lint": "tsc --noEmit"
   },
   "dependencies": {
+    "@cocktails/conversion": "workspace:*",
     "@cocktails/ingredient-sorting": "workspace:*",
     "@cocktails/jsonschema-formatter": "workspace:*",
     "@sindresorhus/slugify": "^4.0.1",

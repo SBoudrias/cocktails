@@ -20,6 +20,7 @@ export interface DataWithSchema {
   $schema: string;
   name: string;
   type?: string;
+  servings?: number;
   ingredients?: Ingredient[];
   attributions?: Array<{ relation: string; source: string; location?: string }>;
   categories?: string[];

@@ -3,6 +3,7 @@
 import { validateFiles } from './checks/per-file/validate-files.ts';
 import { reportBarCasing } from './checks/report/bar-casing.ts';
 import { reportBarLocations } from './checks/report/bar-locations-check.ts';
+import { reportBatchSizedServings } from './checks/report/batch-sized-servings.ts';
 import { reportBookChapters } from './checks/report/book-chapters.ts';
 import { reportDuplicateBookAttributions } from './checks/report/duplicate-book-attribution.ts';
 import { reportDuplicateRecipes } from './checks/report/duplicate-recipes.ts';
@@ -32,6 +33,7 @@ for (const ingredient of findFloatingIngredients(
 logger.footer('Done!');
 
 reportUntrackedChannels();
+reportBatchSizedServings();
 reportBarCasing();
 reportBarLocations();
 reportSimilarNames();

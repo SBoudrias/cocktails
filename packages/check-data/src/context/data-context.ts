@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
+import type { BatchSizedServing } from '../checks/per-file/servings.ts';
 import type { ApprovedOverlaps } from '../checks/report/approved-overlaps.ts';
 import type { BarLocationUsage } from '../checks/report/bar-locations.ts';
 import {
@@ -94,6 +95,9 @@ export interface DataContext {
   untrackedRefChannels: Map<string, number>;
   /** ingredient slugs referenced by at least one recipe. */
   referencedIngredientSlugs: Set<string>;
+  /** batch-sized per-serving recipes collected by the per-file pass, for the
+   * servings report. */
+  batchSizedServings: BatchSizedServing[];
 }
 
 /** The single shared context; every check imports this object. */
@@ -118,6 +122,7 @@ export const ctx: DataContext = {
   authorNameUsages: new Map<string, string[]>(),
   untrackedRefChannels: new Map<string, number>(),
   referencedIngredientSlugs: new Set<string>(),
+  batchSizedServings: [],
 };
 
 /**
