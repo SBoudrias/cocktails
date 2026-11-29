@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
+import InstructionText from '#/components/InstructionText';
 import { List, ListRow, ListSubheader } from '#/components/ui/list';
+import { formatInstruction, type Instruction } from '#/modules/instructions';
 
 /**
  * The numbered instructions the technique calculators render below their
@@ -11,7 +13,7 @@ export function CalculatorInstructions({
   steps,
   controls,
 }: {
-  steps: readonly string[];
+  steps: readonly Instruction[];
   controls?: ReactNode;
 }) {
   return (
@@ -22,9 +24,9 @@ export function CalculatorInstructions({
           {controls && <div className="flex flex-col gap-4 px-4 pb-3">{controls}</div>}
           <ul className="surface">
             {steps.map((step, index) => (
-              <ListRow key={step}>
+              <ListRow key={formatInstruction(step)}>
                 <span className="my-1 flex-1 text-left">
-                  {index + 1}. {step}
+                  {index + 1}. <InstructionText step={step} />
                 </span>
               </ListRow>
             ))}

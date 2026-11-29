@@ -148,8 +148,15 @@ describe('RecipePage', () => {
       '4. Pour the first cloudy filtrate back through the same curd bed.',
     ]);
 
+    // The milk amount renders bolded so it pops at a glance.
+    expect(
+      within(clarificationSection)
+        .getAllByRole('strong')
+        .map((emphasis) => emphasis.textContent),
+    ).toEqual(['5 oz of whole milk']);
+
     // The Milk clarification section sits after the cocktail's own instructions.
-    const instructionsSection = screen.getByRole('region', { name: 'Instructions' });
+    const instructionsSection = screen.getByRole('region', { name: 'The build' });
     expect(
       instructionsSection.compareDocumentPosition(clarificationSection) &
         Node.DOCUMENT_POSITION_FOLLOWING,
@@ -238,6 +245,13 @@ describe('RecipePage', () => {
       '5. Remove the solid fat cap and strain through a coffee filter.',
     ]);
 
+    // The measurements and ingredient names render bolded so they pop at a glance.
+    expect(
+      within(fatWashSection)
+        .getAllByRole('strong')
+        .map((emphasis) => emphasis.textContent),
+    ).toEqual(['bacon fat', 'Four Roses Bourbon', '6% bacon fat', '4 hours']);
+
     const calculatorLink = within(fatWashSection).getByRole('link', {
       name: 'Calculator',
     });
@@ -254,7 +268,7 @@ describe('RecipePage', () => {
     ]);
 
     // The Fat wash prep section sits before the cocktail's own instructions.
-    const instructionsHeader = screen.getByText('Instructions');
+    const instructionsHeader = screen.getByText('The build');
     expect(
       fatWashSection.compareDocumentPosition(instructionsHeader) &
         Node.DOCUMENT_POSITION_FOLLOWING,
