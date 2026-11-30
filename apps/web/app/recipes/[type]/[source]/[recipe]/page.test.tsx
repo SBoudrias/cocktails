@@ -11,28 +11,16 @@ import { setupApp } from '#/vitest.setup';
 import RecipePage from './page';
 
 /**
- * Loads a recipe and mounts its page in one step: the page params come
- * straight from the loaded recipe, so the test's source selector is the
- * only place a slug typo can land. Returns the rendered page plus the
- * loaded recipe for assertions on its data.
+ * The page params a loaded recipe resolves to, for RecipePage's params
+ * promise — the slugs come straight from the recipe, so a test's source
+ * selector is the only place a slug typo can land.
  */
-async function setupRecipePage(
-  source: { type: Recipe['source']['type']; slug: string },
-  recipeSlug: string,
-) {
-  const recipe = await getRecipe(source, recipeSlug);
-
-  const rendered = await setupApp(
-    await RecipePage({
-      params: Promise.resolve({
-        type: recipe.source.type,
-        source: recipe.source.slug,
-        recipe: recipe.slug,
-      }),
-    }),
-  );
-
-  return { recipe, ...rendered };
+function getRecipePageParams(recipe: Recipe) {
+  return Promise.resolve({
+    type: recipe.source.type,
+    source: recipe.source.slug,
+    recipe: recipe.slug,
+  });
 }
 
 describe('RecipePage', () => {
@@ -41,7 +29,8 @@ describe('RecipePage', () => {
   });
 
   it('links author and bar attributions to their list pages', async () => {
-    await setupRecipePage({ type: 'book', slug: 'sippin-safari' }, 'last-rites');
+    const recipe = await getRecipe({ type: 'book', slug: 'sippin-safari' }, 'last-rites');
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
     const authorLink = screen.getByRole('link', { name: /mariano licudine/i });
     expect(authorLink).toHaveAttribute('href', getAuthorRecipesUrl('Mariano Licudine'));
@@ -56,10 +45,8 @@ describe('RecipePage', () => {
   });
 
   it('captions the preparation, ice and glassware badges', async () => {
-    const { recipe } = await setupRecipePage(
-      { type: 'book', slug: 'sippin-safari' },
-      'last-rites',
-    );
+    const recipe = await getRecipe({ type: 'book', slug: 'sippin-safari' }, 'last-rites');
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
     const badges = within(
       screen.getByRole('list', { name: 'Preparation, ice and glassware' }),
@@ -72,15 +59,22 @@ describe('RecipePage', () => {
   });
 
   it('renders book chapter beside the page number when available', async () => {
-    await setupRecipePage({ type: 'book', slug: 'smugglers-cove' }, 'jungle-bird');
+    const bookRecipe = await getRecipe(
+      { type: 'book', slug: 'smugglers-cove' },
+      'jungle-bird',
+    );
+    await setupApp(await RecipePage({ params: getRecipePageParams(bookRecipe) }));
 
     expect(screen.getByText('The Tiki Revival · page 96')).toBeInTheDocument();
   });
 
   it('marks optional ingredients and preserves the marker when servings change', async () => {
-    const { user } = await setupRecipePage(
+    const recipe = await getRecipe(
       { type: 'youtube-channel', slug: 'anders-erickson' },
       'mantini',
+    );
+    const { user } = await setupApp(
+      await RecipePage({ params: getRecipePageParams(recipe) }),
     );
 
     const absinthe = screen.getByRole('link', {
@@ -102,9 +96,12 @@ describe('RecipePage', () => {
   });
 
   it('renders milk clarification as an instruction section after cocktail instructions and scales with unit and servings', async () => {
-    const { user } = await setupRecipePage(
+    const clarifiedRecipe = await getRecipe(
       { type: 'youtube-channel', slug: 'truffles-on-the-rocks' },
       'clarified-new-york-sour',
+    );
+    const { user } = await setupApp(
+      await RecipePage({ params: getRecipePageParams(clarifiedRecipe) }),
     );
 
     // The <main> landmark lives in the root layout now; the preparation
@@ -189,10 +186,11 @@ describe('RecipePage', () => {
   });
 
   it('links fat-washed ingredients to the bottle and renders a multi-step Fat wash section before instructions', async () => {
-    await setupRecipePage(
+    const recipe = await getRecipe(
       { type: 'book', slug: 'pdt-cocktail-book' },
       'bentons-old-fashioned',
     );
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
     const bourbon = screen.getByRole('link', {
       name: /bacon fat–washed Four Roses Bourbon/i,
@@ -246,10 +244,11 @@ describe('RecipePage', () => {
   });
 
   it('renders sous-vide fat-wash steps and calculator params on sous-vide recipes', async () => {
-    await setupRecipePage(
+    const recipe = await getRecipe(
       { type: 'youtube-channel', slug: 'truffles-on-the-rocks' },
       'coco-chaos-negroni',
     );
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
     const fatWashSection = screen.getByRole('region', { name: 'Fat wash' });
     const steps = within(fatWashSection).getAllByRole('listitem');
@@ -282,11 +281,12 @@ describe('RecipePage', () => {
     // card, so the carousel holds the remaining four. Paging — buttons,
     // arrows, indicators — is ui-sdk's carousel behavior, tested there;
     // this checks the wiring: the region, its slides, and their videos.
-    const { recipe } = await setupRecipePage(
+    const recipe = await getRecipe(
       { type: 'youtube-channel', slug: 'anders-erickson' },
       'shrunken-skull',
     );
     const videos = recipe.refs.filter((ref): ref is YoutubeRef => ref.type === 'youtube');
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
     const carousel = screen.getByRole('region', { name: 'Video' });
     expect(carousel).toHaveAttribute('aria-roledescription', 'carousel');
@@ -331,10 +331,11 @@ describe('RecipePage', () => {
   it('keeps a single extra video as a plain embed, no carousel', async () => {
     // penicillin: two youtube refs, the first in the source card, so the
     // video card holds one player and never pages.
-    await setupRecipePage(
+    const recipe = await getRecipe(
       { type: 'youtube-channel', slug: 'truffles-on-the-rocks' },
       'penicillin',
     );
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
     const cardTitle = screen.getByText('Video');
     expect(cardTitle).toBeInTheDocument();
@@ -345,10 +346,11 @@ describe('RecipePage', () => {
   });
 
   it('renders the attribution list before the source card, keeping lists and cards apart', async () => {
-    await setupRecipePage(
+    const recipe = await getRecipe(
       { type: 'youtube-channel', slug: 'educated-barfly' },
       'little-tokyo',
     );
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
     const attributionList = screen.getByRole('list', { name: 'Attributions' });
     const aboutCard = screen.getByRole('link', { name: /go to channel/i });
@@ -362,10 +364,11 @@ describe('RecipePage', () => {
   });
 
   it('renders website refs in an also-documented-at card', async () => {
-    await setupRecipePage(
+    const recipe = await getRecipe(
       { type: 'youtube-channel', slug: 'mixing-up-tiki' },
       'deep-blue-sea',
     );
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
     // The card names the site; the accessible name carries the full url.
     const websiteLink = screen.getByRole('link', {
