@@ -30,6 +30,22 @@ async function writeFixture(relativePath: string, content: string): Promise<stri
 const noopSleep = async () => {};
 const noopLog = () => {};
 
+/**
+ * A fetch mock for one test's Netlify API routes: it parses the request
+ * into method + url and hands them to `route`, which returns a Response
+ * (or throws on requests the test does not expect to happen).
+ */
+function mockFetch(
+  route: (method: string, url: string, init?: RequestInit) => Promise<Response>,
+) {
+  return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
+    const url =
+      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    const method = init?.method ?? 'GET';
+    return route(method, url, init);
+  });
+}
+
 describe('encodeDeployPath', () => {
   it('encodes individual segments while preserving path slashes', () => {
     expect(encodeDeployPath('pr-preview/pr-1/my recipe.html')).toBe(
@@ -97,11 +113,7 @@ describe('deployNetlify', () => {
     let createPayload: unknown;
     let pollCount = 0;
 
-    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      const url =
-        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const method = init?.method ?? 'GET';
-
+    const fetchMock = mockFetch(async (method, url, init) => {
       if (method === 'POST' && url.includes('/sites/site-123/deploys')) {
         createUrl = url;
         createBody = init?.body;
@@ -189,11 +201,7 @@ describe('deployNetlify', () => {
     await writeFixture('index.html', '<h1>preview</h1>');
     let cancelled = false;
 
-    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      const url =
-        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const method = init?.method ?? 'GET';
-
+    const fetchMock = mockFetch(async (method, url) => {
       if (method === 'POST' && url.includes('/sites/site-123/deploys')) {
         return Response.json({
           id: 'deploy-bad-branch',
@@ -229,11 +237,7 @@ describe('deployNetlify', () => {
     const logs: string[] = [];
     let putAttempts = 0;
 
-    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      const url =
-        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const method = init?.method ?? 'GET';
-
+    const fetchMock = mockFetch(async (method, url) => {
       if (method === 'POST' && url.includes('/sites/site-1/deploys')) {
         return Response.json({
           id: 'deploy-2',
@@ -298,11 +302,7 @@ describe('deployNetlify', () => {
     const fileSha = await writeFixture('index.html', '<html>bad</html>');
     let cancelled = false;
 
-    const fetchMock = vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-      const url =
-        typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
-      const method = init?.method ?? 'GET';
-
+    const fetchMock = mockFetch(async (method, url) => {
       if (method === 'POST' && url.includes('/sites/site-1/deploys')) {
         return Response.json({
           id: 'deploy-3',

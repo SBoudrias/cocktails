@@ -3,6 +3,7 @@ import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { typeInSearchSyncsUrl } from '#/testing/searchTest';
 import { setupApp } from '#/vitest.setup';
 import BottlesPage from './page';
 
@@ -74,13 +75,7 @@ describe('BottlesPage', () => {
   });
 
   it('URL updates with search param when typing', async () => {
-    const onUrlUpdate = vi.fn();
-    const { user } = await setupApp(await BottlesPage(), {
-      nuqsOptions: { onUrlUpdate },
-    });
-
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'gin');
+    const onUrlUpdate = await typeInSearchSyncsUrl(await BottlesPage(), 'gin');
 
     expect(onUrlUpdate).toHaveBeenLastCalledWith(
       expect.objectContaining({ queryString: '?search=gin' }),

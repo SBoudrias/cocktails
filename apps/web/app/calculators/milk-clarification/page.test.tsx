@@ -5,6 +5,7 @@ import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMilkClarificationCalculatorUrl, getRecipeUrl } from '#/modules/url';
+import { mockRecipe, resetRecipeCounter } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import MilkClarificationCalculatorPage from './page';
 
@@ -16,46 +17,30 @@ vi.mock('@cocktails/data/recipes', async () => {
   };
 });
 
-let recipeCounter = 0;
-
-const mockRecipe = (name: string): Recipe => ({
-  name,
-  slug: `recipe-${++recipeCounter}`,
-  source: {
-    type: 'book',
-    name: 'Test Source',
-    slug: 'test-source',
-    link: 'https://example.com',
-    description: 'Test description',
-    recipeAmount: 1,
-  },
-  attributions: [],
-  ingredients: [],
-  preparation: 'shaken',
-  served_on: 'up',
-  glassware: 'coupe',
-  refs: [],
-  techniques: [
-    {
-      technique: 'clarification',
-      method: 'milk',
-      milk_type: 'Whole milk',
-      quantity: { amount: 5, unit: 'oz' },
-    },
-  ],
-});
+// The clarified list: every recipe carries a milk clarification technique.
+const milkClarifiedRecipe = (name: string): Recipe =>
+  mockRecipe(name, {
+    techniques: [
+      {
+        technique: 'clarification',
+        method: 'milk',
+        milk_type: 'Whole milk',
+        quantity: { amount: 5, unit: 'oz' },
+      },
+    ],
+  });
 
 // The real set holds three recipes today: the short-list shape.
 const testRecipes: Recipe[] = [
-  mockRecipe('After Eight'),
-  mockRecipe('Clarified New York Sour'),
-  mockRecipe('Rios Del Miel'),
+  milkClarifiedRecipe('After Eight'),
+  milkClarifiedRecipe('Clarified New York Sour'),
+  milkClarifiedRecipe('Rios Del Miel'),
 ];
 
 describe('MilkClarificationCalculatorPage', () => {
   beforeEach(() => {
     mockRouter.setCurrentUrl('/calculators/milk-clarification');
-    recipeCounter = 0;
+    resetRecipeCounter();
     vi.mocked(getMilkClarifiedRecipes).mockResolvedValue(
       testRecipes.map((recipe) => ({ ...recipe })),
     );

@@ -11,6 +11,7 @@ import { vi, beforeEach, describe, it } from 'vitest';
 import '#/instrumentation-client';
 import { buildSearchIndex, toSearchIndexItems } from '#/modules/buildSearchIndex';
 import { getRecipeUrl } from '#/modules/url';
+import { mockRecipe, resetRecipeCounter } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp, withVirtuosoViewport } from '#/vitest.setup';
 import RecipesPage from './page';
@@ -23,28 +24,6 @@ vi.mock('@cocktails/data/recipes', async () => {
   };
 });
 
-let recipeCounter = 0;
-
-const mockRecipe = (name: string, overrides: Partial<Recipe> = {}): Recipe => ({
-  name,
-  slug: `recipe-${++recipeCounter}`,
-  source: {
-    type: 'book',
-    name: 'Test Source',
-    slug: 'test-source',
-    link: 'https://example.com',
-    description: 'Test description',
-    recipeAmount: 1,
-  },
-  attributions: [],
-  ingredients: [],
-  preparation: 'shaken',
-  served_on: 'up',
-  glassware: 'coupe',
-  refs: [],
-  ...overrides,
-});
-
 const testRecipes: Recipe[] = [
   mockRecipe('Mojito'),
   mockRecipe('Margarita'),
@@ -54,7 +33,7 @@ const testRecipes: Recipe[] = [
 ];
 
 beforeEach(() => {
-  recipeCounter = 0;
+  resetRecipeCounter();
   vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
 });
 

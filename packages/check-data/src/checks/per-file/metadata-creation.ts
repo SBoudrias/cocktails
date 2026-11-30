@@ -16,6 +16,29 @@ import { writeJSON } from '../../infra/write-json.ts';
  * original monolith pass: the sort step replaces `data.ingredients`, and the
  * creation messages keep their pre-sort order.
  */
+/**
+ * Creates a stub category file, reports it for review, and marks the slug
+ * as tracked so later files treat it as existing. The `categoryType` is a
+ * FIXME except where the referencing file already carries a type.
+ */
+async function createMissingCategory(category: string, categoryType: string) {
+  const categorySlug = slugify(category);
+  if (ctx.categorySlugs.has(categorySlug)) return;
+
+  const categoryPath = path.join(PACKAGE_ROOT, 'data/categories', `${categorySlug}.json`);
+
+  await writeJSON(categoryPath, {
+    $schema: path.relative(
+      path.dirname(categoryPath),
+      path.resolve(PACKAGE_ROOT, 'schemas/category.schema.json'),
+    ),
+    name: category,
+    categoryType,
+  });
+  ctx.categorySlugs.add(categorySlug);
+  report.fail(`Created ${categoryPath} - review and set categoryType`);
+}
+
 export async function createMissingMetadata(
   input: FileCheckInput & {
     preCanonicalizationIngredients: Ingredient[];
@@ -48,24 +71,7 @@ export async function createMissingMetadata(
       }
 
       if (ingredient.type === 'category') {
-        if (ctx.categorySlugs.has(ingredientSlug)) continue;
-
-        const categoryPath = path.join(
-          PACKAGE_ROOT,
-          'data/categories',
-          `${ingredientSlug}.json`,
-        );
-
-        await writeJSON(categoryPath, {
-          $schema: path.relative(
-            path.dirname(categoryPath),
-            path.resolve(PACKAGE_ROOT, 'schemas/category.schema.json'),
-          ),
-          name: ingredient.name,
-          categoryType: 'FIXME',
-        });
-        ctx.categorySlugs.add(ingredientSlug);
-        report.fail(`Created ${categoryPath} - review and set categoryType`);
+        await createMissingCategory(ingredient.name, 'FIXME');
       } else {
         ctx.referencedIngredientSlugs.add(ingredientSlug);
 
@@ -105,50 +111,14 @@ export async function createMissingMetadata(
 
     // Make sure all categories have a metadata file
     for (const category of categories) {
-      const categorySlug = slugify(category);
-      if (ctx.categorySlugs.has(categorySlug)) continue;
-
-      const categoryPath = path.join(
-        PACKAGE_ROOT,
-        'data/categories',
-        `${categorySlug}.json`,
-      );
-
-      await writeJSON(categoryPath, {
-        $schema: path.relative(
-          path.dirname(categoryPath),
-          path.resolve(PACKAGE_ROOT, 'schemas/category.schema.json'),
-        ),
-        name: category,
-        categoryType: data.type ?? 'FIXME',
-      });
-      ctx.categorySlugs.add(categorySlug);
-      report.fail(`Created ${categoryPath} - review and set categoryType`);
+      await createMissingCategory(category, data.type ?? 'FIXME');
     }
   }
 
   // Make sure there's all parent categories have their metadata files
   if (schemaPath === 'schemas/category.schema.json') {
-    for (const category of data.parents ?? []) {
-      const categorySlug = slugify(category);
-      if (ctx.categorySlugs.has(categorySlug)) continue;
-
-      const categoryPath = path.join(
-        PACKAGE_ROOT,
-        'data/categories',
-        `${categorySlug}.json`,
-      );
-
-      await writeJSON(categoryPath, {
-        $schema: path.relative(
-          path.dirname(categoryPath),
-          path.resolve(PACKAGE_ROOT, 'schemas/category.schema.json'),
-        ),
-        name: category,
-        categoryType: 'FIXME',
-      });
-      ctx.categorySlugs.add(categorySlug);
-      report.fail(`Created ${categoryPath} - review and set categoryType`);
+    for (const parent of data.parents ?? []) {
+      await createMissingCategory(parent, 'FIXME');
     }
   }
 }

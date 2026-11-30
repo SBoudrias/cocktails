@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { YOUTUBE_CHANNEL_ROOT } from '@cocktails/data/constants';
+import { isRecord, readNumber, readString } from './json-record.ts';
 import { isUnairedBroadcast } from './live-broadcast.ts';
 import * as YouTubeAPI from './youtube-api.ts';
 
@@ -27,20 +28,6 @@ export type ReviewedVideo = {
   status: 'skip' | 'uncertain';
   reason: string;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function readString(value: Record<string, unknown>, key: string): string | undefined {
-  const field = value[key];
-  return typeof field === 'string' ? field : undefined;
-}
-
-function readNumber(value: Record<string, unknown>, key: string): number | undefined {
-  const field = value[key];
-  return typeof field === 'number' ? field : undefined;
-}
 
 function getErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
