@@ -49,8 +49,9 @@ jobs:
   jscpd:
     runs-on: ubuntu-latest
     # Observed locally: the full scan + baseline scan take ~2s; the runner's
-    # Node startup dominates. 3 min is generous headroom for a cold queue.
-    timeout-minutes: 3
+    # install and Node startup dominate. 5 min matches the other CI jobs'
+    # headroom while capping a stuck run.
+    timeout-minutes: 5
     steps:
       # Shallow is not enough: --baseline-from-ref reads origin/main's tree,
       # so the base ref must be present as a ref. fetch-depth 2 + the
@@ -62,13 +63,17 @@ jobs:
       - name: Fetch base ref 📥
         run: git fetch origin main --depth=1
 
-      # Pinned like the other workflows pin their actions: reproducible
-      # gates. The console-full reporter prints each [NEW] clone with its
-      # file positions and the duplicated fragment, so the failing job log
-      # shows exactly what to deduplicate — no report artifact to open.
+      # jscpd is installed through package.json + yarn.lock like every
+      # other tool — never npx: the gate runs the version the lockfile
+      # pins (5.4.3), and it moves through a normal dependency bump.
+      - uses: SBoudrias/fast-setup-node@95d68654de46bf028db39ab4106675eb11017e98 # v1
+
+      # The console-full reporter prints each [NEW] clone with its file
+      # positions and the duplicated fragment, so the failing job log shows
+      # exactly what to deduplicate — no report artifact to open.
       - name: jscpd — fail on clones new vs origin/main 🔍
         run: |
-          npx --yes jscpd@5.4.3 . \
+          yarn jscpd . \
             --ignore "**/node_modules/**,**/*.json,**/*.md,**/data/**,**/dist/**,**/.next/**" \
             --min-tokens 70 \
             --baseline-from-ref origin/main \
