@@ -1,16 +1,17 @@
 import type { Recipe } from '@cocktails/data';
 
-let recipeCounter = 0;
-
 /**
  * A minimal valid recipe for page tests that mock the data loaders: a book
  * recipe with no ingredients, ready to be reshaped through `overrides`
- * (ingredients, techniques, source…) per test.
+ * (ingredients, techniques, source…) per test. The slug is a fresh uuid:
+ * recipes only need slugs unique within a test's list, never deterministic
+ * ones — tests build their expected urls from the returned recipe — so
+ * there is no counter to reset between tests.
  */
 export function mockRecipe(name: string, overrides: Partial<Recipe> = {}): Recipe {
   return {
     name,
-    slug: `recipe-${++recipeCounter}`,
+    slug: crypto.randomUUID(),
     source: {
       type: 'book',
       name: 'Test Source',
@@ -27,10 +28,4 @@ export function mockRecipe(name: string, overrides: Partial<Recipe> = {}): Recip
     refs: [],
     ...overrides,
   };
-}
-
-/** Start a file's recipes at recipe-1 again, so slugs stay deterministic
- * however many times the module-level counter has ticked. */
-export function resetRecipeCounter() {
-  recipeCounter = 0;
 }

@@ -3,7 +3,7 @@ import { getAcidAdjustedRecipes } from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, vi } from 'vitest';
-import { mockRecipe, resetRecipeCounter } from '#/testing/mockRecipe';
+import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import AcidAdjustingPage from './page';
 
@@ -41,7 +41,6 @@ const testRecipes: Recipe[] = Array.from({ length: 29 }, (_, index) =>
 describe('AcidAdjustingPage', () => {
   beforeEach(() => {
     mockRouter.setCurrentUrl('/calculators/acid-adjusting');
-    resetRecipeCounter();
     vi.mocked(getAcidAdjustedRecipes).mockResolvedValue(testRecipes);
   });
   it('reads and updates the juice amount URL parameter', async () => {

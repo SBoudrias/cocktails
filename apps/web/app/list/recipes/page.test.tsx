@@ -11,7 +11,7 @@ import { vi, beforeEach, describe, it } from 'vitest';
 import '#/instrumentation-client';
 import { buildSearchIndex, toSearchIndexItems } from '#/modules/buildSearchIndex';
 import { getRecipeUrl } from '#/modules/url';
-import { mockRecipe, resetRecipeCounter } from '#/testing/mockRecipe';
+import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp, withVirtuosoViewport } from '#/vitest.setup';
 import RecipesPage from './page';
@@ -33,7 +33,6 @@ const testRecipes: Recipe[] = [
 ];
 
 beforeEach(() => {
-  resetRecipeCounter();
   vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
 });
 

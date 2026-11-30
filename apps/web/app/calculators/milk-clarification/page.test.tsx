@@ -5,7 +5,7 @@ import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getMilkClarificationCalculatorUrl, getRecipeUrl } from '#/modules/url';
-import { mockRecipe, resetRecipeCounter } from '#/testing/mockRecipe';
+import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import MilkClarificationCalculatorPage from './page';
 
@@ -40,7 +40,6 @@ const testRecipes: Recipe[] = [
 describe('MilkClarificationCalculatorPage', () => {
   beforeEach(() => {
     mockRouter.setCurrentUrl('/calculators/milk-clarification');
-    resetRecipeCounter();
     vi.mocked(getMilkClarifiedRecipes).mockResolvedValue(
       testRecipes.map((recipe) => ({ ...recipe })),
     );
