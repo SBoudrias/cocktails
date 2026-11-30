@@ -1,8 +1,10 @@
 import { getAllIngredients, getIngredient } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
-import { screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { withAppAdapter } from '#/testing/appAdapter';
 import { setupApp } from '#/vitest.setup';
 import BottlesPage from './page';
 
@@ -74,17 +76,15 @@ describe('BottlesPage', () => {
   });
 
   it('URL updates with search param when typing', async () => {
-    const onUrlUpdate = vi.fn();
-    const { user } = await setupApp(await BottlesPage(), {
-      nuqsOptions: { onUrlUpdate },
+    window.history.replaceState(null, '', '/list/bottles');
+    const user = userEvent.setup();
+    render(withAppAdapter(await BottlesPage()));
+
+    await user.type(screen.getByRole('searchbox'), 'gin');
+
+    await waitFor(() => {
+      expect(window.location.search).toBe('?search=gin');
     });
-
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'gin');
-
-    expect(onUrlUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ queryString: '?search=gin' }),
-    );
   });
 
   it('shows no results when search has no matches', async () => {

@@ -3,6 +3,7 @@ import { getAcidAdjustedRecipes } from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, vi } from 'vitest';
+import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import AcidAdjustingPage from './page';
 
@@ -14,48 +15,32 @@ vi.mock('@cocktails/data/recipes', async () => {
   };
 });
 
-let recipeCounter = 0;
-
-const mockRecipe = (name: string): Recipe => ({
-  name,
-  slug: `recipe-${++recipeCounter}`,
-  source: {
-    type: 'book',
-    name: 'Test Source',
-    slug: 'test-source',
-    link: 'https://example.com',
-    description: 'Test description',
-    recipeAmount: 1,
-  },
-  attributions: [],
-  ingredients: [
-    {
-      name: 'Lime juice',
-      slug: 'lime-juice',
-      type: 'juice',
-      technique: { technique: 'acid-adjustment' },
-      quantity: { amount: 1, unit: 'oz' },
-      categories: [],
-      refs: [],
-      ingredients: [],
-    },
-  ],
-  preparation: 'shaken',
-  served_on: 'up',
-  glassware: 'coupe',
-  refs: [],
-});
+// The acid-adjusted list: every recipe's lime juice carries the technique.
+const acidAdjustedRecipe = (name: string): Recipe =>
+  mockRecipe(name, {
+    ingredients: [
+      {
+        name: 'Lime juice',
+        slug: 'lime-juice',
+        type: 'juice',
+        technique: { technique: 'acid-adjustment' },
+        quantity: { amount: 1, unit: 'oz' },
+        categories: [],
+        refs: [],
+        ingredients: [],
+      },
+    ],
+  });
 
 // The real set holds 29 recipes: the long-list shape, drawer behind a
 // see-all row.
 const testRecipes: Recipe[] = Array.from({ length: 29 }, (_, index) =>
-  mockRecipe(`Acid Recipe ${String(index + 1).padStart(2, '0')}`),
+  acidAdjustedRecipe(`Acid Recipe ${String(index + 1).padStart(2, '0')}`),
 );
 
 describe('AcidAdjustingPage', () => {
   beforeEach(() => {
     mockRouter.setCurrentUrl('/calculators/acid-adjusting');
-    recipeCounter = 0;
     vi.mocked(getAcidAdjustedRecipes).mockResolvedValue(testRecipes);
   });
   it('reads and updates the juice amount URL parameter', async () => {

@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { RECIPE_ROOT } from '@cocktails/data/constants';
+import { isRecord, readNumber, readString } from './json-record.ts';
 
 const PROJECT_ROOT = path.resolve(RECIPE_ROOT, '../../../..');
 
@@ -9,20 +10,6 @@ export type RecipeVideoReference = {
   recipePath: string;
   start?: number;
 };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
-}
-
-function readString(value: Record<string, unknown>, key: string): string | undefined {
-  const field = value[key];
-  return typeof field === 'string' ? field : undefined;
-}
-
-function readNumber(value: Record<string, unknown>, key: string): number | undefined {
-  const field = value[key];
-  return typeof field === 'number' ? field : undefined;
-}
 
 function getYoutubeRefs(recipe: unknown): Array<{ videoId: string; start?: number }> {
   if (!isRecord(recipe) || !Array.isArray(recipe.refs)) return [];

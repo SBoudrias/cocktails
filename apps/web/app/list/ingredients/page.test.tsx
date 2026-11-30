@@ -2,10 +2,12 @@ import { getAllCategories, getCategory } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import { getAllIngredients, getIngredient } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
-import { screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
 import { getCategoryUrl } from '#/modules/url';
+import { withAppAdapter } from '#/testing/appAdapter';
 import { setupApp } from '#/vitest.setup';
 import IngredientsPage from './page';
 
@@ -74,17 +76,15 @@ describe('IngredientsPage', () => {
   });
 
   it('URL updates with search param when typing', async () => {
-    const onUrlUpdate = vi.fn();
-    const { user } = await setupApp(await IngredientsPage(), {
-      nuqsOptions: { onUrlUpdate },
+    window.history.replaceState(null, '', '/list/ingredients');
+    const user = userEvent.setup();
+    render(withAppAdapter(await IngredientsPage()));
+
+    await user.type(screen.getByRole('searchbox'), 'gin');
+
+    await waitFor(() => {
+      expect(window.location.search).toBe('?search=gin');
     });
-
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'gin');
-
-    expect(onUrlUpdate).toHaveBeenLastCalledWith(
-      expect.objectContaining({ queryString: '?search=gin' }),
-    );
   });
 
   it('shows no results when search has no matches', async () => {

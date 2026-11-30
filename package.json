@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "yarn workspace @cocktails/web dev",
     "knip": "knip",
+    "jscpd": "jscpd",
     "lint": "yarn workspaces foreach -A --exclude cocktails-monorepo -p --interlaced run lint && oxlint . --type-aware && oxfmt . --check && node packages/oxlint-plugin/src/scan-conflicts.ts",
     "test": "vitest --run --coverage",
     "check-data": "turbo run check-data --filter=@cocktails/data",
@@ -24,6 +25,7 @@
     "@vitest/browser": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "fast-check": "^4.11.0",
+    "jscpd": "5.4.3",
     "knip": "^6.48.0",
     "msw": "^3.0.7",
     "nano-staged": "^1.0.2",

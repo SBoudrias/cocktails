@@ -2,17 +2,16 @@ import type { Recipe } from '@cocktails/data';
 import { getAllRecipes } from '@cocktails/data/recipes';
 import { act, render, screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { MemoryRouterProvider } from 'next-router-mock/MemoryRouterProvider';
-import { NuqsAdapter } from 'nuqs/adapters/react';
-import type { ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { vi, beforeEach, describe, it } from 'vitest';
 // The app's client setup: enables nuqs history sync, as in the browser.
 import '#/instrumentation-client';
 import { buildSearchIndex, toSearchIndexItems } from '#/modules/buildSearchIndex';
 import { getRecipeUrl } from '#/modules/url';
+import { withAppAdapter } from '#/testing/appAdapter';
+import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
-import { setupApp, withVirtuosoViewport } from '#/vitest.setup';
+import { setupApp } from '#/vitest.setup';
 import RecipesPage from './page';
 
 vi.mock('@cocktails/data/recipes', async () => {
@@ -21,28 +20,6 @@ vi.mock('@cocktails/data/recipes', async () => {
     ...actual,
     getAllRecipes: vi.fn(),
   };
-});
-
-let recipeCounter = 0;
-
-const mockRecipe = (name: string, overrides: Partial<Recipe> = {}): Recipe => ({
-  name,
-  slug: `recipe-${++recipeCounter}`,
-  source: {
-    type: 'book',
-    name: 'Test Source',
-    slug: 'test-source',
-    link: 'https://example.com',
-    description: 'Test description',
-    recipeAmount: 1,
-  },
-  attributions: [],
-  ingredients: [],
-  preparation: 'shaken',
-  served_on: 'up',
-  glassware: 'coupe',
-  refs: [],
-  ...overrides,
 });
 
 const testRecipes: Recipe[] = [
@@ -54,7 +31,6 @@ const testRecipes: Recipe[] = [
 ];
 
 beforeEach(() => {
-  recipeCounter = 0;
   vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
 });
 
@@ -397,18 +373,6 @@ describe('RecipesPage', () => {
 // router navigations through the patched History API. setupApp mounts nuqs's
 // testing adapter, which fakes exactly that, so these tests mount the real one.
 describe('RecipesPage with the app URL adapter', () => {
-  function withAppAdapter(ui: ReactNode) {
-    return (
-      <MemoryRouterProvider>
-        <NuqsAdapter>{withVirtuosoViewport(ui)}</NuqsAdapter>
-      </MemoryRouterProvider>
-    );
-  }
-
-  afterEach(() => {
-    window.history.replaceState(null, '', '/');
-  });
-
   it('prerenders the first letters only; the rest waits for the index', async () => {
     const { firstApple, zombie, recipes } = mockLongList();
     vi.mocked(getAllRecipes).mockResolvedValue(recipes);

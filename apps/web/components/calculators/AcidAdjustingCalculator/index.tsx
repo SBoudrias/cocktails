@@ -3,7 +3,7 @@
 import { cn } from 'cn';
 import Link from 'next/link';
 import { parseAsString, useQueryState } from 'nuqs';
-import { useState } from 'react';
+import { type ComponentProps, useState } from 'react';
 import { match } from 'ts-pattern';
 import { Alert } from '#/components/ui/alert';
 import { Button } from '#/components/ui/button';
@@ -51,6 +51,97 @@ function AcidProfileSelector({
   );
 }
 
+type LabeledFieldProps = ComponentProps<typeof LabeledField>;
+
+/** One acidity input: its controlled state, units and validation copy. */
+type AcidityField = Pick<
+  LabeledFieldProps,
+  'label' | 'unit' | 'value' | 'error' | 'helperText'
+> & { onChange: LabeledFieldProps['onChange'] };
+
+/**
+ * The acidity state the powder and solution calculators share: the juice's
+ * current acidity and the target acidity, as controlled inputs with their
+ * validity rules. The juice volume itself stays with each calculator (weight
+ * in grams for powder, amount in oz for solution), which prepends it to the
+ * shared `acidityFields` when rendering.
+ */
+function useAcidity({ defaultAcidity }: { defaultAcidity: number }) {
+  const [targetAcidityValue, setTargetAcidity] = useState(() =>
+    DEFAULT_TARGET_ACIDITY.toString(),
+  );
+  const [acidAmountValue, setAcidAmount] = useState(() => defaultAcidity.toString());
+
+  const targetAcidity = parseNumber(targetAcidityValue);
+  const acidAmount = parseNumber(acidAmountValue);
+  const isAcidAmountValid = Number.isFinite(acidAmount) && acidAmount >= 0;
+  const isTargetAcidityValid =
+    Number.isFinite(targetAcidity) && targetAcidity > acidAmount;
+
+  const acidityFields: Array<AcidityField> = [
+    {
+      label: 'Juice acidity',
+      unit: '%',
+      value: acidAmountValue,
+      onChange: (event) => {
+        setAcidAmount(event.target.value);
+      },
+      error: !isAcidAmountValid,
+      helperText: !isAcidAmountValid ? 'Must be zero or greater' : undefined,
+    },
+    {
+      label: 'Target acidity',
+      unit: '%',
+      value: targetAcidityValue,
+      onChange: (event) => {
+        setTargetAcidity(event.target.value);
+      },
+      error: !isTargetAcidityValid,
+      helperText: !isTargetAcidityValid
+        ? 'Must be greater than juice acidity'
+        : undefined,
+    },
+  ];
+
+  return {
+    targetAcidity,
+    acidAmount,
+    isAcidAmountValid,
+    isTargetAcidityValid,
+    acidityFields,
+    reset: () => {
+      setTargetAcidity(DEFAULT_TARGET_ACIDITY.toString());
+      setAcidAmount(defaultAcidity.toString());
+    },
+  };
+}
+
+/**
+ * The acidity inputs of both calculators: the shared Juice acidity and
+ * Target acidity fields from `useAcidity`, preceded by the juice-volume
+ * field each calculator passes in.
+ */
+function AcidityFields({
+  juiceField,
+  acidityFields,
+}: {
+  juiceField: AcidityField;
+  acidityFields: Array<AcidityField>;
+}) {
+  return (
+    <div className="flex flex-col gap-2 min-[600px]:flex-row min-[600px]:items-center">
+      {[juiceField, ...acidityFields].map((field) => (
+        <LabeledField
+          key={field.label}
+          type="number"
+          className="min-w-0 flex-1"
+          {...field}
+        />
+      ))}
+    </div>
+  );
+}
+
 function PowderCalculator({
   defaultAcidity,
   profile,
@@ -62,14 +153,16 @@ function PowderCalculator({
   onProfileChange: (profile: AcidProfile) => void;
   showFullCalculatorLink: boolean;
 }) {
-  const [targetAcidityValue, setTargetAcidity] = useState(() =>
-    DEFAULT_TARGET_ACIDITY.toString(),
-  );
-  const [acidAmountValue, setAcidAmount] = useState(() => defaultAcidity.toString());
   const [weightValue, setWeight] = useState('100');
+  const {
+    targetAcidity,
+    acidAmount,
+    isAcidAmountValid,
+    isTargetAcidityValid,
+    acidityFields,
+    reset,
+  } = useAcidity({ defaultAcidity });
 
-  const targetAcidity = parseNumber(targetAcidityValue);
-  const acidAmount = parseNumber(acidAmountValue);
   const weight = parseNumber(weightValue);
   const acidPercentages = match(profile)
     .with('lime', () => ({
@@ -83,9 +176,6 @@ function PowderCalculator({
     .exhaustive();
 
   const isWeightValid = Number.isFinite(weight) && weight > 0;
-  const isAcidAmountValid = Number.isFinite(acidAmount) && acidAmount >= 0;
-  const isTargetAcidityValid =
-    Number.isFinite(targetAcidity) && targetAcidity > acidAmount;
   const isProfilePossible = !isTargetAcidityValid || acidPercentages.citric >= 0;
   const isAdjustmentValid =
     isWeightValid && isAcidAmountValid && isTargetAcidityValid && isProfilePossible;
@@ -100,46 +190,19 @@ function PowderCalculator({
   return (
     <CardContent className="flex flex-col gap-4">
       <AcidProfileSelector profile={profile} onChange={onProfileChange} />
-      <div className="flex flex-col gap-2 min-[600px]:flex-row min-[600px]:items-center">
-        <LabeledField
-          label="Juice weight"
-          unit="grams"
-          value={weightValue}
-          type="number"
-          onChange={(event) => {
+      <AcidityFields
+        juiceField={{
+          label: 'Juice weight',
+          unit: 'grams',
+          value: weightValue,
+          onChange: (event) => {
             setWeight(event.target.value);
-          }}
-          error={!isWeightValid}
-          helperText={!isWeightValid ? 'Must be greater than zero' : undefined}
-          className="min-w-0 flex-1"
-        />
-        <LabeledField
-          label="Juice acidity"
-          unit="%"
-          value={acidAmountValue}
-          type="number"
-          onChange={(event) => {
-            setAcidAmount(event.target.value);
-          }}
-          error={!isAcidAmountValid}
-          helperText={!isAcidAmountValid ? 'Must be zero or greater' : undefined}
-          className="min-w-0 flex-1"
-        />
-        <LabeledField
-          label="Target acidity"
-          unit="%"
-          value={targetAcidityValue}
-          type="number"
-          onChange={(event) => {
-            setTargetAcidity(event.target.value);
-          }}
-          error={!isTargetAcidityValid}
-          helperText={
-            !isTargetAcidityValid ? 'Must be greater than juice acidity' : undefined
-          }
-          className="min-w-0 flex-1"
-        />
-      </div>
+          },
+          error: !isWeightValid,
+          helperText: !isWeightValid ? 'Must be greater than zero' : undefined,
+        }}
+        acidityFields={acidityFields}
+      />
       {!isProfilePossible && (
         <Alert severity="error">
           The juice already contains too much citric acid to reach the selected Lime
@@ -176,8 +239,7 @@ function PowderCalculator({
         <Button
           variant="text-secondary"
           onClick={() => {
-            setTargetAcidity(DEFAULT_TARGET_ACIDITY.toString());
-            setAcidAmount(defaultAcidity.toString());
+            reset();
             setWeight('100');
           }}
           aria-label="Reset powder adjustment to defaults"
@@ -298,18 +360,17 @@ function SolutionCalculator({
     juiceAmountParser,
   );
   const [initialJuiceAmount] = useState(juiceAmountValue);
-  const [targetAcidityValue, setTargetAcidity] = useState(() =>
-    DEFAULT_TARGET_ACIDITY.toString(),
-  );
-  const [acidAmountValue, setAcidAmount] = useState(() => defaultAcidity.toString());
+  const {
+    targetAcidity,
+    acidAmount,
+    isAcidAmountValid,
+    isTargetAcidityValid,
+    acidityFields,
+    reset,
+  } = useAcidity({ defaultAcidity });
 
   const juiceAmount = parseNumber(juiceAmountValue);
-  const targetAcidity = parseNumber(targetAcidityValue);
-  const acidAmount = parseNumber(acidAmountValue);
   const isJuiceAmountValid = Number.isFinite(juiceAmount) && juiceAmount > 0;
-  const isAcidAmountValid = Number.isFinite(acidAmount) && acidAmount >= 0;
-  const isTargetAcidityValid =
-    Number.isFinite(targetAcidity) && targetAcidity > acidAmount;
   const solutionAmount =
     isJuiceAmountValid && isAcidAmountValid && isTargetAcidityValid
       ? juiceAmount * (targetAcidity - acidAmount)
@@ -317,46 +378,19 @@ function SolutionCalculator({
 
   return (
     <CardContent className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2 min-[600px]:flex-row min-[600px]:items-center">
-        <LabeledField
-          label="Juice amount"
-          unit="oz"
-          value={juiceAmountValue}
-          type="number"
-          onChange={(event) => {
+      <AcidityFields
+        juiceField={{
+          label: 'Juice amount',
+          unit: 'oz',
+          value: juiceAmountValue,
+          onChange: (event) => {
             void setJuiceAmount(event.target.value);
-          }}
-          error={!isJuiceAmountValid}
-          helperText={!isJuiceAmountValid ? 'Must be greater than zero' : undefined}
-          className="min-w-0 flex-1"
-        />
-        <LabeledField
-          label="Juice acidity"
-          unit="%"
-          value={acidAmountValue}
-          type="number"
-          onChange={(event) => {
-            setAcidAmount(event.target.value);
-          }}
-          error={!isAcidAmountValid}
-          helperText={!isAcidAmountValid ? 'Must be zero or greater' : undefined}
-          className="min-w-0 flex-1"
-        />
-        <LabeledField
-          label="Target acidity"
-          unit="%"
-          value={targetAcidityValue}
-          type="number"
-          onChange={(event) => {
-            setTargetAcidity(event.target.value);
-          }}
-          error={!isTargetAcidityValid}
-          helperText={
-            !isTargetAcidityValid ? 'Must be greater than juice acidity' : undefined
-          }
-          className="min-w-0 flex-1"
-        />
-      </div>
+          },
+          error: !isJuiceAmountValid,
+          helperText: !isJuiceAmountValid ? 'Must be greater than zero' : undefined,
+        }}
+        acidityFields={acidityFields}
+      />
       <LabeledField
         label="Acid solution to add"
         unit="ml"
@@ -376,8 +410,7 @@ function SolutionCalculator({
           variant="text-secondary"
           onClick={() => {
             void setJuiceAmount(initialJuiceAmount);
-            setTargetAcidity(DEFAULT_TARGET_ACIDITY.toString());
-            setAcidAmount(defaultAcidity.toString());
+            reset();
           }}
           aria-label="Reset juice adjustment to defaults"
         >

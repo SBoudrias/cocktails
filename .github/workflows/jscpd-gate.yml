@@ -1,0 +1,81 @@
+name: jscpd gate
+
+# Blocks newly-introduced duplication: jscpd compares the PR's tree against
+# origin/main's and fails when a clone exists that the baseline ref does not
+# have. Pre-existing duplication anywhere is tolerated — only clones new to
+# this PR fail, so the gate never punishes a PR for history it did not write.
+# (#718 brought the codebase to 0 clones at min-tokens 70, so any [NEW] hit
+# is duplication this diff introduced.)
+#
+# jscpd's own docs warn that threshold-based gates (fail above N% repo-wide)
+# are the most common reason projects disable it: a ratchet of one number
+# against the whole tree breaks on every merge to main that adds legitimate
+# duplication. --baseline-from-ref is the documented CI pattern instead: the
+# base ref is scanned with the same config, clones absent from it are marked
+# [NEW], and --fail-on-new-clones 0 turns exactly those into a failure.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # Only gate when source the scan reads can change: code and tests
+    # everywhere, plus the workflow itself. Data/config/docs changes cannot
+    # produce clones — the ignore set already skips them — and the CI
+    # workflow runs lint and tests on every PR with no path filter, so PRs
+    # that only touch those stay gated there.
+    paths:
+      - apps/**/*.ts
+      - apps/**/*.tsx
+      - packages/**/*.ts
+      - packages/**/*.tsx
+      - .github/workflows/jscpd-gate.yml
+  push:
+    branches: [main]
+    paths:
+      - apps/**/*.ts
+      - apps/**/*.tsx
+      - packages/**/*.ts
+      - packages/**/*.tsx
+      - .github/workflows/jscpd-gate.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  # A newer push to the same PR cancels a run testing a commit nobody waits
+  # on; runs on main always finish (they only refresh origin/main's health).
+  group: jscpd-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  jscpd:
+    runs-on: ubuntu-latest
+    # Observed locally: the full scan + baseline scan take ~2s; the runner's
+    # install and Node startup dominate. 5 min matches the other CI jobs'
+    # headroom while capping a stuck run.
+    timeout-minutes: 5
+    steps:
+      # Shallow is not enough: --baseline-from-ref reads origin/main's tree,
+      # so the base ref must be present as a ref. fetch-depth 2 + the
+      # explicit fetch below covers a fresh PR and force-pushes alike.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+
+      - name: Fetch base ref 📥
+        run: git fetch origin main --depth=1
+
+      # jscpd is installed through package.json + yarn.lock like every
+      # other tool — never npx: the gate runs the version the lockfile
+      # pins (5.4.3), and it moves through a normal dependency bump.
+      - uses: SBoudrias/fast-setup-node@95d68654de46bf028db39ab4106675eb11017e98 # v1
+
+      # The console-full reporter prints each [NEW] clone with its file
+      # positions and the duplicated fragment, so the failing job log shows
+      # exactly what to deduplicate — no report artifact to open.
+      - name: jscpd — fail on clones new vs origin/main 🔍
+        run: |
+          yarn jscpd . \
+            --ignore "**/node_modules/**,**/*.json,**/*.md,**/data/**,**/dist/**,**/.next/**" \
+            --min-tokens 70 \
+            --baseline-from-ref origin/main \
+            --fail-on-new-clones 0 \
+            --reporters consoleFull
