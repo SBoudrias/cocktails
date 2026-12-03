@@ -7,6 +7,7 @@ const nextConfig: NextConfig = {
   reactCompiler: true,
   typedRoutes: true,
   experimental: {
+    agentUpgrade: 'latest',
     cpus: 8,
     staticGenerationMaxConcurrency: 4,
     turbopackRustReactCompiler: true,
