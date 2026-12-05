@@ -228,7 +228,7 @@ __metadata:
     "@testing-library/user-event": "npm:^14.6.13"
     "@types/react": "npm:19.3.2"
     "@types/react-dom": "npm:19.3.0"
-    "@ui-sdk/core": "npm:^0.1.0-beta.17"
+    "@ui-sdk/core": "npm:^0.1.0-beta.23"
     "@ui-sdk/react": "npm:^0.1.0-beta.2"
     class-variance-authority: "npm:0.7.1"
     cn: "npm:0.5.2"
@@ -2236,10 +2236,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ui-sdk/core@npm:^0.1.0-beta.17":
-  version: 0.1.0-beta.17
-  resolution: "@ui-sdk/core@npm:0.1.0-beta.17"
-  checksum: 10c0/00e8bb2041ab78cec8c3480500fc87cb9ff69ff7a4569a23be1fcca3bfab3cd184fbed085ada0b5d3b8e0d7e2d71f0827e91dd529dbcd71b7b68da105ff5004b
+"@ui-sdk/core@npm:^0.1.0-beta.23":
+  version: 0.1.0-beta.23
+  resolution: "@ui-sdk/core@npm:0.1.0-beta.23"
+  checksum: 10c0/5ed0b910001de1050e79c797aae2058defd95139a0ddf1ef97e12ddc6db6561a6cc8c26ace7a9988646a6379997af04f9e46e025e6ec44ebe3af1ae0906001b0
   languageName: node
   linkType: hard
 
