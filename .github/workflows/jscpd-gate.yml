@@ -66,7 +66,7 @@ jobs:
       # jscpd is installed through package.json + yarn.lock like every
       # other tool — never npx: the gate runs the version the lockfile
       # pins (5.4.3), and it moves through a normal dependency bump.
-      - uses: SBoudrias/fast-setup-node@95d68654de46bf028db39ab4106675eb11017e98 # v1
+      - uses: SBoudrias/fast-setup-node@4d209a1da790e72079015f71c547eff79331b630 # v1
 
       # The console-full reporter prints each [NEW] clone with its file
       # positions and the duplicated fragment, so the failing job log shows
