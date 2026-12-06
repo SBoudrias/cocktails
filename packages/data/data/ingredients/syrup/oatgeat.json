@@ -1,0 +1,52 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Oatgeat",
+  "type": "syrup",
+  "categories": ["Orgeat"],
+  "ingredients": [
+    {
+      "name": "Oat milk",
+      "type": "other",
+      "quantity": {
+        "amount": 340,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "sugar",
+      "type": "other",
+      "quantity": {
+        "amount": 440,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "Amaretto",
+      "type": "category",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Cognac",
+      "type": "category",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Combine the oat milk and sugar until fully dissolved.",
+    "Stir in the amaretto and cognac."
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "HlTpaO8LT2s",
+      "channel": "educated-barfly",
+      "start": 167
+    }
+  ]
+}

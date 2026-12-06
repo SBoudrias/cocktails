@@ -1,0 +1,42 @@
+{
+  "$schema": "../../../../schemas/recipe.schema.json",
+  "name": "Infante",
+  "preparation": "shaken",
+  "served_on": "up",
+  "glassware": "coupe",
+  "ingredients": [
+    {
+      "name": "Lime juice",
+      "type": "juice",
+      "quantity": {
+        "amount": 0.75,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Oatgeat",
+      "type": "syrup",
+      "quantity": {
+        "amount": 0.75,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Tequila reposado",
+      "type": "category",
+      "quantity": {
+        "amount": 2,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": ["Shake all ingredients with ice.", "Strain into a chilled coupe."],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "HlTpaO8LT2s",
+      "channel": "educated-barfly",
+      "start": 484
+    }
+  ]
+}

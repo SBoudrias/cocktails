@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Bird's Original Custard Powder",
+  "type": "other",
+  "description": "Custard powder made with cornflour, invented in 1837 as an egg-free alternative for custard"
+}

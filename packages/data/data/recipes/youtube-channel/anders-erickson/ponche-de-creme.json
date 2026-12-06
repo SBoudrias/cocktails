@@ -1,0 +1,93 @@
+{
+  "$schema": "../../../../schemas/recipe.schema.json",
+  "name": "Ponche de Crème",
+  "preparation": "other",
+  "served_on": "ice cubes",
+  "glassware": "old fashioned",
+  "servings": 10,
+  "ingredients": [
+    {
+      "name": "lime",
+      "type": "fruit",
+      "technique": {
+        "technique": "cut",
+        "type": "zested"
+      },
+      "quantity": {
+        "amount": 1,
+        "unit": "unit"
+      }
+    },
+    {
+      "name": "Whole egg",
+      "type": "other",
+      "quantity": {
+        "amount": 3,
+        "unit": "unit"
+      }
+    },
+    {
+      "name": "Vanilla extract",
+      "type": "other",
+      "quantity": {
+        "amount": 2,
+        "unit": "tsp"
+      }
+    },
+    {
+      "name": "Sweetened condensed milk",
+      "type": "other",
+      "quantity": {
+        "amount": 10,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "evaporated milk",
+      "type": "other",
+      "quantity": {
+        "amount": 12,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Angostura bitters",
+      "type": "bitter",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Angostura 1919 rum",
+      "type": "spirit",
+      "quantity": {
+        "amount": 12,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Nutmeg",
+      "type": "spice",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "tsp"
+      }
+    }
+  ],
+  "instructions": [
+    "In a mixing bowl, whisk together the eggs and lime zest.",
+    "Add the evaporated milk, followed by the sweetened condensed milk, and mix until fully incorporated.",
+    "Add the rum, bitters, vanilla, and nutmeg, and mix to combine.",
+    "Fine-strain, bottle, and rest in the fridge for at least 12 hours.",
+    "Shake gently before serving on the rocks with freshly grated nutmeg. Keep refrigerated and enjoy within 3-5 days."
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "_PYZd-sstE0",
+      "channel": "anders-erickson",
+      "start": 314
+    }
+  ]
+}

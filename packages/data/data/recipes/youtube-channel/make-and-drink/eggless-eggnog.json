@@ -1,0 +1,81 @@
+{
+  "$schema": "../../../../schemas/recipe.schema.json",
+  "name": "Eggless Eggnog",
+  "preparation": "other",
+  "served_on": "up",
+  "glassware": "punch",
+  "servings": 8,
+  "ingredients": [
+    {
+      "name": "Bird's Original Custard Powder",
+      "type": "other",
+      "quantity": {
+        "amount": 10,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "sugar",
+      "type": "other",
+      "quantity": {
+        "amount": 110,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "Heavy whipping cream",
+      "type": "other",
+      "quantity": {
+        "amount": 8.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Whole milk",
+      "type": "other",
+      "quantity": {
+        "amount": 14,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Sherry (Amontillado)",
+      "type": "category",
+      "quantity": {
+        "amount": 3,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Chairman's Reserve rum",
+      "type": "spirit",
+      "quantity": {
+        "amount": 4,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Cognac",
+      "type": "category",
+      "quantity": {
+        "amount": 4,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Whisk the custard powder into 4 oz of the cold milk.",
+    "Heat over medium-low, whisking constantly, until it bubbles and thickens. Continue cooking for 60 seconds, then remove from the heat.",
+    "Gradually whisk in the remainder of the cold milk.",
+    "Transfer to a blender along with the heavy cream, sugar, and spirits, and blend to incorporate.",
+    "Refrigerate overnight before serving. Serve with freshly grated nutmeg."
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "luJOFkyQG14",
+      "channel": "make-and-drink",
+      "start": 243
+    }
+  ]
+}
