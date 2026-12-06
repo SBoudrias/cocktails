@@ -1,8 +1,12 @@
-import { getRecipe, getRecipesFromSource } from '@cocktails/data/recipes';
+import type { Book, YoutubeChannel } from '@cocktails/data';
+import { getRecipesFromSource } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
+import { getSource } from '@cocktails/data/sources';
+import type * as SourcesModule from '@cocktails/data/sources';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import SourcePage from './page';
 
@@ -10,136 +14,165 @@ vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipesFromSource: vi.fn(),
 }));
+vi.mock('@cocktails/data/sources', async (importOriginal) => ({
+  ...(await importOriginal<typeof SourcesModule>()),
+  getSource: vi.fn(),
+}));
 
-// Using Anders Erickson YouTube channel as the main test source
-const TEST_YOUTUBE = {
-  type: 'youtube-channel' as const,
-  slug: 'anders-erickson',
-  name: 'Anders Erickson',
+/**
+ * Every source and recipe on these pages is synthetic: what the page renders
+ * is asserted against the fixtures built in this file, never against the
+ * real data corpus. Adding recipes or sources to the corpus cannot break
+ * these tests; the corpus itself is covered by the @cocktails/data module
+ * tests.
+ */
+
+const youtubeSource: YoutubeChannel = {
+  type: 'youtube-channel',
+  name: 'Test Channel',
+  slug: 'test-channel',
+  links: ['https://example.com'],
+  description: 'Test channel description',
+  recipeAmount: 2,
 };
 
-// Using a second YouTube channel for variety testing
-const TEST_YOUTUBE_ALT = {
-  type: 'youtube-channel' as const,
-  slug: 'educated-barfly',
-  name: 'The Educated Barfly',
+const altYoutubeSource: YoutubeChannel = {
+  type: 'youtube-channel',
+  name: 'Other Test Channel',
+  slug: 'other-test-channel',
+  links: ['https://example.com'],
+  description: 'Other test channel description',
+  recipeAmount: 1,
 };
 
-const [andersRecipes, educatedBarflyRecipe, smugglersCoveRecipes, sippinSafariRecipe] =
-  await Promise.all([
-    Promise.all([
-      getRecipe({ type: 'youtube-channel', slug: 'anders-erickson' }, 'mezcal-margarita'),
-      getRecipe({ type: 'youtube-channel', slug: 'anders-erickson' }, 'daiquiri'),
-    ]),
-    getRecipe(
-      { type: 'youtube-channel', slug: 'educated-barfly' },
-      'hot-diggity-daiquiri',
-    ),
-    Promise.all([
-      getRecipe(
-        { type: 'book', slug: 'smugglers-cove' },
-        'aku-aku',
-        '01_The Birth of Tiki',
-      ),
-      getRecipe(
-        { type: 'book', slug: 'smugglers-cove' },
-        'pupule',
-        '01_The Birth of Tiki',
-      ),
-      getRecipe(
-        { type: 'book', slug: 'smugglers-cove' },
-        'three-dots-and-a-dash',
-        '01_The Birth of Tiki',
-      ),
-      getRecipe(
-        { type: 'book', slug: 'smugglers-cove' },
-        'suffering-bastard',
-        '02_The Golden Era',
-      ),
-      getRecipe(
-        { type: 'book', slug: 'smugglers-cove' },
-        'zombie',
-        '09_Eight Essential Exotic Elixirs',
-      ),
-    ]),
-    getRecipe({ type: 'book', slug: 'sippin-safari' }, 'caribbean-punch'),
-  ]);
-const educatedBarflyRecipes = [educatedBarflyRecipe];
-const sippinSafariRecipes = [sippinSafariRecipe];
+const chapterBook: Book = {
+  type: 'book',
+  name: 'Test Chapter Book',
+  slug: 'test-chapter-book',
+  link: 'https://example.com',
+  description: 'Test chapter book description',
+  recipeAmount: 5,
+};
+
+const plainBook: Book = {
+  type: 'book',
+  name: 'Test Plain Book',
+  slug: 'test-plain-book',
+  link: 'https://example.com',
+  description: 'Test plain book description',
+  recipeAmount: 1,
+};
+
+const [mezcalMargarita, testDaiquiri] = [
+  mockRecipe('Test Mezcal Margarita', { source: youtubeSource }),
+  mockRecipe('Test Daiquiri', { source: youtubeSource }),
+];
+
+const hotDiggityDaiquiri = mockRecipe('Test Hot Diggity Daiquiri', {
+  source: altYoutubeSource,
+});
+
+const firstChapter = { order: 1, name: 'Test First Chapter' } as const;
+const secondChapter = { order: 2, name: 'Test Second Chapter' } as const;
+
+/** A book ref pinning the recipe to one of the book's pages. */
+const bookPage = (page: number) =>
+  ({ type: 'book', title: chapterBook.name, page }) as const;
+
+const chapterRecipes = [
+  mockRecipe('Test Aku Aku', {
+    source: chapterBook,
+    chapter: firstChapter,
+    refs: [bookPage(10)],
+  }),
+  mockRecipe('Test Pupule', {
+    source: chapterBook,
+    chapter: firstChapter,
+    refs: [bookPage(20)],
+  }),
+  mockRecipe('Test Three Dots', {
+    source: chapterBook,
+    chapter: firstChapter,
+    refs: [bookPage(30)],
+  }),
+  mockRecipe('Test Suffering Bastard', {
+    source: chapterBook,
+    chapter: secondChapter,
+    refs: [bookPage(40)],
+  }),
+  mockRecipe('Test Zombie', {
+    source: chapterBook,
+    chapter: { order: 9, name: 'Test Ninth Chapter' },
+    refs: [bookPage(50)],
+  }),
+];
+
+const plainBookRecipes = [mockRecipe('Test Caribbean Punch', { source: plainBook })];
+
+vi.mocked(getSource).mockImplementation(async (type, slug) => {
+  if (type === 'youtube-channel' && slug === youtubeSource.slug) return youtubeSource;
+  if (type === 'youtube-channel' && slug === altYoutubeSource.slug) {
+    return altYoutubeSource;
+  }
+  if (type === 'book' && slug === chapterBook.slug) return chapterBook;
+  if (type === 'book' && slug === plainBook.slug) return plainBook;
+  throw new Error(`no test source: ${type}/${slug}`);
+});
+
+vi.mocked(getRecipesFromSource).mockImplementation(async (source) => {
+  if (source.slug === youtubeSource.slug) return [mezcalMargarita, testDaiquiri];
+  if (source.slug === altYoutubeSource.slug) return [hotDiggityDaiquiri];
+  if (source.slug === chapterBook.slug) return chapterRecipes;
+  if (source.slug === plainBook.slug) return plainBookRecipes;
+  return [];
+});
+
+/** The page of one of the file's sources. */
+async function getSourcePage(source: Book | YoutubeChannel) {
+  return SourcePage({
+    params: Promise.resolve({ type: source.type, name: source.slug }),
+  });
+}
 
 beforeEach(() => {
-  vi.mocked(getRecipesFromSource).mockImplementation(async (source) => {
-    if (source.type === TEST_YOUTUBE.type && source.slug === TEST_YOUTUBE.slug) {
-      return andersRecipes;
-    }
-    if (source.type === TEST_YOUTUBE_ALT.type && source.slug === TEST_YOUTUBE_ALT.slug) {
-      return educatedBarflyRecipes;
-    }
-    if (
-      source.type === TEST_BOOK_WITH_CHAPTERS.type &&
-      source.slug === TEST_BOOK_WITH_CHAPTERS.slug
-    ) {
-      return smugglersCoveRecipes;
-    }
-    if (
-      source.type === TEST_BOOK_WITHOUT_CHAPTERS.type &&
-      source.slug === TEST_BOOK_WITHOUT_CHAPTERS.slug
-    ) {
-      return sippinSafariRecipes;
-    }
-    return [];
-  });
+  localStorage.clear();
 });
 
 describe('SourcePage', () => {
   describe('basic rendering', () => {
     it('renders SearchHeader with searchbox', async () => {
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({ type: TEST_YOUTUBE.type, name: TEST_YOUTUBE.slug }),
-        }),
-      );
+      await setupApp(await getSourcePage(youtubeSource));
 
       expect(screen.getByRole('searchbox')).toBeInTheDocument();
     });
 
     it('renders recipe list with header', async () => {
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({ type: TEST_YOUTUBE.type, name: TEST_YOUTUBE.slug }),
-        }),
-      );
+      await setupApp(await getSourcePage(youtubeSource));
 
       expect(screen.getByText('All Recipes')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /mezcal margarita/i })).toHaveTextContent(
-        TEST_YOUTUBE.name,
-      );
+      expect(
+        screen.getByRole('link', { name: /test mezcal margarita/i }),
+      ).toHaveTextContent(youtubeSource.name);
     });
   });
 
   describe('search functionality', () => {
     it('search filters recipes within source', async () => {
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({ type: TEST_YOUTUBE.type, name: TEST_YOUTUBE.slug }),
-        }),
-      );
+      const { user } = await setupApp(await getSourcePage(youtubeSource));
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'margarita');
 
       const resultList = screen.getByRole('list');
-      expect(resultList).toHaveTextContent(/margarita/i);
+      expect(resultList).toHaveTextContent(mezcalMargarita.name);
+      expect(resultList).not.toHaveTextContent(testDaiquiri.name);
     });
 
     it('URL updates with search param', async () => {
       const onUrlUpdate = vi.fn();
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({ type: TEST_YOUTUBE.type, name: TEST_YOUTUBE.slug }),
-        }),
-        { nuqsOptions: { onUrlUpdate } },
-      );
+      const { user } = await setupApp(await getSourcePage(youtubeSource), {
+        nuqsOptions: { onUrlUpdate },
+      });
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'margarita');
@@ -150,11 +183,7 @@ describe('SourcePage', () => {
     });
 
     it('shows SearchAllLink in no results state', async () => {
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({ type: TEST_YOUTUBE.type, name: TEST_YOUTUBE.slug }),
-        }),
-      );
+      const { user } = await setupApp(await getSourcePage(youtubeSource));
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'xyznonexistent');
@@ -167,26 +196,18 @@ describe('SourcePage', () => {
 
     it('loads with search term from URL', async () => {
       mockRouter.setCurrentUrl('?search=margarita');
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({ type: TEST_YOUTUBE.type, name: TEST_YOUTUBE.slug }),
-        }),
-      );
+      await setupApp(await getSourcePage(youtubeSource));
 
       const input = screen.getByRole('searchbox');
       expect(input).toHaveValue('margarita');
 
       const resultList = screen.getByRole('list');
-      expect(resultList).toHaveTextContent(/margarita/i);
+      expect(resultList).toHaveTextContent(mezcalMargarita.name);
     });
 
     it('clearing search restores full page content', async () => {
       mockRouter.setCurrentUrl('?search=margarita');
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({ type: TEST_YOUTUBE.type, name: TEST_YOUTUBE.slug }),
-        }),
-      );
+      const { user } = await setupApp(await getSourcePage(youtubeSource));
 
       // Clear the search
       const clearButton = screen.getByRole('button', { name: /clear/i });
@@ -194,57 +215,23 @@ describe('SourcePage', () => {
 
       expect(screen.getByText('All Recipes')).toBeInTheDocument();
     });
-  });
 
-  describe('with alternate youtube-channel source', () => {
-    it('search works with alternate youtube channel recipes', async () => {
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_YOUTUBE_ALT.type,
-            name: TEST_YOUTUBE_ALT.slug,
-          }),
-        }),
-      );
+    it('search works with the alternate channel recipes', async () => {
+      const { user } = await setupApp(await getSourcePage(altYoutubeSource));
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'daiquiri');
 
       const resultList = screen.getByRole('list');
-      expect(resultList).toHaveTextContent(/daiquiri/i);
+      expect(resultList).toHaveTextContent(hotDiggityDaiquiri.name);
     });
   });
 });
 
-// Book source with chapters (Smuggler's Cove)
-const TEST_BOOK_WITH_CHAPTERS = {
-  type: 'book' as const,
-  slug: 'smugglers-cove',
-  name: "Smuggler's Cove",
-};
-
-// Book source without chapters
-const TEST_BOOK_WITHOUT_CHAPTERS = {
-  type: 'book' as const,
-  slug: 'sippin-safari',
-  name: "Sippin' Safari",
-};
-
 describe('SourcePage - Book sources', () => {
-  beforeEach(() => {
-    localStorage.clear();
-  });
-
   describe('book with chapters', () => {
     it('renders grouping toggle for books with chapters', async () => {
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITH_CHAPTERS.type,
-            name: TEST_BOOK_WITH_CHAPTERS.slug,
-          }),
-        }),
-      );
+      await setupApp(await getSourcePage(chapterBook));
 
       expect(
         screen.getByRole('radiogroup', { name: /recipe grouping/i }),
@@ -254,53 +241,32 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('defaults to chapter grouping view', async () => {
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITH_CHAPTERS.type,
-            name: TEST_BOOK_WITH_CHAPTERS.slug,
-          }),
-        }),
-      );
+      await setupApp(await getSourcePage(chapterBook));
 
       // Check that chapter toggle shows chapter is selected
       expect(screen.getByRole('radio', { name: /by chapter/i })).toHaveAttribute(
         'aria-checked',
         'true',
       );
-      // Chapter names should appear as group headers
-      expect(screen.getByText('The Birth of Tiki')).toBeInTheDocument();
-      expect(screen.getByText('The Golden Era')).toBeInTheDocument();
+      // Chapter names appear as group headers
+      expect(screen.getByText(firstChapter.name)).toBeInTheDocument();
+      expect(screen.getByText(secondChapter.name)).toBeInTheDocument();
     });
 
     it('switches to alphabetical view when A-Z is clicked', async () => {
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITH_CHAPTERS.type,
-            name: TEST_BOOK_WITH_CHAPTERS.slug,
-          }),
-        }),
-      );
+      const { user } = await setupApp(await getSourcePage(chapterBook));
 
       const azButton = screen.getByRole('radio', { name: /a-z/i });
       await user.click(azButton);
 
       // Should now show alphabetical groups
       expect(azButton).toHaveAttribute('aria-checked', 'true');
-      // Alphabetical header should appear
-      expect(screen.getByRole('group', { name: 'A' })).toBeInTheDocument();
+      // Every fixture recipe name starts with 'Test', so the group is 'T'.
+      expect(screen.getByRole('group', { name: 'T' })).toBeInTheDocument();
     });
 
     it('persists grouping preference in localStorage', async () => {
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITH_CHAPTERS.type,
-            name: TEST_BOOK_WITH_CHAPTERS.slug,
-          }),
-        }),
-      );
+      const { user } = await setupApp(await getSourcePage(chapterBook));
 
       // Switch to A-Z
       await user.click(screen.getByRole('radio', { name: /a-z/i }));
@@ -311,14 +277,7 @@ describe('SourcePage - Book sources', () => {
     it('loads grouping preference from localStorage', async () => {
       localStorage.setItem('book-grouping', '"alphabetical"');
 
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITH_CHAPTERS.type,
-            name: TEST_BOOK_WITH_CHAPTERS.slug,
-          }),
-        }),
-      );
+      await setupApp(await getSourcePage(chapterBook));
 
       expect(screen.getByRole('radio', { name: /a-z/i })).toHaveAttribute(
         'aria-checked',
@@ -327,14 +286,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('hides grouping toggle when searching', async () => {
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITH_CHAPTERS.type,
-            name: TEST_BOOK_WITH_CHAPTERS.slug,
-          }),
-        }),
-      );
+      const { user } = await setupApp(await getSourcePage(chapterBook));
 
       // Toggle visible initially
       expect(
@@ -351,61 +303,38 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('shows recipes grouped by chapter with correct sorting', async () => {
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITH_CHAPTERS.type,
-            name: TEST_BOOK_WITH_CHAPTERS.slug,
-          }),
-        }),
-      );
+      await setupApp(await getSourcePage(chapterBook));
 
-      // Verify chapter headers appear in order
+      // Verify the first chapter's group is present
       const lists = screen.getAllByRole('list');
       const mainList = lists.find((list) =>
-        list.textContent?.includes('The Birth of Tiki'),
+        list.textContent?.includes(firstChapter.name),
       );
       expect(mainList).toBeDefined();
 
-      // Verify recipes from the first chapter are present
-      expect(
-        screen.getByRole('link', { name: /three dots and a dash/i }),
-      ).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /pupule/i })).toBeInTheDocument();
+      // Verify the first chapter's recipes are present
+      expect(screen.getByRole('link', { name: /test three dots/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /test pupule/i })).toBeInTheDocument();
       // The chapter is the group header; rows must not repeat it under the name
-      const row = screen.getByRole('link', { name: /pupule/i });
-      expect(row).toHaveTextContent("Smuggler's Cove");
-      expect(row).not.toHaveTextContent('The Birth of Tiki');
+      const row = screen.getByRole('link', { name: /test pupule/i });
+      expect(row).toHaveTextContent(chapterBook.name);
+      expect(row).not.toHaveTextContent(firstChapter.name);
     });
 
     it('keeps the chapter in the row secondary text in A-Z view', async () => {
-      const { user } = await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITH_CHAPTERS.type,
-            name: TEST_BOOK_WITH_CHAPTERS.slug,
-          }),
-        }),
-      );
+      const { user } = await setupApp(await getSourcePage(chapterBook));
 
       await user.click(screen.getByRole('radio', { name: /a-z/i }));
 
-      expect(screen.getByRole('link', { name: /pupule/i })).toHaveTextContent(
-        "Smuggler's Cove · The Birth of Tiki",
+      expect(screen.getByRole('link', { name: /test pupule/i })).toHaveTextContent(
+        `${chapterBook.name} · ${firstChapter.name}`,
       );
     });
   });
 
   describe('book without chapters', () => {
     it('does not render grouping toggle for books without chapters', async () => {
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITHOUT_CHAPTERS.type,
-            name: TEST_BOOK_WITHOUT_CHAPTERS.slug,
-          }),
-        }),
-      );
+      await setupApp(await getSourcePage(plainBook));
 
       expect(
         screen.queryByRole('group', { name: /recipe grouping/i }),
@@ -413,17 +342,10 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('shows recipes grouped alphabetically by default', async () => {
-      await setupApp(
-        await SourcePage({
-          params: Promise.resolve({
-            type: TEST_BOOK_WITHOUT_CHAPTERS.type,
-            name: TEST_BOOK_WITHOUT_CHAPTERS.slug,
-          }),
-        }),
-      );
+      await setupApp(await getSourcePage(plainBook));
 
-      // Should show alphabetical grouping
-      expect(screen.getByRole('group', { name: 'C' })).toBeInTheDocument();
+      // The fixture recipe's name decides the group, not the corpus.
+      expect(screen.getByRole('group', { name: 'T' })).toBeInTheDocument();
     });
   });
 });

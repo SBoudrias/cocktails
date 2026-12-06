@@ -1,123 +1,373 @@
-import { getIngredient, getRecipesForIngredient } from '@cocktails/data/ingredients';
+import type { Category, RootIngredient } from '@cocktails/data';
+import {
+  getIngredient,
+  getIngredientRecipeCounts,
+  getRecipesForIngredient,
+  getSubstitutesForIngredient,
+} from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
-import { getRecipe } from '@cocktails/data/recipes';
 import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
 import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
+import { byFixtureCount, category, shelf } from '#/testing/mockIngredient';
+import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import IngredientPage from './page';
 
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
+  getIngredient: vi.fn(),
   getRecipesForIngredient: vi.fn(),
+  getSubstitutesForIngredient: vi.fn(),
+  getIngredientRecipeCounts: vi.fn(),
 }));
 
-// Using real pineapple-juice ingredient which has:
-// - Multiple recipes (39+)
-// - Duplicate recipe names (Jungle bird from multiple sources)
-// - Acid adjusting calculator (has acidity property)
-const TEST_INGREDIENT = {
-  type: 'juice',
-  slug: 'pineapple-juice',
-  name: 'Pineapple juice',
-};
+/**
+ * Every ingredient, category, substitute and recipe on these pages is
+ * synthetic: what the page renders — names, counts, orderings, links — is
+ * asserted against the fixtures built in this file, never against the real
+ * data corpus. Adding recipes or bottles to the corpus cannot break these
+ * tests; the corpus itself is covered by the @cocktails/data module tests.
+ */
 
-// Using Beefeater for category/substitute tests (has categories, used in recipes)
+// The juice page: recipes through the catalog (the client-rendered list),
+// calculators keyed off its type and acidity. No categories: no
+// substitution section at all.
+const TEST_JUICE = {
+  type: 'juice',
+  slug: 'test-juice',
+  name: 'Test Juice',
+} as const;
+
+// The spirit page: category chips under the title, a substitution preview
+// with its see-all row (more than five options total, so the drawer shape).
 const TEST_SPIRIT = {
   type: 'spirit',
-  slug: 'beefeater-london-dry-gin',
-  name: 'Beefeater London Dry Gin',
-};
+  slug: 'test-spirit',
+  name: 'Test Spirit',
+} as const;
 
-// A Jamaican aged rum: its most specific category (Blended aged rum
-// (Jamaica)) holds 6 other bottles, and its tree has substitution-friendly
-// neighboring categories.
+// The rum-like page: a specific shelf and a broad category, both with other
+// members, and neighbors in the tree — the full drawer, both lists.
 const TEST_JAMAICAN_RUM = {
   type: 'spirit',
-  slug: 'appleton-12',
-  name: 'Appleton 12',
-};
+  slug: 'test-jamaican-rum',
+  name: 'Test Jamaican Rum',
+} as const;
 
-// A bourbon bottle: its Whiskey (Bourbon) category holds 32 other bottles,
-// so its page exercises the uncapped full substitution list in the drawer.
-const TEST_CAPPED_SPIRIT = {
+// A shelf of many bottles: the drawer scrolls, so its list is uncapped.
+const TEST_BIG_SHELF_BOTTLE = {
   type: 'spirit',
-  slug: 'bulleit-bourbon',
-  name: 'Bulleit Bourbon',
-};
+  slug: 'test-big-shelf-bottle',
+  name: 'Test Big Shelf Bottle',
+} as const;
 
-// A chocolate vodka: its category sits under the non-substituting Vodka
-// family, where each flavor is its own island.
-const TEST_FLAVORED_VODKA = {
+// A flavor island in a non-substituting family: only its family root remains.
+const TEST_FLAVORED = {
   type: 'spirit',
-  slug: 'alchemia-chocolate-vodka',
-  name: 'Alchemia Chocolate Vodka',
-};
+  slug: 'test-flavored-bottle',
+  name: 'Test Flavored Bottle',
+} as const;
 
-// An armagnac: its category sits under Aged brandy (grapes), inside the
-// non-substituting Brandy (grapes) family.
-const TEST_ARMAGNAC = {
-  type: 'spirit',
-  slug: 'delord-napoleon-armagnac',
-  name: 'Delord Napoléon Armagnac',
-};
-
-// The solitary bottle of a parentless category: Baileys is the only Irish
-// cream and the category sits nowhere in the tree, so it has no
-// substitution content at all — no sibling bottles, no related categories.
-const TEST_SOLITARY_BOTTLE = {
+// The lone bottle of a parentless category with a description: no
+// substitution section, but the category's description card with its link.
+const TEST_SOLITARY = {
   type: 'liqueur',
-  slug: 'baileys',
-  name: 'Baileys',
+  slug: 'test-solitary-bottle',
+  name: 'Test Solitary Bottle',
+} as const;
+
+// A bottle of a small shelf: two other members, plain inline lists, no drawer.
+const TEST_SMALL_SHELF_BOTTLE = {
+  type: 'spirit',
+  slug: 'test-small-shelf-bottle',
+  name: 'Test Small Shelf Bottle',
+} as const;
+
+// The spirit page's single category and its other members. The preview
+// asserts their order, so the counts — what every list sorts by — are the
+// fixture; six bottles make more than five options, the drawer shape.
+const spiritCategory = category('Test gin');
+const spiritSubstituteCounts = [40, 30, 20, 10, 5, 0] as const;
+const spiritSubstituteNames = [
+  'Top Count Gin',
+  'Mid Count Gin',
+  'Low Count Gin',
+  'Fourth Count Gin',
+  'Fifth Count Gin',
+  'Unused Gin',
+];
+const { substitutes: spiritSubstitutes, counts: spiritRecipeCounts } = shelf(
+  spiritSubstituteNames.map(
+    (name, index) => [name, spiritSubstituteCounts[index]!] as const,
+  ),
+  [spiritCategory],
+);
+
+// The jamaican-rum page's tree: its most specific shelf under an aged-rum
+// category, whose sibling supplies the related-category list. The third
+// bottle declares the broader category alongside the shelf, the fourth only
+// the broader one — both must appear, each once.
+const agedRumCategory = category('Test aged rum');
+const shelfCategory = category('Test shelf rum', { parents: [agedRumCategory] });
+const broadRumCategory = category('Test broad rum');
+const siblingShelfCategory = category('Test sibling shelf', {
+  parents: [agedRumCategory],
+});
+
+const { substitutes: jamaicanRumSubstitutes, counts: jamaicanRumRecipeCounts } = shelf(
+  [
+    ['Top Count Aged Rum', 4],
+    ['Mid Count Aged Rum', 3],
+    ['Low Count Aged Rum', 2, [shelfCategory, broadRumCategory]],
+    ['Broad Only Rum', 1, [broadRumCategory]],
+  ],
+  [shelfCategory],
+);
+const jamaicanRumRelatedCategories = [agedRumCategory, siblingShelfCategory];
+/** What the see-all trigger names: every option in the drawer. */
+const jamaicanRumTotal =
+  jamaicanRumSubstitutes.length + jamaicanRumRelatedCategories.length;
+
+// The big-shelf page: one category holding more bottles than the page shows,
+// so the drawer's list is uncapped and its count comes from the fixture.
+// Counts descend with the name's number, so the first bottle is the
+// most-used and the last the least — a derived ordering, easy to eyeball.
+const bigShelfCategory = category('Test big shelf');
+const bigShelfMemberCount = 32;
+const { substitutes: bigShelfSubstitutes, counts: bigShelfRecipeCounts } = shelf(
+  Array.from(
+    { length: bigShelfMemberCount },
+    (unused, index) =>
+      [`Big Shelf Bottle ${index + 1}`, bigShelfMemberCount - index - 1] as const,
+  ),
+  [bigShelfCategory],
+);
+
+// The flavored page: a family whose children cannot substitute with one
+// another, so only the family root stays in the related-category list.
+const flavoredFamily = category('Test flavored family', { substitutable: false });
+const flavoredShelf = category('Test flavored shelf', { parents: [flavoredFamily] });
+const otherFlavoredShelf = category('Test other flavored shelf', {
+  parents: [flavoredFamily],
+});
+
+// The solitary page: its parentless category, alone in the tree — but with a
+// description, so the page shows the category's description card.
+const solitaryCategory = category('Test parentless', {
+  description: 'Test parentless description',
+});
+
+// The small-shelf page: two other bottles — three rows, no ceremony.
+const smallShelfCategory = category('Test small shelf');
+const { substitutes: smallShelfSubstitutes } = shelf(
+  [
+    ['Small Shelf First', 2],
+    ['Small Shelf Second', 1],
+  ],
+  [smallShelfCategory],
+);
+
+// Every ingredient page the file renders, keyed by slug.
+const pages: Record<string, RootIngredient> = {
+  [TEST_JUICE.slug]: {
+    name: TEST_JUICE.name,
+    slug: TEST_JUICE.slug,
+    type: 'juice',
+    acidity: 0.8,
+    categories: [],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_SPIRIT.slug]: {
+    name: TEST_SPIRIT.name,
+    slug: TEST_SPIRIT.slug,
+    type: 'spirit',
+    categories: [spiritCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_JAMAICAN_RUM.slug]: {
+    name: TEST_JAMAICAN_RUM.name,
+    slug: TEST_JAMAICAN_RUM.slug,
+    type: 'spirit',
+    categories: [shelfCategory, broadRumCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_BIG_SHELF_BOTTLE.slug]: {
+    name: TEST_BIG_SHELF_BOTTLE.name,
+    slug: TEST_BIG_SHELF_BOTTLE.slug,
+    type: 'spirit',
+    categories: [bigShelfCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_FLAVORED.slug]: {
+    name: TEST_FLAVORED.name,
+    slug: TEST_FLAVORED.slug,
+    type: 'spirit',
+    categories: [flavoredShelf],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_SOLITARY.slug]: {
+    name: TEST_SOLITARY.name,
+    slug: TEST_SOLITARY.slug,
+    type: 'liqueur',
+    categories: [solitaryCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_SMALL_SHELF_BOTTLE.slug]: {
+    name: TEST_SMALL_SHELF_BOTTLE.name,
+    slug: TEST_SMALL_SHELF_BOTTLE.slug,
+    type: 'spirit',
+    categories: [smallShelfCategory],
+    refs: [],
+    ingredients: [],
+  },
 };
 
-// An umeshu bottle: every umeshu shares the single Umeshu category, so its
-// drawer holds the other three bottles.
-const TEST_UMESHU = {
-  type: 'liqueur',
-  slug: 'umenoyado-umeshu',
-  name: 'Umenoyado Umeshu',
-};
+vi.mocked(getIngredient).mockImplementation(async (type, slug) => {
+  const ingredient = pages[slug];
+  if (ingredient?.type !== type) {
+    throw new Error(`no test ingredient: ${type}/${slug}`);
+  }
+  return ingredient;
+});
 
-const [pineappleRecipes, spiritRecipe, appleton21] = await Promise.all([
-  Promise.all([
-    getRecipe(
-      { type: 'book', slug: 'smugglers-cove' },
-      'jungle-bird',
-      '03_The Tiki Revival',
-    ),
-    getRecipe(
-      { type: 'book', slug: 'tiki-modern-tropical-cocktails' },
-      'jungle-bird',
-      '02_Essential Tiki Classics',
-    ),
-    getRecipe(
-      { type: 'book', slug: 'smugglers-cove' },
-      'chartreuse-swizzle',
-      '04_Creating the Space',
-    ),
-  ]),
-  getRecipe({ type: 'youtube-channel', slug: 'anders-erickson' }, 'cloister'),
-  getIngredient('spirit', 'appleton-21'),
+/** The substitution content each bottle page gets, keyed by slug. */
+const substitutionBySlug = new Map<
+  string,
+  { substitutes: RootIngredient[]; relatedCategories: Category[] }
+>([
+  [TEST_SPIRIT.slug, { substitutes: spiritSubstitutes, relatedCategories: [] }],
+  [
+    TEST_JAMAICAN_RUM.slug,
+    {
+      substitutes: jamaicanRumSubstitutes,
+      relatedCategories: jamaicanRumRelatedCategories,
+    },
+  ],
+  [
+    TEST_BIG_SHELF_BOTTLE.slug,
+    { substitutes: bigShelfSubstitutes, relatedCategories: [] },
+  ],
+  [TEST_FLAVORED.slug, { substitutes: [], relatedCategories: [flavoredFamily] }],
+  [TEST_SOLITARY.slug, { substitutes: [], relatedCategories: [] }],
+  [
+    TEST_SMALL_SHELF_BOTTLE.slug,
+    { substitutes: smallShelfSubstitutes, relatedCategories: [] },
+  ],
 ]);
-const spiritRecipes = [spiritRecipe];
+
+vi.mocked(getSubstitutesForIngredient).mockImplementation(async (ingredient) => {
+  // No categories at all — and the empty pair (a solitary bottle) — render
+  // no substitution section: the data layer returns undefined for both.
+  const substitution = substitutionBySlug.get(ingredient.slug);
+  if (
+    ingredient.categories.length === 0 ||
+    substitution === undefined ||
+    (substitution.substitutes.length === 0 && substitution.relatedCategories.length === 0)
+  ) {
+    return undefined;
+  }
+  return substitution;
+});
+
+vi.mocked(getIngredientRecipeCounts).mockImplementation(async () => {
+  const counts = new Map<string, number>([
+    ...spiritRecipeCounts,
+    ...jamaicanRumRecipeCounts,
+    ...bigShelfRecipeCounts,
+    ...smallShelfSubstitutes.map(
+      (substitute, index) =>
+        [substitute.slug, smallShelfSubstitutes.length - index] as const,
+    ),
+  ]);
+  for (const { substitutes } of substitutionBySlug.values()) {
+    for (const substitute of substitutes) {
+      if (!counts.has(substitute.slug)) counts.set(substitute.slug, 0);
+    }
+  }
+  return counts;
+});
+
+// The juice page's recipes: the catalog serves them to the client-rendered
+// list. Two same-named recipes from different sources exercise the rows'
+// source attribution, and each carries a different quantity of the juice.
+const chapterBookSource = {
+  type: 'book',
+  name: 'Test Chapter Book',
+  slug: 'test-chapter-book',
+  link: 'https://example.com',
+  description: 'Test chapter book description',
+  recipeAmount: 1,
+} as const;
+const otherBookSource = { ...chapterBookSource, name: 'Other Test Book' };
+
+const jungleBird = mockRecipe('Jungle bird', {
+  source: chapterBookSource,
+  ingredients: [
+    {
+      ...pages[TEST_JUICE.slug]!,
+      type: TEST_JUICE.type,
+      quantity: { amount: 2, unit: 'oz' },
+    },
+  ],
+});
+const otherJungleBird = mockRecipe('Jungle Bird', {
+  source: otherBookSource,
+  ingredients: [
+    {
+      ...pages[TEST_JUICE.slug]!,
+      type: TEST_JUICE.type,
+      quantity: { amount: 1.5, unit: 'oz' },
+    },
+  ],
+});
+const chartreuseSwizzle = mockRecipe('Chartreuse swizzle', {
+  source: chapterBookSource,
+  ingredients: [
+    {
+      ...pages[TEST_JUICE.slug]!,
+      type: TEST_JUICE.type,
+      quantity: { amount: 1, unit: 'oz' },
+    },
+  ],
+});
+const juiceRecipes = [jungleBird, otherJungleBird, chartreuseSwizzle];
+
+// The spirit page's one recipe: its rows need no quantity, only the source.
+const cloister = mockRecipe('Cloister', {
+  source: {
+    type: 'youtube-channel',
+    name: 'Test Channel',
+    slug: 'test-channel',
+    links: ['https://example.com'],
+    description: 'Test channel description',
+    recipeAmount: 1,
+  },
+});
+const spiritRecipes = [cloister];
 
 vi.mocked(getRecipesForIngredient).mockImplementation(async (ingredient) => {
-  if (ingredient.slug === TEST_INGREDIENT.slug) return pineappleRecipes;
+  if (ingredient.slug === TEST_JUICE.slug) return juiceRecipes;
   if (ingredient.slug === TEST_SPIRIT.slug) return spiritRecipes;
   return [];
 });
 
-/** The catalog as the ingredient pages read it: both test lists keyed by page. */
+/** The catalog as the ingredient pages read it: the test lists keyed by page. */
 const testCatalog = buildCatalog([
   {
-    key: `ingredient/${TEST_INGREDIENT.type}/${TEST_INGREDIENT.slug}`,
-    recipes: pineappleRecipes,
+    key: `ingredient/${TEST_JUICE.type}/${TEST_JUICE.slug}`,
+    recipes: juiceRecipes,
     pickQuantity: (recipe) =>
-      recipe.ingredients.find((i) => i.slug === TEST_INGREDIENT.slug)?.quantity,
+      recipe.ingredients.find((i) => i.slug === TEST_JUICE.slug)?.quantity,
   },
   {
     key: `ingredient/${TEST_SPIRIT.type}/${TEST_SPIRIT.slug}`,
@@ -128,62 +378,28 @@ const testCatalog = buildCatalog([
 ]);
 
 // Cache page JSX once for the entire file to avoid repeated async data loading
-const [
-  ingredientPageJSX,
-  spiritPageJSX,
-  jamaicanRumPageJSX,
-  cappedSpiritPageJSX,
-  flavoredVodkaPageJSX,
-  armagnacPageJSX,
-  solitaryBottlePageJSX,
-  umeshuPageJSX,
-] = await Promise.all([
-  IngredientPage({
-    params: Promise.resolve({
-      type: TEST_INGREDIENT.type,
-      slug: TEST_INGREDIENT.slug,
-    }),
-  }),
-  IngredientPage({
-    params: Promise.resolve({ type: TEST_SPIRIT.type, slug: TEST_SPIRIT.slug }),
-  }),
-  IngredientPage({
-    params: Promise.resolve({
-      type: TEST_JAMAICAN_RUM.type,
-      slug: TEST_JAMAICAN_RUM.slug,
-    }),
-  }),
-  IngredientPage({
-    params: Promise.resolve({
-      type: TEST_CAPPED_SPIRIT.type,
-      slug: TEST_CAPPED_SPIRIT.slug,
-    }),
-  }),
-  IngredientPage({
-    params: Promise.resolve({
-      type: TEST_FLAVORED_VODKA.type,
-      slug: TEST_FLAVORED_VODKA.slug,
-    }),
-  }),
-  IngredientPage({
-    params: Promise.resolve({
-      type: TEST_ARMAGNAC.type,
-      slug: TEST_ARMAGNAC.slug,
-    }),
-  }),
-  IngredientPage({
-    params: Promise.resolve({
-      type: TEST_SOLITARY_BOTTLE.type,
-      slug: TEST_SOLITARY_BOTTLE.slug,
-    }),
-  }),
-  IngredientPage({
-    params: Promise.resolve({
-      type: TEST_UMESHU.type,
-      slug: TEST_UMESHU.slug,
-    }),
-  }),
-]);
+const pageJSXBySlug = new Map(
+  (
+    await Promise.all(
+      Object.entries(pages).map(
+        async ([slug, ingredient]) =>
+          [
+            slug,
+            await IngredientPage({
+              params: Promise.resolve({ type: ingredient.type, slug }),
+            }),
+          ] as const,
+      ),
+    )
+  ).map(([slug, jsx]) => [slug, jsx] as const),
+);
+
+/** The page JSX of one of the file's ingredients. */
+function getPage(slug: string) {
+  const jsx = pageJSXBySlug.get(slug);
+  if (jsx === undefined) throw new Error(`no page: ${slug}`);
+  return jsx;
+}
 
 // happy-dom creates an animation's finished promise eagerly, where a
 // browser only creates it when read: cancelling the drawer's settle
@@ -271,25 +487,24 @@ describe('IngredientPage', () => {
 
   describe('basic rendering', () => {
     it('renders SearchHeader showing ingredient name as title', async () => {
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       expect(
-        screen.getByRole('heading', { level: 1, name: TEST_INGREDIENT.name }),
+        screen.getByRole('heading', { level: 1, name: TEST_JUICE.name }),
       ).toBeInTheDocument();
       expect(screen.getByRole('searchbox')).toBeInTheDocument();
     });
 
     it('renders category chips under the title for spirits', async () => {
-      await setupApp(spiritPageJSX);
+      await setupApp(getPage(TEST_SPIRIT.slug));
 
-      // Beefeater's categories sit in the chips group right under the page
+      // The bottle's categories sit in the chips group right under the page
       // title. The exact name keeps this distinct from the substitution
-      // lists' rows, whose accessible names also start with the category
-      // ("London dry gin" leads the related-categories list).
+      // lists' rows, whose accessible names also start with the category.
       const chipsGroup = screen.getByRole('group', { name: 'Categories' });
       expect(
-        within(chipsGroup).getByRole('link', { name: 'London dry gin' }),
-      ).toHaveAttribute('href', '/category/london-dry-gin');
+        within(chipsGroup).getByRole('link', { name: spiritCategory.name }),
+      ).toHaveAttribute('href', getCategoryUrl(spiritCategory));
 
       // The chips sit between the title and the substitution section.
       const title = screen.getByRole('heading', {
@@ -301,48 +516,35 @@ describe('IngredientPage', () => {
       ).toBeTruthy();
       expect(
         chipsGroup.compareDocumentPosition(
-          screen.getByRole('button', { name: 'See all 13 substitutions' }),
+          screen.getByRole('button', {
+            name: `See all ${spiritSubstitutes.length} substitutions`,
+          }),
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
 
     it("navigates in-app to the top category from its card's Learn more", async () => {
-      // Bols Orange Curaçao has no description of its own, so the page
+      // The solitary bottle has no description of its own, so the page
       // shows its top category's description card instead.
-      const { user } = await setupApp(
-        await IngredientPage({
-          params: Promise.resolve({ type: 'liqueur', slug: 'bols-orange-curacao' }),
-        }),
-      );
+      const { user } = await setupApp(getPage(TEST_SOLITARY.slug));
 
       // An in-app Link, not a plain anchor: a plain anchor skips the router
       // and the site's basePath (#627).
       await user.click(
         screen.getByRole('link', { name: 'Learn more about this category' }),
       );
-      expect(mockRouter.asPath).toBe(getCategoryUrl({ slug: 'orange-curacao' }));
-    });
-
-    it('previews the top substitutes with a see-all row for spirits', async () => {
-      await setupApp(spiritPageJSX);
-
-      // The section leads with the three most-used substitutes as real
-      // rows, and the see-all row names the full substitution count
-      // (12 bottles + 1 category).
-      expect(
-        screen.getByRole('button', { name: 'See all 13 substitutions' }),
-      ).toBeInTheDocument();
+      expect(mockRouter.asPath).toBe(getCategoryUrl(solitaryCategory));
     });
 
     it('does not render acid adjusting without acid-adjustment context', async () => {
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       expect(screen.queryByText('Acid Adjusting')).not.toBeInTheDocument();
     });
 
     it('renders acid adjusting for acid-adjusted juice with acidity', async () => {
       mockRouter.setCurrentUrl('?technique=acid-adjustment');
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       expect(screen.getByText('Acid Adjusting')).toBeInTheDocument();
       expect(screen.getByRole('spinbutton', { name: 'Juice amount' })).toHaveValue(1);
@@ -350,7 +552,7 @@ describe('IngredientPage', () => {
 
     it('renders applicable calculators in alphabetical order', async () => {
       mockRouter.setCurrentUrl('?technique=clarification&technique=acid-adjustment');
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       const acidAdjusting = screen.getByText('Acid Adjusting');
       const juiceClarification = screen.getByText('Juice Clarification');
@@ -367,7 +569,7 @@ describe('IngredientPage', () => {
       'renders clarification for %s context',
       async (technique) => {
         mockRouter.setCurrentUrl(`?technique=${technique}`);
-        await setupApp(ingredientPageJSX);
+        await setupApp(getPage(TEST_JUICE.slug));
 
         expect(screen.getByText('Juice Clarification')).toBeInTheDocument();
       },
@@ -375,7 +577,7 @@ describe('IngredientPage', () => {
 
     it('prefills clarification from a recipe quantity above the contextual minimum', async () => {
       mockRouter.setCurrentUrl('?technique=clarification&amount=500&unit=gram');
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       expect(screen.getByRole('spinbutton', { name: 'Raw juice weight' })).toHaveValue(
         500,
@@ -386,7 +588,7 @@ describe('IngredientPage', () => {
       'does not render clarification for %s context',
       async (technique) => {
         mockRouter.setCurrentUrl(`?technique=${technique}`);
-        await setupApp(ingredientPageJSX);
+        await setupApp(getPage(TEST_JUICE.slug));
 
         expect(screen.queryByText('Juice Clarification')).not.toBeInTheDocument();
       },
@@ -394,14 +596,14 @@ describe('IngredientPage', () => {
 
     it('does not render clarification for non-juice ingredients', async () => {
       mockRouter.setCurrentUrl('?technique=clarification');
-      await setupApp(spiritPageJSX);
+      await setupApp(getPage(TEST_SPIRIT.slug));
 
       expect(screen.queryByText('Juice Clarification')).not.toBeInTheDocument();
     });
 
     it('prefills and resets acid adjustment from the juice amount URL', async () => {
       mockRouter.setCurrentUrl('?technique=acid-adjustment&juiceAmount=0.5');
-      const { user } = await setupApp(ingredientPageJSX);
+      const { user } = await setupApp(getPage(TEST_JUICE.slug));
 
       const juiceAmount = screen.getByRole('spinbutton', { name: 'Juice amount' });
       expect(juiceAmount).toHaveValue(0.5);
@@ -416,8 +618,6 @@ describe('IngredientPage', () => {
       expect(
         screen.queryByRole('heading', { name: 'Make the solution' }),
       ).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Lime' })).not.toBeInTheDocument();
-      expect(screen.queryByRole('button', { name: 'Lemon' })).not.toBeInTheDocument();
       const calculatorActions = screen.getByRole('group', {
         name: 'Solution adjustment actions',
       });
@@ -434,97 +634,91 @@ describe('IngredientPage', () => {
 
   describe('substitution lists', () => {
     it("lists every bottle sharing any of the ingredient's categories", async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
 
-      // Appleton 12 declares Blended aged rum (Jamaica) and Jamaican rum:
-      // substitution is bottle-level, so the drawer holds the other members
-      // of both — the aged blends and the lighter cuts alike.
+      // The drawer holds every other bottle of both declared categories —
+      // the shelf's members and the broader category's alike. Each row's
+      // accessible name carries its recipe count next to the bottle name.
       const substitutionGroup = screen.getByRole('group', {
         name: 'Some substitution option',
       });
 
-      expect(substitutionGroup).toHaveTextContent('Appleton 21');
-      expect(substitutionGroup).toHaveTextContent('Hampden Estate 46');
-      expect(substitutionGroup).toHaveTextContent('Worthy Park Single Estate');
-      // Lighter-aged Jamaican rums share only the broader category.
-      expect(substitutionGroup).toHaveTextContent('Rum-Bar Silver');
-      expect(substitutionGroup).toHaveTextContent('Smith & Cross');
+      for (const substitute of jamaicanRumSubstitutes) {
+        const count = jamaicanRumRecipeCounts.get(substitute.slug) ?? 0;
+        const link = within(substitutionGroup).getByRole('link', {
+          name: `${substitute.name} ${count}`,
+        });
+        expect(link).toHaveAttribute('href', getIngredientUrl(substitute));
+      }
 
-      // Rums sharing no category with the bottle stay out entirely.
-      expect(substitutionGroup).not.toHaveTextContent('Barbancourt White');
-
-      expect(
-        within(substitutionGroup).getByRole('link', { name: /^Appleton 21/ }),
-      ).toHaveAttribute('href', getIngredientUrl(appleton21));
+      // A bottle sharing no category with it stays out entirely.
+      expect(substitutionGroup).not.toHaveTextContent(spiritSubstitutes[0]!.name);
     });
 
     it('orders the primary list by recipe count and shows the count', async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
 
       const substitutionGroup = screen.getByRole('group', {
         name: 'Some substitution option',
       });
 
-      // Recipe counts on the Blended aged rum (Jamaica) shelf: Appleton 8
-      // leads with 19 recipes, then Hamilton's gold (5), Hampden Estate 46
-      // (4); Appleton 21 (1) trails with the other single-recipe bottles.
+      // The list must order by the fixture's counts, most-used first, with
+      // ties broken alphabetically — the same comparator the data layer
+      // sorts by, applied here to derive the expectation.
+      const expectedSlugs = jamaicanRumSubstitutes
+        .toSorted(byFixtureCount(jamaicanRumRecipeCounts))
+        .map(({ slug }) => slug);
+
       const hrefs = within(substitutionGroup)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'));
-
-      const order = (slug: string) => hrefs.indexOf(`/ingredient/spirit/${slug}`);
-      expect(order('appleton-8')).toBeLessThan(order('hamilton-jamaican-pot-still-gold'));
-      expect(order('hamilton-jamaican-pot-still-gold')).toBeLessThan(
-        order('hampden-estate-46'),
-      );
-      expect(order('hampden-estate-46')).toBeLessThan(order('appleton-21'));
+      expect(hrefs).toEqual(expectedSlugs.map((slug) => `/ingredient/spirit/${slug}`));
 
       // Every bottle row carries its recipe count next to the name.
-      expect(substitutionGroup).toHaveTextContent('19');
-      expect(substitutionGroup).toHaveTextContent('5');
-      expect(substitutionGroup).toHaveTextContent('4');
-      expect(substitutionGroup).toHaveTextContent('1');
+      for (const count of jamaicanRumRecipeCounts.values()) {
+        expect(substitutionGroup).toHaveTextContent(String(count));
+      }
     });
 
     it('lists related categories, not bottles, in the secondary list', async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
 
       const relatedGroup = screen.getByRole('group', {
         name: 'Substitution-friendly categories',
       });
 
-      // Neighboring categories of Blended aged rum (Jamaica): its parents and
-      // their other children, each linking to its category page.
-      const relatedNames = [
-        ['Blended aged rum', 'blended-aged-rum'],
-        ['Blended aged rum (Barbados)', 'blended-aged-rum-barbados'],
-        ['Blended aged rum (Demerara)', 'blended-aged-rum-demerara'],
-        ['Blended lightly aged rum (Jamaica)', 'blended-lightly-aged-rum-jamaica'],
-        ['Jamaican overproof rum', 'jamaican-overproof-rum'],
-        ['Navy strength Jamaican rum', 'navy-strength-jamaican-rum'],
-      ] as const;
-
-      for (const [name, slug] of relatedNames) {
-        expect(within(relatedGroup).getByRole('link', { name })).toHaveAttribute(
-          'href',
-          getCategoryUrl({ slug }),
-        );
+      // The tree's neighboring categories — the shelf's parent and its
+      // sibling — each linking to its category page.
+      for (const related of jamaicanRumRelatedCategories) {
+        expect(
+          within(relatedGroup).getByRole('link', { name: related.name }),
+        ).toHaveAttribute('href', getCategoryUrl(related));
       }
 
       // No bottle names in the category list.
-      expect(relatedGroup).not.toHaveTextContent('Appleton');
-      // The bottle's own broader category is linked elsewhere already.
-      expect(
-        within(relatedGroup).queryByRole('link', { name: 'Jamaican rum' }),
-      ).not.toBeInTheDocument();
+      expect(relatedGroup).not.toHaveTextContent(jamaicanRumSubstitutes[0]!.name);
+      // The bottle's own categories are linked elsewhere already.
+      for (const own of [shelfCategory, broadRumCategory]) {
+        expect(
+          within(relatedGroup).queryByRole('link', { name: own.name }),
+        ).not.toBeInTheDocument();
+      }
     });
 
     it('lists the substitution-friendly categories before the bottles', async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
 
       // The category options — the always-shorter list — come first in the
       // drawer, the bottles follow.
@@ -542,25 +736,27 @@ describe('IngredientPage', () => {
     });
 
     it('lists every bottle of a large category, uncapped', async () => {
-      const { user } = await setupApp(cappedSpiritPageJSX);
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      const { user } = await setupApp(getPage(TEST_BIG_SHELF_BOTTLE.slug));
+      await user.click(
+        screen.getByRole('button', {
+          name: `See all ${bigShelfSubstitutes.length} substitutions`,
+        }),
+      );
 
-      // Bulleit Bourbon's category holds 32 other bottles: the drawer
-      // scrolls, so the list shows all of them — no cap, no see-all link.
+      // The drawer scrolls, so the list shows every member of the fixture —
+      // no cap, no see-all link inside it.
       const substitutionGroup = screen.getByRole('group', {
         name: 'Some substitution option',
       });
 
       const links = within(substitutionGroup).getAllByRole('link');
-      expect(links).toHaveLength(32);
+      expect(links).toHaveLength(bigShelfSubstitutes.length);
 
-      // Popularity ordering: the most-used bourbons lead — Elijah Craig
-      // (27), Old Grand-Dad Bonded (19), Buffalo Trace (17)...
-      expect(substitutionGroup).toHaveTextContent('Elijah Craig bourbon');
-      expect(substitutionGroup).toHaveTextContent('Old Grand-Dad Bonded Bourbon');
-      expect(substitutionGroup).toHaveTextContent('Buffalo Trace Bourbon');
-      // Past the old 10-link cap, the lesser-used bourbons are listed too.
-      expect(substitutionGroup).toHaveTextContent('Evan Williams Black Label');
+      // Popularity ordering: the most-used bottle of the fixture leads.
+      const [mostUsed] = bigShelfSubstitutes.toSorted(
+        byFixtureCount(bigShelfRecipeCounts),
+      );
+      expect(links[0]).toHaveTextContent(mostUsed!.name);
 
       // The see-all link is gone: the full list lives in the drawer.
       expect(
@@ -569,21 +765,19 @@ describe('IngredientPage', () => {
     });
 
     it('drops flavor siblings of a non-substituting family from the options', async () => {
-      // Chocolate vodka sits under the non-substituting Vodka family: the
-      // other flavors can't stand in for it, so only the plain Vodka
-      // category remains — one row, rendered inline, no drawer over it.
-      await setupApp(flavoredVodkaPageJSX);
+      // The flavored bottle sits under a non-substituting family: the other
+      // flavors can't stand in for it, so only the family root remains —
+      // one row, rendered inline, no drawer over it.
+      await setupApp(getPage(TEST_FLAVORED.slug));
 
       const relatedGroup = screen.getByRole('group', {
         name: 'Substitution-friendly categories',
       });
 
-      expect(within(relatedGroup).getByRole('link', { name: 'Vodka' })).toHaveAttribute(
-        'href',
-        getCategoryUrl({ slug: 'vodka' }),
-      );
-      expect(relatedGroup).not.toHaveTextContent('Chili pepper-flavored vodka');
-      expect(relatedGroup).not.toHaveTextContent('Citrus vodka');
+      expect(
+        within(relatedGroup).getByRole('link', { name: flavoredFamily.name }),
+      ).toHaveAttribute('href', getCategoryUrl(flavoredFamily));
+      expect(relatedGroup).not.toHaveTextContent(otherFlavoredShelf.name);
 
       // The lone row needs no sheet: no see-all trigger renders.
       expect(
@@ -591,31 +785,8 @@ describe('IngredientPage', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('keeps same-group siblings and drops other groups in a split family', async () => {
-      const { user } = await setupApp(armagnacPageJSX);
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
-
-      // Armagnac sits under Aged brandy (grapes) inside the non-substituting
-      // Brandy (grapes) family: Cognac substitutes (same aged group), the
-      // unaged Grappa and Pisco groups don't.
-      const relatedGroup = screen.getByRole('group', {
-        name: 'Substitution-friendly categories',
-      });
-
-      expect(within(relatedGroup).getByRole('link', { name: 'Cognac' })).toHaveAttribute(
-        'href',
-        getCategoryUrl({ slug: 'cognac' }),
-      );
-      expect(
-        within(relatedGroup).getByRole('link', { name: 'Aged brandy (grapes)' }),
-      ).toHaveAttribute('href', getCategoryUrl({ slug: 'aged-brandy-grapes' }));
-      expect(relatedGroup).not.toHaveTextContent('Grappa');
-      expect(relatedGroup).not.toHaveTextContent('Pisco');
-      expect(relatedGroup).not.toHaveTextContent('Brandy (birch)');
-    });
-
     it('renders no substitution section for an ingredient without categories', async () => {
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       expect(
         screen.queryByRole('group', { name: 'Some substitution option' }),
@@ -626,32 +797,29 @@ describe('IngredientPage', () => {
     });
 
     it('renders no substitution section for a solitary bottle of a parentless category', async () => {
-      // Baileys declares Irish cream — the only bottle of it — and the
-      // category has no parents, so no sibling bottles and no related
-      // categories either: no substitution content, hence no drawer at
+      // The solitary bottle's parentless category has no other members and
+      // sits nowhere in the tree: no sibling bottles and no related
+      // categories either — no substitution content, hence no drawer at
       // all, rather than a trigger opening an empty sheet.
-      await setupApp(solitaryBottlePageJSX);
+      await setupApp(getPage(TEST_SOLITARY.slug));
 
       expect(
         screen.queryByRole('button', { name: 'Substitutions' }),
       ).not.toBeInTheDocument();
     });
 
-    it('lists the other umeshu bottles inline, no drawer', async () => {
-      // Every umeshu bottle — including Umenoyado, once categorized apart
-      // under Plum liqueur — shares the single Umeshu category, so the
-      // other three fit on the page as the plain list.
-      await setupApp(umeshuPageJSX);
+    it('lists the other small-shelf bottles inline, no drawer', async () => {
+      await setupApp(getPage(TEST_SMALL_SHELF_BOTTLE.slug));
 
       const substitutionGroup = screen.getByRole('group', {
         name: 'Some substitution option',
       });
 
-      expect(substitutionGroup).toHaveTextContent('Kamiozumi Umeshu');
-      expect(substitutionGroup).toHaveTextContent('Choya Kokuto Umeshu');
-      expect(substitutionGroup).toHaveTextContent('Tozai Blossom of Peace');
+      for (const substitute of smallShelfSubstitutes) {
+        expect(substitutionGroup).toHaveTextContent(substitute.name);
+      }
 
-      // Three rows are no ceremony: nothing opens a sheet.
+      // A few rows are no ceremony: nothing opens a sheet.
       expect(
         screen.queryByRole('button', { name: /See all \d+ substitutions/ }),
       ).not.toBeInTheDocument();
@@ -661,79 +829,73 @@ describe('IngredientPage', () => {
 
   describe('recipe list', () => {
     it('renders recipes using the ingredient with header', async () => {
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       // setupApp flushes the catalog load: the rows and header are already there.
       // Use getByText instead of getByRole to avoid expensive accessible name computation
-      expect(
-        screen.getByText(`Recipes using ${TEST_INGREDIENT.name}`),
-      ).toBeInTheDocument();
-      expect(screen.getByText('Chartreuse swizzle').closest('a')).toBeInTheDocument();
+      expect(screen.getByText(`Recipes using ${TEST_JUICE.name}`)).toBeInTheDocument();
+      expect(screen.getByText(chartreuseSwizzle.name).closest('a')).toBeInTheDocument();
     });
   });
 
   describe('recipe list quantity display', () => {
     it('displays ingredient quantity for each recipe', async () => {
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       const allListItems = screen.getAllByRole('listitem');
 
-      // Jungle bird (Smuggler's Cove) uses 2 oz pineapple juice
-      const jungleBird = allListItems.find(
+      const jungleBirdRow = allListItems.find(
         (item) =>
-          item.textContent?.includes('Jungle bird') &&
-          item.textContent?.includes("Smuggler's Cove"),
+          item.textContent?.includes(jungleBird.name) &&
+          item.textContent?.includes(chapterBookSource.name),
       );
-      expect(jungleBird).toHaveTextContent('2 oz');
+      expect(jungleBirdRow).toHaveTextContent('2 oz');
 
-      // Chartreuse swizzle uses 1 oz pineapple juice
-      const chartreuse = allListItems.find((item) =>
-        item.textContent?.includes('Chartreuse swizzle'),
+      const chartreuseRow = allListItems.find((item) =>
+        item.textContent?.includes(chartreuseSwizzle.name),
       );
-      expect(chartreuse).toHaveTextContent('1 oz');
-      expect(chartreuse).toHaveTextContent("Smuggler's Cove");
+      expect(chartreuseRow).toHaveTextContent('1 oz');
+      expect(chartreuseRow).toHaveTextContent(chapterBookSource.name);
     });
 
     it('displays quantity with sources for duplicate recipe names', async () => {
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       const allListItems = screen.getAllByRole('listitem');
 
-      // Smuggler's Cove version: 2 oz, attributed to Smuggler's Cove book
-      const smugglersCove = allListItems.find(
+      // Two recipes share a name: each row names its own source and its own
+      // quantity of the juice (2 oz, and 1 ½ oz rendered as a fraction).
+      const firstJungleBird = allListItems.find(
         (item) =>
-          item.textContent?.includes('Jungle bird') &&
-          item.textContent?.includes("Smuggler's Cove"),
+          item.textContent?.includes(jungleBird.name) &&
+          item.textContent?.includes(chapterBookSource.name),
       );
-      expect(smugglersCove).toHaveTextContent('2 oz');
-      expect(smugglersCove).toHaveTextContent("Smuggler's Cove");
+      expect(firstJungleBird).toHaveTextContent('2 oz');
 
-      // Tiki Modern version: 1.5 oz (rendered as fraction), attributed to book
-      const tikiModern = allListItems.find(
+      const otherJungleBirdRow = allListItems.find(
         (item) =>
-          item.textContent?.includes('Jungle Bird') &&
-          item.textContent?.includes('Tiki: Modern Tropical Cocktails'),
+          item.textContent?.includes(otherJungleBird.name) &&
+          item.textContent?.includes(otherBookSource.name),
       );
-      expect(tikiModern).toHaveTextContent('1 ½ oz');
-      expect(tikiModern).toHaveTextContent('Tiki: Modern Tropical Cocktails');
+      expect(otherJungleBirdRow).toHaveTextContent('1 ½ oz');
     });
   });
 
   describe('search functionality', () => {
     it('search filters recipes within ingredient', async () => {
-      const { user } = await setupApp(ingredientPageJSX);
+      const { user } = await setupApp(getPage(TEST_JUICE.slug));
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'chartreuse swizzle');
 
       const resultList = screen.getByRole('list');
-      expect(resultList).toHaveTextContent('Chartreuse swizzle');
-      expect(resultList).not.toHaveTextContent('Jungle bird');
+      expect(resultList).toHaveTextContent(chartreuseSwizzle.name);
+      expect(resultList).not.toHaveTextContent(jungleBird.name);
     });
 
     it('URL updates with search param', async () => {
       const onUrlUpdate = vi.fn();
-      const { user } = await setupApp(ingredientPageJSX, {
+      const { user } = await setupApp(getPage(TEST_JUICE.slug), {
         nuqsOptions: { onUrlUpdate },
       });
 
@@ -746,7 +908,7 @@ describe('IngredientPage', () => {
     });
 
     it('shows SearchAllLink in no results state', async () => {
-      const { user } = await setupApp(ingredientPageJSX);
+      const { user } = await setupApp(getPage(TEST_JUICE.slug));
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'xyznonexistent');
@@ -758,16 +920,18 @@ describe('IngredientPage', () => {
     });
 
     it('hides non-recipe content when searching', async () => {
-      const { user } = await setupApp(spiritPageJSX);
+      const { user } = await setupApp(getPage(TEST_SPIRIT.slug));
 
       // Category chips and the substitution preview are visible initially
       expect(screen.getByRole('group', { name: 'Categories' })).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'See all 13 substitutions' }),
+        screen.getByRole('button', {
+          name: `See all ${spiritSubstitutes.length} substitutions`,
+        }),
       ).toBeInTheDocument();
 
       const input = screen.getByRole('searchbox');
-      await user.type(input, 'cloister');
+      await user.type(input, cloister.name);
 
       // Non-recipe content should be hidden when searching
       expect(screen.queryByRole('group', { name: 'Categories' })).not.toBeInTheDocument();
@@ -778,7 +942,7 @@ describe('IngredientPage', () => {
 
     it('hides contextual calculators when searching', async () => {
       mockRouter.setCurrentUrl('?search=chartreuse&technique=clarification');
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       expect(screen.queryByText('Acid Adjusting')).not.toBeInTheDocument();
       expect(screen.queryByText('Juice Clarification')).not.toBeInTheDocument();
@@ -786,19 +950,19 @@ describe('IngredientPage', () => {
 
     it('loads with search term from URL', async () => {
       mockRouter.setCurrentUrl('?search=chartreuse');
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       const input = screen.getByRole('searchbox');
       expect(input).toHaveValue('chartreuse');
 
       // With a search active, setupApp still flushes the catalog load.
       const resultList = screen.getByRole('list');
-      expect(resultList).toHaveTextContent('Chartreuse swizzle');
+      expect(resultList).toHaveTextContent(chartreuseSwizzle.name);
     });
 
     it('clearing search restores full page content', async () => {
-      mockRouter.setCurrentUrl('?search=cloister');
-      const { user } = await setupApp(spiritPageJSX);
+      mockRouter.setCurrentUrl(`?search=${cloister.name}`);
+      const { user } = await setupApp(getPage(TEST_SPIRIT.slug));
 
       // Initially filtered and content hidden
       expect(screen.queryByRole('group', { name: 'Categories' })).not.toBeInTheDocument();
@@ -813,7 +977,9 @@ describe('IngredientPage', () => {
       // Content should be restored
       expect(screen.getByRole('group', { name: 'Categories' })).toBeInTheDocument();
       expect(
-        screen.getByRole('button', { name: 'See all 13 substitutions' }),
+        screen.getByRole('button', {
+          name: `See all ${spiritSubstitutes.length} substitutions`,
+        }),
       ).toBeInTheDocument();
       expect(screen.getByText(`Recipes using ${TEST_SPIRIT.name}`)).toBeInTheDocument();
     });
@@ -821,10 +987,10 @@ describe('IngredientPage', () => {
 
   describe('substitution drawer', () => {
     it('offers the see-all row under the category chips', async () => {
-      await setupApp(spiritPageJSX);
+      await setupApp(getPage(TEST_SPIRIT.slug));
 
       const trigger = screen.getByRole('button', {
-        name: 'See all 13 substitutions',
+        name: `See all ${spiritSubstitutes.length} substitutions`,
       });
       const chipsGroup = screen.getByRole('group', { name: 'Categories' });
       expect(
@@ -833,7 +999,7 @@ describe('IngredientPage', () => {
     });
 
     it('renders no trigger for an ingredient without substitutions', async () => {
-      await setupApp(ingredientPageJSX);
+      await setupApp(getPage(TEST_JUICE.slug));
 
       expect(
         screen.queryByRole('button', { name: 'Substitutions' }),
@@ -841,60 +1007,71 @@ describe('IngredientPage', () => {
     });
 
     it('previews the three most-used substitutes with their counts', async () => {
-      await setupApp(spiritPageJSX);
+      await setupApp(getPage(TEST_SPIRIT.slug));
 
       const previewGroup = screen.getByRole('group', {
         name: `Substitutes for ${TEST_SPIRIT.name}`,
       });
 
-      // Beefeater's substitution preview: the three most-used London dry
-      // gins as real rows — Tanqueray (26), Fords (13), Tanqueray No. Ten
-      // (12) — the same ordering the drawer's full list shows.
+      // The preview: the three most-used bottles of the fixture as real
+      // rows — the same ordering the drawer's full list shows.
+      const expectedPreview = spiritSubstitutes
+        .toSorted(byFixtureCount(spiritRecipeCounts))
+        .slice(0, 3);
+
       const hrefs = within(previewGroup)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'));
 
-      expect(hrefs).toHaveLength('tqn'.length);
-      const order = (slug: string) => hrefs.indexOf(`/ingredient/spirit/${slug}`);
-      expect(order('tanqueray-london-dry-gin')).toBe(0);
-      expect(order('fords-gin')).toBe(1);
-      expect(order('tanqueray-no-ten')).toBe(2);
+      expect(hrefs).toHaveLength(expectedPreview.length);
+      expect(hrefs).toEqual(
+        expectedPreview.map(({ slug }) => `/ingredient/spirit/${slug}`),
+      );
 
       // Every preview row carries its recipe count next to the name.
-      expect(previewGroup).toHaveTextContent('26');
-      expect(previewGroup).toHaveTextContent('13');
-      expect(previewGroup).toHaveTextContent('12');
+      for (const substitute of expectedPreview) {
+        const count = spiritRecipeCounts.get(substitute.slug) ?? 0;
+        expect(previewGroup).toHaveTextContent(String(count));
+      }
 
-      // The fourth most-used bottle stays in the drawer, off the page.
-      expect(previewGroup).not.toHaveTextContent("Martin Miller's Gin");
+      // The bottles off the preview stay in the drawer, off the page.
+      const previewedSlugs = new Set(expectedPreview.map(({ slug }) => slug));
+      for (const notPreviewed of spiritSubstitutes.filter(
+        ({ slug }) => !previewedSlugs.has(slug),
+      )) {
+        expect(previewGroup).not.toHaveTextContent(notPreviewed.name);
+      }
     });
 
     it('keeps every substitution link in the closed sheet (SEO)', async () => {
-      await setupApp(cappedSpiritPageJSX);
+      await setupApp(getPage(TEST_BIG_SHELF_BOTTLE.slug));
 
       // keepMounted: the sheet renders while closed, so the static export
-      // ships all 37 substitution links (32 bourbon bottles + the 5
-      // substitution-friendly whiskey categories), not only the preview.
+      // ships every substitution link of the fixture, not only the preview.
       // The closed sheet is hidden, so its accessible name doesn't
       // compute — query by role.
       const sheet = screen.getAllByRole('dialog', { hidden: true })[0]!;
       expect(sheet).toHaveTextContent('Substitutions');
-      expect(within(sheet).getAllByRole('link', { hidden: true })).toHaveLength(37);
+      expect(within(sheet).getAllByRole('link', { hidden: true })).toHaveLength(
+        bigShelfSubstitutes.length,
+      );
     });
 
     it('opens the substitution lists in the sheet, reusing the page lists', async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
 
       const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
       const sheetList = within(sheet).getByRole('group', {
         name: 'Some substitution option',
       });
-      expect(sheetList).toHaveTextContent('Appleton 21');
+      expect(sheetList).toHaveTextContent(jamaicanRumSubstitutes[0]!.name);
       expect(
         within(sheet).getByRole('group', { name: 'Substitution-friendly categories' }),
-      ).toHaveTextContent('Blended aged rum');
+      ).toHaveTextContent(agedRumCategory.name);
 
       // The sheet describes what it substitutes.
       expect(sheet).toHaveTextContent(`in place of ${TEST_JAMAICAN_RUM.name}.`);
@@ -909,9 +1086,11 @@ describe('IngredientPage', () => {
     });
 
     it('is modal: traps focus in the sheet while open', async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
 
       const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
       expect(sheet).toHaveAttribute('aria-modal', 'true');
@@ -931,10 +1110,10 @@ describe('IngredientPage', () => {
     });
 
     it('closes on Escape and returns focus to the trigger', async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
       const trigger = screen.getByRole('button', {
-        name: 'See all 21 substitutions',
+        name: `See all ${jamaicanRumTotal} substitutions`,
       });
       await user.click(trigger);
       expect(screen.getByRole('dialog', { name: 'Substitutions' })).toBeInTheDocument();
@@ -948,9 +1127,11 @@ describe('IngredientPage', () => {
     });
 
     it('closes from the sheet close button', async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
       await user.click(screen.getByRole('button', { name: 'Close substitutions' }));
 
       expect(
@@ -961,10 +1142,12 @@ describe('IngredientPage', () => {
     it('opens at the half-screen snap point with a handle to resize it', async () => {
       const restoreLayout = stubSheetLayout();
       try {
-        const { user } = await setupApp(jamaicanRumPageJSX);
+        const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
         await user.click(
-          screen.getByRole('button', { name: /See all \d+ substitutions/ }),
+          screen.getByRole('button', {
+            name: `See all ${jamaicanRumTotal} substitutions`,
+          }),
         );
 
         // The handle is the sheet's resize control: a named button the
@@ -982,10 +1165,12 @@ describe('IngredientPage', () => {
     it('the handle steps the sheet to its full snap point from the keyboard', async () => {
       const restoreLayout = stubSheetLayout();
       try {
-        const { user } = await setupApp(jamaicanRumPageJSX);
+        const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
         await user.click(
-          screen.getByRole('button', { name: /See all \d+ substitutions/ }),
+          screen.getByRole('button', {
+            name: `See all ${jamaicanRumTotal} substitutions`,
+          }),
         );
 
         // The sheet holds focus on open; the resize handle is the first
@@ -1010,9 +1195,11 @@ describe('IngredientPage', () => {
     });
 
     it('sizes the sheet to clear the safe area at its bottom', async () => {
-      const { user } = await setupApp(jamaicanRumPageJSX);
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
-      await user.click(screen.getByRole('button', { name: /See all \d+ substitutions/ }));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
 
       // The full snap point must clear the home indicator: the list's
       // floor rides on the sheet's bottom padding, which has to grow
@@ -1023,12 +1210,12 @@ describe('IngredientPage', () => {
     });
 
     it('shows the preview list in every mode, styled like the category pages', async () => {
-      await setupApp(jamaicanRumPageJSX);
+      await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
       // No breakpoint classes on the section's rows or wrapper: the
       // preview list is the substitution UI on mobile and desktop alike.
       const seeAllRow = screen.getByRole('button', {
-        name: 'See all 21 substitutions',
+        name: `See all ${jamaicanRumTotal} substitutions`,
       });
       const section = seeAllRow.closest('[role="group"]');
       expect(section?.className).not.toMatch(/hidden|min-\[|max-\[/);
@@ -1043,8 +1230,14 @@ describe('IngredientPage', () => {
       const previewGroup = screen.getByRole('group', {
         name: `Substitutes for ${TEST_JAMAICAN_RUM.name}`,
       });
+      const [topCountBottle] = jamaicanRumSubstitutes.toSorted(
+        byFixtureCount(jamaicanRumRecipeCounts),
+      );
+      const topCount = jamaicanRumRecipeCounts.get(topCountBottle!.slug) ?? 0;
       expect(
-        within(previewGroup).getByRole('link', { name: /Smith & Cross 63/ }),
+        within(previewGroup).getByRole('link', {
+          name: `${topCountBottle!.name} ${topCount}`,
+        }),
       ).toBeInTheDocument();
     });
   });
