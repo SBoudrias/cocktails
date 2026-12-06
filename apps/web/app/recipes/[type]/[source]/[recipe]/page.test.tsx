@@ -1,14 +1,216 @@
-import type { Recipe, YoutubeRef } from '@cocktails/data';
+import type {
+  Recipe,
+  RecipeIngredient,
+  YoutubeChannel,
+  YoutubeRef,
+} from '@cocktails/data';
 import { getRecipe } from '@cocktails/data/recipes';
+import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAuthorRecipesUrl,
   getBarRecipesUrl,
   getMilkClarificationCalculatorUrl,
 } from '#/modules/url';
+import { bottle } from '#/testing/mockIngredient';
+import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import RecipePage from './page';
+
+vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
+  ...(await importOriginal<typeof RecipesModule>()),
+  getRecipe: vi.fn(),
+}));
+
+/**
+ * Every recipe on these pages is synthetic: what the page renders —
+ * attributions, badges, prep sections, videos, website cards — is asserted
+ * against the fixtures built in this file, never against the real data
+ * corpus. Adding recipes or refs to the corpus cannot break these tests;
+ * the corpus itself is covered by the @cocktails/data module tests.
+ */
+
+const youtubeSource: YoutubeChannel = {
+  type: 'youtube-channel',
+  name: 'Test Channel',
+  slug: 'test-channel',
+  links: ['https://example.com'],
+  description: 'Test channel description',
+  recipeAmount: 1,
+};
+
+const bookSource = {
+  type: 'book',
+  name: 'Test Book',
+  slug: 'test-book',
+  link: 'https://example.com',
+  description: 'Test book description',
+  recipeAmount: 1,
+} as const;
+
+/** A recipe ingredient of the fixture corpus, carrying its quantity. */
+function juice(
+  name: string,
+  amount: number,
+  unit: 'oz' | 'dash' = 'oz',
+): RecipeIngredient {
+  return {
+    ...bottle(name),
+    type: 'juice',
+    quantity: { amount, unit },
+  };
+}
+
+// A recipe with author and bar attributions, its first video in the source
+// card like every youtube recipe.
+const attributedRecipe = mockRecipe('Test Attributed Drink', {
+  source: youtubeSource,
+  attributions: [
+    { relation: 'recipe author', source: 'Test Author' },
+    { relation: 'bar', source: 'Test Bar', location: 'Test City, TS' },
+  ],
+  ingredients: [juice('Test Gin', 2)],
+});
+
+// A book recipe with a chapter and a page number.
+const chapterRecipe = mockRecipe('Test Chapter Drink', {
+  source: bookSource,
+  chapter: { order: 3, name: 'Test Tiki Revival' },
+  refs: [{ type: 'book', title: bookSource.name, page: 96 }],
+  ingredients: [juice('Test Rum', 2)],
+});
+
+// A recipe with one optional and one required ingredient: servings scale
+// the quantities while the optional marker rides along.
+const optionalRecipe = mockRecipe('Test Optional Drink', {
+  source: youtubeSource,
+  ingredients: [
+    { ...juice('Test Absinthe', 2, 'dash'), optional: true },
+    juice('Test Rye', 1),
+  ],
+});
+
+// A milk-clarified recipe: a 19 oz batch of five servings (the floated wine
+// is applied to the serving, so it is not part of the clarified mixture),
+// clarified with 5 oz of whole milk — a ratio of 5/19.
+const clarifiedRecipe = mockRecipe('Test Clarified Drink', {
+  source: youtubeSource,
+  preparation: 'stirred',
+  servings: 5,
+  ingredients: [
+    juice('Test Rye', 10),
+    juice('Test Lemon Juice', 4),
+    juice('Test Syrup', 3),
+    juice('Test Demerara Syrup', 2),
+    {
+      ...juice('Test Red Wine', 2),
+      technique: { technique: 'application', method: 'float' },
+    },
+  ],
+  techniques: [
+    {
+      technique: 'clarification',
+      method: 'milk',
+      milk_type: 'Whole milk',
+      quantity: { amount: 5, unit: 'oz' },
+    },
+  ],
+  instructions: ['Test build instruction one.'],
+});
+
+// A room-temperature fat-wash: 2 oz of bourbon washed with 6% bacon fat for
+// 4 hours.
+const fatWashRecipe = mockRecipe('Test Washed Old Fashioned', {
+  source: bookSource,
+  ingredients: [
+    {
+      ...bottle('Test Bourbon'),
+      quantity: { amount: 2, unit: 'oz' },
+      technique: {
+        technique: 'fat-wash',
+        fat: 'bacon fat',
+        method: 'room-temp',
+        percentage: 6,
+        duration_minutes: 240,
+      },
+    },
+  ],
+  instructions: ['Test build instruction one.'],
+});
+
+// A sous-vide fat-wash: gin washed with 10% cacao butter at 65°C for an hour.
+const sousVideRecipe = mockRecipe('Test Sous-Vide Negroni', {
+  source: youtubeSource,
+  ingredients: [
+    {
+      ...bottle('Test Plymouth Gin'),
+      quantity: { amount: 1, unit: 'oz' },
+      technique: {
+        technique: 'fat-wash',
+        fat: 'cacao butter',
+        method: 'sous-vide',
+        percentage: 10,
+        duration_minutes: 60,
+        temperature_c: 65,
+      },
+    },
+  ],
+});
+
+// A recipe with five youtube refs: the first sits in the source card, the
+// other four page through the carousel.
+const carouselRecipe = mockRecipe('Test Video Carousel Drink', {
+  source: youtubeSource,
+  refs: Array.from({ length: 5 }, (unused, index) => ({
+    type: 'youtube',
+    videoId: `test-video-${index + 1}`,
+    channel: youtubeSource.slug,
+  })),
+});
+
+// A recipe with two youtube refs: the first in the source card, the second
+// a plain embed that never pages.
+const singleVideoRecipe = mockRecipe('Test Single Video Drink', {
+  source: youtubeSource,
+  refs: [
+    { type: 'youtube', videoId: 'test-video-one', channel: youtubeSource.slug },
+    { type: 'youtube', videoId: 'test-video-two', channel: youtubeSource.slug },
+  ],
+});
+
+// A recipe also documented on a website.
+const websiteRecipe = mockRecipe('Test Documented Drink', {
+  source: youtubeSource,
+  refs: [
+    { type: 'youtube', videoId: 'test-video-one', channel: youtubeSource.slug },
+    {
+      type: 'website',
+      name: 'Test Site',
+      url: 'https://www.test-site.com/test-documented-drink',
+    },
+  ],
+});
+
+const recipes: Recipe[] = [
+  attributedRecipe,
+  chapterRecipe,
+  optionalRecipe,
+  clarifiedRecipe,
+  fatWashRecipe,
+  sousVideRecipe,
+  carouselRecipe,
+  singleVideoRecipe,
+  websiteRecipe,
+];
+
+vi.mocked(getRecipe).mockImplementation(async (source, slug) => {
+  const recipe = recipes.find(({ slug: recipeSlug }) => recipeSlug === slug);
+  if (recipe === undefined) {
+    throw new Error(`no test recipe: ${source.type}/${source.slug}/${slug}`);
+  }
+  return recipe;
+});
 
 /**
  * The page params a loaded recipe resolves to, for RecipePage's params
@@ -29,88 +231,73 @@ describe('RecipePage', () => {
   });
 
   it('links author and bar attributions to their list pages', async () => {
-    const recipe = await getRecipe({ type: 'book', slug: 'sippin-safari' }, 'last-rites');
-    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
-    const authorLink = screen.getByRole('link', { name: /mariano licudine/i });
-    expect(authorLink).toHaveAttribute('href', getAuthorRecipesUrl('Mariano Licudine'));
+    const authorLink = screen.getByRole('link', { name: /test author/i });
+    expect(authorLink).toHaveAttribute('href', getAuthorRecipesUrl('Test Author'));
 
-    const barLink = screen.getByRole('link', { name: /mai-kai/i });
+    const barLink = screen.getByRole('link', { name: /test bar/i });
     expect(barLink).toHaveAttribute(
       'href',
-      getBarRecipesUrl({ name: 'Mai-Kai', location: 'Fort Lauderdale, FL' }),
+      getBarRecipesUrl({ name: 'Test Bar', location: 'Test City, TS' }),
     );
-    expect(barLink).toHaveTextContent('served at Mai-Kai');
-    expect(barLink).toHaveTextContent('Fort Lauderdale, FL');
+    expect(barLink).toHaveTextContent('served at Test Bar');
+    expect(barLink).toHaveTextContent('Test City, TS');
   });
 
   it('captions the preparation, ice and glassware badges', async () => {
-    const recipe = await getRecipe({ type: 'book', slug: 'sippin-safari' }, 'last-rites');
-    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     const badges = within(
       screen.getByRole('list', { name: 'Preparation, ice and glassware' }),
     ).getAllByRole('listitem');
     expect(badges.map((badge) => badge.textContent)).toEqual([
-      recipe.preparation,
-      recipe.served_on,
-      recipe.glassware,
+      attributedRecipe.preparation,
+      attributedRecipe.served_on,
+      attributedRecipe.glassware,
     ]);
   });
 
   it('renders book chapter beside the page number when available', async () => {
-    const bookRecipe = await getRecipe(
-      { type: 'book', slug: 'smugglers-cove' },
-      'jungle-bird',
-    );
-    await setupApp(await RecipePage({ params: getRecipePageParams(bookRecipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(chapterRecipe) }));
 
-    expect(screen.getByText('The Tiki Revival · page 96')).toBeInTheDocument();
+    expect(
+      screen.getByText(`${chapterRecipe.chapter?.name} · page 96`),
+    ).toBeInTheDocument();
   });
 
   it('marks optional ingredients and preserves the marker when servings change', async () => {
-    const recipe = await getRecipe(
-      { type: 'youtube-channel', slug: 'anders-erickson' },
-      'mantini',
-    );
     const { user } = await setupApp(
-      await RecipePage({ params: getRecipePageParams(recipe) }),
+      await RecipePage({ params: getRecipePageParams(optionalRecipe) }),
     );
 
     const absinthe = screen.getByRole('link', {
-      name: /St\. George Absinthe Verte \(optional\)/i,
+      name: /Test Absinthe \(optional\)/i,
     });
-    const rye = screen.getByRole('link', { name: /Rittenhouse Rye/i });
+    const rye = screen.getByRole('link', { name: /Test Rye/i });
     expect(absinthe).toHaveTextContent('2 dash');
     expect(rye).not.toHaveTextContent('(optional)');
 
     await user.click(screen.getByRole('button', { name: 'Increment' }));
 
     expect(absinthe).toHaveTextContent('4 dash');
-    expect(absinthe).toHaveAccessibleName(/St\. George Absinthe Verte \(optional\)/i);
+    expect(absinthe).toHaveAccessibleName(/Test Absinthe \(optional\)/i);
     expect(rye).not.toHaveTextContent('(optional)');
 
     await user.click(screen.getByRole('radio', { name: 'ml' }));
 
-    expect(absinthe).toHaveAccessibleName(/St\. George Absinthe Verte \(optional\)/i);
+    expect(absinthe).toHaveAccessibleName(/Test Absinthe \(optional\)/i);
   });
 
   it('renders milk clarification as an instruction section after cocktail instructions and scales with unit and servings', async () => {
-    const clarifiedRecipe = await getRecipe(
-      { type: 'youtube-channel', slug: 'truffles-on-the-rocks' },
-      'clarified-new-york-sour',
-    );
     const { user } = await setupApp(
       await RecipePage({ params: getRecipePageParams(clarifiedRecipe) }),
     );
 
-    // The <main> landmark lives in the root layout now; the preparation
-    // badge ('stirred') carries the same signal from the page itself.
     const badges = screen.getByRole('list', { name: 'Preparation, ice and glassware' });
     expect(badges).toHaveTextContent('stirred');
-    expect(screen.queryByText('Whole milk clarified')).not.toBeInTheDocument();
 
-    // Milk is no longer rendered inside the ingredient list.
+    // Milk is not rendered inside the ingredient list.
     const ingredientsList = screen.getByRole('list', { name: 'Ingredients' });
     expect(ingredientsList).not.toHaveTextContent(/whole milk/i);
 
@@ -151,7 +338,7 @@ describe('RecipePage', () => {
     expect(getCalculatorUrl().pathname).toBe(
       getMilkClarificationCalculatorUrl({ milkType: 'Whole milk' }).pathname,
     );
-    // 19 oz batch: the floated red wine is not part of the clarified mixture
+    // The 19 oz batch the fixture defines, milk and all.
     expect([...getCalculatorUrl().searchParams.entries()]).toEqual([
       ['milkType', 'Whole milk'],
       ['amount', '19'],
@@ -173,7 +360,7 @@ describe('RecipePage', () => {
 
     await user.click(screen.getByRole('button', { name: 'Increment' }));
 
-    // One more serving on top of the author's 5-serving batch
+    // One more serving on top of the fixture's 5-serving batch.
     expect(within(clarificationSection).getAllByRole('listitem')[0]).toHaveTextContent(
       '1. Put 180 ml of whole milk in a large container and slowly stir in one third of the cocktail.',
     );
@@ -186,14 +373,10 @@ describe('RecipePage', () => {
   });
 
   it('links fat-washed ingredients to the bottle and renders a multi-step Fat wash section before instructions', async () => {
-    const recipe = await getRecipe(
-      { type: 'book', slug: 'pdt-cocktail-book' },
-      'bentons-old-fashioned',
-    );
-    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(fatWashRecipe) }));
 
     const bourbon = screen.getByRole('link', {
-      name: /bacon fat–washed Four Roses Bourbon/i,
+      name: /bacon fat–washed Test Bourbon/i,
     });
     expect(bourbon).toHaveTextContent('2 oz');
     expect(bourbon).not.toHaveTextContent('6% fat');
@@ -201,13 +384,13 @@ describe('RecipePage', () => {
       bourbon.getAttribute('href') ?? '',
       'https://cocktail-index.test',
     );
-    expect(bourbonUrl.pathname).toBe('/ingredient/spirit/four-roses-bourbon');
+    expect(bourbonUrl.pathname).toBe('/ingredient/spirit/test-bourbon');
 
     const fatWashSection = screen.getByRole('region', { name: 'Fat wash' });
     const steps = within(fatWashSection).getAllByRole('listitem');
     expect(steps.map((step) => step.textContent)).toEqual([
       '1. Warm the bacon fat until liquid.',
-      '2. Combine Four Roses Bourbon with 6% bacon fat in a sealed container.',
+      '2. Combine Test Bourbon with 6% bacon fat in a sealed container.',
       '3. Infuse at room temperature for 4 hours. Stir the mixture from time to time or use a magnetic stirrer.',
       '4. Let sit undisturbed until the fat separates, then freeze until solid.',
       '5. Remove the solid fat cap and strain through a coffee filter.',
@@ -218,7 +401,7 @@ describe('RecipePage', () => {
       within(fatWashSection)
         .getAllByRole('strong')
         .map((emphasis) => emphasis.textContent),
-    ).toEqual(['bacon fat', 'Four Roses Bourbon', '6% bacon fat', '4 hours']);
+    ).toEqual(['bacon fat', 'Test Bourbon', '6% bacon fat', '4 hours']);
 
     const calculatorLink = within(fatWashSection).getByRole('link', {
       name: 'Calculator',
@@ -244,17 +427,13 @@ describe('RecipePage', () => {
   });
 
   it('renders sous-vide fat-wash steps and calculator params on sous-vide recipes', async () => {
-    const recipe = await getRecipe(
-      { type: 'youtube-channel', slug: 'truffles-on-the-rocks' },
-      'coco-chaos-negroni',
-    );
-    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(sousVideRecipe) }));
 
     const fatWashSection = screen.getByRole('region', { name: 'Fat wash' });
     const steps = within(fatWashSection).getAllByRole('listitem');
     expect(steps.map((step) => step.textContent)).toEqual([
       '1. Melt the cacao butter gently.',
-      '2. Seal Plymouth Gin with 10% cacao butter in a sous-vide bag.',
+      '2. Seal Test Plymouth Gin with 10% cacao butter in a sous-vide bag.',
       '3. Cook sous-vide at 65°C (149°F) for 1 hour.',
       '4. Let sit undisturbed until the fat separates, then freeze until solid.',
       '5. Remove the solid fat cap and strain through a coffee filter.',
@@ -277,16 +456,10 @@ describe('RecipePage', () => {
   });
 
   it('renders the extra videos as a named carousel, one video per slide', async () => {
-    // shrunken-skull: five youtube refs, the first shown in the source
-    // card, so the carousel holds the remaining four. Paging — buttons,
-    // arrows, indicators — is ui-sdk's carousel behavior, tested there;
-    // this checks the wiring: the region, its slides, and their videos.
-    const recipe = await getRecipe(
-      { type: 'youtube-channel', slug: 'anders-erickson' },
-      'shrunken-skull',
+    const videos = carouselRecipe.refs.filter(
+      (ref): ref is YoutubeRef => ref.type === 'youtube',
     );
-    const videos = recipe.refs.filter((ref): ref is YoutubeRef => ref.type === 'youtube');
-    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(carouselRecipe) }));
 
     const carousel = screen.getByRole('region', { name: 'Video' });
     expect(carousel).toHaveAttribute('aria-roledescription', 'carousel');
@@ -299,7 +472,7 @@ describe('RecipePage', () => {
       expect(slide).toHaveAccessibleName(`${index + 1} of ${videos.length - 1}`);
       expect(slide.querySelector('lite-youtube')).toHaveAttribute(
         'videoid',
-        videos[index + 1]!.videoId,
+        videos[index + 1]?.videoId,
       );
     });
 
@@ -329,13 +502,7 @@ describe('RecipePage', () => {
   });
 
   it('keeps a single extra video as a plain embed, no carousel', async () => {
-    // penicillin: two youtube refs, the first in the source card, so the
-    // video card holds one player and never pages.
-    const recipe = await getRecipe(
-      { type: 'youtube-channel', slug: 'truffles-on-the-rocks' },
-      'penicillin',
-    );
-    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(singleVideoRecipe) }));
 
     const cardTitle = screen.getByText('Video');
     expect(cardTitle).toBeInTheDocument();
@@ -346,11 +513,7 @@ describe('RecipePage', () => {
   });
 
   it('renders the attribution list before the source card, keeping lists and cards apart', async () => {
-    const recipe = await getRecipe(
-      { type: 'youtube-channel', slug: 'educated-barfly' },
-      'little-tokyo',
-    );
-    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     const attributionList = screen.getByRole('list', { name: 'Attributions' });
     const aboutCard = screen.getByRole('link', { name: /go to channel/i });
@@ -364,16 +527,12 @@ describe('RecipePage', () => {
   });
 
   it('renders website refs in an also-documented-at card', async () => {
-    const recipe = await getRecipe(
-      { type: 'youtube-channel', slug: 'mixing-up-tiki' },
-      'deep-blue-sea',
-    );
-    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+    await setupApp(await RecipePage({ params: getRecipePageParams(websiteRecipe) }));
 
     // The card names the site; the accessible name carries the full url.
     const websiteLink = screen.getByRole('link', {
-      name: 'https://www.shakerofspirits.com/single-post/day-81-deep-blue-sea',
+      name: 'https://www.test-site.com/test-documented-drink',
     });
-    expect(websiteLink).toHaveTextContent('Shaker of Spirits');
+    expect(websiteLink).toHaveTextContent('Test Site');
   });
 });

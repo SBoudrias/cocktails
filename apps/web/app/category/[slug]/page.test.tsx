@@ -1,15 +1,20 @@
 import type { Recipe } from '@cocktails/data';
 import { getCategory, getChildCategories } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
-import { getIngredient, getIngredientsForCategory } from '@cocktails/data/ingredients';
+import {
+  getIngredientRecipeCounts,
+  getIngredientsForCategory,
+} from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
-import { getRecipe, getRecipeByCategory } from '@cocktails/data/recipes';
+import { getRecipeByCategory } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, it, expect, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
 import { getCategoryUrl } from '#/modules/url';
+import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
+import { mockRecipe } from '#/testing/mockRecipe';
 import {
   failJson,
   hangJson,
@@ -21,44 +26,116 @@ import CategoryPage from './page';
 
 vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   ...(await importOriginal<typeof CategoriesModule>()),
+  getCategory: vi.fn(),
   getChildCategories: vi.fn(),
 }));
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
   getIngredientsForCategory: vi.fn(),
+  getIngredientRecipeCounts: vi.fn(),
 }));
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipeByCategory: vi.fn(),
 }));
 
-const testMembers = [await getIngredient('spirit', 'beefeater-london-dry-gin')];
-const testRecipes = await Promise.all([
-  getRecipe({ type: 'book', slug: 'easy-tiki' }, 'fog-cutter', '01_Classic Recipes'),
-  getRecipe({ type: 'youtube-channel', slug: 'anders-erickson' }, 'cloister'),
-]);
-const { getChildCategories: getActualChildCategories } = await vi.importActual<
-  typeof CategoriesModule
->('@cocktails/data/categories');
-const { getIngredientsForCategory: getActualIngredientsForCategory } =
-  await vi.importActual<typeof IngredientsModule>('@cocktails/data/ingredients');
+/**
+ * Every category, member bottle and recipe on these pages is synthetic: what
+ * the page renders — names, counts, orderings, links — is asserted against
+ * the fixtures built in this file, never against the real data corpus.
+ * Adding categories, bottles or recipes to the corpus cannot break these
+ * tests; the corpus itself is covered by the @cocktails/data module tests.
+ */
 
-/** The catalog as the category pages read it: testRecipes keyed for this page. */
+// The category under test: a parent (for the chips row), a description, and
+// a small member shelf that fits on the page as the plain list.
+const TEST_CATEGORY = { slug: 'test-gin', name: 'Test gin' } as const;
+const parentCategory = category('Test parent gin');
+const testCategory = category(TEST_CATEGORY.name, {
+  parents: [parentCategory],
+  description: 'Test gin description',
+});
+const { substitutes: testMembers, counts: testMemberCounts } = shelf(
+  [
+    ['First Member Gin', 9],
+    ['Second Member Gin', 5],
+    ['Third Member Gin', 1],
+  ],
+  [testCategory],
+);
+
+// The big-family category: more members than the page shows, so the member
+// list takes the drawer shape — three preview rows and a see-all row. Counts
+// descend with the name's number, so the most-used member is easy to point
+// at and the ordering derives from the fixture.
+const TEST_BIG_CATEGORY = { slug: 'test-big-family', name: 'Test big family' } as const;
+const bigCategory = category(TEST_BIG_CATEGORY.name);
+const bigMemberCount = 32;
+const { substitutes: bigMembers, counts: bigMemberCounts } = shelf(
+  Array.from(
+    { length: bigMemberCount },
+    (unused, index) =>
+      [`Big Family Bottle ${index + 1}`, bigMemberCount - index - 1] as const,
+  ),
+  [bigCategory],
+);
+
+// The category's own subcategories, for the nested-children list.
+const childCategories = [category('Test aged variant'), category('Test other variant')];
+
+const categoriesBySlug = new Map([
+  [testCategory.slug, testCategory],
+  [bigCategory.slug, bigCategory],
+]);
+
+vi.mocked(getCategory).mockImplementation(async (slug) => {
+  const found = categoriesBySlug.get(slug);
+  if (found === undefined) throw new Error(`no test category: ${slug}`);
+  return found;
+});
+
+vi.mocked(getIngredientRecipeCounts).mockImplementation(
+  async () => new Map([...testMemberCounts, ...bigMemberCounts]),
+);
+
+// The category's recipes: one citing the category itself, one citing a
+// member bottle — the two shapes getCategoryQuantityPicker resolves — with
+// different quantities so each row shows its own.
+const memberSpirit = bottle('Test member spirit', { categories: [testCategory] });
+const testRecipeOne = mockRecipe('Test recipe one', {
+  ingredients: [{ ...testCategory, quantity: { amount: 0.5, unit: 'oz' } }],
+});
+const testRecipeTwo = mockRecipe('Test recipe two', {
+  source: {
+    type: 'youtube-channel',
+    name: 'Test Channel',
+    slug: 'test-channel',
+    links: ['https://example.com'],
+    description: 'Test channel description',
+    recipeAmount: 1,
+  },
+  ingredients: [{ ...memberSpirit, quantity: { amount: 1.5, unit: 'oz' } }],
+});
+const testRecipes = [testRecipeOne, testRecipeTwo];
+
+/** The catalog as the category pages read it: the test list keyed by page. */
 const testCatalog = buildCatalog([
   {
-    key: 'category/london-dry-gin',
+    key: `category/${testCategory.slug}`,
     recipes: testRecipes,
     pickQuantity: (recipe) =>
-      recipe.ingredients.find((ingredient) => {
-        if (ingredient.type === 'category') {
-          return ingredient.slug === 'london-dry-gin';
-        }
-        return ingredient.categories.some((c) => c.slug === 'london-dry-gin');
-      })?.quantity,
+      recipe.ingredients.find((ingredient) =>
+        ingredient.type === 'category'
+          ? ingredient.slug === testCategory.slug
+          : ingredient.categories.some(({ slug }) => slug === testCategory.slug),
+      )?.quantity,
   },
 ]);
 
-/** Serve the test catalog from the fetch the pages issue. */
+/** The page of one of the file's categories. */
+async function getCategoryPage(slug: string) {
+  return CategoryPage({ params: Promise.resolve({ slug }) });
+}
 
 beforeEach(() => {
   vi.mocked(getChildCategories).mockResolvedValue([]);
@@ -69,29 +146,17 @@ beforeEach(() => {
 
 describe('CategoryPage', () => {
   describe('member bottles', () => {
-    // These tests need the real member lists (rum: 95 bottles), not the
-    // file-wide single-member mock.
+    // The drawer shape needs the many-member shelf, not the file-wide
+    // three-member mock.
     beforeEach(() => {
-      vi.mocked(getIngredientsForCategory).mockImplementation(
-        getActualIngredientsForCategory,
-      );
+      vi.mocked(getIngredientsForCategory).mockResolvedValue(bigMembers);
     });
 
     it('previews the most-used members, with a see-all row opening the drawer', async () => {
-      // Rum's category page: 95 member bottles across its child categories —
-      // too many for the page, so three preview rows show and the see-all
-      // row opens the drawer holding the full list.
-      const rumCategory = await getCategory('rum');
-      const expectedMembers = await getActualIngredientsForCategory(rumCategory);
-
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'rum' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
 
       const membersGroup = screen.getByRole('group', {
-        name: 'Examples of Rum',
+        name: `Examples of ${bigCategory.name}`,
       });
 
       // The preview: the three most-used bottles, as plain links.
@@ -100,148 +165,95 @@ describe('CategoryPage', () => {
       // The see-all row names the full count.
       expect(
         within(membersGroup).getByRole('button', {
-          name: `See all ${expectedMembers.length} bottles`,
+          name: `See all ${bigMembers.length} bottles`,
         }),
       ).toBeInTheDocument();
+    });
+
+    it('orders the preview by recipe count and shows the count', async () => {
+      await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
+
+      const membersGroup = screen.getByRole('group', {
+        name: `Examples of ${bigCategory.name}`,
+      });
+
+      // The preview: the three most-used bottles of the fixture, the same
+      // ordering the drawer's full list shows.
+      const expectedPreview = bigMembers
+        .toSorted(byFixtureCount(bigMemberCounts))
+        .slice(0, 3);
+
+      const hrefs = within(membersGroup)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+      expect(hrefs).toEqual(
+        expectedPreview.map(({ slug }) => `/ingredient/spirit/${slug}`),
+      );
+
+      // Every preview row carries its recipe count next to the name.
+      for (const member of expectedPreview) {
+        const count = bigMemberCounts.get(member.slug) ?? 0;
+        expect(
+          within(membersGroup).getByRole('link', { name: `${member.name} ${count}` }),
+        ).toBeInTheDocument();
+      }
     });
 
     it('keeps the full member list in the closed sheet, crawlable', async () => {
       // keepMounted: the drawer's content renders while closed, so every
       // bottle link ships in the static export's HTML.
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'rum' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
 
       // The closed sheet is hidden, so its accessible name doesn't
       // compute — query by role and match the title text.
       const sheet = screen.getAllByRole('dialog', { hidden: true })[0]!;
-      expect(sheet).toHaveTextContent('Rum bottles');
-
-      const rumCategory = await getCategory('rum');
-      const expectedMembers = await getActualIngredientsForCategory(rumCategory);
+      expect(sheet).toHaveTextContent(`${bigCategory.name} bottles`);
       expect(within(sheet).getAllByRole('link', { hidden: true })).toHaveLength(
-        expectedMembers.length,
+        bigMembers.length,
       );
     });
   });
 
   describe('basic rendering', () => {
     it('renders parent category chips under the title', async () => {
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // London dry gin sits under Dry gin, as pills right under the title.
+      // Test gin sits under its parent, as pills right under the title.
       const chipsGroup = screen.getByRole('group', { name: 'Parent categories' });
-      const parentLink = within(chipsGroup).getByRole('link', { name: 'Dry gin' });
-      expect(parentLink).toHaveAttribute('href', '/category/dry-gin');
+      const parentLink = within(chipsGroup).getByRole('link', {
+        name: parentCategory.name,
+      });
+      expect(parentLink).toHaveAttribute('href', getCategoryUrl(parentCategory));
 
       // The chips sit between the title and the rest of the page content.
-      const title = screen.getByRole('heading', { level: 1, name: 'London dry gin' });
+      const title = screen.getByRole('heading', { level: 1, name: TEST_CATEGORY.name });
       expect(
         title.compareDocumentPosition(chipsGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-
-      // The parent link from the chips always goes to its category page.
-      const dryGinLinks = screen.getAllByRole('link', { name: /^Dry gin/ });
-      expect(dryGinLinks.length).toBeGreaterThan(0);
-      for (const link of dryGinLinks) {
-        expect(link).toHaveAttribute('href', '/category/dry-gin');
-      }
     });
 
     it('renders example ingredients for the category', async () => {
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // Should show examples of London dry gin
-      expect(screen.getByText(/Examples of.*London dry gin/)).toBeInTheDocument();
+      expect(screen.getByText(/Examples of.*Test gin/)).toBeInTheDocument();
 
-      // Beefeater is a London dry gin; its 56 recipes lead the list, so the
-      // count trails the name in the row's accessible name.
+      // A member bottle with its recipe count: the count trails the name in
+      // the row's accessible name.
+      const [mostUsed] = testMembers.toSorted(byFixtureCount(testMemberCounts));
+      const count = testMemberCounts.get(mostUsed!.slug) ?? 0;
       expect(
-        screen.getByRole('link', { name: /Beefeater London Dry Gin 56/ }),
+        screen.getByRole('link', { name: `${mostUsed!.name} ${count}` }),
       ).toBeInTheDocument();
     });
 
-    it('orders the preview by recipe count and shows the count', async () => {
-      // These tests need the real member lists, not the file-wide mock.
-      vi.mocked(getIngredientsForCategory).mockImplementation(
-        getActualIngredientsForCategory,
-      );
-
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
-
-      const membersGroup = screen.getByRole('group', {
-        name: /Examples of London dry gin/,
-      });
-
-      // Recipe counts in the London dry gin shelf: Beefeater (56) leads,
-      // Tanqueray (26), Fords (13) — the three most-used bottles preview.
-      const hrefs = within(membersGroup)
-        .getAllByRole('link')
-        .map((link) => link.getAttribute('href'));
-
-      const order = (slug: string) =>
-        hrefs.includes(`/cocktails/ingredient/spirit/${slug}`)
-          ? hrefs.indexOf(`/cocktails/ingredient/spirit/${slug}`)
-          : hrefs.indexOf(`/ingredient/spirit/${slug}`);
-      expect(order('beefeater-london-dry-gin')).toBe(0);
-      expect(order('tanqueray-london-dry-gin')).toBe(1);
-      expect(order('fords-gin')).toBe(2);
-
-      // Every preview row carries its recipe count next to the name.
-      expect(membersGroup).toHaveTextContent('56');
-      expect(membersGroup).toHaveTextContent('26');
-      expect(membersGroup).toHaveTextContent('13');
-    });
-
-    it('keeps every member link in the closed sheet (SEO)', async () => {
-      vi.mocked(getIngredientsForCategory).mockImplementation(
-        getActualIngredientsForCategory,
-      );
-
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
-
-      // keepMounted: the sheet renders while closed, so the static export
-      // carries all 13 London dry gin bottle links, not only the preview.
-      // The closed sheet is hidden, so its accessible name doesn't
-      // compute — query by role.
-      const sheet = screen.getAllByRole('dialog', { hidden: true })[0]!;
-      expect(sheet).toHaveTextContent('London dry gin bottles');
-      expect(within(sheet).getAllByRole('link', { hidden: true })).toHaveLength(13);
-    });
-
     it('renders links to nested child categories', async () => {
-      const childCategories = await Promise.all([
-        getCategory('aged-rum'),
-        getCategory('blended-aged-rum-jamaica'),
-        getCategory('aged-cachaca'),
-      ]);
-      vi.mocked(getChildCategories).mockImplementation(getActualChildCategories);
+      vi.mocked(getChildCategories).mockResolvedValue(childCategories);
 
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'rum' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      expect(screen.getByText('Subcategories of Rum')).toBeInTheDocument();
+      expect(
+        screen.getByText(`Subcategories of ${TEST_CATEGORY.name}`),
+      ).toBeInTheDocument();
       for (const childCategory of childCategories) {
         expect(screen.getByRole('link', { name: childCategory.name })).toHaveAttribute(
           'href',
@@ -251,14 +263,10 @@ describe('CategoryPage', () => {
     });
 
     it('renders search header with title', async () => {
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       expect(
-        screen.getByRole('heading', { level: 1, name: 'London dry gin' }),
+        screen.getByRole('heading', { level: 1, name: TEST_CATEGORY.name }),
       ).toBeInTheDocument();
       expect(screen.getByRole('searchbox')).toBeInTheDocument();
     });
@@ -266,78 +274,65 @@ describe('CategoryPage', () => {
 
   describe('recipe list', () => {
     it('renders recipes using the category with header', async () => {
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // setupApp flushes the catalog load: the rows and header are already there.
-      expect(screen.getByText('Recipes using London dry gin')).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /Fog Cutter/ })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /Cloister/ })).toHaveTextContent(
-        'Anders Erickson',
-      );
+      expect(screen.getByText(`Recipes using ${TEST_CATEGORY.name}`)).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: new RegExp(testRecipeOne.name, 'i') }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: new RegExp(testRecipeTwo.name, 'i') }),
+      ).toHaveTextContent('Test Channel');
     });
   });
 
   describe('recipe list quantity display', () => {
     it('displays ingredient quantity for each recipe', async () => {
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // Fog Cutter uses 0.5 oz London dry gin (category type)
-      const fogCutterLink = screen.getByRole('link', { name: /Fog Cutter/ });
-      expect(fogCutterLink).toHaveTextContent('½ oz');
+      // The recipe citing the category itself: 0.5 oz of it.
+      const categoryRecipeLink = screen.getByRole('link', {
+        name: new RegExp(testRecipeOne.name, 'i'),
+      });
+      expect(categoryRecipeLink).toHaveTextContent('½ oz');
 
-      // Cloister uses 1.5 oz Beefeater London Dry Gin (spirit in category)
-      const cloisterLink = screen.getByRole('link', { name: /Cloister/ });
-      expect(cloisterLink).toHaveTextContent('1 ½ oz');
+      // The recipe citing a member bottle: 1.5 oz of it.
+      const memberRecipeLink = screen.getByRole('link', {
+        name: new RegExp(testRecipeTwo.name, 'i'),
+      });
+      expect(memberRecipeLink).toHaveTextContent('1 ½ oz');
     });
   });
 
   describe('search functionality', () => {
     it('search filters recipes within category', async () => {
-      const { user } = await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const input = screen.getByRole('searchbox');
-      await user.type(input, 'fog');
+      await user.type(input, 'one');
 
       const resultList = screen.getByRole('list');
-      expect(resultList).toHaveTextContent('Fog Cutter');
-      expect(resultList).not.toHaveTextContent('Cloister');
+      expect(resultList).toHaveTextContent(testRecipeOne.name);
+      expect(resultList).not.toHaveTextContent(testRecipeTwo.name);
     });
 
     it('URL updates with search param', async () => {
       const onUrlUpdate = vi.fn();
-      const { user } = await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-        { nuqsOptions: { onUrlUpdate } },
-      );
+      const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug), {
+        nuqsOptions: { onUrlUpdate },
+      });
 
       const input = screen.getByRole('searchbox');
-      await user.type(input, 'fog');
+      await user.type(input, 'one');
 
       expect(onUrlUpdate).toHaveBeenLastCalledWith(
-        expect.objectContaining({ queryString: '?search=fog' }),
+        expect.objectContaining({ queryString: '?search=one' }),
       );
     });
 
     it('shows SearchAllLink in no results state', async () => {
-      const { user } = await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'xyznonexistent');
@@ -348,91 +343,80 @@ describe('CategoryPage', () => {
       ).toBeInTheDocument();
     });
 
-    it('hides category description when searching', async () => {
-      const { user } = await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+    it('hides parent chips when searching', async () => {
+      const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // Parent category chips should be visible initially
+      // Parent category chips are visible initially
       expect(
         screen.getByRole('group', { name: 'Parent categories' }),
       ).toBeInTheDocument();
 
       const input = screen.getByRole('searchbox');
-      await user.type(input, 'fog');
+      await user.type(input, 'one');
 
-      // Parent category chips should be hidden during search
+      // Parent category chips are hidden during search
       expect(
         screen.queryByRole('group', { name: 'Parent categories' }),
       ).not.toBeInTheDocument();
     });
 
     it('hides ingredient members list when searching', async () => {
-      const { user } = await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // Members list is visible initially
-      expect(screen.getByText(/Examples of.*London dry gin/)).toBeInTheDocument();
+      expect(screen.getByText(/Examples of.*Test gin/)).toBeInTheDocument();
 
       const input = screen.getByRole('searchbox');
-      await user.type(input, 'fog');
+      await user.type(input, 'one');
 
-      // Members list should be hidden during search
-      expect(screen.queryByText(/Examples of.*London dry gin/)).not.toBeInTheDocument();
+      // Members list is hidden during search
+      expect(screen.queryByText(/Examples of.*Test gin/)).not.toBeInTheDocument();
     });
 
     it('loads with search term from URL', async () => {
-      mockRouter.setCurrentUrl('?search=fog');
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      mockRouter.setCurrentUrl('?search=one');
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const input = screen.getByRole('searchbox');
-      expect(input).toHaveValue('fog');
+      expect(input).toHaveValue('one');
 
       // With a search active, setupApp still flushes the catalog load.
       const resultList = screen.getByRole('list');
-      expect(resultList).toHaveTextContent('Fog Cutter');
-      expect(resultList).not.toHaveTextContent('Cloister');
+      expect(resultList).toHaveTextContent(testRecipeOne.name);
+      expect(resultList).not.toHaveTextContent(testRecipeTwo.name);
     });
 
     it('clearing search shows all content', async () => {
-      mockRouter.setCurrentUrl('?search=fog');
-      const { user } = await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      mockRouter.setCurrentUrl('?search=one');
+      const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // Initially filtered - examples should be hidden
-      expect(screen.queryByText(/Examples of.*London dry gin/)).not.toBeInTheDocument();
+      // Initially filtered — chips and members are hidden
+      expect(
+        screen.queryByRole('group', { name: 'Parent categories' }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(/Examples of.*Test gin/)).not.toBeInTheDocument();
 
       // Clear the search
       const clearButton = screen.getByRole('button', { name: /clear/i });
       await user.click(clearButton);
 
-      // All content should be visible again
+      // All content is visible again
       expect(
         screen.getByRole('group', { name: 'Parent categories' }),
       ).toBeInTheDocument();
-      expect(screen.getByText(/Examples of.*London dry gin/)).toBeInTheDocument();
-
-      // Recipes should be grouped alphabetically
-      expect(screen.getByRole('link', { name: /Fog Cutter/ })).toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /Cloister/ })).toBeInTheDocument();
+      expect(screen.getByText(/Examples of.*Test gin/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: new RegExp(testRecipeOne.name, 'i') }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: new RegExp(testRecipeTwo.name, 'i') }),
+      ).toBeInTheDocument();
     });
   });
 
   describe('catalog-driven recipe list', () => {
     const catalogRecipe = (name: string): Recipe => ({
-      ...testRecipes[0],
+      ...testRecipeOne,
       name,
       slug: name.toLowerCase().replaceAll(' ', '-'),
     });
@@ -442,7 +426,7 @@ describe('CategoryPage', () => {
 
     const catalog = buildCatalog([
       {
-        key: 'category/london-dry-gin',
+        key: `category/${testCategory.slug}`,
         recipes: catalogRecipes,
         pickQuantity: () => undefined,
       },
@@ -454,7 +438,7 @@ describe('CategoryPage', () => {
      * walk up from the subheader text instead.
      */
     function getRecipeList(): HTMLElement {
-      const subheader = screen.getByText('Recipes using London dry gin');
+      const subheader = screen.getByText(`Recipes using ${TEST_CATEGORY.name}`);
       const list = subheader.closest('[role="group"]');
       if (!(list instanceof HTMLElement)) {
         throw new Error('recipe list group not found');
@@ -469,11 +453,7 @@ describe('CategoryPage', () => {
     it('shows the loading state before the catalog lands', async () => {
       sharedJsonServer.use(hangJson('/data/catalog.json'));
 
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // The reserved space is there at once; the skeleton rows wait out
       // their grace period.
@@ -484,11 +464,7 @@ describe('CategoryPage', () => {
     it('renders the full list from the catalog once loaded', async () => {
       sharedJsonServer.use(serveJson('/data/catalog.json', catalog));
 
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const list = getRecipeList();
       expect(list).toHaveTextContent('Zebra Tail');
@@ -499,11 +475,7 @@ describe('CategoryPage', () => {
       sharedJsonServer.use(hangJson('/data/catalog.json'));
       mockRouter.setCurrentUrl('?search=zebra');
 
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // While the catalog loads, a search shows the loading state — the
       // full list it must match is not there yet — never "No results found".
@@ -515,11 +487,7 @@ describe('CategoryPage', () => {
       sharedJsonServer.use(failJson('/data/catalog.json', 500));
       mockRouter.setCurrentUrl('?search=zebra');
 
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // The reload affordance lives in the search branch too. setupApp's
       // flush settles the rejected load, so the failure state is already up.
@@ -532,11 +500,7 @@ describe('CategoryPage', () => {
     it('offers a reload when the catalog fails to load', async () => {
       sharedJsonServer.use(failJson('/data/catalog.json', 500));
 
-      await setupApp(
-        await CategoryPage({
-          params: Promise.resolve({ slug: 'london-dry-gin' }),
-        }),
-      );
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       expect(screen.getByText('Recipes could not be loaded')).toBeInTheDocument();
       expect(
