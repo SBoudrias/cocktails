@@ -1,0 +1,118 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Truffles On The Rocks Chai Winter Orgeat",
+  "type": "syrup",
+  "categories": ["Orgeat"],
+  "ingredients": [
+    {
+      "name": "cardamom pods",
+      "type": "spice",
+      "quantity": {
+        "amount": 2,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "Ginger",
+      "type": "spice",
+      "quantity": {
+        "amount": 4,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "Cinnamon",
+      "type": "spice",
+      "quantity": {
+        "amount": 15,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "Star anise",
+      "type": "spice",
+      "quantity": {
+        "amount": 1.5,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "Water",
+      "type": "other",
+      "quantity": {
+        "amount": 300,
+        "unit": "ml"
+      }
+    },
+    {
+      "name": "black tea",
+      "type": "other",
+      "quantity": {
+        "amount": 3,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "sugar",
+      "type": "other",
+      "quantity": {
+        "amount": 180,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "Almond butter",
+      "type": "other",
+      "quantity": {
+        "amount": 40,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "gum arabic",
+      "type": "emulsifier",
+      "quantity": {
+        "amount": 0.9,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "xanthan gum",
+      "type": "emulsifier",
+      "quantity": {
+        "amount": 0.15,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "Salt",
+      "type": "other",
+      "quantity": {
+        "amount": 1,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "orange blossom water",
+      "type": "other",
+      "quantity": {
+        "amount": 0.25,
+        "unit": "tsp"
+      }
+    }
+  ],
+  "instructions": [
+    "Bring the water and spices to a boil, then simmer for 15 minutes to reduce by half.",
+    "Remove from the heat, add the black tea, and infuse for 5 minutes.",
+    "Fine strain and reserve 150 g of the infusion.",
+    "Add the sugar, almond butter, gum arabic, xanthan gum, salt, and orange blossom water, then blend until smooth and fully dissolved.",
+    "Bottle and refrigerate."
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "ANhoLnP2L44",
+      "channel": "truffles-on-the-rocks"
+    }
+  ]
+}

@@ -468,7 +468,7 @@ describe('IngredientPage', () => {
       });
 
       // Recipe counts on the Blended aged rum (Jamaica) shelf: Appleton 8
-      // leads with 18 recipes, then Hamilton's gold (5), Hampden Estate 46
+      // leads with 19 recipes, then Hamilton's gold (5), Hampden Estate 46
       // (4); Appleton 21 (1) trails with the other single-recipe bottles.
       const hrefs = within(substitutionGroup)
         .getAllByRole('link')
@@ -482,7 +482,7 @@ describe('IngredientPage', () => {
       expect(order('hampden-estate-46')).toBeLessThan(order('appleton-21'));
 
       // Every bottle row carries its recipe count next to the name.
-      expect(substitutionGroup).toHaveTextContent('18');
+      expect(substitutionGroup).toHaveTextContent('19');
       expect(substitutionGroup).toHaveTextContent('5');
       expect(substitutionGroup).toHaveTextContent('4');
       expect(substitutionGroup).toHaveTextContent('1');

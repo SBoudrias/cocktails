@@ -1,0 +1,54 @@
+{
+  "$schema": "../../../../schemas/recipe.schema.json",
+  "name": "Garden Angel",
+  "preparation": "stirred",
+  "served_on": "big rock",
+  "glassware": "old fashioned",
+  "ingredients": [
+    {
+      "name": "Celery bitters",
+      "type": "category",
+      "quantity": {
+        "amount": 1,
+        "unit": "dash"
+      }
+    },
+    {
+      "name": "Aperol",
+      "type": "liqueur",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Gin",
+      "type": "category",
+      "technique": {
+        "technique": "infusion",
+        "agent": "cucumber"
+      },
+      "quantity": {
+        "amount": 2,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Stir all ingredients over ice, then strain over a large clear ice cube.",
+    "Garnish with a cucumber slice."
+  ],
+  "attributions": [
+    {
+      "relation": "recipe author",
+      "source": "Jean-Félix Desfosses"
+    }
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "AUj7iyccPT4",
+      "channel": "truffles-on-the-rocks"
+    }
+  ]
+}

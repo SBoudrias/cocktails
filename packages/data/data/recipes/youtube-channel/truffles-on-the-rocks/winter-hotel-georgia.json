@@ -1,0 +1,59 @@
+{
+  "$schema": "../../../../schemas/recipe.schema.json",
+  "name": "Winter Hotel Georgia",
+  "preparation": "shaken",
+  "served_on": "up",
+  "glassware": "coupe",
+  "ingredients": [
+    {
+      "name": "Egg white",
+      "type": "emulsifier",
+      "quantity": {
+        "amount": 1,
+        "unit": "unit"
+      }
+    },
+    {
+      "name": "Truffles On The Rocks Chai Winter Orgeat",
+      "type": "syrup",
+      "quantity": {
+        "amount": 0.75,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Lemon juice",
+      "type": "juice",
+      "quantity": {
+        "amount": 0.75,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Empress 1908 Gin",
+      "type": "spirit",
+      "quantity": {
+        "amount": 2,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Shake vigorously until cold and nicely emulsified.",
+    "Fine strain into a coupe.",
+    "Finish with a spritz of orange blossom water and freshly grated nutmeg."
+  ],
+  "attributions": [
+    {
+      "relation": "recipe author",
+      "source": "Jean-Félix Desfosses"
+    }
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "ANhoLnP2L44",
+      "channel": "truffles-on-the-rocks"
+    }
+  ]
+}
