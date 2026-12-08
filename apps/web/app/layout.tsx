@@ -72,8 +72,21 @@ export const metadata: Metadata = {
   },
   twitter: { card: 'summary' },
   icons: {
-    // The favicon <link> comes from the app/favicon.ico file convention;
-    // only the apple-touch-icon is new here.
+    // Setting `icons` in metadata overrides Next's automatic app/favicon.ico
+    // <link> emission, so declare the basePath-scoped favicon explicitly
+    // alongside the 192px PNG icon and the Apple touch icon.
+    icon: [
+      {
+        url: `${basePath}/favicon.ico`,
+        sizes: '16x16 32x32 48x48',
+        type: 'image/x-icon',
+      },
+      {
+        url: `${basePath}/icons/icon-192.png`,
+        sizes: '192x192',
+        type: 'image/png',
+      },
+    ],
     apple: [
       {
         url: `${basePath}/icons/apple-touch-icon.png`,
