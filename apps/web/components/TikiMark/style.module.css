@@ -1,8 +1,7 @@
 /* Brand mark colors matching the Molten Magma PWA icon set (tools/generate-icons.ts),
-   tuned for crisp legibility at 24-32px inline chrome on dark surfaces. */
+   tuned for crisp legibility and optical weight on dark header/footer surfaces. */
 
-/* The flame tip rises past the viewBox top once the mug is centered on
-   the box; the bare mark must not clip it. */
+/* Keep the mark unclipped if transformed slightly past the viewBox top. */
 .mark {
   overflow: visible;
 }
@@ -12,13 +11,13 @@
 }
 
 .auraOuter {
-  fill: #2c1720;
-  opacity: 0.9;
+  fill: #301822;
+  opacity: 0.92;
 }
 
 .auraInner {
   fill: #ff6b24;
-  opacity: 0.22;
+  opacity: 0.24;
 }
 
 .starGold {
@@ -46,39 +45,43 @@
 }
 
 .flameOuter {
-  fill: #ff6a1a;
+  fill: #ff6614;
+}
+
+.flameMid {
+  fill: #ffb833;
 }
 
 .flameCore {
-  fill: #fff4c4;
+  fill: #fff8d6;
 }
 
 .mug {
-  fill: #322e3d;
-  stroke: #5c5369;
-  stroke-width: 0.55;
+  fill: #383344;
+  stroke: #6e637d;
+  stroke-width: 0.8;
   stroke-linejoin: round;
 }
 
 .mugHighlight {
-  fill: #4f485e;
+  fill: #5a506b;
   opacity: 0.65;
 }
 
 .rim {
-  fill: #7d6b66;
+  fill: #8c7870;
 }
 
 .drink {
-  fill: #9e200e;
+  fill: #a3210e;
 }
 
 .limeRind {
-  fill: #52b850;
+  fill: #4eb84d;
 }
 
 .limePith {
-  fill: #d9faa8;
+  fill: #e0fcb4;
 }
 
 .lavaLine {
@@ -100,25 +103,25 @@
 }
 
 .ember {
-  fill: #ff8c24;
+  fill: #ff9426;
 }
 
 .spark {
-  fill: #fffbe0;
+  fill: #fffce0;
 }
 
 .noseLight {
-  fill: #7c7388;
+  fill: #857a94;
 }
 
 .noseDark {
-  fill: #1d1924;
+  fill: #1c1824;
 }
 
 .mouthFrame {
   fill: #08070d;
   stroke: #ff7b1c;
-  stroke-width: 0.55;
+  stroke-width: 0.8;
 }
 
 .mouthGlow {
@@ -126,7 +129,7 @@
 }
 
 .toothLight {
-  fill: #fff6d6;
+  fill: #fff7d9;
 }
 
 .toothGold {
