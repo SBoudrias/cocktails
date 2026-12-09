@@ -32,7 +32,7 @@ export default function AppBar({ children }: { children: ReactNode }) {
               tabIndex={-1}
               className={`${iconButton} pointer-events-none -ml-3 size-14`}
             >
-              <TikiMark size={32} />
+              <TikiMark size={44} />
             </button>
           ) : (
             <Link
@@ -40,7 +40,7 @@ export default function AppBar({ children }: { children: ReactNode }) {
               aria-label="Go to home"
               className={`${iconButton} -ml-3 size-14`}
             >
-              <TikiMark size={32} />
+              <TikiMark size={44} />
             </Link>
           )}
           {children}
