@@ -1,59 +1,134 @@
-/* Brand mark colors straight from the theme tokens — the tiki-night palette
-   the PWA icon set was painted from. */
+/* Brand mark colors matching the Molten Magma PWA icon set (tools/generate-icons.ts),
+   tuned for crisp legibility at 24-32px inline chrome on dark surfaces. */
 
-/* The umbrella tip rises past the viewBox top once the mug is centered on
+/* The flame tip rises past the viewBox top once the mug is centered on
    the box; the bare mark must not clip it. */
 .mark {
   overflow: visible;
 }
 
 .night {
-  fill: var(--background);
+  fill: #090b14;
 }
 
-.moon {
-  fill: var(--paper);
+.auraOuter {
+  fill: #2c1720;
+  opacity: 0.9;
 }
 
-.star {
+.auraInner {
+  fill: #ff6b24;
+  opacity: 0.22;
+}
+
+.starGold {
   fill: var(--secondary-light);
 }
 
-.mug {
-  fill: var(--secondary);
+.starEmber {
+  fill: #ff8c42;
 }
 
-.mugShade {
-  fill: var(--secondary-dark);
+.orangeRind {
+  fill: #d95816;
+}
+
+.orangeFlesh {
+  fill: #ff9a33;
+}
+
+.frondDark {
+  fill: var(--primary);
+}
+
+.frondLight {
+  fill: var(--primary-light);
+}
+
+.flameOuter {
+  fill: #ff6a1a;
+}
+
+.flameCore {
+  fill: #fff4c4;
+}
+
+.mug {
+  fill: #322e3d;
+  stroke: #5c5369;
+  stroke-width: 0.55;
+  stroke-linejoin: round;
+}
+
+.mugHighlight {
+  fill: #4f485e;
+  opacity: 0.65;
+}
+
+.rim {
+  fill: #7d6b66;
 }
 
 .drink {
-  fill: var(--warning-dark);
+  fill: #9e200e;
 }
 
-.carved {
-  fill: var(--background);
+.limeRind {
+  fill: #52b850;
 }
 
-.groove {
+.limePith {
+  fill: #d9faa8;
+}
+
+.lavaLine {
   fill: none;
-  stroke: var(--warning-dark);
+  stroke: #ff7b1c;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.canopy {
-  fill: var(--primary-light);
+.brow {
+  fill: none;
+  stroke: #08070d;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.canopyRib {
-  fill: none;
-  stroke: var(--primary);
-  stroke-linecap: round;
+.carved {
+  fill: #08070d;
 }
 
-.stem {
-  fill: none;
-  stroke: var(--secondary-dark);
-  stroke-linecap: round;
+.ember {
+  fill: #ff8c24;
+}
+
+.spark {
+  fill: #fffbe0;
+}
+
+.noseLight {
+  fill: #7c7388;
+}
+
+.noseDark {
+  fill: #1d1924;
+}
+
+.mouthFrame {
+  fill: #08070d;
+  stroke: #ff7b1c;
+  stroke-width: 0.55;
+}
+
+.mouthGlow {
+  fill: #ff7b1c;
+}
+
+.toothLight {
+  fill: #fff6d6;
+}
+
+.toothGold {
+  fill: #ffd978;
 }
