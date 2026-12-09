@@ -57,6 +57,11 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  # The stale-artifact cleanup step deletes this run's earlier failed
+  # github-pages artifacts (self-heal for re-runs); artifact deletion
+  # requires actions: write — without it the cleanup 403s and the deploy
+  # fails on the exact re-run it was meant to unblock.
+  actions: write
 
 concurrency:
   group: pages-deploy
