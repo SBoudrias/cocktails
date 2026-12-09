@@ -6,7 +6,10 @@ import sharp from 'sharp';
  * Generate the PWA icon set and favicon from the app's Molten Magma tiki mug
  * identity: a charred smoked-ebony Ku warrior mug with molten-lava carved
  * inlays, a floating spent lime shell holding a leaping overproof rum flame,
- * flamed orange wheel, and jade pineapple fronds over a nocturnal spark sky.
+ * flamed orange wheel, and jade pineapple fronds over a Hibiscus Dusk tropical
+ * sunset sky (#3C1C50 plum → #923868 hibiscus → #7A2B55 berry with a warm
+ * #FBAE8C coral backlight halo for crisp launcher contrast on dark and light
+ * wallpapers).
  *
  * All shapes are deterministic SVG geometry composed around the canvas center
  * so the maskable variant keeps every critical pixel inside the 80% safe-zone
@@ -25,7 +28,7 @@ import sharp from 'sharp';
  * Writes into apps/web/public/icons/ and apps/web/app/favicon.ico. Commit the result.
  */
 
-const FLATTEN_BG = '#0A1420';
+const FLATTEN_BG = '#6A254E';
 const MUG_BODY =
   'M 136 206 L 376 206 L 354 320 L 344 434 Q 342 456 320 456 L 192 456 Q 170 456 168 434 L 158 320 Z';
 
@@ -34,23 +37,51 @@ function star4(cx: number, cy: number, r: number, fill: string, opacity: number)
   return `<path d="M ${cx} ${cy - r} Q ${cx} ${cy - ir} ${cx + r} ${cy} Q ${cx} ${cy + ir} ${cx} ${cy + r} Q ${cx} ${cy + ir} ${cx - r} ${cy} Q ${cx} ${cy - ir} ${cx} ${cy - r} Z" fill="${fill}" opacity="${opacity}"/>`;
 }
 
+function renderStars(maskable: boolean): string {
+  // On maskable icons, pull the 6 decorative stars inside the 80% safe-zone
+  // circle (r <= 204 around (256, 256)) so circular launcher crops never slice
+  // corner stars in half.
+  const specs: [number, number, number, string, number][] = maskable
+    ? [
+        [118, 146, 10, '#FFEEB0', 0.92],
+        [394, 152, 9.5, '#FFD894', 0.88],
+        [192, 106, 8, '#FFF9E2', 0.94],
+        [352, 102, 8.5, '#FFE4A2', 0.9],
+        [118, 360, 8, '#FFD4B4', 0.76],
+        [396, 362, 9.5, '#FFECB8', 0.82],
+      ]
+    : [
+        [88, 114, 12, '#FFEEB0', 0.92],
+        [424, 122, 11, '#FFD894', 0.88],
+        [186, 86, 9, '#FFF9E2', 0.94],
+        [368, 78, 10, '#FFE4A2', 0.9],
+        [84, 386, 9, '#FFD4B4', 0.76],
+        [432, 388, 11, '#FFECB8', 0.82],
+      ];
+  return specs
+    .map(([cx, cy, r, fill, opacity]) => star4(cx, cy, r, fill, opacity))
+    .join('\n  ');
+}
+
 /**
  * Render the Molten Magma Ku mug scene on a 512x512 canvas. `scale` and `ty`
  * frame the foreground mark cleanly for either the full-bleed standard icon or
- * the 80% safe-zone maskable icon while the background sky bleeds edge-to-edge.
+ * the 80% safe-zone maskable icon while the Hibiscus Dusk sky bleeds edge-to-edge.
  */
-function scene(scale: number, ty: number): string {
+function scene(scale: number, ty: number, maskable = false): string {
+  const auraCy = maskable ? 290 : 306;
+  const auraR = maskable ? 218 : 252;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
   <defs>
-    <radialGradient id="ve2-bg" cx="50%" cy="42%" r="64%">
-      <stop offset="0%" stop-color="#2E1B24"/>
-      <stop offset="54%" stop-color="#11121E"/>
-      <stop offset="100%" stop-color="#06070D"/>
-    </radialGradient>
-    <radialGradient id="ve2-aura" cx="50%" cy="36%" r="48%">
-      <stop offset="0%" stop-color="#FF6B24" stop-opacity="0.42"/>
-      <stop offset="54%" stop-color="#B8241E" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#090B14" stop-opacity="0"/>
+    <linearGradient id="ve2-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#3C1C50"/>
+      <stop offset="46%" stop-color="#923868"/>
+      <stop offset="100%" stop-color="#7A2B55"/>
+    </linearGradient>
+    <radialGradient id="ve2-aura" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FBAE8C" stop-opacity="0.86"/>
+      <stop offset="52%" stop-color="#D9617E" stop-opacity="0.48"/>
+      <stop offset="100%" stop-color="#7A2B55" stop-opacity="0"/>
     </radialGradient>
     <linearGradient id="ve2-ebony" x1="0%" y1="0%" x2="100%" y2="0%">
       <stop offset="0%" stop-color="#121116"/>
@@ -104,14 +135,9 @@ function scene(scale: number, ty: number): string {
   </defs>
 
   <rect width="512" height="512" fill="url(#ve2-bg)"/>
-  <circle cx="256" cy="204" r="245" fill="url(#ve2-aura)"/>
+  <circle cx="256" cy="${auraCy}" r="${auraR}" fill="url(#ve2-aura)"/>
 
-  ${star4(88, 114, 12, '#FFE08A', 0.88)}
-  ${star4(424, 122, 11, '#FF8C42', 0.85)}
-  ${star4(186, 86, 9, '#FFF4C4', 0.92)}
-  ${star4(368, 78, 10, '#FFAE42', 0.9)}
-  ${star4(84, 386, 9, '#FF8C42', 0.6)}
-  ${star4(432, 388, 11, '#FFE08A', 0.72)}
+  ${renderStars(maskable)}
 
   <g transform="translate(256 ${256 + ty}) scale(${scale}) translate(-256 -256)">
     <ellipse cx="256" cy="462" rx="104" ry="15" fill="#020306" opacity="0.84"/>
@@ -197,9 +223,9 @@ async function renderPng(
   size: number,
   scale: number,
   ty: number,
-  rgba = false,
+  { rgba = false, maskable = false } = {},
 ): Promise<Buffer> {
-  const svg = Buffer.from(scene(scale, ty));
+  const svg = Buffer.from(scene(scale, ty, maskable));
   const pipeline = sharp(svg, { density: size >= 192 ? 144 : 288 })
     .resize(size, size, { kernel: sharp.kernel.lanczos3 })
     .flatten({ background: FLATTEN_BG });
@@ -240,20 +266,26 @@ function buildIco(frames: { size: number; png: Buffer }[]): Buffer {
 const iconsDir = path.join(import.meta.dirname, '..', 'public', 'icons');
 const faviconPath = path.join(import.meta.dirname, '..', 'app', 'favicon.ico');
 
-const targets: { file: string; size: number; scale: number; ty: number }[] = [
+const targets: {
+  file: string;
+  size: number;
+  scale: number;
+  ty: number;
+  maskable?: boolean;
+}[] = [
   // Maskable: scale 0.74 keeps the leaping flame sparks and mug base comfortably
   // inside the 80% safe-zone circle (r <= 204 around canvas center).
-  { file: 'maskable-512.png', size: 512, scale: 0.74, ty: 8 },
+  { file: 'maskable-512.png', size: 512, scale: 0.74, ty: 8, maskable: true },
   { file: 'icon-512.png', size: 512, scale: 0.95, ty: 6 },
   { file: 'icon-192.png', size: 192, scale: 0.95, ty: 6 },
   { file: 'apple-touch-icon.png', size: 180, scale: 0.95, ty: 6 },
 ];
 
 await mkdir(iconsDir, { recursive: true });
-for (const { file, size, scale, ty } of targets) {
+for (const { file, size, scale, ty, maskable } of targets) {
   const target = path.join(iconsDir, file);
   try {
-    await writeFile(target, await renderPng(size, scale, ty));
+    await writeFile(target, await renderPng(size, scale, ty, { maskable }));
   } catch (error) {
     throw new Error(
       `failed to generate ${target}: ${error instanceof Error ? error.message : String(error)}`,
@@ -283,7 +315,7 @@ try {
   const frames = await Promise.all(
     faviconSizes.map(async (size) => ({
       size,
-      png: await renderPng(size, 0.95, 6, true),
+      png: await renderPng(size, 0.95, 6, { rgba: true }),
     })),
   );
   await writeFile(faviconPath, buildIco(frames));
