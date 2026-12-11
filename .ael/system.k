@@ -162,6 +162,61 @@ ael.Operation(ref.component("check_data"), "validate_techniques") {
     rationale = "Technique fields are canonical ingredient references, not free text; the floating-ingredient and duplicate checks are what keep the recipe data trustworthy."
 }
 
+ael.Operation(ref.component("data"), "ingredient_substitution") {
+    title = "Ingredient substitution lists"
+    statement = "Resolves substitution options for an ingredient: every bottle sharing any of its categories, unioned with substitution-friendly sibling categories for the secondary list, ordered by recipe count (most used first); returns undefined when the ingredient has no categories or is a solitary bottle of a parentless category."
+    rationale = "The convention-heavy core of the index: the substitution rules (shared categories, sanctioned generic-parent grouping, non-substitutable flavor islands) live here, and AGENTS.md devotes its longest sections to them."
+}
+
+impl.Bind(ref.component("data").operation("ingredient_substitution")) {
+    code = [
+        impl.symbol("getSubstitutesForIngredient", file = "packages/data/src/modules/ingredients.ts", purpose = "Entry point computing substitution lists.")
+    ]
+    verified_by = [
+        impl.symbol("getsubstitutesforingredient::lists_every_bottle_sharing_any_of_the_ingredient_s_categories", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the shared-category rule."),
+        impl.symbol("getsubstitutesforingredient::lists_substitution_friendly_sibling_categories_for_the_secondary_list", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the sibling-category secondary list."),
+        impl.symbol("getsubstitutesforingredient::orders_substitutes_by_recipe_count_most_used_first", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the ordering rule."),
+        impl.symbol("getsubstitutesforingredient::returns_undefined_for_a_solitary_bottle_of_a_parentless_category", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the solitary-bottle edge case."),
+        impl.symbol("getsubstitutesforingredient::returns_undefined_for_an_ingredient_without_categories", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the no-category edge case."),
+        impl.symbol("getsubstitutesforingredient::unions_across_a_sparse_category_and_a_populated_one", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the category-union behavior."),
+        impl.symbol("getsubstitutesforingredient::lists_the_other_umeshu_bottles_for_every_umeshu_bottle", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards sibling grouping on a real category family.")
+    ]
+}
+
+ael.Operation(ref.component("check_data"), "floating_ingredients") {
+    title = "Floating ingredient check"
+    statement = "Finds ingredient files no recipe, category member list, or technique spec references (technique fats and clarification materials count as references), so orphaned data files surface instead of rotting silently."
+    rationale = "Recipe data is hand-curated; a renamed or abandoned ingredient file would otherwise never be visited again."
+}
+
+impl.Bind(ref.component("check_data").operation("floating_ingredients")) {
+    code = [
+        impl.symbol("findFloatingIngredients", file = "packages/check-data/src/checks/report/floating-ingredients.ts", purpose = "The check computing unreferenced ingredients.")
+    ]
+    verified_by = [
+        impl.symbol("findfloatingingredients::finds_unreferenced_ingredients_while_ignoring_spirits_and_liqueurs", file = "packages/check-data/src/checks/report/floating-ingredients.test.ts", purpose = "Guards the reference scan and its spirit/liqueur exemption.")
+    ]
+}
+
+ael.Operation(ref.component("check_data"), "approved_overlaps") {
+    title = "Approved overlaps registry"
+    statement = "Flags similar author, bar, and ingredient names as possible misspellings, suppressing a warning only when both names of the pair are registered in approved-overlaps.json (per kind, order- and case-insensitive, with digits stripped for ingredients); unapproved ingredient overlaps fail the run."
+    rationale = "The registry is the repo's deliberate-exception mechanism; the both-names rule keeps it from becoming a blanket silence switch."
+}
+
+impl.Bind(ref.component("check_data").operation("approved_overlaps")) {
+    code = [
+        impl.symbol("isApprovedOverlap", file = "packages/check-data/src/checks/report/approved-overlaps.ts", purpose = "Decides whether an overlap pair is approved."),
+        impl.symbol("validateApprovedOverlaps", file = "packages/check-data/src/checks/report/approved-overlaps.ts", purpose = "Validates the registry file itself.")
+    ]
+    verified_by = [
+        impl.symbol("isapprovedoverlap::suppresses_an_overlap_when_both_names_are_approved", file = "packages/check-data/src/checks/report/approved-overlaps.test.ts", purpose = "Guards the suppression rule."),
+        impl.symbol("isapprovedoverlap::does_not_suppress_when_only_one_name_is_approved", file = "packages/check-data/src/checks/report/approved-overlaps.test.ts", purpose = "Guards the both-names requirement."),
+        impl.symbol("isapprovedoverlap::scopes_approvals_to_the_ingredient_kind", file = "packages/check-data/src/checks/report/approved-overlaps.test.ts", purpose = "Guards kind scoping."),
+        impl.symbol("normalizename::is_stable_under_casing_whitespace_and_trailing_punctuation_noise", file = "packages/check-data/src/checks/report/approved-overlaps.test.ts", purpose = "Guards registry-entry normalization.")
+    ]
+}
+
 impl.Bind(ref.component("check_data").operation("validate_techniques")) {
     code = [
         impl.symbol("validateMilkClarification", file = "packages/check-data/src/checks/per-file/milk-clarification.ts", purpose = "Per-file check validating milk-clarification technique specs.")
