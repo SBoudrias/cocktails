@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "component.data": {
+      "signatures": {
+        "packages::data::src::modules::recipes::getAllRecipes": {
+          "file": "packages/data/src/modules/recipes.ts",
+          "signature_hash": "5c0347a091efd1d218a25811f49623810825c4201265e6cc73fbffec97f7e71e"
+        }
+      }
+    },
+    "operation.check_data::approved_overlaps": {
+      "signatures": {
+        "packages::check-data::src::checks::report::approved-overlaps::isApprovedOverlap": {
+          "file": "packages/check-data/src/checks/report/approved-overlaps.ts",
+          "signature_hash": "627b6ba4e5ffc60a4acdafb01ebba0eea4fc0a8748aa0b2aae27f63eb92cad01"
+        },
+        "packages::check-data::src::checks::report::approved-overlaps::validateApprovedOverlaps": {
+          "file": "packages/check-data/src/checks/report/approved-overlaps.ts",
+          "signature_hash": "78df33a223b674ba750cf99cb9e91f61bbd23a1c3fe54b680794495241c664f7"
+        }
+      },
+      "verifier_symbols": {
+        "packages::check-data::src::checks::report::approved-overlaps.test::isapprovedoverlap::does_not_suppress_when_only_one_name_is_approved": {
+          "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
+          "body_hash": "613233de3f37943e50acf84f7f1bf7381362a014b79dfcb4e0c4987f28cb0e23"
+        },
+        "packages::check-data::src::checks::report::approved-overlaps.test::isapprovedoverlap::scopes_approvals_to_the_ingredient_kind": {
+          "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
+          "body_hash": "92d450618bc75a60dc9875c380b5ea1f33a90f1a889f3c63a962a9a3f480b0cd"
+        },
+        "packages::check-data::src::checks::report::approved-overlaps.test::isapprovedoverlap::suppresses_an_overlap_when_both_names_are_approved": {
+          "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
+          "body_hash": "e32efdccec78d5793d20cce08f8be77912855fdb1ad65170dda4096c4ab07ad1"
+        },
+        "packages::check-data::src::checks::report::approved-overlaps.test::normalizename::is_stable_under_casing_whitespace_and_trailing_punctuation_noise": {
+          "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
+          "body_hash": "abe260dd44328dbbb9d1ba2c9367890ce69d9590d3b91f69b2c7163bd08c3e2d"
+        }
+      }
+    },
+    "operation.check_data::floating_ingredients": {
+      "signatures": {
+        "packages::check-data::src::checks::report::floating-ingredients::findFloatingIngredients": {
+          "file": "packages/check-data/src/checks/report/floating-ingredients.ts",
+          "signature_hash": "65c161c48c3ccce81f505603fb582447b00336508ff4a5dbacb5d4f61284be87"
+        }
+      },
+      "verifier_symbols": {
+        "packages::check-data::src::checks::report::floating-ingredients.test::findfloatingingredients::finds_unreferenced_ingredients_while_ignoring_spirits_and_liqueurs": {
+          "file": "packages/check-data/src/checks/report/floating-ingredients.test.ts",
+          "body_hash": "196be073e1143eea33514a5e161746762e53e290d0f51135db6b0c08b762fe2a"
+        }
+      }
+    },
+    "operation.check_data::validate_techniques": {
+      "signatures": {
+        "packages::check-data::src::checks::per-file::milk-clarification::validateMilkClarification": {
+          "file": "packages/check-data/src/checks/per-file/milk-clarification.ts",
+          "signature_hash": "b8e89d329905462ec8c6dbcbf83b4633c01b4ce3e9ca54dcaadfc9c1311137ba"
+        }
+      },
+      "verifier_symbols": {
+        "packages::check-data::src::checks::per-file::milk-clarification.test::validatemilkclarification::rejects_milk_duplicated_in_the_recipe_ingredients": {
+          "file": "packages/check-data/src/checks/per-file/milk-clarification.test.ts",
+          "body_hash": "269fb8d987fb7392d3002e90e84487aabf9a3ae9438a17754d2bba3427eea00e"
+        },
+        "packages::check-data::src::checks::per-file::milk-clarification.test::validatemilkclarification::requires_the_milk_type_to_name_a_canonical_ingredient": {
+          "file": "packages/check-data/src/checks/per-file/milk-clarification.test.ts",
+          "body_hash": "398143039fdd2d17722b40bb876d8dd3c3e0277fd75f609f5ff51b4259ef072b"
+        }
+      }
+    },
+    "operation.data::ingredient_substitution": {
+      "signatures": {
+        "packages::data::src::modules::ingredients::getSubstitutesForIngredient": {
+          "file": "packages/data/src/modules/ingredients.ts",
+          "signature_hash": "0d764bbd9eeb0da40d216da5e90e908d4447b073308c1e7f0ee21f5b41e9f24d"
+        }
+      },
+      "verifier_symbols": {
+        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_every_bottle_sharing_any_of_the_ingredient_s_categories": {
+          "file": "packages/data/src/modules/ingredients.test.ts",
+          "body_hash": "058ee8ea080bc0153c52413bf90de0b9a20f9cfc93e962cd7888254e14c211ec"
+        },
+        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_substitution_friendly_sibling_categories_for_the_secondary_list": {
+          "file": "packages/data/src/modules/ingredients.test.ts",
+          "body_hash": "f3eb5152b001f40ce51e72b0b7831e5fb7df1a5441beb02c0c3319d0fa8fa1fd"
+        },
+        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_the_other_umeshu_bottles_for_every_umeshu_bottle": {
+          "file": "packages/data/src/modules/ingredients.test.ts",
+          "body_hash": "ca61d8b8e2e28562c3447943b6ca94cc60603735c92b210e3d452ca6ee5163ce"
+        },
+        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::orders_substitutes_by_recipe_count_most_used_first": {
+          "file": "packages/data/src/modules/ingredients.test.ts",
+          "body_hash": "a89e508bff1a9090b3bbf3bbfae968b24fece5d89884248aabce43301ed5e97f"
+        },
+        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::returns_undefined_for_a_solitary_bottle_of_a_parentless_category": {
+          "file": "packages/data/src/modules/ingredients.test.ts",
+          "body_hash": "5889e7da599af33b801ab98ac1b5c0260b815b48b4f70c7d6a74240281d294b1"
+        },
+        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::returns_undefined_for_an_ingredient_without_categories": {
+          "file": "packages/data/src/modules/ingredients.test.ts",
+          "body_hash": "da8fe15bdf20ce5cb57ddfa05a77c0a2350ddf6d5dd7cf16ffba4063a9f3c9db"
+        },
+        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::unions_across_a_sparse_category_and_a_populated_one": {
+          "file": "packages/data/src/modules/ingredients.test.ts",
+          "body_hash": "9ba280573d5254e19b575726aa2783f8a5dfd9afb151609db264be16546c0a43"
+        }
+      }
+    },
+    "operation.data::recently_added": {
+      "signatures": {
+        "packages::data::src::modules::recipes::getRecentlyAddedRecipes": {
+          "file": "packages/data/src/modules/recipes.ts",
+          "signature_hash": "86aba4894ec234c6c9e5db3dbebbe59ed7c9eed86dbb4fcbe0542d6afb4bbc71"
+        }
+      },
+      "verifier_symbols": {
+        "packages::data::src::modules::recipes.test::getrecentlyaddedrecipes::skips_recently_added_recipes_that_have_since_been_deleted": {
+          "file": "packages/data/src/modules/recipes.test.ts",
+          "body_hash": "6e87aba116f9286d324e201ca5679ea2c7a5dddb608f8d50158d0ec53101f8c6"
+        },
+        "packages::data::src::modules::recipes.test::getrecentlyaddedrecipes::uses_github_commit_data_when_local_git_history_is_shallow": {
+          "file": "packages/data/src/modules/recipes.test.ts",
+          "body_hash": "fd3f70d03b197cf8172d0aeec7422673b845856997f7dce9e9fc2b77efaa26cb"
+        }
+      }
+    }
+  }
+}
