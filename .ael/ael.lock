@@ -1,0 +1,48 @@
+{
+  "entities": {
+    "component.data": {
+      "signatures": {
+        "packages::data::src::modules::recipes::getAllRecipes": {
+          "file": "packages/data/src/modules/recipes.ts",
+          "signature_hash": "5c0347a091efd1d218a25811f49623810825c4201265e6cc73fbffec97f7e71e"
+        }
+      }
+    },
+    "operation.check_data::validate_techniques": {
+      "signatures": {
+        "packages::check-data::src::checks::per-file::milk-clarification::validateMilkClarification": {
+          "file": "packages/check-data/src/checks/per-file/milk-clarification.ts",
+          "signature_hash": "b8e89d329905462ec8c6dbcbf83b4633c01b4ce3e9ca54dcaadfc9c1311137ba"
+        }
+      },
+      "verifier_symbols": {
+        "packages::check-data::src::checks::per-file::milk-clarification.test::validatemilkclarification::rejects_milk_duplicated_in_the_recipe_ingredients": {
+          "file": "packages/check-data/src/checks/per-file/milk-clarification.test.ts",
+          "body_hash": "269fb8d987fb7392d3002e90e84487aabf9a3ae9438a17754d2bba3427eea00e"
+        },
+        "packages::check-data::src::checks::per-file::milk-clarification.test::validatemilkclarification::requires_the_milk_type_to_name_a_canonical_ingredient": {
+          "file": "packages/check-data/src/checks/per-file/milk-clarification.test.ts",
+          "body_hash": "398143039fdd2d17722b40bb876d8dd3c3e0277fd75f609f5ff51b4259ef072b"
+        }
+      }
+    },
+    "operation.data::recently_added": {
+      "signatures": {
+        "packages::data::src::modules::recipes::getRecentlyAddedRecipes": {
+          "file": "packages/data/src/modules/recipes.ts",
+          "signature_hash": "86aba4894ec234c6c9e5db3dbebbe59ed7c9eed86dbb4fcbe0542d6afb4bbc71"
+        }
+      },
+      "verifier_symbols": {
+        "packages::data::src::modules::recipes.test::getrecentlyaddedrecipes::skips_recently_added_recipes_that_have_since_been_deleted": {
+          "file": "packages/data/src/modules/recipes.test.ts",
+          "body_hash": "6e87aba116f9286d324e201ca5679ea2c7a5dddb608f8d50158d0ec53101f8c6"
+        },
+        "packages::data::src::modules::recipes.test::getrecentlyaddedrecipes::uses_github_commit_data_when_local_git_history_is_shallow": {
+          "file": "packages/data/src/modules/recipes.test.ts",
+          "body_hash": "fd3f70d03b197cf8172d0aeec7422673b845856997f7dce9e9fc2b77efaa26cb"
+        }
+      }
+    }
+  }
+}
