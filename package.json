@@ -18,6 +18,7 @@
     "prepare": "git config --local include.path ../.gitconfig || true"
   },
   "devDependencies": {
+    "@0xff-ai/ael": "0.1.0",
     "@types/json-schema": "^7.0.15",
     "@types/lodash": "^4.17.28",
     "@types/node": "^26.6.11",

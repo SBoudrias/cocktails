@@ -5,6 +5,57 @@ __metadata:
   version: 10
   cacheKey: 10c0
 
+"@0xff-ai/ael-darwin-arm64@npm:0.1.0":
+  version: 0.1.0
+  resolution: "@0xff-ai/ael-darwin-arm64@npm:0.1.0"
+  conditions: os=darwin & cpu=arm64
+  languageName: node
+  linkType: hard
+
+"@0xff-ai/ael-darwin-x64@npm:0.1.0":
+  version: 0.1.0
+  resolution: "@0xff-ai/ael-darwin-x64@npm:0.1.0"
+  conditions: os=darwin & cpu=x64
+  languageName: node
+  linkType: hard
+
+"@0xff-ai/ael-linux-arm64-gnu@npm:0.1.0":
+  version: 0.1.0
+  resolution: "@0xff-ai/ael-linux-arm64-gnu@npm:0.1.0"
+  conditions: os=linux & cpu=arm64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@0xff-ai/ael-linux-x64-gnu@npm:0.1.0":
+  version: 0.1.0
+  resolution: "@0xff-ai/ael-linux-x64-gnu@npm:0.1.0"
+  conditions: os=linux & cpu=x64 & libc=glibc
+  languageName: node
+  linkType: hard
+
+"@0xff-ai/ael@npm:0.1.0":
+  version: 0.1.0
+  resolution: "@0xff-ai/ael@npm:0.1.0"
+  dependencies:
+    "@0xff-ai/ael-darwin-arm64": "npm:0.1.0"
+    "@0xff-ai/ael-darwin-x64": "npm:0.1.0"
+    "@0xff-ai/ael-linux-arm64-gnu": "npm:0.1.0"
+    "@0xff-ai/ael-linux-x64-gnu": "npm:0.1.0"
+  dependenciesMeta:
+    "@0xff-ai/ael-darwin-arm64":
+      optional: true
+    "@0xff-ai/ael-darwin-x64":
+      optional: true
+    "@0xff-ai/ael-linux-arm64-gnu":
+      optional: true
+    "@0xff-ai/ael-linux-x64-gnu":
+      optional: true
+  bin:
+    ael: bin/ael.js
+  checksum: 10c0/2aedef7568579c38b55cf5a36925071e19d3bd4ceafa1ddbf478da2b43c76e89b360f7a5a502ce5360380df2ab2dda696acdfcc7dbf839feea5b70a747ae6e69
+  languageName: node
+  linkType: hard
+
 "@adobe/css-tools@npm:^4.4.0":
   version: 4.4.3
   resolution: "@adobe/css-tools@npm:4.4.3"
@@ -2582,6 +2633,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "cocktails-monorepo@workspace:."
   dependencies:
+    "@0xff-ai/ael": "npm:0.1.0"
     "@types/json-schema": "npm:^7.0.15"
     "@types/lodash": "npm:^4.17.28"
     "@types/node": "npm:^26.6.11"

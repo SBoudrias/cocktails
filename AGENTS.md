@@ -16,6 +16,7 @@ Start by reading @README.md
 - `yarn check-data` to validate schemas and json data files. Do note this command will also autofix many errors.
 - `yarn oxfmt <file>` to fix formatting issues. This project uses oxfmt, not prettier.
 - `yarn oxlint <file>` to lint a file. This project uses oxlint, not eslint. Rules live in `.oxlintrc.json`.
+- `yarn ael <command>` to run AEL (pinned `@0xff-ai/ael` devDependency). `yarn ael map` orients you, `yarn ael contract <file>` prints the edit contract of a file before you edit it. See the Architecture spec section below.
 
 # Code style
 
@@ -251,6 +252,19 @@ import { getAllSources, getSource } from '@cocktails/data/sources';
 - Use `parents` for genuine subtypes, never for synonyms; a generic parent grouping substitution-friendly variants (e.g. `Falernum` → `Falernum liqueur`, `Falernum syrup`) is the sanctioned pattern — declare it with `parents` so `yarn check-data` doesn't flag it as a duplicate
 - When a category's children are flavor or appellation islands that cannot substitute with one another (e.g. `Vodka`'s flavored children), declare `"substitutable": false` on the parent: the substitution lists then keep the parent itself but drop the siblings. If only some children substitute as a group, split them under an intermediate category (e.g. `Aged brandy (grapes)` / `Unaged brandy (grapes)`) and flag the family root
 - `yarn check-data` warns about redundant category names and auto-fixes category references to canonical names, but cannot detect translation duplicates — always search the categories directory first
+
+# Architecture spec (AEL)
+
+The `.ael/` directory is the machine-checked architecture spec: component boundaries (`uses`/`forbids`), file ownership, anchored symbols, and locked verifiers, enforced by the [ael-gate workflow](.github/workflows/ael-gate.yml) on every PR and by the pre-commit hook (`.gitconfig` `[hook "ael-check"]` → `tools/ael-pre-commit.sh`). The `ael` skill (`.agents/skills/ael/SKILL.md`) is the full reference.
+
+When editing code in this repo:
+
+- Orient with `yarn ael map` if you don't know which component owns a file.
+- Run `yarn ael contract <file>` before editing a file, and obey its boundaries, locked symbols, and verifiers. An edit that changes an anchored signature or a bound verifier test fails `ael check` until an architect re-locks.
+- Run `yarn ael check --strict` after editing — never pass `--yes` yourself; that accepts a spec change against the base, which is the architect's move.
+- To change `.ael/` deliberately, a human architect commits with `git -c ael.architect=true commit` (the pre-commit hook then runs `check --yes --strict`), followed by `yarn ael lock` and reviewing its delta — each line is a protection being replaced.
+
+Worktree note: bare `@cocktails/*` workspace imports do not resolve to internal components in ael 0.1.0 — the external mirror components (`web_pkg`, `youtube_sync_pkg`) with `impl.Bind.packages` carry those specifiers, so the `data` forbids fire on them regardless of node_modules layout (verified with symlinked and absent node_modules).
 
 # Pull requests
 

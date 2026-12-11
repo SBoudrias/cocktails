@@ -8,6 +8,15 @@
         }
       }
     },
+    "component.web": {
+      "labels": {
+        "static-export": {
+          "scope_hashes": [
+            "c40501e7255558608880cf3a1e3bbe3492c4c499082a4241d802bf032160a076"
+          ]
+        }
+      }
+    },
     "operation.check_data::approved_overlaps": {
       "signatures": {
         "packages::check-data::src::checks::report::approved-overlaps::isApprovedOverlap": {
@@ -108,6 +117,28 @@
         }
       }
     },
+    "operation.data::page_params": {
+      "signatures": {
+        "packages::data::src::modules::chapters::isChapterFolder": {
+          "file": "packages/data/src/modules/chapters.ts",
+          "signature_hash": "8fc2bd276e8458d20d3ef45fe479af8d239de14f65bf1e3d3b5efc42ab4a3a9d"
+        },
+        "packages::data::src::modules::params::getRecipePageParams": {
+          "file": "packages/data/src/modules/params.ts",
+          "signature_hash": "e19cbe851c96c985e7b04c5f20999c0596f45588dbb4f5e97ab2e7457881148c"
+        }
+      },
+      "verifier_symbols": {
+        "packages::data::src::modules::chapters.test::ischapterfolder::returns_false_for_non_chapter_entries": {
+          "file": "packages/data/src/modules/chapters.test.ts",
+          "body_hash": "6b8833cb6c86b528ed99abab936aab70c6e89f2097284aae9013d266a61cb618"
+        },
+        "packages::data::src::modules::chapters.test::ischapterfolder::returns_true_for_chapter_folders": {
+          "file": "packages/data/src/modules/chapters.test.ts",
+          "body_hash": "1eacd26d1a1ec6d9e80f5bda572c59a2a4eec8ffdc52ffb7bde648a0f7a040a2"
+        }
+      }
+    },
     "operation.data::recently_added": {
       "signatures": {
         "packages::data::src::modules::recipes::getRecentlyAddedRecipes": {
@@ -123,6 +154,92 @@
         "packages::data::src::modules::recipes.test::getrecentlyaddedrecipes::uses_github_commit_data_when_local_git_history_is_shallow": {
           "file": "packages/data/src/modules/recipes.test.ts",
           "body_hash": "fd3f70d03b197cf8172d0aeec7422673b845856997f7dce9e9fc2b77efaa26cb"
+        }
+      }
+    },
+    "operation.web::netlify_deploy": {
+      "signatures": {
+        "apps::web::tools::deploy-netlify::deployNetlify": {
+          "file": "apps/web/tools/deploy-netlify.ts",
+          "signature_hash": "f742f42d36df4203c18d2a1286741234b21a715dca549a4af8f4759095038b00"
+        }
+      },
+      "verifier_symbols": {
+        "apps::web::tools::deploy-netlify.test::adaptivelimiter::never_exceeds_the_reduced_limit_when_many_waiters_wake_up": {
+          "file": "apps/web/tools/deploy-netlify.test.ts",
+          "body_hash": "bd66701f5865c80f19c89513eb1a415c988f7107e00aada02cc62faf605f882f"
+        },
+        "apps::web::tools::deploy-netlify.test::deploynetlify::cancels_and_fails_if_netlify_ignores_the_requested_branch_alias": {
+          "file": "apps/web/tools/deploy-netlify.test.ts",
+          "body_hash": "9d39f05244fef86d08e2f777e634dd0756eda01ee446a5a85f61b1f0141b55c4"
+        },
+        "apps::web::tools::deploy-netlify.test::deploynetlify::cancels_the_deploy_when_an_upload_fails_with_a_non_retryable_422": {
+          "file": "apps/web/tools/deploy-netlify.test.ts",
+          "body_hash": "54c85e6977e61a4daebababa885206b4097e918f69fffa9b974af0ac123a1111"
+        },
+        "apps::web::tools::deploy-netlify.test::deploynetlify::hashes_files_deduplicates_identical_shas_uploads_only_required_files_and_waits_for_ready": {
+          "file": "apps/web/tools/deploy-netlify.test.ts",
+          "body_hash": "4bd97c3412461d5526520336f6bb616cb091a2fa5668c8e57dd795dd9bc53a3c"
+        },
+        "apps::web::tools::deploy-netlify.test::deploynetlify::retries_http_429_rate_limits_honoring_x_ratelimit_reset_and_stepping_down_concurrency_and_transient_502_errors": {
+          "file": "apps/web/tools/deploy-netlify.test.ts",
+          "body_hash": "4dc559e703ad812821d27635bf4bb648b9d7954f60e6bb8335ccb1c8ff9e7815"
+        }
+      }
+    },
+    "operation.web::search_index": {
+      "signatures": {
+        "apps::web::modules::buildSearchIndex::buildSearchIndex": {
+          "file": "apps/web/modules/buildSearchIndex.ts",
+          "signature_hash": "1eb0ee3af0b236a2faa700143f4ec5f729070eed72bcb2ad29cb8532e9f96876"
+        },
+        "apps::web::modules::buildSearchIndex::getSerializedSearchIndex": {
+          "file": "apps/web/modules/buildSearchIndex.ts",
+          "signature_hash": "1b051af1c53aaf4504f9246aded7a9bd9d225723af9b23d76e7297ed52581d29"
+        }
+      },
+      "verifier_symbols": {
+        "apps::web::modules::buildSearchIndex.test::buildsearchindex::keys_entries_by_href_with_the_fields_global_search_renders_and_matches_on": {
+          "file": "apps/web/modules/buildSearchIndex.test.ts",
+          "body_hash": "0d9e0ce084b38d9540cb0bc70d4d2bc9756a2446d43dcc142ed276f041cc282e"
+        },
+        "apps::web::modules::buildSearchIndex.test::buildsearchindex::orders_keys_by_code_unit_not_by_locale": {
+          "file": "apps/web/modules/buildSearchIndex.test.ts",
+          "body_hash": "7daa4034f97ad540e208ce123d2ca270ce4aafd36d75dc19b0c6799bfca0e844"
+        },
+        "apps::web::modules::buildSearchIndex.test::getserializedsearchindex::covers_every_recipe_and_entity_and_is_byte_identical_when_the_input_order_changes": {
+          "file": "apps/web/modules/buildSearchIndex.test.ts",
+          "body_hash": "357078ed029b615b286ff98960dccc74d9da43487e65b8a0c4fccaca1acde8f4"
+        },
+        "apps::web::modules::buildSearchIndex.test::tosearchindexentityitems::carries_every_entity_kind_keyed_by_its_page_href": {
+          "file": "apps/web/modules/buildSearchIndex.test.ts",
+          "body_hash": "53b40052baa81e3d8517dfb47ef0ab6f2a927eff7845e2661cedb3df451ff456"
+        }
+      }
+    },
+    "operation.web::verify_export": {
+      "signatures": {
+        "apps::web::tools::verify-internal-links::verifyInternalLinks": {
+          "file": "apps/web/tools/verify-internal-links.ts",
+          "signature_hash": "5bb1a84db1f35fe5ab19a0dfd88087e9c0a84ddba2e421d6ae936d205a93b545"
+        }
+      },
+      "verifier_symbols": {
+        "apps::web::tools::verify-internal-links.test::verifyinternallinks::fails_a_basepath_link_to_a_page_the_export_does_not_contain": {
+          "file": "apps/web/tools/verify-internal-links.test.ts",
+          "body_hash": "6847fb34503cb0133f72140b4eac395e8df90dfa613f9fb8024e7084a681ea38"
+        },
+        "apps::web::tools::verify-internal-links.test::verifyinternallinks::fails_a_link_missing_the_basepath_the_shipped_bug": {
+          "file": "apps/web/tools/verify-internal-links.test.ts",
+          "body_hash": "5c98d70ce70b3cfee564b8a1b4cc1c94c188b9510a1e8da9d9fa954578820f22"
+        },
+        "apps::web::tools::verify-internal-links.test::verifyinternallinks::passes_an_export_whose_links_carry_the_basepath_and_resolve": {
+          "file": "apps/web/tools/verify-internal-links.test.ts",
+          "body_hash": "a86a16090fa347b9d0a05062ad91d6ae0036036820f514c5ee62ac5243008643"
+        },
+        "apps::web::tools::verify-internal-links.test::verifyinternallinks::reports_an_empty_export_rather_than_passing_vacuously": {
+          "file": "apps/web/tools/verify-internal-links.test.ts",
+          "body_hash": "ea57ecc9adc9678b33d924840039ffebf46e277f0b9645789f4f062699ebf854"
         }
       }
     }
