@@ -151,9 +151,10 @@ describe('SearchableList', () => {
       />,
     );
 
-    // Should show grouped items, not empty state
+    // Should show grouped items, not empty state (the index bar keeps its
+    // own live region mounted, so assert the empty state by its content)
     expect(screen.getByRole('group', { name: 'D' })).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(screen.queryByText('No results found')).not.toBeInTheDocument();
   });
 });
 

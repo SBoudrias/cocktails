@@ -4,7 +4,7 @@ import type { Book } from '@cocktails/data';
 import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
 import SourceAboutCard from '#/components/card/SourceAboutCard';
-import { LinkList } from '#/components/list/LinkList';
+import IndexedList from '#/components/IndexedList';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import RecipeSearchableList from '#/components/search/RecipeSearchableList';
 import SearchAllLink from '#/components/search/SearchAllLink';
@@ -109,7 +109,9 @@ export default function BookSourceList({
           <GroupModeToggle value={groupMode} onChange={setGroupMode} />
         </div>
       )}
-      <LinkList items={recipes} config={listConfig} renderItem={listRenderRecipe} />
+      {/* The index bar follows the grouping: one dot per chapter in chapter
+        mode, one dot per letter in A-Z mode */}
+      <IndexedList items={recipes} config={listConfig} renderItem={listRenderRecipe} />
     </>
   );
 }

@@ -330,6 +330,42 @@ describe('SourcePage - Book sources', () => {
         `${chapterBook.name} · ${firstChapter.name}`,
       );
     });
+
+    it('shows one index-bar dot per chapter in chapter mode', async () => {
+      await setupApp(await getSourcePage(chapterBook));
+
+      // The bar draws position markers, one per group, labelled by
+      // chapter for assistive tech
+      const nav = screen.getByRole('navigation', { name: /group index/i });
+      expect(nav.textContent).toBe('');
+      expect(
+        screen.getByRole('button', { name: `Jump to ${firstChapter.name}` }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: `Jump to ${secondChapter.name}` }),
+      ).toBeInTheDocument();
+    });
+
+    it('switches the index bar domain when toggling grouping mode', async () => {
+      const { user } = await setupApp(await getSourcePage(chapterBook));
+
+      // Chapter mode first: chapter-labelled dots
+      expect(
+        screen.getByRole('button', { name: `Jump to ${firstChapter.name}` }),
+      ).toBeInTheDocument();
+
+      await user.click(screen.getByRole('radio', { name: /a-z/i }));
+
+      // Alphabetical mode: every fixture recipe starts with 'Test', so the
+      // list collapses to one group and there is nothing to jump between —
+      // the bar is gone
+      expect(
+        screen.queryByRole('button', { name: `Jump to ${firstChapter.name}` }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('navigation', { name: /group index/i }),
+      ).not.toBeInTheDocument();
+    });
   });
 
   describe('book without chapters', () => {

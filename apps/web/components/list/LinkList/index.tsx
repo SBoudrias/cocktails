@@ -87,7 +87,14 @@ function LinkListGroup<const T>({
   const headerId = useId();
 
   return (
-    <li>
+    // data-header marks the group as an index-bar jump target: the group
+    // (not its sticky subheader, which reports its stuck position) is where
+    // a jump lands, and scroll-margin-top keeps it clear of the fixed app
+    // bar
+    <li
+      data-header={header || undefined}
+      className="scroll-mt-[calc(var(--app-bar-height)+0.5rem)]"
+    >
       <List role="group" aria-labelledby={header ? headerId : undefined}>
         {header &&
           match(headerMode)
