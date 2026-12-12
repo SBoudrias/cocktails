@@ -1,12 +1,90 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import IndexBar from '#/components/IndexBar';
 import { LinkList } from '#/components/list/LinkList';
 import type { ListConfig } from '#/modules/lists/type';
 
-function getGroups(list: HTMLElement | null) {
-  return [...(list?.querySelectorAll<HTMLElement>('[data-header]') ?? [])];
+/**
+ * The active-group observer and index bar as a sibling of LinkList so
+ * active-dot updates during scroll or drag scrub never re-render the list's
+ * rows, and single-group lists never allocate an IntersectionObserver.
+ */
+function ListIndexBar({
+  listRef,
+  headers,
+}: {
+  listRef: RefObject<HTMLDivElement | null>;
+  headers: string[];
+}) {
+  const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
+  const groupElementsRef = useRef<Map<string, HTMLElement>>(new Map());
+
+  // Track the topmost group crossing a band near the top of the viewport.
+  // Observing whole groups (not their sticky headers, which also avoids
+  // WebKit's negative-rootMargin bug on sticky elements) keeps the active dot
+  // right while scrolling up through a long group, when no header is in the
+  // band. Cache header -> element in a Map once per headers change so drag
+  // scrubs resolve targets in O(1) without querying the DOM per move.
+  useEffect(() => {
+    const validHeaders = new Set(headers);
+    const groups = [
+      ...(listRef.current?.querySelectorAll<HTMLElement>('[data-header]') ?? []),
+    ];
+    const byHeader = new Map<string, HTMLElement>();
+    for (const group of groups) {
+      const header = group.dataset.header;
+      if (header && validHeaders.has(header)) byHeader.set(header, group);
+    }
+    groupElementsRef.current = byHeader;
+
+    const crossing = new Set<Element>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            crossing.add(entry.target);
+          } else {
+            crossing.delete(entry.target);
+          }
+        }
+
+        // Groups are in document order: the first one crossing is the topmost
+        const header = groups.find((group) => crossing.has(group))?.dataset.header;
+        if (header && byHeader.has(header)) setActiveIndex(header);
+      },
+      { rootMargin: '-10% 0px -80% 0px' },
+    );
+
+    for (const group of byHeader.values()) {
+      observer.observe(group);
+    }
+
+    return () => {
+      observer.disconnect();
+      groupElementsRef.current = new Map();
+    };
+  }, [listRef, headers]);
+
+  const handleIndexSelect = (header: string, { focus }: { focus: boolean }) => {
+    const group = groupElementsRef.current.get(header);
+    if (!group) return;
+
+    group.scrollIntoView({ behavior: 'instant', block: 'start' });
+    // A keyboard jump brings focus along, so Tab continues inside the section
+    if (focus) {
+      group.querySelector<HTMLElement>('a[href]')?.focus({ preventScroll: true });
+    }
+    setActiveIndex(header);
+  };
+
+  return (
+    <IndexBar
+      indexes={headers}
+      activeIndex={activeIndex}
+      onIndexSelect={handleIndexSelect}
+    />
+  );
 }
 
 /**
@@ -25,75 +103,23 @@ export default function IndexedList<const T>({
   config: ListConfig<T>;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
 
-  // The groups in the order LinkList renders them: unique headers, sorted
-  // by the same comparator. The bar draws one dot per entry
+  // The groups in the order LinkList renders them: unique non-empty headers,
+  // sorted by the same comparator. The bar draws one dot per entry
   const headers = useMemo(() => {
-    const unique = new Set(items.map(config.groupBy));
+    const unique = new Set<string>();
+    for (const item of items) {
+      const header = config.groupBy(item);
+      if (header) unique.add(header);
+    }
     return [...unique].toSorted(config.sortHeaderBy);
   }, [items, config]);
-
-  // Track the topmost group crossing a band near the top of the viewport.
-  // Observing whole groups (not their headers) keeps the active dot right
-  // while scrolling up through a long group, when no header is in the band
-  useEffect(() => {
-    const groups = getGroups(listRef.current);
-    const crossing = new Set<Element>();
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (entry.isIntersecting) {
-            crossing.add(entry.target);
-          } else {
-            crossing.delete(entry.target);
-          }
-        }
-
-        // Groups are in document order: the first one crossing is the
-        // topmost. The domain check keeps a group the config no longer
-        // maps to from lingering as active mid-render
-        const header = groups.find((group) => crossing.has(group))?.dataset.header;
-        if (header && headers.includes(header)) setActiveIndex(header);
-      },
-      { rootMargin: '-10% 0px -80% 0px' },
-    );
-
-    for (const group of groups) {
-      observer.observe(group);
-    }
-
-    return () => observer.disconnect();
-    // The memoized headers change when the groups in the DOM change, which
-    // is when the observer must re-run
-  }, [headers]);
-
-  const handleIndexSelect = (header: string, { focus }: { focus: boolean }) => {
-    const group = getGroups(listRef.current).find(
-      (element) => element.dataset.header === header,
-    );
-    if (!group) return;
-
-    group.scrollIntoView({ behavior: 'instant', block: 'start' });
-    // A keyboard jump brings focus along, so Tab continues inside the section
-    if (focus) {
-      group.querySelector<HTMLElement>('a[href]')?.focus({ preventScroll: true });
-    }
-    setActiveIndex(header);
-  };
 
   return (
     <div ref={listRef}>
       {/* More than one group to jump between. Before the list, so keyboard
         users reach it without tabbing through every row */}
-      {headers.length > 1 && (
-        <IndexBar
-          indexes={headers}
-          activeIndex={activeIndex}
-          onIndexSelect={handleIndexSelect}
-        />
-      )}
+      {headers.length > 1 && <ListIndexBar listRef={listRef} headers={headers} />}
       <LinkList items={items} renderItem={renderItem} config={config} />
     </div>
   );

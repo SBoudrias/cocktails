@@ -109,8 +109,8 @@ export default function BookSourceList({
           <GroupModeToggle value={groupMode} onChange={setGroupMode} />
         </div>
       )}
-      {/* The index bar's domain follows the grouping: chapter numbers in
-        chapter mode, letters in A-Z mode */}
+      {/* The index bar follows the grouping: one dot per chapter in chapter
+        mode, one dot per letter in A-Z mode */}
       <IndexedList items={recipes} config={listConfig} renderItem={listRenderRecipe} />
     </>
   );

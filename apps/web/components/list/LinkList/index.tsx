@@ -93,7 +93,7 @@ function LinkListGroup<const T>({
     // bar
     <li
       data-header={header || undefined}
-      style={{ scrollMarginTop: 'calc(var(--app-bar-height) + 0.5rem)' }}
+      className="scroll-mt-[calc(var(--app-bar-height)+0.5rem)]"
     >
       <List role="group" aria-labelledby={header ? headerId : undefined}>
         {header &&

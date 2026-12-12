@@ -2,8 +2,9 @@
 
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type {
+  ContextProp,
   GroupedVirtuosoHandle,
   StateSnapshot,
   TopItemListProps,
@@ -13,6 +14,10 @@ import IndexBar from '#/components/IndexBar';
 import { ListSubheader } from '#/components/ui/list';
 import { useStuck } from '#/hooks/useStuck';
 import { stuckGlass } from '#/modules/stuckGlass';
+
+type VirtuosoContext = {
+  onActiveGroupChange: (groupIndex: number) => void;
+};
 
 /**
  * Where each list was when the user left it, for a soft navigation back:
@@ -25,15 +30,53 @@ const positions = new Map<string, { state: StateSnapshot; href: string; top: num
 // The fixed app bar covers the top of the window: this wrapper is the sticky
 // element — it carries the app bar's height as its top offset (per
 // orientation and breakpoint) and, once rows slide beneath it, the moonlit
-// glass that keeps them from bleeding through.
-function StickyTopItemList({ children, style }: TopItemListProps) {
+// glass that keeps them from bleeding through. It also reports whichever group
+// virtuoso pins at the top so the index bar tracks the visible header (not
+// rangeChanged's startIndex, which leads by the 800px overscan buffer).
+function StickyTopItemList({
+  children,
+  style,
+  context,
+}: TopItemListProps & ContextProp<VirtuosoContext>) {
   const ref = useRef<HTMLDivElement>(null);
+  const onActiveGroupChangeRef = useRef(context?.onActiveGroupChange);
+  useEffect(() => {
+    onActiveGroupChangeRef.current = context?.onActiveGroupChange;
+  });
+
   // The scroller that follows spans empty space above its first row (its
   // box carries the full list height), so resolve to the rows it has
   // actually rendered: they say where painted content is.
   const stuck = useStuck(ref, (el) => [
     ...(el.nextElementSibling?.querySelectorAll('[data-item-index]') ?? []),
   ]);
+
+  // Virtuoso updates the single sticky group element inside this wrapper only
+  // when the topmost visible group changes. Observing mutations on that slot
+  // fires at most once per group boundary, with zero scroll-time layout reads.
+  useEffect(() => {
+    const el = ref.current;
+    if (el == null) return;
+
+    const reportTopGroup = () => {
+      const raw = el.querySelector('[data-item-index]')?.getAttribute('data-item-index');
+      if (raw == null) return;
+      const groupIndex = Number(raw);
+      if (Number.isInteger(groupIndex)) {
+        onActiveGroupChangeRef.current?.(groupIndex);
+      }
+    };
+
+    reportTopGroup();
+    const observer = new MutationObserver(reportTopGroup);
+    observer.observe(el, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-item-index'],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
@@ -43,6 +86,36 @@ function StickyTopItemList({ children, style }: TopItemListProps) {
     >
       {children}
     </div>
+  );
+}
+
+const virtuosoComponents = { TopItemList: StickyTopItemList };
+
+/**
+ * Isolated index-bar state as a sibling of GroupedVirtuoso so active-dot
+ * changes during scrolling or drag scrubbing never re-render the virtualized
+ * list.
+ */
+function VirtuosoIndexBar({
+  indexes,
+  subscribe,
+  onIndexSelect,
+}: {
+  indexes: string[];
+  subscribe: (listener: (label: string | undefined) => void) => () => void;
+  onIndexSelect: (label: string, options: { focus: boolean }) => void;
+}) {
+  const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
+
+  useEffect(() => subscribe(setActiveIndex), [subscribe]);
+
+  return (
+    <IndexBar
+      indexes={indexes}
+      activeIndex={activeIndex}
+      onIndexSelect={onIndexSelect}
+      ariaLabel="Alphabet index"
+    />
   );
 }
 
@@ -79,12 +152,74 @@ export default function VirtualGroupedList<const T extends { href: string }>({
   const ref = useRef<GroupedVirtuosoHandle>(null);
   const [restore] = useState(() => positions.get(pathname));
   const mountedAt = useRef(0);
-  const groupCounts = groups.map((group) => group.count);
-  const totalCount = groupCounts.reduce((a, b) => a + b, 0);
+  const listRef = useRef<HTMLUListElement>(null);
+  const pendingFocusHrefRef = useRef<string | null>(null);
+
+  const { groupCounts, groupStarts, groupLabels, groupIndexByLabel, totalCount } =
+    useMemo(() => {
+      const counts: number[] = [];
+      const starts: number[] = [];
+      const labels: string[] = [];
+      const indexByLabel = new Map<string, number>();
+      let offset = 0;
+
+      for (const [index, group] of groups.entries()) {
+        counts.push(group.count);
+        starts.push(offset);
+        labels.push(group.label);
+        indexByLabel.set(group.label, index);
+        offset += group.count;
+      }
+
+      return {
+        groupCounts: counts,
+        groupStarts: starts,
+        groupLabels: labels,
+        groupIndexByLabel: indexByLabel,
+        totalCount: offset,
+      };
+    }, [groups]);
+
+  // Push active-group updates straight to VirtuosoIndexBar without re-rendering
+  // this component or GroupedVirtuoso.
+  const activeListenerRef = useRef<((label: string | undefined) => void) | null>(null);
+  const lastActiveLabelRef = useRef<string | undefined>(undefined);
+  const groupLabelsRef = useRef(groupLabels);
+  useEffect(() => {
+    groupLabelsRef.current = groupLabels;
+  }, [groupLabels]);
+
+  const notifyActiveLabel = useCallback((label: string | undefined) => {
+    lastActiveLabelRef.current = label;
+    activeListenerRef.current?.(label);
+  }, []);
+
+  const subscribeActiveLabel = useCallback(
+    (listener: (label: string | undefined) => void) => {
+      activeListenerRef.current = listener;
+      if (lastActiveLabelRef.current !== undefined) {
+        listener(lastActiveLabelRef.current);
+      }
+      return () => {
+        if (activeListenerRef.current === listener) {
+          activeListenerRef.current = null;
+        }
+      };
+    },
+    [],
+  );
+
+  const virtuosoContext = useMemo<VirtuosoContext>(
+    () => ({
+      onActiveGroupChange: (groupIndex) => {
+        notifyActiveLabel(groupLabelsRef.current[groupIndex]);
+      },
+    }),
+    [notifyActiveLabel],
+  );
 
   // Save the position right before a click on a row navigates away (a
   // capture listener runs before the link's own navigation).
-  const listRef = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const list = listRef.current;
     if (list == null) return;
@@ -107,9 +242,24 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     return () => list.removeEventListener('click', savePosition, { capture: true });
   }, [pathname]);
 
+  const focusLinkByHref = (href: string) => {
+    const link = listRef.current?.querySelector<HTMLElement>(
+      `[data-item-index] a[href="${CSS.escape(href)}"]`,
+    );
+    if (link == null) return false;
+    link.focus({ preventScroll: true });
+    return true;
+  };
+
   // While the restored list settles (measurements, rows swapping in), keep
-  // the anchor row where it was.
-  const keepRestoredPosition = () => {
+  // the anchor row where it was; also fulfill a deferred keyboard-jump focus
+  // once virtuoso mounts the virtualized target row.
+  const handleItemsRendered = () => {
+    const pendingHref = pendingFocusHrefRef.current;
+    if (pendingHref != null && focusLinkByHref(pendingHref)) {
+      pendingFocusHrefRef.current = null;
+    }
+
     if (restore == null) return;
     if (mountedAt.current === 0) mountedAt.current = performance.now();
     if (performance.now() - mountedAt.current > 1500) return;
@@ -119,25 +269,22 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     if (delta !== 0) window.scrollBy(0, delta);
   };
 
-  // The index bar: one dot per group; a jump scrolls the group's header to
-  // the top (align 'start' lands under the fixed app bar, the header is
-  // sticky below it), and the active dot is whichever group the rendered
-  // range has reached.
-  const groupIndexByLabel = new Map(groups.map((group, index) => [group.label, index]));
-  const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
-
   const handleIndexSelect = (label: string, { focus }: { focus: boolean }) => {
     const groupIndex = groupIndexByLabel.get(label);
     if (groupIndex == null) return;
 
     ref.current?.scrollToIndex({ groupIndex, align: 'start' });
-    setActiveIndex(label);
-    // A keyboard jump brings focus along, so Tab continues inside the section
+    notifyActiveLabel(label);
+
+    // A keyboard jump brings focus along, so Tab continues inside the section;
+    // if the target row is virtualized out of the DOM, hold it until virtuoso
+    // mounts it in handleItemsRendered.
     if (focus) {
-      const group = document.querySelector<HTMLElement>(
-        `[data-item-index] a[href="${items[groupCounts.slice(0, groupIndex).reduce((a, b) => a + b, 0)]?.href ?? ''}"]`,
-      );
-      group?.focus({ preventScroll: true });
+      const firstHref = items[groupStarts[groupIndex] ?? 0]?.href;
+      pendingFocusHrefRef.current =
+        firstHref && !focusLinkByHref(firstHref) ? firstHref : null;
+    } else {
+      pendingFocusHrefRef.current = null;
     }
   };
 
@@ -146,37 +293,23 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // one list around the rows and the sticky header virtuoso renders apart
     // from them.
     <>
-      <IndexBar
-        indexes={groups.map((group) => group.label)}
-        activeIndex={activeIndex}
+      <VirtuosoIndexBar
+        indexes={groupLabels}
+        subscribe={subscribeActiveLabel}
         onIndexSelect={handleIndexSelect}
-        ariaLabel="Alphabet index"
       />
       <ul ref={listRef}>
         <GroupedVirtuoso
           ref={ref}
           useWindowScroll
+          context={virtuosoContext}
           groupCounts={groupCounts}
           initialItemCount={Math.min(items.length, totalCount)}
           increaseViewportBy={800}
           restoreStateFrom={restore?.state}
-          itemsRendered={keepRestoredPosition}
+          itemsRendered={handleItemsRendered}
           computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
-          components={{ TopItemList: StickyTopItemList }}
-          rangeChanged={({ startIndex }) => {
-            // Which group the first rendered row belongs to: walk the group
-            // counts until the range's start falls inside one
-            let remaining = startIndex;
-            let groupIndex = 0;
-            while (
-              groupIndex < groupCounts.length &&
-              remaining >= (groupCounts[groupIndex] ?? 0)
-            ) {
-              remaining -= groupCounts[groupIndex] ?? 0;
-              groupIndex += 1;
-            }
-            setActiveIndex(groups[groupIndex]?.label);
-          }}
+          components={virtuosoComponents}
           groupContent={(groupIndex) => (
             <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
               {groups[groupIndex]?.label}

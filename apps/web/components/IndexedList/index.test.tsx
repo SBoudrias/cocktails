@@ -53,12 +53,22 @@ describe('IndexedList', () => {
     );
   });
 
-  it('hides the bar when there is nothing to jump between', () => {
+  it('hides the bar and skips observing when there is nothing to jump between', () => {
+    const observe = vi.fn();
+    vi.stubGlobal(
+      'IntersectionObserver',
+      class {
+        observe = observe;
+        disconnect() {}
+      },
+    );
+
     render(
       <IndexedList items={[fruits[0]!]} renderItem={renderItem} config={letterConfig} />,
     );
 
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+    expect(observe).not.toHaveBeenCalled();
   });
 
   it('scrolls to the group and moves focus into it on a keyboard jump', () => {

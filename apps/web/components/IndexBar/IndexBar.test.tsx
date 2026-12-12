@@ -39,6 +39,14 @@ describe('IndexBar', () => {
     expect(screen.getAllByRole('button')).toHaveLength(groups.length);
   });
 
+  it('renders nothing when there is at most one group', () => {
+    const { rerender } = render(<IndexBar indexes={[]} onIndexSelect={vi.fn()} />);
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+
+    rerender(<IndexBar indexes={['A']} onIndexSelect={vi.fn()} />);
+    expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
+  });
+
   it('labels each dot by the group it jumps to', () => {
     render(<IndexBar indexes={groups} onIndexSelect={vi.fn()} />);
 
@@ -99,6 +107,21 @@ describe('IndexBar', () => {
       expect(screen.getByRole('button', { name: 'Jump to A' })).toHaveAttribute(
         'tabIndex',
         '0',
+      );
+    });
+
+    it('falls back to the first dot when activeIndex is not in the current domain', () => {
+      render(
+        <IndexBar indexes={groups} activeIndex="Chapter 1" onIndexSelect={vi.fn()} />,
+      );
+
+      expect(screen.getByRole('button', { name: 'Jump to A' })).toHaveAttribute(
+        'tabIndex',
+        '0',
+      );
+      expect(screen.getByRole('button', { name: 'Jump to D' })).toHaveAttribute(
+        'tabIndex',
+        '-1',
       );
     });
 
@@ -182,6 +205,18 @@ describe('IndexBar', () => {
 
       expect(onIndexSelect).not.toHaveBeenCalled();
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
+    });
+
+    it('ignores a second pointer while scrubbing', () => {
+      const { onIndexSelect, nav } = renderDragBar();
+
+      fireEvent.pointerDown(nav, { pointerId: 1, button: 0, clientY: dotY('A') });
+      fireEvent.pointerMove(nav, { pointerId: 2, clientY: dotY('Z') });
+      fireEvent.lostPointerCapture(nav, { pointerId: 2 });
+
+      expect(onIndexSelect).toHaveBeenCalledTimes(1);
+      expect(onIndexSelect).toHaveBeenLastCalledWith('A', { focus: false });
+      expect(screen.getByRole('status')).toHaveTextContent('A');
     });
   });
 });

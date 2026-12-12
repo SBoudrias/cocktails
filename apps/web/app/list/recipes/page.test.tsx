@@ -1,6 +1,6 @@
 import type { Recipe } from '@cocktails/data';
 import { getAllRecipes } from '@cocktails/data/recipes';
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { renderToString } from 'react-dom/server';
 import { vi, beforeEach, describe, it } from 'vitest';
@@ -365,6 +365,31 @@ describe('RecipesPage', () => {
       'href',
       getRecipeUrl(zombie),
     );
+  });
+
+  it('renders an alphabet index bar and moves focus on keyboard jump', async () => {
+    await setupApp(await RecipesPage());
+
+    const nav = screen.getByRole('navigation', { name: 'Alphabet index' });
+    expect(nav.textContent).toBe('');
+    expect(within(nav).getAllByRole('button')).toHaveLength(['D', 'L', 'M'].length);
+
+    fireEvent.click(within(nav).getByRole('button', { name: 'Jump to M' }), {
+      detail: 0,
+    });
+
+    expect(within(nav).getByRole('button', { name: 'Jump to M' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    expect(screen.getByRole('link', { name: /mai tai/i })).toHaveFocus();
+  });
+
+  it('hides the alphabet index bar when all recipes fall under one letter', async () => {
+    vi.mocked(getAllRecipes).mockResolvedValue([mockRecipe('Mojito')]);
+    await setupApp(await RecipesPage());
+
+    expect(screen.queryByRole('navigation', { name: 'Alphabet index' })).toBeNull();
   });
 });
 
