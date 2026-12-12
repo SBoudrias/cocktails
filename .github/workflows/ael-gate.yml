@@ -1,0 +1,88 @@
+name: AEL gate
+
+# Enforces the architecture spec committed in .ael/ against the PR's tree:
+# ael check verifies component boundaries (forbids fire on both relative
+# imports and bare @cocktails/* specifiers through the mirror components),
+# locked signatures/verifiers/labels, and file ownership; ael diff then
+# summarizes what the PR changes in the design for the reviewer.
+#
+# --yes belongs here and only here: CI cannot judge whether a spec change is
+# wanted, so it accepts .ael/ edits against the base to check the code against
+# the PR's own spec, and leaves the review to humans (react-doctor reviewers
+# and CODEOWNERS-style PR review). Agents must never pass --yes themselves —
+# that acceptance is the architect's move (see AGENTS.md).
+#
+# --strict fails on warnings: one of them is a binding nobody locked, so a
+# PR touching an anchored symbol without a matching ael lock fails here.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    # The gate reads .ael/ plus the indexed source tree; it does not parse
+    # node_modules. A PR that only touches data JSON or docs cannot change
+    # architecture findings, and the CI workflow already covers them.
+    paths:
+      - '.ael/**'
+      - 'apps/**/*.ts'
+      - 'apps/**/*.tsx'
+      - 'packages/**/*.ts'
+      - 'packages/**/*.tsx'
+      - '.github/workflows/ael-gate.yml'
+  push:
+    branches: [main]
+    paths:
+      - '.ael/**'
+      - 'apps/**/*.ts'
+      - 'apps/**/*.tsx'
+      - 'packages/**/*.ts'
+      - 'packages/**/*.tsx'
+      - '.github/workflows/ael-gate.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  # One live run per ref: a newer push to the same PR cancels the run testing
+  # a commit nobody waits on; runs on main always finish.
+  group: ael-gate-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ael:
+    runs-on: ubuntu-latest
+    # Observed locally: a full check + diff over the tree takes a few seconds
+    # (no install of workspace deps is needed — ael is a root devDependency
+    # and the check parses sources, node_modules is not read). 5 min matches
+    # the other CI jobs' headroom while capping a stuck run.
+    timeout-minutes: 5
+    steps:
+      # Full history: the merge base with the target branch must exist as a
+      # commit (a shallow fetch-depth of 2 breaks PRs older than the tip).
+      # The repo's full history is ~18 MB, so an unshallow fetch is cheap.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # ael is installed through package.json + yarn.lock like every other
+      # tool (pinned @0xff-ai/ael 0.1.0), never npx or a global install: the
+      # gate runs the version the lockfile pins.
+      - uses: SBoudrias/fast-setup-node@4d209a1da790e72079015f71c547eff79331b630 # v1
+
+      # The merge base with the target branch is the base AEL compares
+      # against. If it cannot be resolved, fail: a fallback to HEAD would
+      # compare the PR with itself and vacuously pass.
+      - name: AEL check — boundaries, anchors, and lock against the merge base 🛡️
+        run: |
+          TARGET="$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)" || {
+            echo "::error::could not resolve merge base with origin/${GITHUB_BASE_REF:-main}"
+            exit 1
+          }
+          AEL_NO_DAEMON=1 yarn ael check --yes --strict --base "$TARGET"
+
+      # For the reviewer: a Markdown summary of what the PR changes in the
+      # design — entities added/removed, re-locked signatures and verifiers,
+      # drift findings. Review-required items pass the gate but are listed.
+      - name: AEL diff — design summary for the reviewer 🔍
+        if: always() && github.event_name == 'pull_request'
+        run: |
+          TARGET="$(git merge-base "origin/${GITHUB_BASE_REF:-main}" HEAD)" || exit 0
+          AEL_NO_DAEMON=1 yarn ael diff --base "$TARGET" HEAD >> "$GITHUB_STEP_SUMMARY"

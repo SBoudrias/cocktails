@@ -5,3 +5,11 @@
 [hook "quality-checks"]
 	event = pre-push
 	command = sh -c 'yarn lint && yarn test && yarn check-data'
+
+# Architecture-spec gate: runs ael check on every commit (git >= 2.56
+# config hooks fire in worktrees too, where .git/hooks cannot live).
+# Spec changes need architect review: plain commits run check --strict
+# (exit 3 on .ael/ edits), `git -c ael.architect=true commit` accepts.
+[hook "ael-check"]
+	event = pre-commit
+	command = sh tools/ael-pre-commit.sh
