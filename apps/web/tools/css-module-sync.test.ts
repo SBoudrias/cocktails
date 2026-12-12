@@ -37,7 +37,6 @@ for (const modulePath of modules) {
   // Gather consumers: every ts/tsx under webRoot that imports this module
   // (path ends with the same basename).
   const usedKeys = new Set<string>();
-  let consumerCount = 0;
   (function walkSources(dir: string) {
     for (const entry of readdirSync(dir)) {
       if (entry === 'node_modules' || entry === '.next' || entry === 'out') continue;
@@ -63,7 +62,6 @@ for (const modulePath of modules) {
           ? path.resolve(webRoot, specifier.slice(2))
           : path.resolve(path.dirname(full), specifier);
         if (resolved !== modulePath) continue;
-        consumerCount += 1;
         const keyPattern = new RegExp(`${alias}\\.([a-zA-Z][a-zA-Z0-9_]*)`, 'g');
         for (const read of srcWithoutImports.matchAll(keyPattern)) {
           usedKeys.add(read[1]!);
