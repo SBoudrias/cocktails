@@ -9,8 +9,10 @@ import type {
   TopItemListProps,
 } from 'react-virtuoso';
 import { GroupedVirtuoso } from 'react-virtuoso';
+import IndexBar from '#/components/IndexBar';
 import { ListSubheader } from '#/components/ui/list';
 import { useStuck } from '#/hooks/useStuck';
+import { ALPHABET } from '#/modules/lists/alphabet';
 import { stuckGlass } from '#/modules/stuckGlass';
 
 /**
@@ -118,31 +120,80 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     if (delta !== 0) window.scrollBy(0, delta);
   };
 
+  // The index bar: the group labels are the letters with content; a jump
+  // scrolls the group's header to the top (virtuoso subtracts the offset the
+  // fixed app bar covers — align 'start' already lands under it, the header
+  // is sticky below it), and the active letter is whichever group the
+  // rendered range has reached.
+  const availableIndexes = new Set(groups.map((group) => group.label));
+
+  const groupIndexByLabel = new Map(groups.map((group, index) => [group.label, index]));
+  const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
+
+  const handleIndexSelect = (index: string, { focus }: { focus: boolean }) => {
+    const groupIndex = groupIndexByLabel.get(index);
+    if (groupIndex == null) return;
+
+    ref.current?.scrollToIndex({ groupIndex, align: 'start' });
+    setActiveIndex(index);
+    // A keyboard jump brings focus along, so Tab continues inside the section
+    if (focus) {
+      const group = document.querySelector<HTMLElement>(
+        `[data-item-index] a[href="${items[groupCounts.slice(0, groupIndex).reduce((a, b) => a + b, 0)]?.href ?? ''}"]`,
+      );
+      group?.focus({ preventScroll: true });
+    }
+  };
+
   return (
-    // One list around the rows and the sticky header virtuoso renders apart
+    // The bar floats beside the list (fixed to the viewport, not the flow);
+    // one list around the rows and the sticky header virtuoso renders apart
     // from them.
-    <ul ref={listRef}>
-      <GroupedVirtuoso
-        ref={ref}
-        useWindowScroll
-        groupCounts={groupCounts}
-        initialItemCount={Math.min(items.length, totalCount)}
-        increaseViewportBy={800}
-        restoreStateFrom={restore?.state}
-        itemsRendered={keepRestoredPosition}
-        computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
-        components={{ TopItemList: StickyTopItemList }}
-        groupContent={(groupIndex) => (
-          <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
-            {groups[groupIndex]?.label}
-          </ListSubheader>
-        )}
-        itemContent={(index) => {
-          const item = items[index];
-          return <div className="surface">{item ? renderItem(item) : placeholder}</div>;
-        }}
+    <>
+      <IndexBar
+        indexes={ALPHABET}
+        activeIndex={activeIndex}
+        availableIndexes={availableIndexes}
+        onIndexSelect={handleIndexSelect}
+        ariaLabel="Alphabet index"
       />
-    </ul>
+      <ul ref={listRef}>
+        <GroupedVirtuoso
+          ref={ref}
+          useWindowScroll
+          groupCounts={groupCounts}
+          initialItemCount={Math.min(items.length, totalCount)}
+          increaseViewportBy={800}
+          restoreStateFrom={restore?.state}
+          itemsRendered={keepRestoredPosition}
+          computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
+          components={{ TopItemList: StickyTopItemList }}
+          rangeChanged={({ startIndex }) => {
+            // Which group the first rendered row belongs to: walk the group
+            // counts until the range's start falls inside one
+            let remaining = startIndex;
+            let groupIndex = 0;
+            while (
+              groupIndex < groupCounts.length &&
+              remaining >= (groupCounts[groupIndex] ?? 0)
+            ) {
+              remaining -= groupCounts[groupIndex] ?? 0;
+              groupIndex += 1;
+            }
+            setActiveIndex(groups[groupIndex]?.label);
+          }}
+          groupContent={(groupIndex) => (
+            <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
+              {groups[groupIndex]?.label}
+            </ListSubheader>
+          )}
+          itemContent={(index) => {
+            const item = items[index];
+            return <div className="surface">{item ? renderItem(item) : placeholder}</div>;
+          }}
+        />
+      </ul>
+    </>
   );
 }
 

@@ -1,12 +1,10 @@
 import { getRecentlyAddedRecipeEntries } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
-import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
-import StickyGroupHeader from '#/components/list/StickyGroupHeader';
-import { List } from '#/components/ui/list';
 import { getRecipeSource } from '#/modules/getRecipeSource';
 import { groupByAddedDay } from '#/modules/groupByAddedDay';
 import { getRecipeUrl } from '#/modules/url';
+import RecentlyAddedList from './RecentlyAddedList';
 
 export const metadata: Metadata = {
   title: 'Indexotica | Recently Added',
@@ -18,32 +16,22 @@ export default async function RecentlyAddedPage() {
     entries.map(({ recipe, day }) => ({ day, item: recipe })),
   );
 
+  // Flattened in group order (days newest first), each row carrying its
+  // day's label: the client list groups by it and draws one index-bar dot
+  // per day
+  const rows = groups.flatMap(({ label, items }) =>
+    items.map((recipe) => ({
+      label,
+      href: getRecipeUrl(recipe),
+      name: recipe.name,
+      source: getRecipeSource(recipe),
+    })),
+  );
+
   return (
     <>
       <AppHeader title="Recently Added" />
-      <List className="mt-4">
-        {groups.map(({ day, label, items }) => {
-          const headerId = `group-header-${day}`;
-
-          return (
-            <li key={day}>
-              <List role="group" aria-labelledby={headerId}>
-                <StickyGroupHeader id={headerId}>{label}</StickyGroupHeader>
-                <div className="surface">
-                  {items.map((recipe) => (
-                    <RecipeLinkListItem
-                      key={getRecipeUrl(recipe)}
-                      href={getRecipeUrl(recipe)}
-                      name={recipe.name}
-                      source={getRecipeSource(recipe)}
-                    />
-                  ))}
-                </div>
-              </List>
-            </li>
-          );
-        })}
-      </List>
+      <RecentlyAddedList entries={rows} />
     </>
   );
 }

@@ -4,6 +4,7 @@ import { useQueryState } from 'nuqs';
 import type { ReactNode } from 'react';
 import { useCallback, useMemo } from 'react';
 import { P, match } from 'ts-pattern';
+import IndexedList from '#/components/IndexedList';
 import { LinkList } from '#/components/list/LinkList';
 import { fuzzySearch } from '#/modules/fuzzySearch';
 import { byNameListConfig } from '#/modules/lists/by-name';
@@ -85,8 +86,8 @@ function RowsList({
   }
 
   if (!searchTerm || searchTerm.trim().length === 0) {
-    // When not searching, show grouped list
-    return <LinkList items={rows} config={byNameListConfig} renderItem={renderRow} />;
+    // When not searching, show grouped list with the index bar
+    return <IndexedList items={rows} config={byNameListConfig} renderItem={renderRow} />;
   }
 
   return emptyState;
@@ -121,8 +122,11 @@ function ItemsList<const T>({
   }
 
   if (!searchTerm || searchTerm.trim().length === 0) {
-    // When not searching, show grouped list
-    return <LinkList items={items} config={config} renderItem={renderItem} />;
+    // When not searching, show grouped list with the index bar
+    if (config) {
+      return <IndexedList items={items} config={config} renderItem={renderItem} />;
+    }
+    return <LinkList items={items} renderItem={renderItem} />;
   }
 
   return emptyState;
