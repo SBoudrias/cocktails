@@ -331,31 +331,40 @@ describe('SourcePage - Book sources', () => {
       );
     });
 
-    it('shows a numeric chapter index bar in chapter mode', async () => {
+    it('shows one index-bar dot per chapter in chapter mode', async () => {
       await setupApp(await getSourcePage(chapterBook));
 
-      // The bar shows chapter order numbers, not letters
-      const nav = screen.getByRole('navigation', { name: /chapter index/i });
-      expect(nav).toHaveTextContent('01');
-      expect(nav).toHaveTextContent('02');
-      expect(nav.textContent).not.toMatch(/[A-Z]/);
+      // The bar draws position markers, one per group, labelled by
+      // chapter for assistive tech
+      const nav = screen.getByRole('navigation', { name: /group index/i });
+      expect(nav.textContent).toBe('');
+      expect(
+        screen.getByRole('button', { name: `Jump to ${firstChapter.name}` }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: `Jump to ${secondChapter.name}` }),
+      ).toBeInTheDocument();
     });
 
     it('switches the index bar domain when toggling grouping mode', async () => {
       const { user } = await setupApp(await getSourcePage(chapterBook));
 
-      // Chapter mode first: numbers, chapter names as labels
+      // Chapter mode first: chapter-labelled dots
       expect(
         screen.getByRole('button', { name: `Jump to ${firstChapter.name}` }),
       ).toBeInTheDocument();
 
       await user.click(screen.getByRole('radio', { name: /a-z/i }));
 
-      // Alphabetical mode: letters with the alphabet domain
-      const letterNav = screen.getByRole('navigation', { name: /alphabet index/i });
-      expect(letterNav).toHaveTextContent('A');
-      expect(letterNav).toHaveTextContent('Z');
-      expect(screen.getByRole('button', { name: 'Jump to A' })).toBeInTheDocument();
+      // Alphabetical mode: every fixture recipe starts with 'Test', so the
+      // list collapses to one group and there is nothing to jump between —
+      // the bar is gone
+      expect(
+        screen.queryByRole('button', { name: `Jump to ${firstChapter.name}` }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('navigation', { name: /group index/i }),
+      ).not.toBeInTheDocument();
     });
   });
 

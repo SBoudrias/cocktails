@@ -12,7 +12,6 @@ import { GroupedVirtuoso } from 'react-virtuoso';
 import IndexBar from '#/components/IndexBar';
 import { ListSubheader } from '#/components/ui/list';
 import { useStuck } from '#/hooks/useStuck';
-import { ALPHABET } from '#/modules/lists/alphabet';
 import { stuckGlass } from '#/modules/stuckGlass';
 
 /**
@@ -120,22 +119,19 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     if (delta !== 0) window.scrollBy(0, delta);
   };
 
-  // The index bar: the group labels are the letters with content; a jump
-  // scrolls the group's header to the top (virtuoso subtracts the offset the
-  // fixed app bar covers — align 'start' already lands under it, the header
-  // is sticky below it), and the active letter is whichever group the
-  // rendered range has reached.
-  const availableIndexes = new Set(groups.map((group) => group.label));
-
+  // The index bar: one dot per group; a jump scrolls the group's header to
+  // the top (align 'start' lands under the fixed app bar, the header is
+  // sticky below it), and the active dot is whichever group the rendered
+  // range has reached.
   const groupIndexByLabel = new Map(groups.map((group, index) => [group.label, index]));
   const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
 
-  const handleIndexSelect = (index: string, { focus }: { focus: boolean }) => {
-    const groupIndex = groupIndexByLabel.get(index);
+  const handleIndexSelect = (label: string, { focus }: { focus: boolean }) => {
+    const groupIndex = groupIndexByLabel.get(label);
     if (groupIndex == null) return;
 
     ref.current?.scrollToIndex({ groupIndex, align: 'start' });
-    setActiveIndex(index);
+    setActiveIndex(label);
     // A keyboard jump brings focus along, so Tab continues inside the section
     if (focus) {
       const group = document.querySelector<HTMLElement>(
@@ -151,9 +147,8 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // from them.
     <>
       <IndexBar
-        indexes={ALPHABET}
+        indexes={groups.map((group) => group.label)}
         activeIndex={activeIndex}
-        availableIndexes={availableIndexes}
         onIndexSelect={handleIndexSelect}
         ariaLabel="Alphabet index"
       />

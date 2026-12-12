@@ -1,14 +1,9 @@
 'use client';
 
-import { cn } from 'cn';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import IndexBar from '#/components/IndexBar';
-import type { IndexBarPlacement, IndexBarVariant } from '#/components/IndexBar';
 import { LinkList } from '#/components/list/LinkList';
-import { ALPHABET } from '#/modules/lists/alphabet';
 import type { ListConfig } from '#/modules/lists/type';
-
-const identity = (header: string) => header;
 
 function getGroups(list: HTMLElement | null) {
   return [...(list?.querySelectorAll<HTMLElement>('[data-header]') ?? [])];
@@ -16,76 +11,35 @@ function getGroups(list: HTMLElement | null) {
 
 /**
  * A grouped list with the floating index bar beside it: LinkList's groups,
- * plus the rail that jumps between them and tracks the topmost one while
- * scrolling.
- *
- * The bar's index domain comes from the config: its `indexes` (chapter
- * numbers) or the alphabet; the markers are letters for label domains,
- * dots or lines otherwise (`indexVariant`).
+ * plus the rail of dots that jumps between them and tracks the topmost one
+ * while scrolling. One dot per group, in the order the list renders them;
+ * the list scrolling live under the finger is the drag's own feedback.
  */
 export default function IndexedList<const T>({
   items,
   renderItem,
   config,
-  placement = 'overlay',
 }: {
   items: T[];
   renderItem: (item: T) => React.ReactNode;
   config: ListConfig<T>;
-  /** How the bar sits: floating over the rows, or in a reserved gutter. */
-  placement?: IndexBarPlacement;
 }) {
   const listRef = useRef<HTMLDivElement>(null);
   const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
 
-  const variant: IndexBarVariant = config.indexVariant ?? 'letters';
-
-  // Index -> first group header under it. Its keys are the indexes with
-  // content; chapter mode also uses it to label numbers with chapter names.
-  // Memoized: the effect below re-observes the groups when it changes
-  const headerByIndex = useMemo(() => {
-    const map = new Map<string, string>();
-    for (const item of items) {
-      const header = config.groupBy(item);
-      const index = (config.groupByIndex ?? identity)(header);
-      if (!map.has(index)) map.set(index, header);
-    }
-    return map;
+  // The groups in the order LinkList renders them: unique headers, sorted
+  // by the same comparator. The bar draws one dot per entry
+  const headers = useMemo(() => {
+    const unique = new Set(items.map(config.groupBy));
+    return [...unique].toSorted(config.sortHeaderBy);
   }, [items, config]);
 
-  // No groups to jump between: the plain list, no bar (checked after the
-  // hooks above; the effect observes nothing on an empty list)
-  const hasGroups = headerByIndex.size > 0;
-
-  // The bar's domain: the config's `indexes` (letters, chapter numbers), or
-  // — for a marker variant with no label domain (days, cities) — one marker
-  // per group, in the same order the list sorts its headers
-  const indexes =
-    config.indexes ??
-    (variant === 'letters'
-      ? ALPHABET
-      : [...headerByIndex.keys()].toSorted(config.sortHeaderBy));
-
-  const ariaLabel =
-    config.indexAriaLabel ??
-    (config.groupByIndex
-      ? 'Chapter index'
-      : variant === 'letters'
-        ? 'Alphabet index'
-        : 'Group index');
-
   // Track the topmost group crossing a band near the top of the viewport.
-  // Observing whole groups (not their headers) keeps the active index right
+  // Observing whole groups (not their headers) keeps the active dot right
   // while scrolling up through a long group, when no header is in the band
   useEffect(() => {
     const groups = getGroups(listRef.current);
     const crossing = new Set<Element>();
-
-    // The header -> index flip of the map above: a group's data-header
-    // resolves to the index it sits under
-    const indexByHeader = new Map(
-      [...headerByIndex].map(([index, header]) => [header, index]),
-    );
 
     const observer = new IntersectionObserver(
       (entries) => {
@@ -97,10 +51,11 @@ export default function IndexedList<const T>({
           }
         }
 
-        // Groups are in document order: the first one crossing is the topmost
+        // Groups are in document order: the first one crossing is the
+        // topmost. The domain check keeps a group the config no longer
+        // maps to from lingering as active mid-render
         const header = groups.find((group) => crossing.has(group))?.dataset.header;
-        const index = header ? indexByHeader.get(header) : undefined;
-        if (index) setActiveIndex(index);
+        if (header && headers.includes(header)) setActiveIndex(header);
       },
       { rootMargin: '-10% 0px -80% 0px' },
     );
@@ -110,12 +65,11 @@ export default function IndexedList<const T>({
     }
 
     return () => observer.disconnect();
-    // The memoized map changes when the items do, which is when the groups
-    // in the DOM change and the observer must re-run
-  }, [headerByIndex]);
+    // The memoized headers change when the groups in the DOM change, which
+    // is when the observer must re-run
+  }, [headers]);
 
-  const handleIndexSelect = (index: string, { focus }: { focus: boolean }) => {
-    const header = headerByIndex.get(index);
+  const handleIndexSelect = (header: string, { focus }: { focus: boolean }) => {
     const group = getGroups(listRef.current).find(
       (element) => element.dataset.header === header,
     );
@@ -126,35 +80,21 @@ export default function IndexedList<const T>({
     if (focus) {
       group.querySelector<HTMLElement>('a[href]')?.focus({ preventScroll: true });
     }
-    setActiveIndex(index);
+    setActiveIndex(header);
   };
 
   return (
-    // Inline placement reserves a gutter for the bar (the list gives up its
-    // rail width); overlay floats above the rows
-    <div
-      ref={listRef}
-      className={cn(placement === 'inline' && hasGroups && 'flex gap-2')}
-    >
-      {/* Before the list, so keyboard users reach it without tabbing
-        through every row */}
-      {hasGroups && (
+    <div ref={listRef}>
+      {/* More than one group to jump between. Before the list, so keyboard
+        users reach it without tabbing through every row */}
+      {headers.length > 1 && (
         <IndexBar
-          indexes={indexes}
+          indexes={headers}
           activeIndex={activeIndex}
-          availableIndexes={new Set(headerByIndex.keys())}
           onIndexSelect={handleIndexSelect}
-          indexInfo={
-            config.groupByIndex ? (index) => headerByIndex.get(index) : undefined
-          }
-          ariaLabel={ariaLabel}
-          variant={variant}
-          placement={placement}
         />
       )}
-      <div className="min-w-0 flex-1">
-        <LinkList items={items} renderItem={renderItem} config={config} />
-      </div>
+      <LinkList items={items} renderItem={renderItem} config={config} />
     </div>
   );
 }

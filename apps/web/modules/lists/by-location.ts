@@ -1,5 +1,4 @@
 import { compareByName } from './by-name';
-import type { ListConfig } from './type';
 
 const UNKNOWN_CITY = 'Unknown';
 
@@ -15,9 +14,7 @@ export function getBarLocationLabel(bar: { location?: string }): string {
 /**
  * List config grouping bars by location. Locations are ordered alphabetically,
  * 'Unknown' last. Bars within a location keep the alphabetical order of the
- * A-Z list. City names don't read as index labels, so the index bar draws
- * position markers (dots) instead — one per location, the scroll under the
- * finger locating you, not a title.
+ * A-Z list.
  */
 export const byLocationListConfig = {
   groupBy: getBarLocationLabel,
@@ -27,5 +24,4 @@ export const byLocationListConfig = {
     if (locationB === UNKNOWN_CITY) return -1;
     return locationA.localeCompare(locationB);
   },
-  indexVariant: 'dots',
-} satisfies ListConfig<{ name: string; location?: string }>;
+};

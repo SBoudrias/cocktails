@@ -22,7 +22,7 @@ const fruits = [
 ];
 
 // Keyboard activation: a click without a pointer behind it
-const pressMarker = (name: string) =>
+const pressDot = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }), { detail: 0 });
 
 function spyOnScrolls() {
@@ -41,64 +41,22 @@ afterEach(() => {
 });
 
 describe('IndexedList', () => {
-  it('jumps from an empty letter to the nearest letter with content', () => {
-    const scrolled = spyOnScrolls();
+  it('draws one dot per group, no text on the rail', () => {
     render(<IndexedList items={fruits} renderItem={renderItem} config={letterConfig} />);
 
-    // Nothing under C or after it: falls back to B
-    pressMarker('Jump to C');
-
-    expect(scrolled).toEqual(['B']);
-  });
-
-  it('shows chapter numbers as the bar index domain when the config provides one', () => {
-    render(
-      <IndexedList
-        items={[
-          { id: '1', name: 'Zombie' },
-          { id: '2', name: 'Daiquiri' },
-        ]}
-        renderItem={renderItem}
-        config={{
-          groupBy: () => 'Rum Classics',
-          sortItemBy: () => 0,
-          sortHeaderBy: () => 0,
-          indexes: ['01', '02'],
-          groupByIndex: () => '01',
-        }}
-      />,
-    );
-
-    const nav = screen.getByRole('navigation', { name: 'Chapter index' });
-    expect(nav).toHaveTextContent('01');
-    expect(nav).toHaveTextContent('02');
-    // No letters in chapter mode
-    expect(nav.textContent).not.toMatch(/[A-Z]/);
-  });
-
-  it('draws one dot per group in the dots variant, in group order', () => {
-    render(
-      <IndexedList
-        items={fruits}
-        renderItem={renderItem}
-        config={{ ...letterConfig, indexVariant: 'dots' }}
-      />,
-    );
-
     const nav = screen.getByRole('navigation', { name: 'Group index' });
-    // The rail carries no text: dots are the markers
     expect(nav.textContent).toBe('');
-    // One marker per group with content (A, B) plus nothing else — the domain
-    // is the groups, not the alphabet, in marker variants
     expect(screen.getAllByRole('button')).toHaveLength(
       fruits
-        .flatMap((fruit) => fruit.name[0])
-        .filter((letter, index, all) => all.indexOf(letter) === index).length,
+        .map((fruit) => fruit.name[0])
+        .filter((letter, i, all) => all.indexOf(letter) === i).length,
     );
   });
 
-  it('hides the bar when there are no groups to jump between', () => {
-    render(<IndexedList items={[]} renderItem={renderItem} config={letterConfig} />);
+  it('hides the bar when there is nothing to jump between', () => {
+    render(
+      <IndexedList items={[fruits[0]!]} renderItem={renderItem} config={letterConfig} />,
+    );
 
     expect(screen.queryByRole('navigation')).not.toBeInTheDocument();
   });
@@ -107,7 +65,7 @@ describe('IndexedList', () => {
     const scrolled = spyOnScrolls();
     render(<IndexedList items={fruits} renderItem={renderItem} config={letterConfig} />);
 
-    pressMarker('Jump to B');
+    pressDot('Jump to B');
 
     expect(scrolled).toEqual(['B']);
     expect(screen.getByRole('link', { name: 'Banana' })).toHaveFocus();
@@ -115,31 +73,6 @@ describe('IndexedList', () => {
       'aria-current',
       'true',
     );
-  });
-
-  it('scrolls to the mapped chapter group when a numeric index is selected', () => {
-    const scrolled = spyOnScrolls();
-    render(
-      <IndexedList
-        items={[
-          { id: '1', name: 'Zombie' },
-          { id: '2', name: 'Swizzle' },
-        ]}
-        renderItem={renderItem}
-        config={{
-          groupBy: (item: TestItem) =>
-            item.name === 'Zombie' ? 'The Golden Era' : 'The Birth of Tiki',
-          sortItemBy: () => 0,
-          sortHeaderBy: () => 0,
-          indexes: ['01', '02'],
-          groupByIndex: (header) => (header === 'The Birth of Tiki' ? '01' : '02'),
-        }}
-      />,
-    );
-
-    pressMarker('Jump to The Golden Era');
-
-    expect(scrolled).toEqual(['The Golden Era']);
   });
 
   it('highlights the topmost group crossing the viewport band', () => {
