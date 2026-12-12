@@ -16,7 +16,9 @@ ael.Component("data") {
         ael.Forbid(ref.component("web")) { reason = "Base data layer never imports the app; the manifest declares data's only workspace dependency as conversion." },
         ael.Forbid(ref.component("web_pkg")) { reason = "Bare-specifier form of the same boundary: '@cocktails/web' imports route to the mirror component, so the forbid fires even where workspace resolution does not." },
         ael.Forbid(ref.component("youtube_sync")) { reason = "Base data layer never imports the sync tool; the manifest declares data's only workspace dependency as conversion." },
-        ael.Forbid(ref.component("youtube_sync_pkg")) { reason = "Bare-specifier form of the same boundary: '@cocktails/youtube-sync' imports route to the mirror component, so the forbid fires even where workspace resolution does not." }
+        ael.Forbid(ref.component("youtube_sync_pkg")) { reason = "Bare-specifier form of the same boundary: '@cocktails/youtube-sync' imports route to the mirror component, so the forbid fires even where workspace resolution does not." },
+        ael.Forbid(ref.component("check_data")) { reason = "check-data consumes the data layer; the reverse direction would be a hidden cycle — the validator reading the code it validates." },
+        ael.Forbid(ref.component("check_data_pkg")) { reason = "Bare-specifier form of the same cycle boundary: '@cocktails/check-data' imports route to the mirror component." }
     ]
 }
 
@@ -60,6 +62,17 @@ impl.Bind(ref.component("jsonschema_formatter")) {
     ]
 }
 
+ael.Component("check_data_pkg") {
+    external = True
+    title = "@cocktails/check-data import surface"
+    statement = "Mirror of the validation tool's bare package specifier, routing '@cocktails/check-data' imports to a component boundary."
+    rationale = "Forbidding this mirror alongside component.check_data makes the data-layer cycle boundary fire on bare '@cocktails/check-data' imports too."
+}
+
+impl.Bind(ref.component("check_data_pkg")) {
+    packages = ["@cocktails/check-data"]
+}
+
 ael.Component("check_data") {
     title = "Data validation tool"
     statement = "Validates packages/data JSON files against their schemas and enforces repository data conventions (canonical names, casing, references, overlaps), autofixing what it safely can."
@@ -81,6 +94,10 @@ ael.Component("youtube_sync") {
     statement = "Syncs YouTube channel inventories into recipe data, using yt-dlp metadata."
     uses = [
         ael.Use(ref.component("data")) { purpose = "Reads and writes recipe and source JSON." }
+    ]
+    forbids = [
+        ael.Forbid(ref.component("web")) { reason = "The sync tool is a data-side CLI; a web dependency would pull the app into its import graph for nothing it needs." },
+        ael.Forbid(ref.component("web_pkg")) { reason = "Bare-specifier form of the same boundary: '@cocktails/web' imports route to the mirror component." }
     ]
 }
 
@@ -319,6 +336,19 @@ impl.Bind(ref.component("web").operation("netlify_deploy")) {
         impl.symbol("deploynetlify::cancels_the_deploy_when_an_upload_fails_with_a_non_retryable_422", file = "apps/web/tools/deploy-netlify.test.ts", purpose = "Guards the non-retryable failure path."),
         impl.symbol("deploynetlify::cancels_and_fails_if_netlify_ignores_the_requested_branch_alias", file = "apps/web/tools/deploy-netlify.test.ts", purpose = "Guards the alias check that keeps PR previews honest."),
         impl.symbol("adaptivelimiter::never_exceeds_the_reduced_limit_when_many_waiters_wake_up", file = "apps/web/tools/deploy-netlify.test.ts", purpose = "Guards the concurrency backoff.")
+    ]
+}
+
+ael.Operation(ref.component("web"), "verify_offline") {
+    title = "Offline PWA verification harness"
+    statement = "Drives headless Chrome over the DevTools protocol against a local server mirroring GitHub Pages' URL layout, with the server refusing connections so service-worker fallbacks run on genuine network failures; asserts the full offline story (install, fresh-install offline, catalog-rendered pages, redeploy survival, pull-to-update) on the exact bytes a deploy ships."
+    rationale = "Highest-churn file in the repo and the only guard on the PWA offline experience; it has no test suite of its own, so a signature lock is what makes changes to its core assertions need architect review."
+}
+
+impl.Bind(ref.component("web").operation("verify_offline")) {
+    code = [
+        impl.symbol("versionMatch", file = "apps/web/tools/verify-offline.ts", purpose = "The redeploy-version assertion: the new sw.js must be recognized and the old pages must keep working."),
+        impl.symbol("visitedRecipeHref", file = "apps/web/tools/verify-offline.ts", purpose = "The visited/unvisited recipe pair every offline fallback assertion keys on.")
     ]
 }
 

@@ -242,6 +242,18 @@
           "body_hash": "ea57ecc9adc9678b33d924840039ffebf46e277f0b9645789f4f062699ebf854"
         }
       }
+    },
+    "operation.web::verify_offline": {
+      "signatures": {
+        "apps::web::tools::verify-offline::versionMatch": {
+          "file": "apps/web/tools/verify-offline.ts",
+          "signature_hash": "9d2e3b0690cf3ac9c7a2c8d621a3d638432942289c03d7f9facca6c1a8bfbb42"
+        },
+        "apps::web::tools::verify-offline::visitedRecipeHref": {
+          "file": "apps/web/tools/verify-offline.ts",
+          "signature_hash": "7da374709a608436e1e34c4ead576b49f5ea78629d78e6044876bb99efb9c7a5"
+        }
+      }
     }
   }
 }
