@@ -244,7 +244,7 @@ __metadata:
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
     react-virtuoso: "npm:^4.18.24"
-    sharp: "npm:^0.35.5"
+    sharp: "npm:^0.35.6"
     simple-icons: "npm:16.38.0"
     tailwindcss: "npm:4.3.5"
     ts-pattern: "npm:^5.9.2"
