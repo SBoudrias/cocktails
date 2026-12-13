@@ -82,6 +82,137 @@ function onAnyUserInput(handle: () => void): () => void {
   };
 }
 
+/**
+ * A rail jump's "flight", from the jump's start to the scroller's rest:
+ * while it is live, the jump owns the index bar's marker (see the flight
+ * constants above for why it ends on stillness, not a clock). The hook
+ * exposes the observer-side gate (`onActiveGroupChange`), the sticky
+ * slot's reader registration, and `openFlight` for the rail's jumps.
+ */
+function useJumpFlight({
+  notifyActiveLabel,
+  groupLabelsRef,
+}: {
+  notifyActiveLabel: (label: string | undefined) => void;
+  groupLabelsRef: { current: string[] };
+}) {
+  const jumpFlightRef = useRef<{ label: string; at: number } | null>(null);
+  const flightTimerRef = useRef<number | null>(null);
+  const lastScrollAtRef = useRef(0);
+  // The sticky slot's current-group reader, registered by StickyTopItemList:
+  // at the end of a flight it says where the list really stopped.
+  const topGroupReaderRef = useRef<(() => number | undefined) | null>(null);
+
+  // Any scroll during a flight is travel, not rest — a plain ref write on
+  // every scroll event, so the flight's supervision costs nothing per frame.
+  useEffect(() => {
+    const onScroll = () => {
+      lastScrollAtRef.current = performance.now();
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // The flight ends here: the marker takes the sticky slot's actual truth,
+  // wherever the list really stopped (usually the jump's own target).
+  // `quiet`: end without painting — for the user's hand grabbing the list,
+  // the sticky slot may hold a transient group, and the observer's next
+  // report (their scroll finds a boundary at once) paints truth instead.
+  const endFlight = useCallback(
+    (quiet: boolean) => {
+      if (jumpFlightRef.current == null) return;
+      jumpFlightRef.current = null;
+      if (flightTimerRef.current != null) {
+        window.clearTimeout(flightTimerRef.current);
+        flightTimerRef.current = null;
+      }
+      if (quiet) return;
+      const groupIndex = topGroupReaderRef.current?.();
+      const label = groupIndex != null ? groupLabelsRef.current[groupIndex] : undefined;
+      if (label != null) notifyActiveLabel(label);
+    },
+    [groupLabelsRef, notifyActiveLabel],
+  );
+
+  const openFlight = useCallback(
+    (label: string) => {
+      const at = performance.now();
+      jumpFlightRef.current = { label, at };
+
+      // Checks start after the grace window (the quiet inside one hop of
+      // the retry loop is not rest). At rest, a far jump sits at its
+      // group's start, so the sticky slot holds the jump's target — rest
+      // off-target is ambiguous (a gap before the retry loop's next hop,
+      // or a landing that clamped short), so it waits for the decision
+      // deadline instead of painting. While the scroller is scrolling,
+      // real travel outranks every clock: the flight stays armed and the
+      // stillness window keeps re-arming until the list truly stops.
+      const check = () => {
+        flightTimerRef.current = null;
+        if (jumpFlightRef.current?.at !== at) return;
+        const now = performance.now();
+        const stillFor = now - lastScrollAtRef.current;
+        if (stillFor < FLIGHT_STILL_MS) {
+          // Traveling: the next check lands at the stillness window
+          flightTimerRef.current = window.setTimeout(
+            check,
+            Math.max(FLIGHT_STILL_MS - stillFor, 0),
+          );
+          return;
+        }
+        const settledGroupIndex = topGroupReaderRef.current?.();
+        const atTarget =
+          settledGroupIndex != null &&
+          groupLabelsRef.current[settledGroupIndex] === label;
+        if (atTarget || now - at >= FLIGHT_MAX_MS) {
+          // On target, or off-target past the deadline (the landing
+          // clamped short): either way the sticky slot now holds where
+          // the list really stopped, and that truth may paint
+          endFlight(false);
+          return;
+        }
+        // Still, off-target, inside the deadline: wait for the decision
+        flightTimerRef.current = window.setTimeout(check, at + FLIGHT_MAX_MS - now);
+      };
+      if (flightTimerRef.current != null) window.clearTimeout(flightTimerRef.current);
+      flightTimerRef.current = window.setTimeout(check, FLIGHT_GRACE_MS);
+    },
+    [endFlight, groupLabelsRef],
+  );
+
+  // The user's hand on the list ends any flight at once and quietly: the
+  // scroll is theirs, and the observer answers it at the next boundary.
+  useEffect(() => onAnyUserInput(() => endFlight(true)), [endFlight]);
+
+  useEffect(
+    () => () => {
+      if (flightTimerRef.current != null) window.clearTimeout(flightTimerRef.current);
+    },
+    [],
+  );
+
+  const registerTopGroupReader = useCallback((read: () => number | undefined) => {
+    topGroupReaderRef.current = read;
+  }, []);
+
+  // The sticky-slot observer's report: while a jump's flight is live, only
+  // its own target paints — mid-flight landings (estimate overshoots,
+  // retry hops that land elsewhere) flicker nothing. A target report does
+  // NOT end the flight: the list can still be correcting when it arrives;
+  // only the scroller's stillness (endFlight) hands the marker back.
+  const onActiveGroupChange = useCallback(
+    (groupIndex: number) => {
+      const label = groupLabelsRef.current[groupIndex];
+      const flight = jumpFlightRef.current;
+      if (flight != null && label !== flight.label) return;
+      notifyActiveLabel(label);
+    },
+    [groupLabelsRef, notifyActiveLabel],
+  );
+
+  return { openFlight, registerTopGroupReader, onActiveGroupChange };
+}
+
 // The fixed app bar covers the top of the window: this wrapper is the sticky
 // element — it carries the app bar's height as its top offset (per
 // orientation and breakpoint) and, once rows slide beneath it, the moonlit
@@ -257,6 +388,13 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     activeListenerRef.current?.(label);
   }, []);
 
+  // The rail-jump flight (see useJumpFlight): while a jump travels, it owns
+  // the marker; the scroller's stillness, not a clock, hands it back.
+  const { openFlight, registerTopGroupReader, onActiveGroupChange } = useJumpFlight({
+    notifyActiveLabel,
+    groupLabelsRef,
+  });
+
   const subscribeActiveLabel = useCallback(
     (listener: (label: string | undefined) => void) => {
       activeListenerRef.current = listener;
@@ -272,128 +410,12 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     [],
   );
 
-  // While a rail jump's flight is live, the jump owns the marker: virtuoso
-  // first travels a far scrollToIndex on size estimates, then corrects
-  // through its retry loop — and the sticky-slot observer faithfully
-  // reports each landing mid-flight (an overshoot can pin the list's very
-  // bottom or top for a frame). See the flight constants above: the flight
-  // ends on the scroller's stillness, not on a clock.
-  const jumpFlightRef = useRef<{ label: string; at: number } | null>(null);
-  const flightTimerRef = useRef<number | null>(null);
-  const lastScrollAtRef = useRef(0);
-  // The sticky slot's current-group reader, registered by StickyTopItemList:
-  // at the end of a flight it says where the list really stopped.
-  const topGroupReaderRef = useRef<(() => number | undefined) | null>(null);
-
-  // Any scroll during a flight is travel, not rest — a plain ref write on
-  // every scroll event, so the flight's supervision costs nothing per frame.
-  useEffect(() => {
-    const onScroll = () => {
-      lastScrollAtRef.current = performance.now();
-    };
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  // The flight ends here: the marker takes the sticky slot's actual truth,
-  // wherever the list really stopped (usually the jump's own target).
-  // `quiet`: end without painting — for a cap that fired mid-travel or a
-  // user's hand grabbing the list, the sticky slot holds a transient group
-  // and the observer's next report (their scroll finds a boundary at once)
-  // paints truth instead.
-  const endFlight = useCallback(
-    (quiet: boolean) => {
-      if (jumpFlightRef.current == null) return;
-      jumpFlightRef.current = null;
-      if (flightTimerRef.current != null) {
-        window.clearTimeout(flightTimerRef.current);
-        flightTimerRef.current = null;
-      }
-      if (quiet) return;
-      const groupIndex = topGroupReaderRef.current?.();
-      const label = groupIndex != null ? groupLabelsRef.current[groupIndex] : undefined;
-      if (label != null) notifyActiveLabel(label);
-    },
-    [notifyActiveLabel],
-  );
-
-  const openFlight = useCallback(
-    (label: string) => {
-      const at = performance.now();
-      jumpFlightRef.current = { label, at };
-
-      // Checks start after the grace window (the quiet inside one hop of
-      // the retry loop is not rest). At rest, a far jump sits at its
-      // group's start, so the sticky slot holds the jump's target — rest
-      // off-target is ambiguous (a gap before the retry loop's next hop,
-      // or a landing that clamped short), so it waits for the decision
-      // deadline instead of painting. While the scroller is scrolling,
-      // real travel outranks every clock: the flight stays armed and the
-      // stillness window keeps re-arming until the list truly stops.
-      const check = () => {
-        flightTimerRef.current = null;
-        if (jumpFlightRef.current?.at !== at) return;
-        const now = performance.now();
-        const stillFor = now - lastScrollAtRef.current;
-        if (stillFor < FLIGHT_STILL_MS) {
-          // Traveling: the next check lands at the stillness window
-          flightTimerRef.current = window.setTimeout(
-            check,
-            Math.max(FLIGHT_STILL_MS - stillFor, 0),
-          );
-          return;
-        }
-        const settledGroupIndex = topGroupReaderRef.current?.();
-        const atTarget =
-          settledGroupIndex != null &&
-          groupLabelsRef.current[settledGroupIndex] === label;
-        if (atTarget || now - at >= FLIGHT_MAX_MS) {
-          // On target, or off-target past the deadline (the landing
-          // clamped short): either way the sticky slot now holds where
-          // the list really stopped, and that truth may paint
-          endFlight(false);
-          return;
-        }
-        // Still, off-target, inside the deadline: wait for the decision
-        flightTimerRef.current = window.setTimeout(check, at + FLIGHT_MAX_MS - now);
-      };
-      if (flightTimerRef.current != null) window.clearTimeout(flightTimerRef.current);
-      flightTimerRef.current = window.setTimeout(check, FLIGHT_GRACE_MS);
-    },
-    [endFlight],
-  );
-
-  // The user's hand on the list ends any flight at once and quietly: the
-  // scroll is theirs, the sticky slot may hold a transient group, and the
-  // observer's next report (their scroll finds a boundary at once) paints
-  // truth instead.
-  useEffect(() => onAnyUserInput(() => endFlight(true)), [endFlight]);
-
-  useEffect(
-    () => () => {
-      if (flightTimerRef.current != null) window.clearTimeout(flightTimerRef.current);
-    },
-    [],
-  );
-
   const virtuosoContext = useMemo<VirtuosoContext>(
     () => ({
-      registerTopGroupReader: (read) => {
-        topGroupReaderRef.current = read;
-      },
-      onActiveGroupChange: (groupIndex) => {
-        const label = groupLabelsRef.current[groupIndex];
-        const flight = jumpFlightRef.current;
-        // While a jump's flight is live, only its own target paints —
-        // mid-flight landings (estimate overshoots, retry hops that land
-        // elsewhere) flicker nothing. A target report does NOT end the
-        // flight: the list can still be correcting when it arrives; only
-        // the scroller's stillness (settleFlight) hands the marker back.
-        if (flight != null && label !== flight.label) return;
-        notifyActiveLabel(label);
-      },
+      registerTopGroupReader,
+      onActiveGroupChange,
     }),
-    [notifyActiveLabel],
+    [registerTopGroupReader, onActiveGroupChange],
   );
 
   // Save the position right before a click on a row navigates away (a
