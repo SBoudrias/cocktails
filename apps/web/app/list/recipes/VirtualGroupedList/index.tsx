@@ -53,6 +53,12 @@ const FLIGHT_STILL_MS = 400;
 const FLIGHT_MAX_MS = 2000;
 
 /**
+ * How long a distant group report must persist in the sticky slot before
+ * it paints during ordinary scrolling (see the signature rule below).
+ */
+const DISTANT_REPORT_MS = 200;
+
+/**
  * Where each list was when the user left it, for a soft navigation back:
  * react-virtuoso's snapshot (measured sizes and scroll), and the topmost
  * visible row with its viewport position, which corrects what the snapshot
@@ -102,6 +108,12 @@ function useJumpFlight({
   // The sticky slot's current-group reader, registered by StickyTopItemList:
   // at the end of a flight it says where the list really stopped.
   const topGroupReaderRef = useRef<(() => number | undefined) | null>(null);
+  // The signature gate's bookkeeping (see onActiveGroupChange): the last
+  // group the marker painted, and a distant report held pending
+  // persistence.
+  const lastPaintedGroupRef = useRef<number | null>(null);
+  const distantReportRef = useRef<{ groupIndex: number; at: number } | null>(null);
+  const distantTimerRef = useRef<number | null>(null);
 
   // Any scroll during a flight is travel, not rest — a plain ref write on
   // every scroll event, so the flight's supervision costs nothing per frame.
@@ -112,6 +124,22 @@ function useJumpFlight({
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  // Every marker paint flows through here — the hook's single writer
+  // discipline: it remembers the painted group and clears any pending
+  // distant decision (this paint superseded it).
+  const paintReport = useCallback(
+    (groupIndex: number) => {
+      lastPaintedGroupRef.current = groupIndex;
+      if (distantTimerRef.current != null) {
+        window.clearTimeout(distantTimerRef.current);
+        distantTimerRef.current = null;
+      }
+      distantReportRef.current = null;
+      notifyActiveLabel(groupLabelsRef.current[groupIndex]);
+    },
+    [groupLabelsRef, notifyActiveLabel],
+  );
 
   // The flight ends here: the marker takes the sticky slot's actual truth,
   // wherever the list really stopped (usually the jump's own target).
@@ -128,16 +156,18 @@ function useJumpFlight({
       }
       if (quiet) return;
       const groupIndex = topGroupReaderRef.current?.();
-      const label = groupIndex != null ? groupLabelsRef.current[groupIndex] : undefined;
-      if (label != null) notifyActiveLabel(label);
+      if (groupIndex != null) paintReport(groupIndex);
     },
-    [groupLabelsRef, notifyActiveLabel],
+    [paintReport],
   );
 
   const openFlight = useCallback(
-    (label: string) => {
+    (label: string, groupIndex: number) => {
       const at = performance.now();
       jumpFlightRef.current = { label, at };
+      // The jump paints its own target at once (the finger's zone), through
+      // the same single writer as every other paint
+      paintReport(groupIndex);
 
       // Checks start after the grace window (the quiet inside one hop of
       // the retry loop is not rest). At rest, a far jump sits at its
@@ -177,7 +207,7 @@ function useJumpFlight({
       if (flightTimerRef.current != null) window.clearTimeout(flightTimerRef.current);
       flightTimerRef.current = window.setTimeout(check, FLIGHT_GRACE_MS);
     },
-    [endFlight, groupLabelsRef],
+    [endFlight, groupLabelsRef, paintReport],
   );
 
   // The user's hand on the list ends any flight at once and quietly: the
@@ -200,14 +230,53 @@ function useJumpFlight({
   // retry hops that land elsewhere) flicker nothing. A target report does
   // NOT end the flight: the list can still be correcting when it arrives;
   // only the scroller's stillness (endFlight) hands the marker back.
+  //
+  // With no flight live — the free-scroll signature gate. Ordinary finger
+  // scrolling crosses one group boundary at a time, so a report adjacent
+  // to the last painted group is genuine; a report that LEAPS groups is
+  // the signature of a mis-mapped render — momentum scrolling into
+  // unmeasured territory renders on stale size estimates, and the
+  // mis-mapped range pins the list's FIRST or LAST group in the sticky
+  // slot for the few frames the measured correction takes (the user's
+  // mid-list #/Z flicker). A leap paints only after it has persisted in
+  // the slot for DISTANT_REPORT_MS: a mis-map reverts inside the window
+  // (the correction replaces it), so it never satisfies persistence; a
+  // genuine leap (a fling that truly crossed many groups, or truly
+  // reaching the end) persists and paints, late by at most the window —
+  // imperceptible while the list glides.
   const onActiveGroupChange = useCallback(
     (groupIndex: number) => {
       const label = groupLabelsRef.current[groupIndex];
       const flight = jumpFlightRef.current;
       if (flight != null && label !== flight.label) return;
-      notifyActiveLabel(label);
+      if (flight != null) {
+        paintReport(groupIndex);
+        return;
+      }
+
+      // Ordinary scrolling: adjacent reports paint at once; a distant
+      // report is held until it persists
+      const last = lastPaintedGroupRef.current;
+      if (last == null || Math.abs(groupIndex - last) <= 1) {
+        paintReport(groupIndex);
+        return;
+      }
+      const pending = distantReportRef.current;
+      if (pending?.groupIndex === groupIndex) return; // already held
+      if (distantTimerRef.current != null) window.clearTimeout(distantTimerRef.current);
+      distantReportRef.current = { groupIndex, at: performance.now() };
+      distantTimerRef.current = window.setTimeout(() => {
+        // Paint only if the slot still holds this group: a mis-mapped
+        // leap is reverted by the measured correction inside the window
+        const slot = topGroupReaderRef.current?.();
+        if (slot === groupIndex) paintReport(groupIndex);
+        else {
+          distantReportRef.current = null;
+          distantTimerRef.current = null;
+        }
+      }, DISTANT_REPORT_MS);
     },
-    [groupLabelsRef, notifyActiveLabel],
+    [groupLabelsRef, paintReport],
   );
 
   return { openFlight, registerTopGroupReader, onActiveGroupChange };
@@ -493,9 +562,9 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     if (groupIndex == null) return;
 
     ref.current?.scrollToIndex({ groupIndex, align: 'start' });
-    // The jump owns the marker until the scroller stills (see openFlight)
-    openFlight(label);
-    notifyActiveLabel(label);
+    // The jump owns the marker until the scroller stills (see openFlight),
+    // which also paints the target at once
+    openFlight(label, groupIndex);
 
     // A keyboard jump brings focus along, so Tab continues inside the section;
     // if the target row is virtualized out of the DOM, hold it until virtuoso

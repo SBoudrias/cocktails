@@ -552,15 +552,74 @@ describe('RecipesPage', () => {
       }
 
       // At the deadline the still-off-target flight ends and paints where
-      // the list really stopped, and the observer's truth resumes on its
-      // next report
+      // the list really stopped (the slot's group), and the observer's
+      // truth resumes. A report two groups away (a leap) is the signature
+      // of a mis-mapped render: it is held until it persists
       await act(async () => {
         vi.advanceTimersByTime(400);
       });
       await act(async () => {
         reportTopGroup(0);
       });
+      // Held: the leap has not persisted yet
+      expect(dot('M')).toHaveAttribute('aria-current', 'true');
+
+      // The slot still holds D after the persistence window: it was a
+      // genuine arrival, and it paints
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
       expect(dot('D')).toHaveAttribute('aria-current', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('paints a mis-mapped extreme report during free scroll only if it persists', async () => {
+    // The user's flicker: mid-list scrolling, momentum renders on stale
+    // size estimates and the sticky slot transiently pins the FIRST or
+    // LAST group. Groups in the default data: D(0), L(1), M(2)
+    const { dot, reportTopGroup } = await setupFlightHarness();
+
+    vi.useFakeTimers();
+    try {
+      // An ordinary scroll report near the top paints at once
+      await act(async () => {
+        reportTopGroup(0);
+      });
+      expect(dot('D')).toHaveAttribute('aria-current', 'true');
+
+      // The mis-map: a leap straight to the LAST group while the
+      // viewport is mid-list. It is held, never painted
+      await act(async () => {
+        reportTopGroup(2);
+      });
+      expect(dot('D')).toHaveAttribute('aria-current', 'true');
+
+      // The measured correction reverts the slot inside the window; the
+      // mis-mapped extreme never painted
+      await act(async () => {
+        vi.advanceTimersByTime(120);
+        reportTopGroup(0);
+      });
+      expect(dot('D')).toHaveAttribute('aria-current', 'true');
+
+      // A genuine leap that PERSISTS (a fling that truly crossed many
+      // groups) is held mid-flight, then paints after the window
+      await act(async () => {
+        reportTopGroup(2);
+      });
+      expect(dot('D')).toHaveAttribute('aria-current', 'true');
+      await act(async () => {
+        vi.advanceTimersByTime(250);
+      });
+      expect(dot('M')).toHaveAttribute('aria-current', 'true');
+
+      // Ordinary boundary crossings (adjacent) stay instant
+      await act(async () => {
+        reportTopGroup(1);
+      });
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
     } finally {
       vi.useRealTimers();
     }
