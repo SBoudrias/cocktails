@@ -19,6 +19,12 @@ type VirtuosoContext = {
   onActiveGroupChange: (groupIndex: number) => void;
 };
 
+/** How long a rail jump's flight holds the marker before an unconfirmed
+ * one expires and the observer's truth paints again. Long enough for a
+ * far scrollToIndex to travel on estimates and land measured (several
+ * frames), short enough that the marker never lingers on a missed jump. */
+const FLIGHT_MS = 500;
+
 /**
  * Where each list was when the user left it, for a soft navigation back:
  * react-virtuoso's snapshot (measured sizes and scroll), and the topmost
@@ -192,6 +198,14 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     groupLabelsRef.current = groupLabels;
   }, [groupLabels]);
 
+  // While a rail jump's flight is live, the jump owns the marker: virtuoso
+  // first travels a far scrollToIndex on size estimates, and the sticky-slot
+  // observer faithfully reports those landings mid-flight (an overshoot can
+  // pin the list's very bottom for a frame). Reports that don't match the
+  // jump's target are dropped while the flight is live; a matching report
+  // confirms it and hands the marker back. An unconfirmed flight expires.
+  const jumpFlightRef = useRef<{ label: string; at: number } | null>(null);
+
   const notifyActiveLabel = useCallback((label: string | undefined) => {
     lastActiveLabelRef.current = label;
     activeListenerRef.current?.(label);
@@ -215,7 +229,18 @@ export default function VirtualGroupedList<const T extends { href: string }>({
   const virtuosoContext = useMemo<VirtuosoContext>(
     () => ({
       onActiveGroupChange: (groupIndex) => {
-        notifyActiveLabel(groupLabelsRef.current[groupIndex]);
+        const label = groupLabelsRef.current[groupIndex];
+        // While a rail jump's flight is live, only its own target confirms
+        // it — mid-flight landings (estimate overshoots, stale reports)
+        // flicker nothing. Confirmation hands the marker back.
+        const flight = jumpFlightRef.current;
+        if (flight != null && label !== flight.label) {
+          if (performance.now() - flight.at < FLIGHT_MS) return;
+          jumpFlightRef.current = null;
+        } else if (flight != null) {
+          jumpFlightRef.current = null;
+        }
+        notifyActiveLabel(label);
       },
     }),
     [notifyActiveLabel],
@@ -304,6 +329,8 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     if (groupIndex == null) return;
 
     ref.current?.scrollToIndex({ groupIndex, align: 'start' });
+    // The jump owns the marker until its own landing confirms the flight
+    jumpFlightRef.current = { label, at: performance.now() };
     notifyActiveLabel(label);
 
     // A keyboard jump brings focus along, so Tab continues inside the section;
