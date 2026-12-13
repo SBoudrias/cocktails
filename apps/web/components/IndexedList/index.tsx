@@ -38,6 +38,14 @@ function ListIndexBar({
     }
     groupElementsRef.current = byHeader;
 
+    // The band starts at the sticky line — the app bar's bottom edge,
+    // measured from the real bar — so the first group crossing it is the
+    // group whose header the browser pins: the dot and the pinned header
+    // agree at every group boundary, never leading it by a row or more.
+    const stickyLine = Math.round(
+      document.querySelector('header')?.getBoundingClientRect().height ?? 0,
+    );
+
     const crossing = new Set<Element>();
     const observer = new IntersectionObserver(
       (entries) => {
@@ -53,7 +61,7 @@ function ListIndexBar({
         const header = groups.find((group) => crossing.has(group))?.dataset.header;
         if (header && byHeader.has(header)) setActiveIndex(header);
       },
-      { rootMargin: '-10% 0px -80% 0px' },
+      { rootMargin: `-${stickyLine}px 0px -80% 0px` },
     );
 
     for (const group of byHeader.values()) {

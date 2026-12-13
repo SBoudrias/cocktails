@@ -25,7 +25,10 @@ type VirtuosoContext = {
  * visible row with its viewport position, which corrects what the snapshot
  * misses down to the pixel. Module state, so it outlives the unmount.
  */
-const positions = new Map<string, { state: StateSnapshot; href: string; top: number }>();
+const positions = new Map<
+  string,
+  { state: StateSnapshot; href: string; top: number; scrolledPast: boolean }
+>();
 
 // The fixed app bar covers the top of the window: this wrapper is the sticky
 // element — it carries the app bar's height as its top offset (per
@@ -233,7 +236,12 @@ export default function VirtualGroupedList<const T extends { href: string }>({
         .find((link) => link.top > getAppBarHeight());
       ref.current?.getState((state) => {
         if (anchor?.href) {
-          positions.set(pathname, { state, href: anchor.href, top: anchor.top });
+          positions.set(pathname, {
+            state,
+            href: anchor.href,
+            top: anchor.top,
+            scrolledPast: false,
+          });
         }
       });
     };
@@ -252,8 +260,29 @@ export default function VirtualGroupedList<const T extends { href: string }>({
   };
 
   // While the restored list settles (measurements, rows swapping in), keep
-  // the anchor row where it was; also fulfill a deferred keyboard-jump focus
-  // once virtuoso mounts the virtualized target row.
+  // the anchor row where it was — but only until the user scrolls: their
+  // first touch, wheel, or key wins, the position is theirs, and the
+  // restore never fights the finger again (the flag lives on the saved
+  // entry, so a remount stays stood down; only a fresh row click, saving a
+  // new position, re-arms it). Also fulfills a deferred keyboard-jump
+  // focus once virtuoso mounts the virtualized target row.
+  useEffect(() => {
+    if (restore == null) return;
+
+    const yieldToUser = () => {
+      restore.scrolledPast = true;
+    };
+    // capture: the finger lands on the list long before any inner handler
+    window.addEventListener('touchstart', yieldToUser, { capture: true, passive: true });
+    window.addEventListener('wheel', yieldToUser, { capture: true, passive: true });
+    window.addEventListener('keydown', yieldToUser, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('touchstart', yieldToUser, { capture: true });
+      window.removeEventListener('wheel', yieldToUser, { capture: true });
+      window.removeEventListener('keydown', yieldToUser, { capture: true });
+    };
+  }, [restore]);
+
   const handleItemsRendered = () => {
     const pendingHref = pendingFocusHrefRef.current;
     if (pendingHref != null && focusLinkByHref(pendingHref)) {
@@ -261,6 +290,7 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     }
 
     if (restore == null) return;
+    if (restore.scrolledPast) return;
     if (mountedAt.current === 0) mountedAt.current = performance.now();
     if (performance.now() - mountedAt.current > 1500) return;
     const link = document.querySelector(`[data-item-index] a[href="${restore.href}"]`);
