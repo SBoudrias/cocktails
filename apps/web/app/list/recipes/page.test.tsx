@@ -61,6 +61,33 @@ function getListOutline(): string[] {
     );
 }
 
+/**
+ * The flight tests' harness: the rendered page, a dot lookup by group
+ * label, and a setter that moves the sticky slot's group the way virtuoso
+ * does — the mutation the component's observer reads as a report. The
+ * default data groups the recipes under D(0), L(1), M(2), M the last group.
+ */
+async function setupFlightHarness() {
+  await setupApp(await RecipesPage());
+  const nav = screen.getByRole('navigation', { name: 'Alphabet index' });
+  const dot = (label: string) =>
+    within(nav).getByRole('button', { name: `Jump to ${label}` });
+  const stickySlot = document.querySelector<HTMLDivElement>(
+    'ul div.sticky [data-item-index]',
+  );
+  const reportTopGroup = (groupIndex: number) => {
+    stickySlot?.setAttribute('data-item-index', String(groupIndex));
+  };
+  // A rail jump whose flight opens with the list already scrolling
+  const jumpTo = async (label: string) => {
+    fireEvent.click(dot(label), { detail: 0 });
+    await act(async () => {
+      fireEvent.scroll(window);
+    });
+  };
+  return { dot, reportTopGroup, jumpTo };
+}
+
 describe('RecipesPage', () => {
   it('renders search input and recipe list', async () => {
     await setupApp(await RecipesPage());
@@ -383,6 +410,160 @@ describe('RecipesPage', () => {
       'true',
     );
     expect(screen.getByRole('link', { name: /mai tai/i })).toHaveFocus();
+  });
+
+  it('holds the marker through a slow virtualized jump while the list travels, until the scroller stills', async () => {
+    const { dot, reportTopGroup } = await setupFlightHarness();
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(dot('L'), { detail: 0 });
+      await act(async () => {});
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
+
+      // The travel: scroll events keep arriving while virtuoso scrolls on
+      // size estimates (react-virtuoso corrects through debounced retries)
+      await act(async () => {
+        fireEvent.scroll(window);
+      });
+
+      // Past the old half-second expiry the list is still traveling: an
+      // estimate overshoot pins the very last group for a moment — the
+      // sticky slot faithfully reports it, and the marker must not flicker
+      await act(async () => {
+        vi.advanceTimersByTime(400);
+        fireEvent.scroll(window);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(200);
+      });
+      await act(async () => {
+        reportTopGroup(2);
+      });
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
+
+      // The correction keeps the scroller busy, then the target's own
+      // report lands mid-correction — it may paint, the flight stays armed
+      await act(async () => {
+        vi.advanceTimersByTime(50);
+        fireEvent.scroll(window);
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(100);
+        reportTopGroup(1);
+      });
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
+
+      // Once the scroller has been quiet, the flight settles and the
+      // observer's truth paints again: a genuine later change wins
+      await act(async () => {
+        vi.advanceTimersByTime(600);
+      });
+      await act(async () => {
+        reportTopGroup(2);
+      });
+      expect(dot('M')).toHaveAttribute('aria-current', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('keeps the flight armed after the target reports while the list still corrects', async () => {
+    const { dot, reportTopGroup, jumpTo } = await setupFlightHarness();
+
+    vi.useFakeTimers();
+    try {
+      await jumpTo('L');
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
+
+      // The target reports early — while the list is still correcting.
+      // The report may paint, but only the scroller's stillness ends the
+      // flight, so a report that follows it mid-correction (a retry hop
+      // landing on an estimate overshoot) still flickers nothing
+      await act(async () => {
+        vi.advanceTimersByTime(50);
+        reportTopGroup(1);
+      });
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
+
+      await act(async () => {
+        vi.advanceTimersByTime(150);
+        reportTopGroup(2);
+      });
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
+
+      // The scroller stills off-target (a landing that clamped short): the
+      // flight waits out its decision deadline, then the marker takes the
+      // sticky slot's truth — where the list really stopped
+      await act(async () => {
+        vi.advanceTimersByTime(1900);
+      });
+      expect(dot('M')).toHaveAttribute('aria-current', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends the flight at the user’s first touch, so the observer answers their scroll', async () => {
+    const { dot, reportTopGroup, jumpTo } = await setupFlightHarness();
+
+    vi.useFakeTimers();
+    try {
+      await jumpTo('L');
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
+
+      // The user grabs the still-traveling list: their scroll owns the
+      // marker from here, the jump's hold is over
+      await act(async () => {
+        fireEvent.touchStart(window);
+      });
+      // A report of a different group (the user's scroll position) paints
+      await act(async () => {
+        reportTopGroup(2);
+      });
+      expect(dot('M')).toHaveAttribute('aria-current', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('ends a flight that never stills at the cap, without painting a mid-travel group', async () => {
+    const { dot, reportTopGroup } = await setupFlightHarness();
+
+    vi.useFakeTimers();
+    try {
+      fireEvent.click(dot('L'), { detail: 0 });
+      await act(async () => {});
+      expect(dot('L')).toHaveAttribute('aria-current', 'true');
+
+      // The scroller never stills: something keeps scrolling the window
+      // past every stillness check. The transient groups it reports never
+      // paint while the flight is live
+      for (let elapsed = 0; elapsed < 1800; elapsed += 200) {
+        await act(async () => {
+          vi.advanceTimersByTime(200);
+          fireEvent.scroll(window);
+        });
+        await act(async () => {
+          reportTopGroup(2);
+        });
+        // Mid-travel: the transient group never paints
+        expect(dot('L')).toHaveAttribute('aria-current', 'true');
+      }
+
+      // At the deadline the still-off-target flight ends and paints where
+      // the list really stopped, and the observer's truth resumes on its
+      // next report
+      await act(async () => {
+        vi.advanceTimersByTime(400);
+      });
+      await act(async () => {
+        reportTopGroup(0);
+      });
+      expect(dot('D')).toHaveAttribute('aria-current', 'true');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('hides the alphabet index bar when all recipes fall under one letter', async () => {
