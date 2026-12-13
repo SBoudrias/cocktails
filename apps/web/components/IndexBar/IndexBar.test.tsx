@@ -154,7 +154,11 @@ describe('IndexBar', () => {
       const nav = screen.getByRole('navigation', { name: 'Group index' });
       const status = screen.getByRole('status');
 
+      // Nothing at touchdown — the scrub starts when the finger moves
       fireEvent.pointerDown(nav, { pointerId: 1, button: 0, clientY: dotY('A') });
+      expect(onIndexSelect).not.toHaveBeenCalled();
+
+      fireEvent.pointerMove(nav, { pointerId: 1, clientY: dotY('A') });
       expect(onIndexSelect).toHaveBeenLastCalledWith('A', { focus: false });
       expect(status).toHaveTextContent('A');
 
@@ -165,6 +169,34 @@ describe('IndexBar', () => {
       // Still on M: no new scroll
       fireEvent.pointerMove(nav, { pointerId: 1, clientY: dotY('M') + 1 });
       expect(onIndexSelect).toHaveBeenCalledTimes(['A', 'M'].length);
+    });
+
+    it('jumps on a press-and-release that never left its dot', () => {
+      const { onIndexSelect, nav } = renderDragBar();
+
+      // A press-and-release within the slop is a tap: it jumps
+      fireEvent.pointerDown(nav, { pointerId: 1, button: 0, clientY: dotY('D') });
+      fireEvent.pointerUp(nav, { pointerId: 1, clientY: dotY('D') + 2 });
+      expect(onIndexSelect).toHaveBeenLastCalledWith('D', { focus: false });
+      expect(screen.getByRole('status')).toHaveTextContent('D');
+
+      // The browser fires a click after the tap; its detail-1 is ignored
+      // (the tap already jumped)
+      fireEvent.click(screen.getByRole('button', { name: 'Jump to D' }), { detail: 1 });
+      expect(onIndexSelect).toHaveBeenCalledTimes(1);
+    });
+
+    it('does not jump on a release after a real drag', () => {
+      const { onIndexSelect, nav } = renderDragBar();
+
+      fireEvent.pointerDown(nav, { pointerId: 1, button: 0, clientY: dotY('A') });
+      fireEvent.pointerMove(nav, { pointerId: 1, clientY: dotY('M') });
+      const callsAfterScrub = onIndexSelect.mock.calls.length;
+      expect(callsAfterScrub).toBeGreaterThan(0);
+
+      // The release comes far from the touchdown: not a tap
+      fireEvent.pointerUp(nav, { pointerId: 1, clientY: dotY('M') + 20 });
+      expect(onIndexSelect).toHaveBeenCalledTimes(callsAfterScrub);
     });
 
     it('clamps to the first and last dots past the ends of the rail', () => {
@@ -182,6 +214,7 @@ describe('IndexBar', () => {
       const { onIndexSelect, nav } = renderDragBar();
 
       fireEvent.pointerDown(nav, { pointerId: 1, button: 0, clientY: dotY('A') });
+      fireEvent.pointerMove(nav, { pointerId: 1, clientY: dotY('A') });
       expect(screen.getByRole('status')).toHaveTextContent('A');
 
       // The browser fires lostpointercapture however the drag ends
@@ -202,6 +235,7 @@ describe('IndexBar', () => {
 
       fireEvent.pointerMove(nav, { pointerId: 1, clientY: dotY('M') });
       fireEvent.pointerDown(nav, { pointerId: 1, button: 2, clientY: dotY('A') });
+      fireEvent.pointerMove(nav, { pointerId: 1, clientY: dotY('M') });
 
       expect(onIndexSelect).not.toHaveBeenCalled();
       expect(screen.getByRole('status')).toBeEmptyDOMElement();
@@ -211,6 +245,7 @@ describe('IndexBar', () => {
       const { onIndexSelect, nav } = renderDragBar();
 
       fireEvent.pointerDown(nav, { pointerId: 1, button: 0, clientY: dotY('A') });
+      fireEvent.pointerMove(nav, { pointerId: 1, clientY: dotY('A') });
       fireEvent.pointerMove(nav, { pointerId: 2, clientY: dotY('Z') });
       fireEvent.lostPointerCapture(nav, { pointerId: 2 });
 

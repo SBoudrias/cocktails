@@ -6,6 +6,9 @@ import { match } from 'ts-pattern';
 
 const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
 
+/** Pointer travel below which a press-and-release on the rail is a tap. */
+const TAP_SLOP_PX = 8;
+
 /**
  * The floating index rail: a fixed strip of dots along the right edge of the
  * viewport, one per group — the native iOS A–Z bar's shape, with position
@@ -40,6 +43,7 @@ export default function IndexBar({
   // before React commits cannot fire duplicate scrolls, and a second touch
   // cannot hijack an active scrub. State only feeds the live-region status.
   const activePointerIdRef = useRef<number | null>(null);
+  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
   const dragIndexRef = useRef<string | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
 
@@ -63,12 +67,31 @@ export default function IndexBar({
     onIndexSelect(index, { focus: false });
   };
 
+  // A press-and-release that never left its dot (past the slop) is a tap:
+  // the jump the rail is labelled for. Nothing jumps at touchdown — a
+  // touch merely landing on the rail must not teleport the list.
   const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     // Right and middle clicks never start a drag
     if (e.button !== 0) return;
     activePointerIdRef.current = e.pointerId;
+    dragStartRef.current = { x: e.clientX, y: e.clientY };
+    dragIndexRef.current = null;
     e.currentTarget.setPointerCapture(e.pointerId);
-    scrubTo(e.currentTarget, e.clientY);
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLElement>) => {
+    if (activePointerIdRef.current !== e.pointerId) return;
+    const start = dragStartRef.current;
+    if (start == null || dragIndexRef.current != null) return;
+    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) >= TAP_SLOP_PX) return;
+
+    const { top, height } = e.currentTarget.getBoundingClientRect();
+    if (height === 0) return;
+    const position = Math.floor(((e.clientY - top) / height) * indexes.length);
+    const index = indexes[clamp(position, indexes.length - 1)];
+    if (!index) return;
+    setAnnouncement(index);
+    onIndexSelect(index, { focus: false });
   };
 
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
@@ -79,6 +102,7 @@ export default function IndexBar({
   const handleLostPointerCapture = (e: React.PointerEvent<HTMLElement>) => {
     if (activePointerIdRef.current !== e.pointerId) return;
     activePointerIdRef.current = null;
+    dragStartRef.current = null;
     dragIndexRef.current = null;
     setAnnouncement(null);
   };
@@ -118,13 +142,17 @@ export default function IndexBar({
   return (
     <>
       {/* Fixed on the content's right edge, below the app bar (z-1000 < --z-app-bar),
-        using the app bar's dark glass so rows scrolling beneath read as beneath glass */}
+        using the app bar's dark glass so rows scrolling beneath read as beneath glass.
+        The max-height keeps a clamped rail inside a band that starts below the
+        pinned group header (app bar + a header's own height) — the centered
+        placement never lets it climb over the stuck header */}
       <nav
         aria-label={ariaLabel}
-        className="fixed right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)*2)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none"
+        className="fixed right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none"
         style={{ top: 'calc(50% + var(--app-bar-height) / 2)' }}
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
+        onPointerUp={handlePointerUp}
         onLostPointerCapture={handleLostPointerCapture}
       >
         {indexes.map((index) => {

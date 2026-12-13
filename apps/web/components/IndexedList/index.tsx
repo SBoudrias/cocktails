@@ -5,6 +5,12 @@ import IndexBar from '#/components/IndexBar';
 import { LinkList } from '#/components/list/LinkList';
 import type { ListConfig } from '#/modules/lists/type';
 
+/** How long a rail jump's flight holds the marker before an unconfirmed
+ * one expires and the observer's truth paints again. Long enough for an
+ * instant scrollIntoView's observer callback (a frame or two), short
+ * enough that the marker never lingers on a missed jump. */
+const FLIGHT_MS = 500;
+
 /**
  * The active-group observer and index bar as a sibling of LinkList so
  * active-dot updates during scroll or drag scrub never re-render the list's
@@ -19,6 +25,15 @@ function ListIndexBar({
 }) {
   const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
   const groupElementsRef = useRef<Map<string, HTMLElement>>(new Map());
+  // The marker's owner while a rail jump settles. Each scrollIntoView fires
+  // the observer a frame later, reporting the PREVIOUS landing while a fast
+  // drag has already moved on — and the two sources interleave, flickering
+  // the marker between the finger's zone and a stale report. A jump opens
+  // a flight: reports that don't match the jump's target are dropped while
+  // the flight is live (a matching report confirms it and hands the marker
+  // back); a flight that never confirms expires, and the observer's truth
+  // paints again.
+  const jumpFlightRef = useRef<{ label: string; at: number } | null>(null);
 
   // Track the topmost group crossing a band near the top of the viewport.
   // Observing whole groups (not their sticky headers, which also avoids
@@ -38,6 +53,14 @@ function ListIndexBar({
     }
     groupElementsRef.current = byHeader;
 
+    // The band starts at the sticky line — the app bar's bottom edge,
+    // measured from the real bar — so the first group crossing it is the
+    // group whose header the browser pins: the dot and the pinned header
+    // agree at every group boundary, never leading it by a row or more.
+    const stickyLine = Math.round(
+      document.querySelector('header')?.getBoundingClientRect().height ?? 0,
+    );
+
     const crossing = new Set<Element>();
     const observer = new IntersectionObserver(
       (entries) => {
@@ -51,9 +74,22 @@ function ListIndexBar({
 
         // Groups are in document order: the first one crossing is the topmost
         const header = groups.find((group) => crossing.has(group))?.dataset.header;
-        if (header && byHeader.has(header)) setActiveIndex(header);
+        if (!header || !byHeader.has(header)) return;
+
+        // While a jump's flight is live, only its own target confirms it —
+        // stale reports of other landings flicker nothing
+        const flight = jumpFlightRef.current;
+        if (
+          flight != null &&
+          performance.now() - flight.at < FLIGHT_MS &&
+          header !== flight.label
+        ) {
+          return;
+        }
+        jumpFlightRef.current = null;
+        setActiveIndex(header);
       },
-      { rootMargin: '-10% 0px -80% 0px' },
+      { rootMargin: `-${stickyLine}px 0px -80% 0px` },
     );
 
     for (const group of byHeader.values()) {
@@ -75,6 +111,8 @@ function ListIndexBar({
     if (focus) {
       group.querySelector<HTMLElement>('a[href]')?.focus({ preventScroll: true });
     }
+    // The jump owns the marker until its own landing confirms the flight
+    jumpFlightRef.current = { label: header, at: performance.now() };
     setActiveIndex(header);
   };
 

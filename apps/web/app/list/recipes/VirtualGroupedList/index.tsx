@@ -19,13 +19,22 @@ type VirtuosoContext = {
   onActiveGroupChange: (groupIndex: number) => void;
 };
 
+/** How long a rail jump's flight holds the marker before an unconfirmed
+ * one expires and the observer's truth paints again. Long enough for a
+ * far scrollToIndex to travel on estimates and land measured (several
+ * frames), short enough that the marker never lingers on a missed jump. */
+const FLIGHT_MS = 500;
+
 /**
  * Where each list was when the user left it, for a soft navigation back:
  * react-virtuoso's snapshot (measured sizes and scroll), and the topmost
  * visible row with its viewport position, which corrects what the snapshot
  * misses down to the pixel. Module state, so it outlives the unmount.
  */
-const positions = new Map<string, { state: StateSnapshot; href: string; top: number }>();
+const positions = new Map<
+  string,
+  { state: StateSnapshot; href: string; top: number; scrolledPast: boolean }
+>();
 
 // The fixed app bar covers the top of the window: this wrapper is the sticky
 // element — it carries the app bar's height as its top offset (per
@@ -189,6 +198,14 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     groupLabelsRef.current = groupLabels;
   }, [groupLabels]);
 
+  // While a rail jump's flight is live, the jump owns the marker: virtuoso
+  // first travels a far scrollToIndex on size estimates, and the sticky-slot
+  // observer faithfully reports those landings mid-flight (an overshoot can
+  // pin the list's very bottom for a frame). Reports that don't match the
+  // jump's target are dropped while the flight is live; a matching report
+  // confirms it and hands the marker back. An unconfirmed flight expires.
+  const jumpFlightRef = useRef<{ label: string; at: number } | null>(null);
+
   const notifyActiveLabel = useCallback((label: string | undefined) => {
     lastActiveLabelRef.current = label;
     activeListenerRef.current?.(label);
@@ -212,7 +229,18 @@ export default function VirtualGroupedList<const T extends { href: string }>({
   const virtuosoContext = useMemo<VirtuosoContext>(
     () => ({
       onActiveGroupChange: (groupIndex) => {
-        notifyActiveLabel(groupLabelsRef.current[groupIndex]);
+        const label = groupLabelsRef.current[groupIndex];
+        // While a rail jump's flight is live, only its own target confirms
+        // it — mid-flight landings (estimate overshoots, stale reports)
+        // flicker nothing. Confirmation hands the marker back.
+        const flight = jumpFlightRef.current;
+        if (flight != null && label !== flight.label) {
+          if (performance.now() - flight.at < FLIGHT_MS) return;
+          jumpFlightRef.current = null;
+        } else if (flight != null) {
+          jumpFlightRef.current = null;
+        }
+        notifyActiveLabel(label);
       },
     }),
     [notifyActiveLabel],
@@ -233,7 +261,12 @@ export default function VirtualGroupedList<const T extends { href: string }>({
         .find((link) => link.top > getAppBarHeight());
       ref.current?.getState((state) => {
         if (anchor?.href) {
-          positions.set(pathname, { state, href: anchor.href, top: anchor.top });
+          positions.set(pathname, {
+            state,
+            href: anchor.href,
+            top: anchor.top,
+            scrolledPast: false,
+          });
         }
       });
     };
@@ -252,8 +285,29 @@ export default function VirtualGroupedList<const T extends { href: string }>({
   };
 
   // While the restored list settles (measurements, rows swapping in), keep
-  // the anchor row where it was; also fulfill a deferred keyboard-jump focus
-  // once virtuoso mounts the virtualized target row.
+  // the anchor row where it was — but only until the user scrolls: their
+  // first touch, wheel, or key wins, the position is theirs, and the
+  // restore never fights the finger again (the flag lives on the saved
+  // entry, so a remount stays stood down; only a fresh row click, saving a
+  // new position, re-arms it). Also fulfills a deferred keyboard-jump
+  // focus once virtuoso mounts the virtualized target row.
+  useEffect(() => {
+    if (restore == null) return;
+
+    const yieldToUser = () => {
+      restore.scrolledPast = true;
+    };
+    // capture: the finger lands on the list long before any inner handler
+    window.addEventListener('touchstart', yieldToUser, { capture: true, passive: true });
+    window.addEventListener('wheel', yieldToUser, { capture: true, passive: true });
+    window.addEventListener('keydown', yieldToUser, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener('touchstart', yieldToUser, { capture: true });
+      window.removeEventListener('wheel', yieldToUser, { capture: true });
+      window.removeEventListener('keydown', yieldToUser, { capture: true });
+    };
+  }, [restore]);
+
   const handleItemsRendered = () => {
     const pendingHref = pendingFocusHrefRef.current;
     if (pendingHref != null && focusLinkByHref(pendingHref)) {
@@ -261,6 +315,7 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     }
 
     if (restore == null) return;
+    if (restore.scrolledPast) return;
     if (mountedAt.current === 0) mountedAt.current = performance.now();
     if (performance.now() - mountedAt.current > 1500) return;
     const link = document.querySelector(`[data-item-index] a[href="${restore.href}"]`);
@@ -274,6 +329,8 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     if (groupIndex == null) return;
 
     ref.current?.scrollToIndex({ groupIndex, align: 'start' });
+    // The jump owns the marker until its own landing confirms the flight
+    jumpFlightRef.current = { label, at: performance.now() };
     notifyActiveLabel(label);
 
     // A keyboard jump brings focus along, so Tab continues inside the section;

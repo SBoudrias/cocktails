@@ -40,6 +40,38 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+/** The shared setup of the observer-driven tests: the observer stub, the
+ * rendered list, and its A/B group elements. Returns the report channel
+ * that delivers one intersection report for a group to the live
+ * observer, with the groups it can report on. */
+function stubObserverWithGroups() {
+  let reportIntersections:
+    | ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void)
+    | undefined;
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: typeof reportIntersections) {
+        reportIntersections = callback;
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
+
+  render(<IndexedList items={fruits} renderItem={renderItem} config={letterConfig} />);
+
+  const groups = {
+    A: screen.getByRole('group', { name: 'A' }).closest('[data-header]'),
+    B: screen.getByRole('group', { name: 'B' }).closest('[data-header]'),
+  };
+  const report = (target: Element | null, isIntersecting: boolean) =>
+    act(() => {
+      if (target) reportIntersections?.([{ target, isIntersecting }]);
+    });
+  return { report, groups };
+}
+
 describe('IndexedList', () => {
   it('draws one dot per group, no text on the rail', () => {
     render(<IndexedList items={fruits} renderItem={renderItem} config={letterConfig} />);
@@ -86,28 +118,9 @@ describe('IndexedList', () => {
   });
 
   it('highlights the topmost group crossing the viewport band', () => {
-    let reportIntersections:
-      | ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void)
-      | undefined;
-    vi.stubGlobal(
-      'IntersectionObserver',
-      class {
-        constructor(callback: typeof reportIntersections) {
-          reportIntersections = callback;
-        }
-        observe() {}
-        disconnect() {}
-      },
-    );
-
-    render(<IndexedList items={fruits} renderItem={renderItem} config={letterConfig} />);
-
-    const groupA = screen.getByRole('group', { name: 'A' }).closest('[data-header]');
-    const groupB = screen.getByRole('group', { name: 'B' }).closest('[data-header]');
-    const report = (target: Element | null, isIntersecting: boolean) =>
-      act(() => {
-        if (target) reportIntersections?.([{ target, isIntersecting }]);
-      });
+    const { report, groups } = stubObserverWithGroups();
+    const groupA = groups.A;
+    const groupB = groups.B;
 
     report(groupB, true);
     expect(screen.getByRole('button', { name: 'Jump to B' })).toHaveAttribute(
@@ -125,6 +138,49 @@ describe('IndexedList', () => {
     // Back down: A leaves, B is the only group crossing
     report(groupA, false);
     expect(screen.getByRole('button', { name: 'Jump to B' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+  });
+
+  it('holds the marker on a jump while stale observer reports arrive, until its own landing confirms', () => {
+    const { report, groups } = stubObserverWithGroups();
+    const groupA = groups.A;
+    const groupB = groups.B;
+
+    // A fast scrub: the bar jumps to B, and while the flight is live the
+    // observer delivers a stale report of A still crossing — the marker
+    // must not flicker back
+    pressDot('Jump to B');
+    expect(screen.getByRole('button', { name: 'Jump to B' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+    report(groupA, true);
+    expect(screen.getByRole('button', { name: 'Jump to B' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    // A leaves the band (the stale report's last word) — still no flicker
+    report(groupA, false);
+    expect(screen.getByRole('button', { name: 'Jump to B' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    // B's own landing arrives: the flight confirms and hands the marker
+    // back to the observer
+    report(groupB, true);
+    expect(screen.getByRole('button', { name: 'Jump to B' })).toHaveAttribute(
+      'aria-current',
+      'true',
+    );
+
+    // From here the observer's truth paints again: a later genuine change
+    // of the topmost crossing group wins
+    report(groupA, true);
+    expect(screen.getByRole('button', { name: 'Jump to A' })).toHaveAttribute(
       'aria-current',
       'true',
     );
