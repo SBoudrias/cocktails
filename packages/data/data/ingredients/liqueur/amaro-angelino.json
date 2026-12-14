@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Amaro Angelino",
+  "type": "liqueur",
+  "categories": ["Amaro"],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "X9qUtz5hJcs",
+      "channel": "educated-barfly"
+    }
+  ]
+}

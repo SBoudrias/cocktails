@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Amarula",
+  "type": "liqueur",
+  "categories": ["Cream liqueur"],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "o9fWVkw5Xmg",
+      "channel": "make-and-drink"
+    }
+  ]
+}

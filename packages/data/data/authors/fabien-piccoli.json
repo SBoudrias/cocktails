@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schemas/author.schema.json",
+  "name": "Fabien Piccoli",
+  "sources": [
+    {
+      "type": "bar",
+      "slug": "antica-pesa-brooklyn-ny"
+    }
+  ]
+}

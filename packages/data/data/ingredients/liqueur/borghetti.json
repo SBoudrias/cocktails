@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Borghetti",
+  "type": "liqueur",
+  "categories": ["Coffee liqueur"],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "cAf-1JXWdcI",
+      "channel": "make-and-drink"
+    }
+  ]
+}

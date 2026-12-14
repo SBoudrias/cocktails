@@ -1,0 +1,44 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Coconut espresso cloud",
+  "type": "other",
+  "description": "Whipped coconut-espresso cream from a cream whipper charged with N2O, made in 1:1:0.6:0.6 parts heavy cream, coconut cream, Licor 43 and cooled espresso",
+  "ingredients": [
+    {
+      "name": "Heavy whipping cream",
+      "type": "other",
+      "quantity": {
+        "amount": 5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "coconut cream",
+      "type": "other",
+      "quantity": {
+        "amount": 5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Licor 43",
+      "type": "liqueur",
+      "quantity": {
+        "amount": 3,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "espresso",
+      "type": "other",
+      "quantity": {
+        "amount": 3,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Combine all ingredients in a cream whipper.",
+    "Close, charge with N2O, shake vigorously for 30 seconds and refrigerate until ready to use."
+  ]
+}
