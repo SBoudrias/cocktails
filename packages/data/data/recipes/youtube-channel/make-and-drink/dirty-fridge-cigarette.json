@@ -1,0 +1,68 @@
+{
+  "$schema": "../../../../schemas/recipe.schema.json",
+  "name": "Dirty Fridge Cigarette",
+  "preparation": "built",
+  "served_on": "ice cubes",
+  "glassware": "highball",
+  "ingredients": [
+    {
+      "name": "Lime juice",
+      "type": "juice",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Allspice dram",
+      "type": "category",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Amarula",
+      "type": "liqueur",
+      "quantity": {
+        "amount": 1,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Coconut rum",
+      "type": "category",
+      "quantity": {
+        "amount": 1,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Diet Coke",
+      "type": "soda",
+      "quantity": {
+        "amount": 4,
+        "maximum": 5,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Add the lime juice, allspice dram, Amarula and coconut rum to a highball glass with ice.",
+    "Top with Diet Coke."
+  ],
+  "attributions": [
+    {
+      "relation": "recipe author",
+      "source": "Derek Cole"
+    }
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "o9fWVkw5Xmg",
+      "channel": "make-and-drink",
+      "start": 123
+    }
+  ]
+}

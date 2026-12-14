@@ -1,0 +1,76 @@
+{
+  "$schema": "../../../../schemas/recipe.schema.json",
+  "name": "Royal Aviation 2.0",
+  "preparation": "shaken",
+  "served_on": "up",
+  "glassware": "flute",
+  "ingredients": [
+    {
+      "name": "Simple syrup",
+      "type": "syrup",
+      "quantity": {
+        "amount": 5,
+        "unit": "ml"
+      }
+    },
+    {
+      "name": "Lemon juice",
+      "type": "juice",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Crème de Violette",
+      "type": "category",
+      "quantity": {
+        "amount": 5,
+        "unit": "ml"
+      }
+    },
+    {
+      "name": "Maraschino liqueur",
+      "type": "category",
+      "quantity": {
+        "amount": 0.25,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Gin (New American)",
+      "type": "category",
+      "quantity": {
+        "amount": 1,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Sparkling wine",
+      "type": "category",
+      "quantity": {
+        "amount": 2,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Shake the gin, maraschino liqueur, violet liqueur, simple syrup and lemon juice with ice for 10-15 seconds.",
+    "Pour the sparkling wine into a champagne flute, then fine strain the cocktail over it.",
+    "Let the cocktail settle naturally without stirring.",
+    "Garnish with a cocktail cherry."
+  ],
+  "attributions": [
+    {
+      "relation": "recipe author",
+      "source": "Jean-Félix Desfosses"
+    }
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "iB2a23JbOok",
+      "channel": "truffles-on-the-rocks"
+    }
+  ]
+}

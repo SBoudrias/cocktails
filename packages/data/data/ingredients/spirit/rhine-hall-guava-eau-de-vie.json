@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Rhine Hall Guava Eau-de-Vie",
+  "type": "spirit",
+  "categories": ["Brandy (guava)"],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "ZGXylPxonhY",
+      "channel": "make-and-drink"
+    }
+  ]
+}

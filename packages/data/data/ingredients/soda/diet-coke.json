@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Diet Coke",
+  "type": "soda",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "o9fWVkw5Xmg",
+      "channel": "make-and-drink"
+    }
+  ]
+}

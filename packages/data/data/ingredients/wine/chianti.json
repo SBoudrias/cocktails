@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Chianti",
+  "type": "wine",
+  "categories": ["Red wine"],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "ZGXylPxonhY",
+      "channel": "make-and-drink"
+    }
+  ]
+}

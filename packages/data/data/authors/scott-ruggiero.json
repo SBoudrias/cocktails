@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schemas/author.schema.json",
+  "name": "Scott Ruggiero",
+  "sources": [
+    {
+      "type": "bar",
+      "slug": "death-and-co-denver-co"
+    }
+  ]
+}
