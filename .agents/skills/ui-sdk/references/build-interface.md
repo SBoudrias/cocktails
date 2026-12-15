@@ -93,7 +93,7 @@ Use the default prop to start (`defaultValue`, `defaultOpen`, `defaultChecked`, 
 - Tailwind: `data-pressed:bg-neutral-100`. CSS: `[data-slot="select-trigger"][data-open]`.
 - Popups get `data-starting-style` before they enter and `data-ending-style` while they exit, and stay mounted until the exit finishes. Put exit styles on `data-ending-style`.
 - Popups expose `--anchor-width`, `--available-height` and `--transform-origin`.
-- `@layer ui-sdk;` goes at the top of the global stylesheet so your styles win.
+- `@import "@ui-sdk/core/layer.css";` goes at the top of the global stylesheet, so your styles win and server-rendered markup is right before it hydrates.
 
 ## 6. Framework rules
 
@@ -103,7 +103,7 @@ Use the default prop to start (`defaultValue`, `defaultOpen`, `defaultChecked`, 
 
 **Svelte.** Use `bind:` for values the parent keeps. Share state between components through `setContext` and `getContext`, created in a parent. Never put `$state` at module level: on the server it's shared across every request. Type props with an `interface Props` above `let { ... }: Props = $props()`, not an inline object type. On Svelte 5.56 or later, declare a value inside a block with a declaration tag, `{const label = $derived(labelOf(id))}`, not `{@const}`.
 
-**Solid.** Keep reads reactive: read signals and props in JSX or a getter, never save their value in a variable first. `@ui-sdk/solid` needs Solid 2: `solid-js` and `@solidjs/web` 2.0.0-rc.14 or newer. With Vite, add `optimizeDeps: { exclude: ["@ui-sdk/core"] }` to the config, so the app and `@ui-sdk/solid` share one copy of the core in development.
+**Solid.** Keep reads reactive: read signals and props in JSX or a getter, never save their value in a variable first. `@ui-sdk/solid` needs Solid 2: `solid-js` and `@solidjs/web` 2.0.0 or newer. With Vite, add `optimizeDeps: { exclude: ["@ui-sdk/core"] }` to the config, so the app and `@ui-sdk/solid` share one copy of the core in development.
 
 **Web components.** `import "@ui-sdk/web/<name>"` defines its elements, like `<ui-select>`. Many parts wrap a native element you write, like `<ui-toggle><button>Bold</button></ui-toggle>`. A text field is `<ui-field>` with `<ui-field-label>` and `<ui-input><input /></ui-input>`; a button is `<ui-button><button>Save</button></ui-button>`. Never leave a bare `<input>` or `<button>` where an agent or a Field should see it. Read and set state through properties after the element upgrades (`await customElements.whenDefined("ui-select")`). Change events are lowercase (`valuechange`, `openchange`) and don't bubble: listen on the element, or with `{ capture: true }` on an ancestor. [web-components.md](web-components.md) covers tag names and required inner markup.
 
