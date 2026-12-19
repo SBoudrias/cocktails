@@ -2735,7 +2735,7 @@ __metadata:
     nano-staged: "npm:^1.0.2"
     oxfmt: "npm:^0.83.0"
     oxlint: "npm:^1.98.0"
-    oxlint-tailwindcss: "npm:1.17.2"
+    oxlint-tailwindcss: "npm:1.17.3"
     skills: "npm:1.10.1"
     tsrs: "npm:0.25.0-ts7.1.0-beta"
     turbo: "npm:^2.11.14"
@@ -4013,13 +4013,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxlint-tailwindcss@npm:1.17.2":
-  version: 1.17.2
-  resolution: "oxlint-tailwindcss@npm:1.17.2"
+"oxlint-tailwindcss@npm:1.17.3":
+  version: 1.17.3
+  resolution: "oxlint-tailwindcss@npm:1.17.3"
   dependencies:
     "@tailwindcss/node": "npm:^4.3.5"
     tailwindcss: "npm:^4.3.5"
-  checksum: 10c0/784dc5ffe581844df4277c46b630817c62f7f2cc8fbcbc04a76d003fc4a47086b6e099334960537b72b03c5d4c53948cc49c64654937e5579881a45f30ca5b42
+  checksum: 10c0/f760275c1e04b8e5f6d7faed4d375280912f2b44910a8b711758392071f43f9ca70fa9346750bc3d937f890f2ada01783c4fb6b0e415f11f9ccbb8a348a88503
   languageName: node
   linkType: hard
 
