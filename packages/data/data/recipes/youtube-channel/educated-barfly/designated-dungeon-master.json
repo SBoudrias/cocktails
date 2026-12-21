@@ -1,0 +1,56 @@
+{
+  "$schema": "../../../../schemas/recipe.schema.json",
+  "name": "Designated Dungeon Master",
+  "preparation": "shaken",
+  "served_on": "ice cubes",
+  "glassware": "collins",
+  "ingredients": [
+    {
+      "name": "Pineapple juice",
+      "type": "juice",
+      "technique": {
+        "technique": "acid-adjustment"
+      },
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Liber & Co. Fiery Ginger Syrup",
+      "type": "syrup",
+      "quantity": {
+        "amount": 0.75,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Lyre's Dark Cane Spirit",
+      "type": "non-alcoholic",
+      "quantity": {
+        "amount": 1.5,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Acidulate the pineapple juice with malic acid.",
+    "Shake all ingredients with ice.",
+    "Strain into a Collins glass over ice.",
+    "Garnish with a dehydrated pear slice."
+  ],
+  "attributions": [
+    {
+      "relation": "adapted by",
+      "source": "Leandro DiMonriva"
+    }
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "_JdqYPoM2Tg",
+      "channel": "educated-barfly",
+      "start": 575
+    }
+  ]
+}

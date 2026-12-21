@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Lyre's Dark Cane Spirit",
+  "type": "non-alcoholic",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "_JdqYPoM2Tg",
+      "channel": "educated-barfly"
+    }
+  ]
+}

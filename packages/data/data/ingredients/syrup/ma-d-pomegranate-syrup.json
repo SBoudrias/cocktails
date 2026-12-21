@@ -1,0 +1,50 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "MaD Pomegranate Syrup",
+  "type": "syrup",
+  "ingredients": [
+    {
+      "name": "Pomegranate juice",
+      "type": "juice",
+      "quantity": {
+        "amount": 240,
+        "unit": "ml"
+      }
+    },
+    {
+      "name": "sugar",
+      "type": "other",
+      "quantity": {
+        "amount": 227,
+        "unit": "gram"
+      }
+    },
+    {
+      "name": "pomegranate molasses",
+      "type": "other",
+      "quantity": {
+        "amount": 30,
+        "unit": "ml"
+      }
+    },
+    {
+      "name": "Orange flower water",
+      "type": "tincture",
+      "quantity": {
+        "amount": 7,
+        "unit": "ml"
+      }
+    }
+  ],
+  "instructions": [
+    "Combine the pomegranate juice, sugar and pomegranate molasses and stir until the sugar dissolves.",
+    "Stir in the orange flower water."
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "qJeJ4u69U8M",
+      "channel": "make-and-drink"
+    }
+  ]
+}

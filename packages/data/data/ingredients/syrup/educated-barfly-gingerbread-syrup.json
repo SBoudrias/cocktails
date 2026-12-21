@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Educated Barfly Gingerbread Syrup",
+  "type": "syrup",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "cjjbyoVIplU",
+      "channel": "educated-barfly"
+    }
+  ]
+}

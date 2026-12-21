@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schemas/author.schema.json",
+  "name": "Brandon Ristaino",
+  "sources": [
+    {
+      "type": "bar",
+      "slug": "test-pilot-santa-barbara-ca"
+    }
+  ]
+}
