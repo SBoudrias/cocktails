@@ -1,0 +1,5 @@
+{
+  "$schema": "../../schemas/bar.schema.json",
+  "name": "Kettner Exchange",
+  "location": "San Diego, CA"
+}

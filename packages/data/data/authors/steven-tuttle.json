@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schemas/author.schema.json",
+  "name": "Steven Tuttle",
+  "sources": [
+    {
+      "type": "bar",
+      "slug": "kettner-exchange-san-diego-ca"
+    }
+  ]
+}

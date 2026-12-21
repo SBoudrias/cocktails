@@ -62,11 +62,27 @@
       }
     }
   ],
+  "attributions": [
+    {
+      "relation": "recipe author",
+      "source": "Allison Larson"
+    },
+    {
+      "relation": "bar",
+      "source": "Polite Provisions",
+      "location": "San Diego, CA"
+    }
+  ],
   "refs": [
     {
       "type": "youtube",
       "videoId": "nzydMhulR-s",
       "channel": "educated-barfly"
+    },
+    {
+      "type": "youtube",
+      "videoId": "3adGxf2yWPU",
+      "channel": "make-and-drink"
     }
   ]
 }

@@ -1,0 +1,12 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Liber & Co. Fiery Ginger Syrup",
+  "type": "syrup",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "_JdqYPoM2Tg",
+      "channel": "educated-barfly"
+    }
+  ]
+}

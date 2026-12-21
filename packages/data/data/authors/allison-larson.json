@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schemas/author.schema.json",
+  "name": "Allison Larson",
+  "sources": [
+    {
+      "type": "bar",
+      "slug": "polite-provisions-san-diego-ca"
+    }
+  ]
+}
