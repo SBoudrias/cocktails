@@ -30,11 +30,10 @@ export async function readJSONFile<T>(filepath: string): Promise<T | undefined> 
   // untyped return carry the T conversion.
   const loader = getJSONLoader(path.relative(PACKAGE_ROOT, filepath));
   if (loader) {
-    const loaded = await loader();
-    // A `?raw` loader (a content-mapper data file: .podcast, ...) hands back
-    // the file's text; one imported as JSON gives a shared module object,
-    // which goes through stringify to get each caller its own copy.
-    return JSON.parse(typeof loaded === 'string' ? loaded : JSON.stringify(loaded));
+    // Module namespace objects from import.meta.glob throw DataCloneError in
+    // structuredClone, and JSON.parse also supplies the untyped T return.
+    // oxlint-disable-next-line unicorn/prefer-structured-clone
+    return JSON.parse(JSON.stringify(await loader()));
   }
 
   // Under Vitest, the data corpus (~4,800 JSON files, ~3.9 MB total) is
