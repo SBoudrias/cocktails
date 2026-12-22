@@ -10,6 +10,12 @@
       "#/*": ["./*"]
     }
   },
+  "contentMappers": [
+    {
+      "package": "@cocktails/data",
+      "extensions": [".podcast"]
+    }
+  ],
   "include": [
     "next-env.d.ts",
     "**/*.mts",

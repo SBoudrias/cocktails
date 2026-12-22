@@ -14,6 +14,10 @@
  * Files are still enumerated with `node:fs` in the modules, and readJSONFile
  * falls back to a `node:fs` read for paths missing from this map (e.g. files
  * created after the dev server started, before Turbopack re-expands the glob).
+ *
+ * Data files that are not JSON (they carry a content mapper extension, see the
+ * tsconfig `contentMappers` entry) are imported `?raw`: the bundler has no
+ * parser for them, and `readJSONFile` parses the text itself.
  */
 
 const jsonLoaders: Record<string, () => Promise<unknown>> = {
@@ -22,6 +26,10 @@ const jsonLoaders: Record<string, () => Promise<unknown>> = {
   ...import.meta.glob('./data/recipes/**/*.json'),
   ...import.meta.glob('./data/authors/*.json'),
   ...import.meta.glob('./data/bars/*.json'),
+  ...import.meta.glob('./data/recipes/**/*.podcast', {
+    query: '?raw',
+    import: 'default',
+  }),
 };
 
 /**

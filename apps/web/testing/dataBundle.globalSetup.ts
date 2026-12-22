@@ -30,7 +30,9 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // Keys are relative to the package root in the same format getJSONLoader
   // expects ('data/recipes/book/x.json'), so the stub can look them up
   // directly.
-  const files = await Array.fromAsync(fs.glob('data/**/*.json', { cwd: packageRoot }));
+  const files = await Array.fromAsync(
+    fs.glob('data/**/*{.json,.podcast}', { cwd: packageRoot }),
+  );
 
   // A silent zero here (a path or glob-semantics change) would quietly
   // disable the bundle and every read would fall back to per-file fs reads,

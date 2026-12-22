@@ -10,7 +10,7 @@
     "dev": "yarn workspace @cocktails/web dev",
     "knip": "knip",
     "jscpd": "jscpd",
-    "lint": "yarn workspaces foreach -A --exclude cocktails-monorepo -p --interlaced run lint && oxlint . --type-aware && oxfmt . --check && node packages/oxlint-plugin/src/scan-conflicts.ts",
+    "lint": "yarn workspaces foreach -A --exclude cocktails-monorepo -p --interlaced run lint && OXLINT_TSGOLINT_PATH=packages/oxlint-plugin/tsrs-lint-with-mappers.js oxlint . --type-aware && oxfmt . --check && node packages/oxlint-plugin/src/scan-conflicts.ts",
     "test": "vitest --run --coverage",
     "check-data": "turbo run check-data --filter=@cocktails/data",
     "youtube-inventory": "yarn workspace @cocktails/youtube-sync inventory",

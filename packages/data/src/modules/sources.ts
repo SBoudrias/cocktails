@@ -1,14 +1,20 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { match } from 'ts-pattern';
+import type cocktailCollege from '../../data/recipes/podcast/cocktail-college/_source.podcast';
 import type { Book, Source, YoutubeChannel, Podcast } from '../types/Source.ts';
 import { isChapterFolder } from './chapters';
 import { BOOK_ROOT, RECIPE_ROOT, YOUTUBE_CHANNEL_ROOT, PODCAST_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
 
+/**
+ * The podcast source file is a `.recipe` file, typed by the content mapper;
+ * every other source kind still uses `_source.json`.
+ */
 function getRecipeSourcePath(root: string, slug: string): string {
-  return path.join(root, slug, '_source.json');
+  const fileName = root === PODCAST_ROOT ? '_source.podcast' : '_source.json';
+  return path.join(root, slug, fileName);
 }
 
 /**
@@ -134,9 +140,13 @@ export const getYoutubeChannel = memo(async (slug: string): Promise<YoutubeChann
   };
 });
 
+// The type of every podcast source file comes from the schema: the mapper
+// renders it from `podcast.schema.json`, read off the one file imported here.
+type PodcastSourceFile = typeof cocktailCollege;
+
 export const getPodcast = memo(async (slug: string): Promise<Podcast> => {
   const filepath = getRecipeSourcePath(PODCAST_ROOT, slug);
-  const data = await readJSONFile<Omit<Podcast, 'slug' | 'type'>>(filepath);
+  const data = await readJSONFile<PodcastSourceFile>(filepath);
 
   if (!data) throw new Error(`Podcast not found: ${filepath}`);
 

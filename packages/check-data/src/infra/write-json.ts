@@ -29,7 +29,9 @@ export async function writeJSON(filepath: string, data: object): Promise<void> {
   await fs.mkdir(path.dirname(filepath), { recursive: true });
   const sortedData = formatter.format(data);
   const jsonContent = JSON.stringify(sortedData, null, 2) + '\n';
-  const { errors, code } = await formatWithOxfmt(filepath, jsonContent, oxfmtConfig);
+  // oxfmt picks its parser from the file name, and every file written here is
+  // JSON whatever its data extension (.podcast, ...).
+  const { errors, code } = await formatWithOxfmt('data.json', jsonContent, oxfmtConfig);
   if (errors.length > 0) {
     report.fail(`Could not format ${filepath}: ${errors[0]?.message}`);
     await fs.writeFile(filepath, jsonContent);

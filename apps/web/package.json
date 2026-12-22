@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev --turbopack",
     "build": "next build --turbopack && next-sitemap && node tools/generate-sw-precache.ts && node tools/verify-internal-links.ts",
-    "lint": "next typegen && tsc --noEmit"
+    "lint": "next typegen && tsc --noEmit --runExternalCode"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",

@@ -4,6 +4,12 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "include": ["src/**/*.ts", "globs.stub.ts"],
+  "contentMappers": [
+    {
+      "package": "@cocktails/data",
+      "extensions": [".podcast"]
+    }
+  ],
+  "include": ["src/**/*.ts", "mapper/**/*.ts", "globs.stub.ts"],
   "exclude": ["node_modules"]
 }

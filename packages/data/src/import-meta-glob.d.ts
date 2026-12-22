@@ -8,4 +8,9 @@
  */
 interface ImportMeta {
   glob(pattern: string): Record<string, () => Promise<unknown>>;
+  /** `?raw` imports hand back the file's text instead of a parsed module. */
+  glob(
+    pattern: string,
+    options: { query: '?raw'; import: 'default' },
+  ): Record<string, () => Promise<string>>;
 }

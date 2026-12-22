@@ -9,6 +9,7 @@ import {
   type RecipeAttributions,
 } from '../checks/report/missing-entities.ts';
 import { logger } from '../cli-util.ts';
+import { dataFileGlob, dataFileStem } from '../infra/data-files.ts';
 import { readDataFile } from '../infra/file-cache.ts';
 import { APPROVED_OVERLAPS_PATH, PACKAGE_ROOT } from '../infra/paths.ts';
 import { report } from '../infra/report.ts';
@@ -164,11 +165,19 @@ export async function loadContext(): Promise<void> {
     }),
     fs.readdir(path.join(PACKAGE_ROOT, 'data/recipes/book'), { withFileTypes: true }),
     fs.readdir(path.join(PACKAGE_ROOT, 'data/recipes/podcast'), { withFileTypes: true }),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/authors/*.json'))),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/bars/*.json'))),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/recipes/**/*.json'))),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/categories/*.json'))),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/ingredients/**/*.json'))),
+    Array.fromAsync(
+      fs.glob(dataFileGlob(path.join(PACKAGE_ROOT, 'data/authors/*.json'))),
+    ),
+    Array.fromAsync(fs.glob(dataFileGlob(path.join(PACKAGE_ROOT, 'data/bars/*.json')))),
+    Array.fromAsync(
+      fs.glob(dataFileGlob(path.join(PACKAGE_ROOT, 'data/recipes/**/*.json'))),
+    ),
+    Array.fromAsync(
+      fs.glob(dataFileGlob(path.join(PACKAGE_ROOT, 'data/categories/*.json'))),
+    ),
+    Array.fromAsync(
+      fs.glob(dataFileGlob(path.join(PACKAGE_ROOT, 'data/ingredients/**/*.json'))),
+    ),
     fs.readFile(APPROVED_OVERLAPS_PATH, 'utf8').then(
       (content) => ({ ok: true as const, content }),
       (error: unknown) => ({ ok: false as const, error }),
@@ -207,10 +216,10 @@ export async function loadContext(): Promise<void> {
   // once verified, never generated here).
   logger.header('👥 Collecting author and bar entities');
   for (const entityFile of authorFiles) {
-    authorEntitySlugs.add(path.basename(entityFile, '.json'));
+    authorEntitySlugs.add(dataFileStem(entityFile));
   }
   for (const entityFile of barFiles) {
-    barEntitySlugs.add(path.basename(entityFile, '.json'));
+    barEntitySlugs.add(dataFileStem(entityFile));
   }
 
   for (const [i, barFile] of barFiles.entries()) {
@@ -249,7 +258,7 @@ export async function loadContext(): Promise<void> {
   logger.footer('Done!');
 
   for (const [i, categoryFile] of categoryFiles.entries()) {
-    const slug = path.basename(categoryFile, '.json');
+    const slug = dataFileStem(categoryFile);
     categorySlugs.add(slug);
     const data: CategoryData = JSON.parse(categoryRawContents[i]!);
 

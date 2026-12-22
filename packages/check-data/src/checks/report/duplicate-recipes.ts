@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { logger } from '../../cli-util.ts';
+import { dataFileGlob, isSourceFileName } from '../../infra/data-files.ts';
 import { readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
 
@@ -139,8 +140,12 @@ export function findDuplicateRecipePairs(
 
 async function loadCategoryIndex(): Promise<CategoryIndex> {
   const [categoryFiles, ingredientFiles] = await Promise.all([
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/categories/*.json'))),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/ingredients/**/*.json'))),
+    Array.fromAsync(
+      fs.glob(dataFileGlob(path.join(PACKAGE_ROOT, 'data/categories/*.json'))),
+    ),
+    Array.fromAsync(
+      fs.glob(dataFileGlob(path.join(PACKAGE_ROOT, 'data/ingredients/**/*.json'))),
+    ),
   ]);
 
   const [categoryRaws, ingredientRaws] = await Promise.all([
@@ -177,10 +182,12 @@ export async function reportDuplicateRecipes(): Promise<void> {
 
   const [index, allRecipeFiles] = await Promise.all([
     loadCategoryIndex(),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/recipes/**/*.json'))),
+    Array.fromAsync(
+      fs.glob(dataFileGlob(path.join(PACKAGE_ROOT, 'data/recipes/**/*.json'))),
+    ),
   ]);
   const recipeFiles = allRecipeFiles.filter(
-    (recipeFile) => path.basename(recipeFile) !== '_source.json',
+    (recipeFile) => !isSourceFileName(recipeFile),
   );
   const recipeRaws = await Promise.all(recipeFiles.map(readDataFile));
   const recipes: RecipeEntry[] = recipeFiles.map((recipeFile, i) => {
