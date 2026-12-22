@@ -23,7 +23,7 @@ export const PODCAST_ROOT = path.join(RECIPE_ROOT, 'podcast');
  * mapper's one-extension-per-schema set declared on this package's
  * `typescript.contentMapper` entry (`.podcast` for podcast.schema.json).
  */
-export const DATA_FILE_EXTENSIONS: readonly string[] = [
+const DATA_FILE_EXTENSIONS: readonly string[] = [
   '.json',
   ...dataPackage.typescript.contentMapper.extensions,
 ];
