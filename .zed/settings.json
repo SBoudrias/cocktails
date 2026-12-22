@@ -21,6 +21,9 @@
       }
     }
   },
+  "file_types": {
+    "JSON": ["*.podcast"]
+  },
   "languages": {
     "CSS": {
       "format_on_save": "on",
