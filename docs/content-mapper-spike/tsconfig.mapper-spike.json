@@ -1,0 +1,22 @@
+{
+  // Spike-only: not referenced by any workspace tsconfig, not picked up by
+  // `yarn lint` or CI. Run it by hand, see ./README.md.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["node"]
+  },
+  "contentMappers": [
+    {
+      "package": "recipe-content-mapper",
+      "extensions": [".recipe"],
+      "options": { "schema": "../../packages/data/schemas/recipe.schema.json" }
+    }
+  ],
+  "include": ["main.ts"]
+}

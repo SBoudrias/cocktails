@@ -1,0 +1,24 @@
+{
+  "name": "recipe-content-mapper",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Spike: a TypeScript 7.1 content mapper that types and validates recipe files against packages/data/schemas/recipe.schema.json",
+  "type": "module",
+  "dependencies": {
+    "ajv": "^8.20.0",
+    "ts-pattern": "^5.9.2"
+  },
+  "typescript": {
+    "contentMapper": {
+      "compilerOptions": [],
+      "dynamicConfig": false,
+      "exec": [
+        "node",
+        "src/main.ts"
+      ],
+      "extensions": [
+        ".recipe"
+      ]
+    }
+  }
+}

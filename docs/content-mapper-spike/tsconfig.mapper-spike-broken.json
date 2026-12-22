@@ -1,0 +1,22 @@
+{
+  // The same spike config, pointed at the deliberately broken recipe instead:
+  // it shows what a schema violation looks like through the mapper.
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "noUncheckedIndexedAccess": true,
+    "types": ["node"]
+  },
+  "contentMappers": [
+    {
+      "package": "recipe-content-mapper",
+      "extensions": [".recipe"],
+      "options": { "schema": "../../packages/data/schemas/recipe.schema.json" }
+    }
+  ],
+  "include": ["broken.ts"]
+}
