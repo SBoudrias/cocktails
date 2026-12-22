@@ -4,5 +4,11 @@
   "experimentalSortImports": {
     "internalPattern": ["#/"],
     "newlinesBetween": false
-  }
+  },
+  "associations": [
+    {
+      "files": ["**/*.podcast"],
+      "language": "json"
+    }
+  ]
 }

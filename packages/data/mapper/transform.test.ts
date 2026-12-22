@@ -136,3 +136,49 @@ describe('transformDataFile', () => {
     ]);
   });
 });
+
+describe('transformDataFile on malformed input', () => {
+  it.each([
+    ['empty text', ''],
+    ['whitespace only', '   '],
+    ['an unclosed object', '{'],
+    ['an unclosed array', '['],
+    ['a trailing comma', '{ "name": "x", }'],
+    ['an unterminated string', '{ "name": "x'],
+  ])('reports %s as a syntax diagnostic inside the file', (_name, content) => {
+    const result = transformDataFile(podcastPath, content);
+
+    expect(result.diagnostics).toMatchObject([{ code: 9002 }]);
+    const [diagnostic] = result.diagnostics;
+    expect(diagnostic?.start).toBeGreaterThanOrEqual(0);
+    expect(diagnostic?.start).toBeLessThan(Math.max(1, content.length));
+  });
+});
+
+describe('transformDataFile with a $ref-ing schema', () => {
+  const recipePath = path.join(import.meta.dirname, '../data/recipes/x.recipe');
+
+  it('types a recipe and reports a nested problem at its own value', () => {
+    const content = JSON.stringify(
+      {
+        $schema: '../../schemas/recipe.schema.json',
+        name: 'Iron Ranger',
+        ingredients: [{ type: 'spirit' }],
+      },
+      null,
+      2,
+    );
+    const result = transformDataFile(recipePath, content);
+
+    expect(result.text).toContain('export type Recipe = {');
+    expect(result.text).toContain('\n  ingredients: Array<{');
+    const nested = result.diagnostics.find(
+      (diagnostic) =>
+        diagnostic.messageText === "/ingredients/0: must have required property 'name'",
+    );
+    expect(content.slice(nested?.start, (nested?.start ?? 0) + (nested?.length ?? 0)))
+      .toBe(`{
+      "type": "spirit"
+    }`);
+  });
+});

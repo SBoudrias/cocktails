@@ -22,6 +22,15 @@ const child = spawn(
   { stdio: 'inherit' },
 );
 
+child.on('error', (error) => {
+  process.stderr.write(`tsrs-lint with mappers: ${error.message}\n`);
+  process.exit(1);
+});
+
+for (const signal of ['SIGINT', 'SIGTERM']) {
+  process.on(signal, () => child.kill(signal));
+}
+
 child.on('exit', (code, signal) => {
   if (signal) {
     process.kill(process.pid, signal);

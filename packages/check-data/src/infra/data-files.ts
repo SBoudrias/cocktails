@@ -19,7 +19,7 @@ const EXTENSIONS_GLOB = `{${DATA_FILE_EXTENSIONS.join(',')}}`;
  * becomes `data/recipes/**\/*{.json,.podcast}`.
  */
 export const dataFileGlob = (pattern: string): string =>
-  pattern.replace(/\.json$/, `*${EXTENSIONS_GLOB}`);
+  pattern.replace(/\.json$/, EXTENSIONS_GLOB);
 
 export const isDataFileName = (fileName: string): boolean =>
   DATA_FILE_EXTENSIONS.includes(path.extname(fileName));
@@ -30,4 +30,14 @@ export const dataFileStem = (filePath: string): string =>
 
 /** `_source.json`, `_source.podcast`: the file describing its source folder. */
 export const isSourceFileName = (fileName: string): boolean =>
-  dataFileStem(fileName) === '_source';
+  isDataFileName(fileName) && dataFileStem(fileName) === '_source';
+
+/**
+ * The extension a file validated against this schema must carry: one schema
+ * owns one extension — `.podcast` for `podcast.schema.json`, and `.json` for
+ * every schema without a content mapper extension.
+ */
+export const dataExtensionOfSchema = (schemaBasename: string): string => {
+  const extension = `.${schemaBasename.replace(/\.schema\.json$/, '')}`;
+  return DATA_FILE_EXTENSIONS.includes(extension) ? extension : '.json';
+};

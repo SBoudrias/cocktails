@@ -3,7 +3,7 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
-import { dataFileStem } from '../../infra/data-files.ts';
+import { dataExtensionOfSchema, dataFileStem } from '../../infra/data-files.ts';
 import { renameCachedDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import { report } from '../../infra/report.ts';
@@ -50,6 +50,17 @@ export async function checkFileIntegrity(
   }
 
   const schemaPath = `schemas/${schemaBasename}`;
+
+  // One schema owns one extension: a `.podcast` file is the only kind the
+  // content mapper types from podcast.schema.json, and a `.json` file cannot
+  // borrow it.
+  const expectedExtension = dataExtensionOfSchema(schemaBasename);
+  const actualExtension = path.extname(sourceFile);
+  if (actualExtension !== expectedExtension) {
+    report.fail(
+      `${sourceFile} is checked against ${schemaBasename}, so its extension must be ${expectedExtension} (found ${actualExtension})`,
+    );
+  }
 
   const isValid = validate(data);
   if (!isValid) {

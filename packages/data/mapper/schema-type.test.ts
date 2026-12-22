@@ -55,3 +55,101 @@ describe('renderSchemaTypes', () => {
     `);
   });
 });
+
+describe('renderSchemaTypes on the keywords the data schemas use', () => {
+  it('unions oneOf and anyOf members once each', () => {
+    const schema: SchemaObject = {
+      oneOf: [{ const: 'stirred' }, { const: 'shaken' }, { const: 'stirred' }],
+      anyOf: [{ type: 'null' }],
+    };
+
+    expect(renderSchemaTypes(schema, 'Preparation', new Map())).toMatchInlineSnapshot(
+      `"export type Preparation = "stirred" | "shaken";"`,
+    );
+  });
+
+  it('renders a type array as a union of each type', () => {
+    const schema: SchemaObject = { type: ['string', 'null'] };
+
+    expect(renderSchemaTypes(schema, 'Note', new Map())).toMatchInlineSnapshot(
+      `"export type Note = string | null;"`,
+    );
+  });
+
+  it('leaves an object with no properties open', () => {
+    const schema: SchemaObject = { type: 'object', properties: {} };
+
+    expect(renderSchemaTypes(schema, 'Empty', new Map())).toMatchInlineSnapshot(
+      `"export type Empty = Record<string, unknown>;"`,
+    );
+  });
+
+  it('quotes a property name that is not an identifier', () => {
+    const schema: SchemaObject = {
+      type: 'object',
+      properties: { 'served on': { type: 'string' }, '2nd': { type: 'number' } },
+    };
+
+    expect(renderSchemaTypes(schema, 'Odd', new Map())).toMatchInlineSnapshot(`
+      "export type Odd = {
+        "served on"?: string;
+        "2nd"?: number;
+      };"
+    `);
+  });
+
+  it('names the type a $ref fragment points at', () => {
+    const registry: SchemaRegistry = new Map([
+      [
+        'recipe.schema.json',
+        {
+          title: 'Recipe',
+          type: 'object',
+          properties: {
+            ingredients: { type: 'array', items: { type: 'object' } },
+          },
+        },
+      ],
+    ]);
+    const schema: SchemaObject = {
+      type: 'object',
+      properties: {
+        ingredients: { $ref: './recipe.schema.json#/properties/ingredients' },
+      },
+    };
+
+    expect(renderSchemaTypes(schema, 'Version', registry)).toMatchInlineSnapshot(`
+      "type RecipeIngredients = Array<Record<string, unknown>>;
+      export type Version = {
+        ingredients?: RecipeIngredients;
+      };"
+    `);
+  });
+
+  it('renders a schema that $refs itself as a recursive type', () => {
+    const node: SchemaObject = {
+      title: 'Node',
+      type: 'object',
+      properties: { child: { $ref: './node.schema.json' } },
+      required: ['child'],
+    };
+    const registry: SchemaRegistry = new Map([['node.schema.json', node]]);
+
+    expect(renderSchemaTypes(node, 'Node', registry)).toMatchInlineSnapshot(`
+      "export type Node = {
+        child: Node;
+      };"
+    `);
+  });
+
+  it('throws on a $ref it cannot resolve instead of typing it unknown', () => {
+    const schema: SchemaObject = {
+      type: 'object',
+      properties: { missing: { $ref: './nope.schema.json' } },
+    };
+
+    expect(() => renderSchemaTypes(schema, 'Broken', new Map())).toThrow(
+      'Unresolved $ref: ./nope.schema.json',
+    );
+  });
+});

@@ -22,7 +22,7 @@ export type JsonPositions = {
 const WHITESPACE = ' \t\n\r';
 const LITERAL_STOP = ',}] \t\n\r';
 
-const escapePointer = (segment: string): string =>
+export const escapePointer = (segment: string): string =>
   segment.replaceAll('~', '~0').replaceAll('/', '~1');
 
 const parseKey = (literal: string): string => {
@@ -38,60 +38,93 @@ const parseKey = (literal: string): string => {
  * Walks the JSON text once and records a span per pointer. Malformed JSON stops
  * the walk early: callers report the syntax error themselves, and whatever was
  * indexed before it still maps.
+ *
+ * The walk never stalls on malformed input: every loop advances the cursor or
+ * ends, whatever the text holds.
  */
 export function indexJson(text: string): JsonPositions {
   const values = new Map<string, TextSpan>();
   const keys = new Map<string, TextSpan>();
   const cursor = { index: 0 };
 
+  const atEnd = (): boolean => cursor.index >= text.length;
+  const peek = (): string => text.charAt(cursor.index);
+
   const skipWhitespace = (): void => {
-    while (WHITESPACE.includes(text.charAt(cursor.index))) {
+    while (!atEnd() && WHITESPACE.includes(peek())) {
       cursor.index += 1;
     }
   };
 
-  const readString = (): void => {
-    // The cursor sits on the opening quote.
+  /** Reads a string literal the cursor sits on; false when it is not one. */
+  const readString = (): boolean => {
+    if (peek() !== '"') {
+      return false;
+    }
     cursor.index += 1;
-    while (cursor.index < text.length) {
-      const char = text.charAt(cursor.index);
+    while (!atEnd()) {
+      const char = peek();
       if (char === '\\') {
         cursor.index += 2;
         continue;
       }
       cursor.index += 1;
       if (char === '"') {
-        return;
+        return true;
       }
     }
+    return false;
+  };
+
+  /**
+   * Consumes the separator after a member or element. True when another one
+   * follows; false when the collection closed or the text is not valid JSON,
+   * in which case the cursor stays on the unexpected character.
+   */
+  const nextEntry = (close: string): boolean => {
+    skipWhitespace();
+    const next = peek();
+    if (next === ',') {
+      cursor.index += 1;
+      return true;
+    }
+    if (next === close) {
+      cursor.index += 1;
+    }
+    return false;
   };
 
   const scanValue = (pointer: string): void => {
     skipWhitespace();
+    if (atEnd()) {
+      return;
+    }
     const start = cursor.index;
-    const char = text.charAt(cursor.index);
+    const char = peek();
 
     if (char === '{') {
       cursor.index += 1;
       skipWhitespace();
-      if (text.charAt(cursor.index) === '}') {
+      if (peek() === '}') {
         cursor.index += 1;
       } else {
-        for (;;) {
+        while (!atEnd()) {
           skipWhitespace();
           const keyStart = cursor.index;
-          readString();
+          if (!readString()) {
+            break;
+          }
           const keySpan = { start: keyStart, length: cursor.index - keyStart };
           const keyName = parseKey(text.slice(keyStart, cursor.index));
           skipWhitespace();
-          cursor.index += 1; // ':'
+          if (peek() !== ':') {
+            break;
+          }
+          cursor.index += 1;
           const childPointer = `${pointer}/${escapePointer(keyName)}`;
           keys.set(childPointer, keySpan);
           scanValue(childPointer);
-          skipWhitespace();
-          const next = text.charAt(cursor.index);
-          cursor.index += 1;
-          if (next === '}') {
+          if (!nextEntry('}')) {
             break;
           }
         }
@@ -99,17 +132,14 @@ export function indexJson(text: string): JsonPositions {
     } else if (char === '[') {
       cursor.index += 1;
       skipWhitespace();
-      if (text.charAt(cursor.index) === ']') {
+      if (peek() === ']') {
         cursor.index += 1;
       } else {
         let index = 0;
-        for (;;) {
+        while (!atEnd()) {
           scanValue(`${pointer}/${index}`);
           index += 1;
-          skipWhitespace();
-          const next = text.charAt(cursor.index);
-          cursor.index += 1;
-          if (next === ']') {
+          if (!nextEntry(']')) {
             break;
           }
         }
@@ -117,10 +147,12 @@ export function indexJson(text: string): JsonPositions {
     } else if (char === '"') {
       readString();
     } else {
-      while (
-        cursor.index < text.length &&
-        !LITERAL_STOP.includes(text.charAt(cursor.index))
-      ) {
+      while (!atEnd() && !LITERAL_STOP.includes(peek())) {
+        cursor.index += 1;
+      }
+      // An unexpected token (`}`, `]`, `:`) still takes one character, so the
+      // walk cannot stand still.
+      if (cursor.index === start) {
         cursor.index += 1;
       }
     }

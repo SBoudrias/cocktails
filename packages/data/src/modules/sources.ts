@@ -9,8 +9,8 @@ import { readJSONFile } from './fs';
 import memo from './memo';
 
 /**
- * The podcast source file is a `.recipe` file, typed by the content mapper;
- * every other source kind still uses `_source.json`.
+ * The podcast source file is a `.podcast` file, typed by the content mapper
+ * from podcast.schema.json; every other source kind still uses `_source.json`.
  */
 function getRecipeSourcePath(root: string, slug: string): string {
   const fileName = root === PODCAST_ROOT ? '_source.podcast' : '_source.json';

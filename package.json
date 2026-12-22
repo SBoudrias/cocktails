@@ -9,6 +9,7 @@
   "scripts": {
     "dev": "yarn workspace @cocktails/web dev",
     "knip": "knip",
+    "oxlint": "OXLINT_TSGOLINT_PATH=packages/oxlint-plugin/tsrs-lint-with-mappers.js oxlint",
     "jscpd": "jscpd",
     "lint": "yarn workspaces foreach -A --exclude cocktails-monorepo -p --interlaced run lint && OXLINT_TSGOLINT_PATH=packages/oxlint-plugin/tsrs-lint-with-mappers.js oxlint . --type-aware && oxfmt . --check && node packages/oxlint-plugin/src/scan-conflicts.ts",
     "test": "vitest --run --coverage",

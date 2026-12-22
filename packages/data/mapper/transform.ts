@@ -13,7 +13,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { ErrorObject, ValidateFunction } from 'ajv';
 import Ajv from 'ajv/dist/2020.js';
-import { indexJson } from './json-positions.ts';
+import { match } from 'ts-pattern';
+import { escapePointer, indexJson } from './json-positions.ts';
 import { renderSchemaTypes, typeNameOf } from './schema-type.ts';
 import type { SchemaObject, SchemaRegistry } from './schema-type.ts';
 
@@ -59,18 +60,24 @@ type SchemaSet = {
 const schemaDirectories = new Map<string, SchemaDirectory>();
 const schemaSets = new Map<string, SchemaSet>();
 
-const asRecord = (value: unknown): Record<string, unknown> =>
+/** Forgets the cached schemas, so the next transform reloads them from disk. */
+export function clearSchemaCaches(): void {
+  schemaDirectories.clear();
+  schemaSets.clear();
+}
+
+export const asRecord = (value: unknown): Record<string, unknown> =>
   typeof value === 'object' && value !== null
     ? Object.fromEntries(Object.entries(value))
     : {};
 
-const readString = (record: Record<string, unknown>, key: string): string | undefined => {
+export const readString = (
+  record: Record<string, unknown>,
+  key: string,
+): string | undefined => {
   const value = record[key];
   return typeof value === 'string' ? value : undefined;
 };
-
-const escapePointer = (segment: string): string =>
-  segment.replaceAll('~', '~0').replaceAll('/', '~1');
 
 /**
  * The schema file a data file's extension stands for: `.podcast` is
@@ -114,6 +121,9 @@ function loadSchemaSet(schemaPath: string): SchemaSet {
       ajv.addSchema(schema, fileName);
       registry.set(fileName, schema);
     }
+    if (registry.size === 0) {
+      throw new Error(`No schema files in ${schemaDirectory}`);
+    }
     directory = { registry, ajv };
     schemaDirectories.set(schemaDirectory, directory);
   }
@@ -150,20 +160,18 @@ const locateError = (
   positions: ReturnType<typeof indexJson>,
   contentLength: number,
 ): { start: number; length: number } => {
-  if (error.keyword === 'required') {
-    const parent = positions.value(error.instancePath);
-    return parent ?? { start: 0, length: contentLength };
-  }
-  if (error.keyword === 'additionalProperties') {
-    const extra = asRecord(error.params).additionalProperty;
-    if (typeof extra === 'string') {
-      const keySpan = positions.key(`${error.instancePath}/${escapePointer(extra)}`);
-      if (keySpan !== undefined) {
-        return keySpan;
-      }
-    }
-  }
-  return positions.value(error.instancePath) ?? { start: 0, length: contentLength };
+  const valueSpan = (): { start: number; length: number } =>
+    positions.value(error.instancePath) ?? { start: 0, length: contentLength };
+  return match(error.keyword)
+    .with('additionalProperties', () => {
+      const extra = asRecord(error.params).additionalProperty;
+      const keySpan =
+        typeof extra === 'string'
+          ? positions.key(`${error.instancePath}/${escapePointer(extra)}`)
+          : undefined;
+      return keySpan ?? valueSpan();
+    })
+    .otherwise(() => valueSpan());
 };
 
 /**
@@ -209,10 +217,12 @@ const unknownResult = (diagnostic: MapperDiagnostic): TransformResult => ({
 });
 
 /** A file that is not valid JSON has no schema to type it from. */
-const malformedResult = (error: unknown): TransformResult =>
+const malformedResult = (error: unknown, contentLength: number): TransformResult =>
   unknownResult({
     messageText: `Invalid JSON: ${error instanceof Error ? error.message : 'parse failed'}`,
-    start: jsonSyntaxPosition(error),
+    // The parser may point past the end (empty input, trailing junk): the span
+    // has to stay inside the file for the editor to place it.
+    start: Math.min(jsonSyntaxPosition(error), Math.max(0, contentLength - 1)),
     length: 1,
     code: SYNTAX_DIAGNOSTIC_CODE,
   });
@@ -239,28 +249,35 @@ const resolveSchema = (
     };
   }
   const schemaPath = path.resolve(path.dirname(fileName), declared);
+  const span = positions.value('/$schema') ?? { start: 0, length: 1 };
+  const invalid = (messageText: string): MapperDiagnostic => ({
+    messageText,
+    start: span.start,
+    length: span.length,
+    code: SCHEMA_REFERENCE_DIAGNOSTIC_CODE,
+  });
   if (path.basename(schemaPath) !== expected) {
-    const span = positions.value('/$schema') ?? { start: 0, length: declared.length };
-    return {
-      messageText: `$schema points at ${path.basename(schemaPath)}, but a ${extension} file is checked against ${expected}`,
-      start: span.start,
-      length: span.length,
-      code: SCHEMA_REFERENCE_DIAGNOSTIC_CODE,
-    };
+    return invalid(
+      `$schema points at ${path.basename(schemaPath)}, but a ${extension} file is checked against ${expected}`,
+    );
+  }
+  if (!fs.existsSync(schemaPath)) {
+    return invalid(`$schema points at ${declared}, which does not exist`);
   }
   return schemaPath;
 };
 
 export function transformDataFile(fileName: string, content: string): TransformResult {
-  const positions = indexJson(content);
-
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
   } catch (error) {
-    return malformedResult(error);
+    return malformedResult(error, content.length);
   }
 
+  // Valid JSON always terminates the walk, so it runs only once the text is
+  // known to be JSON.
+  const positions = indexJson(content);
   const schemaPath = resolveSchema(fileName, parsed, positions);
   if (typeof schemaPath !== 'string') {
     return unknownResult(schemaPath);

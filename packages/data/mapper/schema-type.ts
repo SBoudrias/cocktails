@@ -1,12 +1,14 @@
 /**
- * Turns the recipe JSON Schema into the TypeScript type the mapper's virtual
- * module declares its value with — the "typed virtual module" half of what a
- * content mapper buys.
+ * Turns a JSON Schema into the TypeScript type the mapper's virtual module
+ * declares its value with — the "typed virtual module" half of what a content
+ * mapper buys.
  *
- * It covers the keywords `packages/data/schemas/recipe.schema.json` (and the
- * schemas it $refs) actually use. Everything describing a value's shape is
- * rendered; the keywords TypeScript has no syntax for (`uniqueItems`,
- * `minItems`, `minimum`, the `allOf` conditionals) are left to Ajv diagnostics.
+ * It covers the keywords the schemas in `packages/data/schemas/` use.
+ * Everything describing a value's shape is rendered; the keywords TypeScript
+ * has no syntax for (`uniqueItems`, `minItems`, `minimum`, the `allOf`
+ * conditionals) are left to Ajv diagnostics. A `$ref` the renderer cannot
+ * resolve throws, so a schema it does not understand fails the mapper loudly
+ * instead of typing the field as `unknown`.
  */
 
 import { match, P } from 'ts-pattern';
@@ -67,16 +69,57 @@ const renderProperties = (schema: SchemaObject, emitter: TypeEmitter): string =>
   return `{\n${members.join('\n')}\n}`;
 };
 
-const renderRef = (ref: string, emitter: TypeEmitter): string => {
-  const fileName = ref.replace(/^\.\//, '');
-  const target = emitter.registry.get(fileName);
-  if (target === undefined) {
-    return 'unknown';
+const isSchemaObject = (value: unknown): value is SchemaObject =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** One step of a JSON pointer (RFC 6901) inside a schema document. */
+const childOf = (node: unknown, segment: string): unknown => {
+  if (Array.isArray(node)) {
+    const index = Number(segment);
+    return Number.isInteger(index) ? node[index] : undefined;
   }
-  const name = typeNameOf(fileName, target);
+  if (typeof node === 'object' && node !== null) {
+    return Object.fromEntries(Object.entries(node))[segment];
+  }
+  return undefined;
+};
+
+/** The schema a `#/properties/x` fragment points at, or a thrown error. */
+const resolveFragment = (
+  root: SchemaObject,
+  fragment: string,
+  ref: string,
+): SchemaObject => {
+  let node: unknown = root;
+  for (const segment of fragment.split('/')) {
+    if (segment.length === 0) {
+      continue;
+    }
+    node = childOf(node, segment.replaceAll('~1', '/').replaceAll('~0', '~'));
+  }
+  if (!isSchemaObject(node)) {
+    throw new Error(`Unresolved $ref: ${ref}`);
+  }
+  return node;
+};
+
+const renderRef = (ref: string, emitter: TypeEmitter): string => {
+  const [fileRef = '', fragment] = ref.split('#');
+  const fileName = fileRef.replace(/^\.\//, '');
+  const target = emitter.registry.get(fileName);
+  if (fileName.length === 0 || target === undefined) {
+    throw new Error(`Unresolved $ref: ${ref}`);
+  }
+  const rootName = typeNameOf(fileName, target);
+  const schema =
+    fragment === undefined || fragment.length === 0
+      ? target
+      : resolveFragment(target, fragment, ref);
+  const lastSegment = fragment?.split('/').findLast((part) => part.length > 0);
+  const name = lastSegment === undefined ? rootName : `${rootName}${pascal(lastSegment)}`;
   if (!emitter.declarations.has(name) && !emitter.inProgress.has(name)) {
     emitter.inProgress.add(name);
-    const body = renderType(target, emitter);
+    const body = renderType(schema, emitter);
     emitter.inProgress.delete(name);
     emitter.declarations.set(name, body);
   }
@@ -147,7 +190,9 @@ export function renderSchemaTypes(
   const emitter: TypeEmitter = {
     registry,
     declarations: new Map(),
-    inProgress: new Set(),
+    // The root alias exists already: a `$ref` back to it becomes a recursive
+    // reference instead of a second declaration of the same name.
+    inProgress: new Set([rootName]),
   };
   const rootBody = renderType(rootSchema, emitter);
   const lines = [...emitter.declarations].map(

@@ -10,7 +10,14 @@
  */
 
 import process from 'node:process';
-import { DIAGNOSTIC_SOURCE, transformDataFile } from './transform.ts';
+import { match } from 'ts-pattern';
+import {
+  asRecord,
+  clearSchemaCaches,
+  DIAGNOSTIC_SOURCE,
+  readString,
+  transformDataFile,
+} from './transform.ts';
 
 type JsonRpcRequest = {
   id?: number | string;
@@ -21,40 +28,37 @@ type JsonRpcRequest = {
 /** The project handles tsc opened, between `openProject` and `closeProject`. */
 const openProjects = new Set<string>();
 
-const asRecord = (value: unknown): Record<string, unknown> =>
-  typeof value === 'object' && value !== null
-    ? Object.fromEntries(Object.entries(value))
-    : {};
-
-const readString = (record: Record<string, unknown>, key: string): string | undefined => {
-  const value = record[key];
-  return typeof value === 'string' ? value : undefined;
-};
-
 function handleRequest(request: JsonRpcRequest): unknown {
   const params = asRecord(request.params);
-  if (request.method === 'initialize') {
-    return { positionEncoding: 'utf-16', diagnosticSource: DIAGNOSTIC_SOURCE };
-  }
-  if (request.method === 'openProject') {
-    openProjects.add(readString(params, 'projectHandle') ?? '');
-    return {};
-  }
-  if (request.method === 'transform') {
-    const projectHandle = readString(params, 'projectHandle') ?? '';
-    if (!openProjects.has(projectHandle)) {
-      throw new Error(`Unknown project handle ${projectHandle}`);
-    }
-    return transformDataFile(
-      readString(params, 'fileName') ?? '',
-      readString(params, 'content') ?? '',
-    );
-  }
-  if (request.method === 'closeProject') {
-    openProjects.delete(readString(params, 'projectHandle') ?? '');
-    return null;
-  }
-  return null;
+  const projectHandle = readString(params, 'projectHandle') ?? '';
+  return match(request.method)
+    .with('initialize', () => ({
+      positionEncoding: 'utf-16',
+      diagnosticSource: DIAGNOSTIC_SOURCE,
+    }))
+    .with('openProject', () => {
+      openProjects.add(projectHandle);
+      return {};
+    })
+    .with('transform', () => {
+      if (!openProjects.has(projectHandle)) {
+        throw new Error(`Unknown project handle ${projectHandle}`);
+      }
+      return transformDataFile(
+        readString(params, 'fileName') ?? '',
+        readString(params, 'content') ?? '',
+      );
+    })
+    .with('closeProject', () => {
+      openProjects.delete(projectHandle);
+      // The project is the unit that owns a schema snapshot: the next one reads
+      // the schemas from disk again.
+      if (openProjects.size === 0) {
+        clearSchemaCaches();
+      }
+      return null;
+    })
+    .otherwise(() => null);
 }
 
 const write = (message: unknown): void => {
