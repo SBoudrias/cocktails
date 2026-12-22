@@ -21,13 +21,29 @@ export const PODCAST_ROOT = path.join(RECIPE_ROOT, 'podcast');
 /**
  * Extensions a data file can carry: `.json` for every schema, plus the content
  * mapper's one-extension-per-schema set declared on this package's
- * `typescript.contentMapper` entry (`.podcast` for podcast.schema.json).
+ * `typescript.contentMapper` entry (`.podcast` for podcast.schema.json). The
+ * only place the list is derived; every glob and check reads it from here.
  */
-const DATA_FILE_EXTENSIONS: readonly string[] = [
+export const DATA_FILE_EXTENSIONS: readonly string[] = [
   '.json',
   ...dataPackage.typescript.contentMapper.extensions,
 ];
 
+/** Brace alternation of the extensions, as `fs.glob` patterns spell them. */
+const EXTENSIONS_GLOB = `{${DATA_FILE_EXTENSIONS.join(',')}}`;
+
+/**
+ * Widens a `.json` glob to every data extension: `data/recipes/**\/*.json`
+ * becomes `data/recipes/**\/*{.json,.podcast}`.
+ */
+export const dataFilesGlob = (pattern: string): string =>
+  pattern.replace(/\.json$/, EXTENSIONS_GLOB);
+
 /** Whether this is a data file the loaders read, whatever its schema. */
 export const isDataFileName = (fileName: string): boolean =>
   DATA_FILE_EXTENSIONS.includes(path.extname(fileName));
+
+/** `_source.json`, `_source.podcast`: the file describing its source folder. */
+export const isSourceFileName = (fileName: string): boolean =>
+  isDataFileName(fileName) &&
+  path.basename(fileName, path.extname(fileName)) === '_source';

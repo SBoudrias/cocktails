@@ -2,9 +2,12 @@ import path from 'node:path';
 import dataPackage from '../../../data/package.json' with { type: 'json' };
 
 /**
- * Extensions a data file can carry: `.json`, plus the content mapper's
- * one-extension-per-schema set declared on the data package's
- * `typescript.contentMapper` entry (e.g. `.podcast`, for `podcast.schema.json`).
+ * Extensions a data file can carry: `.json` plus the content mapper's
+ * one-extension-per-schema set, declared on the data package's
+ * `typescript.contentMapper` entry (`.podcast`, for `podcast.schema.json`).
+ * Derived from the same manifest `packages/data` reads, so the two packages
+ * cannot drift — check-data cannot import `@cocktails/data`, which would make
+ * the workspace graph cyclic (`@cocktails/data` devDepends on this package).
  */
 const DATA_FILE_EXTENSIONS: readonly string[] = [
   '.json',

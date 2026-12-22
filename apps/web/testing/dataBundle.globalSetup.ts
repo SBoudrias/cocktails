@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { dataFilesGlob } from '@cocktails/data/constants';
 
 /**
  * Vitest globalSetup: snapshot the read-only data corpus (~4,800 JSON files,
@@ -31,7 +32,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // expects ('data/recipes/book/x.json'), so the stub can look them up
   // directly.
   const files = await Array.fromAsync(
-    fs.glob('data/**/*{.json,.podcast}', { cwd: packageRoot }),
+    fs.glob(dataFilesGlob('data/**/*.json'), { cwd: packageRoot }),
   );
 
   // A silent zero here (a path or glob-semantics change) would quietly

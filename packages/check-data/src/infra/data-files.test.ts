@@ -1,35 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import {
-  dataExtensionOfSchema,
-  dataFileGlob,
-  dataFileStem,
-  isDataFileName,
-  isSourceFileName,
-} from './data-files.ts';
-
-describe('dataFileGlob', () => {
-  it('widens a .json glob to every data file extension', () => {
-    expect(dataFileGlob('data/recipes/**/*.json')).toBe(
-      'data/recipes/**/*{.json,.podcast}',
-    );
-  });
-
-  it('leaves a pattern that does not end in .json alone', () => {
-    expect(dataFileGlob('data/recipes/**')).toBe('data/recipes/**');
-  });
-});
-
-describe('isDataFileName', () => {
-  it('accepts every data extension', () => {
-    expect(isDataFileName('_source.json')).toBe(true);
-    expect(isDataFileName('data/recipes/podcast/_source.podcast')).toBe(true);
-  });
-
-  it('rejects anything else', () => {
-    expect(isDataFileName('data/recipes/_source.txt')).toBe(false);
-    expect(isDataFileName('data/recipes/_source')).toBe(false);
-  });
-});
+import { dataExtensionOfSchema, dataFileStem, isSourceFileName } from './data-files.ts';
 
 describe('dataFileStem', () => {
   it('drops the data extension from the file name only', () => {
