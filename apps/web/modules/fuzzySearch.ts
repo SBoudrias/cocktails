@@ -1,15 +1,11 @@
-// Runs before the transliterate import below: it builds its replacement map
-// with iterator helpers at module scope, which only exist on Safari 18.4+ —
-// without this the client bundle dies at load on older iOS.
-import 'core-js/modules/es.iterator.constructor.js';
-import 'core-js/modules/es.iterator.to-array.js';
 import uFuzzy from '@leeoniya/ufuzzy';
-import transliterate from '@sindresorhus/transliterate';
+import { normalizeSearchText } from './normalizeSearchText.ts';
 
 const uf = new uFuzzy();
 
 /**
- * Performs fuzzy search on a list of items using transliteration for accent-insensitive matching.
+ * Performs fuzzy search on a list of items, normalizing the needle with
+ * `normalizeSearchText` so accents and case never gate a match.
  *
  * @param items - The array of items to search through
  * @param haystack - Pre-computed searchable strings corresponding to each item
@@ -25,7 +21,7 @@ export function fuzzySearch<T>(
 ): T[] {
   if (needle == null || needle.trim().length === 0) return [];
 
-  const [matchIndexes] = uf.search(haystack, transliterate(needle).toLowerCase());
+  const [matchIndexes] = uf.search(haystack, normalizeSearchText(needle));
 
   if (Array.isArray(matchIndexes) && matchIndexes.length > 0) {
     return matchIndexes

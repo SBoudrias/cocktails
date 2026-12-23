@@ -130,4 +130,9 @@ describe('getRecipeSearchText', () => {
     const recipe = createMockRecipe({ name: 'Café Cubano' });
     expect(getRecipeSearchText(recipe)).toMatchInlineSnapshot(`"cafe cubano"`);
   });
+
+  it('folds umlauts to their base letter, so Glogg finds Glögg', () => {
+    const recipe = createMockRecipe({ name: 'Glögg' });
+    expect(getRecipeSearchText(recipe)).toMatchInlineSnapshot(`"glogg"`);
+  });
 });

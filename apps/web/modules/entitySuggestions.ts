@@ -1,10 +1,5 @@
-// Runs before the transliterate import below: it builds its replacement map
-// with iterator helpers at module scope, which only exist on Safari 18.4+ —
-// without this the client bundle dies at load on older iOS.
-import 'core-js/modules/es.iterator.constructor.js';
-import 'core-js/modules/es.iterator.to-array.js';
-import transliterate from '@sindresorhus/transliterate';
 import type { SearchIndex, SearchIndexEntityEntry } from './buildSearchIndex';
+import { normalizeSearchText } from './normalizeSearchText.ts';
 
 /** One entity the search-all page suggests above its recipe results. */
 export type EntitySuggestion = SearchIndexEntityEntry & { href: string };
@@ -32,15 +27,14 @@ export const MAX_ENTITY_SUGGESTIONS = 2;
 export const MAX_ENTITY_SUGGESTION_MATCHES = 5;
 
 /**
- * The text strong matching runs on, for names and queries alike: transliterated
- * and lowercased (accents and case never gate a match), apostrophes folded away
- * ("Smuggler's" ≡ "Smugglers"), attached punctuation dropped and dashes spaced
- * ("Blended aged rum (Jamaica)" ≡ "blended aged rum jamaica"), whitespace
- * collapsed.
+ * The text strong matching runs on, for names and queries alike:
+ * `normalizeSearchText` (accents folded, transliterated, lowercased — accents
+ * and case never gate a match), apostrophes folded away ("Smuggler's" ≡
+ * "Smugglers"), attached punctuation dropped and dashes spaced ("Blended aged
+ * rum (Jamaica)" ≡ "blended aged rum jamaica"), whitespace collapsed.
  */
 export function normalizeEntityText(text: string): string {
-  return transliterate(text)
-    .toLowerCase()
+  return normalizeSearchText(text)
     .replaceAll(/['’]/g, '')
     .replaceAll(/[()[\]{}.,;:!?]/g, '')
     .replaceAll(/[-–—_/]/g, ' ')

@@ -53,6 +53,11 @@ describe('normalizeEntityText', () => {
     );
     expect(normalizeEntityText('Crème de Mûre')).toBe('creme de mure');
   });
+
+  it('folds umlauts to their base letter, not the German expansion', () => {
+    expect(normalizeEntityText('Glögg')).toBe('glogg');
+    expect(normalizeEntityText('Kümmel')).toBe('kummel');
+  });
 });
 
 describe('getEntitySuggestions', () => {
@@ -96,6 +101,23 @@ describe('getEntitySuggestions', () => {
 
     expect(getEntitySuggestions(withAccents, 'cre')).toHaveLength(1);
     expect(getEntitySuggestions(withAccents, 'crème de mûre')).toHaveLength(1);
+  });
+
+  it('suggests an umlaut name typed without its diacritics', () => {
+    const withUmlaut: SearchIndex = {
+      '/ingredient/spirit/kummel': {
+        name: 'Kümmel',
+        kind: 'ingredient',
+        searchText: normalizeEntityText('Kümmel'),
+      },
+    };
+
+    expect(getEntitySuggestions(withUmlaut, 'kummel').map(({ name }) => name)).toEqual([
+      'Kümmel',
+    ]);
+    expect(getEntitySuggestions(withUmlaut, 'kümm').map(({ name }) => name)).toEqual([
+      'Kümmel',
+    ]);
   });
 
   it('shows nothing below the character threshold', () => {
