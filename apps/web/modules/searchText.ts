@@ -1,8 +1,3 @@
-// Runs before the transliterate import below: it builds its replacement map
-// with iterator helpers at module scope, which only exist on Safari 18.4+ —
-// without this the client bundle dies at load on older iOS.
-import 'core-js/modules/es.iterator.constructor.js';
-import 'core-js/modules/es.iterator.to-array.js';
 import type {
   Attribution,
   BaseIngredient,
@@ -10,14 +5,15 @@ import type {
   Recipe,
   RecipeIngredient,
 } from '@cocktails/data';
-import transliterate from '@sindresorhus/transliterate';
+import { normalizeSearchText } from './normalizeSearchText.ts';
 import { formatIngredientName, formatRecipeTechnique } from './technique.ts';
 
 /**
- * Returns transliterated lowercase text suitable for fuzzy search matching.
+ * Returns the search-normalized text (accents folded, see
+ * `normalizeSearchText`) with its whitespace collapsed, for fuzzy matching.
  */
 function normalize(text: string): string {
-  return transliterate(text).toLowerCase().replaceAll(/\s+/g, ' ').trim();
+  return normalizeSearchText(text).replaceAll(/\s+/g, ' ').trim();
 }
 
 /**

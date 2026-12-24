@@ -1,4 +1,5 @@
 import type { SearchIndex } from '#/modules/buildSearchIndex';
+import { normalizeSearchText } from '#/modules/normalizeSearchText';
 import { createSharedJson } from '#/modules/sharedJson';
 
 export const { load: loadSearchIndex, getLoaded: getLoadedSearchIndex } =
@@ -14,12 +15,12 @@ export function preloadSearchIndex(): void {
 
 /**
  * An item's search string, for the fuzzy search haystack. While the index is
- * not loaded (or lacks the href) the item's name stands in, so typing before
- * the fetch lands still filters by name.
+ * not loaded (or lacks the href) the item's name stands in, normalized like
+ * the indexed text, so typing before the fetch lands still filters by name.
  */
 export function getIndexedSearchText(
   item: { href: string; name: string },
   index: SearchIndex | undefined,
 ): string {
-  return index?.[item.href]?.searchText ?? item.name.toLowerCase();
+  return index?.[item.href]?.searchText ?? normalizeSearchText(item.name);
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fuzzySearch } from './fuzzySearch';
+import { normalizeSearchText } from './normalizeSearchText';
 
 describe('fuzzySearch', () => {
   const items = [
@@ -32,6 +33,24 @@ describe('fuzzySearch', () => {
 
     const results = fuzzySearch(transItems, transHaystack, 'café');
     expect(results).toEqual([{ id: 4, name: 'Café Royal' }]);
+  });
+
+  it('matches an umlaut name typed without its diacritics (Glogg matches Glögg)', () => {
+    // The haystack holds the diacritic-folded form of the name, exactly what
+    // the indexed search text does with it.
+    const umlautItems = [
+      { id: 6, name: 'Glögg' },
+      { id: 7, name: 'Mojito' },
+    ];
+    const umlautHaystack = umlautItems.map((item) => normalizeSearchText(item.name));
+
+    expect(umlautHaystack).toEqual(['glogg', 'mojito']);
+    expect(fuzzySearch(umlautItems, umlautHaystack, 'Glogg')).toEqual([
+      { id: 6, name: 'Glögg' },
+    ]);
+    expect(fuzzySearch(umlautItems, umlautHaystack, 'glögg')).toEqual([
+      { id: 6, name: 'Glögg' },
+    ]);
   });
 
   it('returns empty array when no match found', () => {
