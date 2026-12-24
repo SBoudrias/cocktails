@@ -1,9 +1,14 @@
-import type { Category, RootIngredient } from '@cocktails/data';
+import type {
+  Category,
+  RootIngredient,
+  TaxonomySubstitutionOptions,
+} from '@cocktails/data';
 import {
   getIngredient,
   getIngredientRecipeCounts,
   getRecipesForIngredient,
   getSubstitutesForIngredient,
+  getTaxonomySubstitutes,
 } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -22,6 +27,7 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   getIngredient: vi.fn(),
   getRecipesForIngredient: vi.fn(),
   getSubstitutesForIngredient: vi.fn(),
+  getTaxonomySubstitutes: vi.fn(),
   getIngredientRecipeCounts: vi.fn(),
 }));
 
@@ -56,6 +62,14 @@ const TEST_JAMAICAN_RUM = {
   type: 'spirit',
   slug: 'test-jamaican-rum',
   name: 'Test Jamaican Rum',
+} as const;
+
+// The taxonomy-mapped page: the mapped node of the other taxonomy holds
+// bottles, so the option is a bottle with its recipe count, not a category.
+const TEST_MAPPED_BOTTLE = {
+  type: 'spirit',
+  slug: 'test-mapped-bottle',
+  name: 'Test Mapped Bottle',
 } as const;
 
 // A shelf of many bottles: the drawer scrolls, so its list is uncapped.
@@ -128,9 +142,24 @@ const { substitutes: jamaicanRumSubstitutes, counts: jamaicanRumRecipeCounts } =
   [shelfCategory],
 );
 const jamaicanRumRelatedCategories = [agedRumCategory, siblingShelfCategory];
+// The taxonomy mapping's options: the other taxonomy's styles that hold no
+// bottle, so the mapped categories themselves are the options.
+const mappedStyleOne = category('Test mapped style one');
+const mappedStyleTwo = category('Test mapped style two');
+const jamaicanRumTaxonomyOptions: TaxonomySubstitutionOptions[] = [
+  {
+    taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+    options: [
+      { type: 'category', category: mappedStyleOne },
+      { type: 'category', category: mappedStyleTwo },
+    ],
+  },
+];
 /** What the see-all trigger names: every option in the drawer. */
 const jamaicanRumTotal =
-  jamaicanRumSubstitutes.length + jamaicanRumRelatedCategories.length;
+  jamaicanRumSubstitutes.length +
+  jamaicanRumRelatedCategories.length +
+  jamaicanRumTaxonomyOptions.flatMap(({ options }) => options).length;
 
 // The big-shelf page: one category holding more bottles than the page shows,
 // so the drawer's list is uncapped and its count comes from the fixture.
@@ -169,6 +198,14 @@ const { substitutes: smallShelfSubstitutes } = shelf(
     ['Small Shelf Second', 1],
   ],
   [smallShelfCategory],
+);
+
+// The taxonomy-mapped page's option: a bottle of the mapped node, with its
+// own recipe count.
+const mappedBottleCategory = category('Test mapped node');
+const { substitutes: mappedBottleOptions, counts: mappedBottleRecipeCounts } = shelf(
+  [['Mapped Node Bottle', 7]],
+  [mappedBottleCategory],
 );
 
 // Every ingredient page the file renders, keyed by slug.
@@ -222,6 +259,14 @@ const pages: Record<string, RootIngredient> = {
     refs: [],
     ingredients: [],
   },
+  [TEST_MAPPED_BOTTLE.slug]: {
+    name: TEST_MAPPED_BOTTLE.name,
+    slug: TEST_MAPPED_BOTTLE.slug,
+    type: 'spirit',
+    categories: [mappedBottleCategory],
+    refs: [],
+    ingredients: [],
+  },
   [TEST_SMALL_SHELF_BOTTLE.slug]: {
     name: TEST_SMALL_SHELF_BOTTLE.name,
     slug: TEST_SMALL_SHELF_BOTTLE.slug,
@@ -263,6 +308,21 @@ const substitutionBySlug = new Map<
     TEST_SMALL_SHELF_BOTTLE.slug,
     { substitutes: smallShelfSubstitutes, relatedCategories: [] },
   ],
+  [TEST_MAPPED_BOTTLE.slug, { substitutes: [], relatedCategories: [] }],
+]);
+
+/** The taxonomy mapping's options each bottle page gets, keyed by slug. */
+const taxonomyOptionsBySlug = new Map<string, TaxonomySubstitutionOptions[]>([
+  [TEST_JAMAICAN_RUM.slug, jamaicanRumTaxonomyOptions],
+  [
+    TEST_MAPPED_BOTTLE.slug,
+    [
+      {
+        taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+        options: mappedBottleOptions.map((bottle) => ({ type: 'bottle', bottle })),
+      },
+    ],
+  ],
 ]);
 
 vi.mocked(getSubstitutesForIngredient).mockImplementation(async (ingredient) => {
@@ -279,11 +339,16 @@ vi.mocked(getSubstitutesForIngredient).mockImplementation(async (ingredient) => 
   return substitution;
 });
 
+vi.mocked(getTaxonomySubstitutes).mockImplementation(
+  async (ingredient) => taxonomyOptionsBySlug.get(ingredient.slug) ?? [],
+);
+
 vi.mocked(getIngredientRecipeCounts).mockImplementation(async () => {
   const counts = new Map<string, number>([
     ...spiritRecipeCounts,
     ...jamaicanRumRecipeCounts,
     ...bigShelfRecipeCounts,
+    ...mappedBottleRecipeCounts,
     ...smallShelfSubstitutes.map(
       (substitute, index) =>
         [substitute.slug, smallShelfSubstitutes.length - index] as const,
@@ -733,6 +798,40 @@ describe('IngredientPage', () => {
         relatedGroup.compareDocumentPosition(substitutionGroup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    it("lists the taxonomy mapping's categories as substitution options", async () => {
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
+
+      // The other taxonomy's styles, each linking to its category page.
+      const optionsGroup = screen.getByRole('group', {
+        name: 'Test Minimalist Tiki substitution options',
+      });
+      for (const mappedStyle of [mappedStyleOne, mappedStyleTwo]) {
+        expect(
+          within(optionsGroup).getByRole('link', { name: mappedStyle.name }),
+        ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
+      }
+    });
+
+    it('lists the bottles of a mapped node when it holds some', async () => {
+      await setupApp(getPage(TEST_MAPPED_BOTTLE.slug));
+      const [mappedBottle] = mappedBottleOptions;
+
+      // One option: the lists fit on the page, no drawer. The mapped node
+      // holds a bottle: the option is that bottle, with its recipe count,
+      // linking to its own page.
+      const optionsGroup = screen.getByRole('group', {
+        name: 'Test Minimalist Tiki substitution options',
+      });
+      expect(
+        within(optionsGroup).getByRole('link', {
+          name: `${mappedBottle!.name} ${mappedBottleRecipeCounts.get(mappedBottle!.slug)}`,
+        }),
+      ).toHaveAttribute('href', getIngredientUrl(mappedBottle!));
     });
 
     it('lists every bottle of a large category, uncapped', async () => {

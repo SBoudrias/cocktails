@@ -3,6 +3,7 @@ import {
   getIngredientRecipeCounts,
   getRecipesForIngredient,
   getSubstitutesForIngredient,
+  getTaxonomySubstitutes,
 } from '@cocktails/data/ingredients';
 import { getIngredientPageParams } from '@cocktails/data/params';
 import uniqBy from 'lodash/uniqBy';
@@ -61,11 +62,17 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   const { type, slug } = await params;
 
   const ingredient = await getIngredient(type, slug);
-  const [substitution, relatedRecipes, recipeCounts] = await Promise.all([
-    getSubstitutesForIngredient(ingredient),
-    getRecipesForIngredient(ingredient),
-    getIngredientRecipeCounts(),
-  ]);
+  const [substitution, taxonomyOptions, relatedRecipes, recipeCounts] = await Promise.all(
+    [
+      getSubstitutesForIngredient(ingredient),
+      getTaxonomySubstitutes(ingredient),
+      getRecipesForIngredient(ingredient),
+      getIngredientRecipeCounts(),
+    ],
+  );
+  const hasSubstitutes =
+    substitution !== undefined ||
+    taxonomyOptions.some(({ options }) => options.length > 0);
 
   const topCategory = ingredient.categories[0];
   const [firstVideo, ...additionalVideos] = uniqBy(
@@ -88,11 +95,12 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       underTitle={
         <>
           <CategoryChips categories={ingredient.categories} />
-          {substitution && (
+          {hasSubstitutes && (
             <SubstitutionSection
               ingredientName={ingredient.name}
-              substitutes={substitution.substitutes}
-              relatedCategories={substitution.relatedCategories}
+              substitutes={substitution?.substitutes ?? []}
+              relatedCategories={substitution?.relatedCategories ?? []}
+              taxonomyOptions={taxonomyOptions}
               recipeCounts={recipeCounts}
             />
           )}

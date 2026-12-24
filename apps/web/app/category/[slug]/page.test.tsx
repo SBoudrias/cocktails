@@ -1,5 +1,10 @@
 import type { Recipe } from '@cocktails/data';
-import { getCategory, getChildCategories } from '@cocktails/data/categories';
+import {
+  getCategory,
+  getCategoryTaxonomy,
+  getChildCategories,
+  getMappedCategories,
+} from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import {
   getIngredientRecipeCounts,
@@ -27,7 +32,9 @@ import CategoryPage from './page';
 vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   ...(await importOriginal<typeof CategoriesModule>()),
   getCategory: vi.fn(),
+  getCategoryTaxonomy: vi.fn(),
   getChildCategories: vi.fn(),
+  getMappedCategories: vi.fn(),
 }));
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
@@ -141,6 +148,8 @@ beforeEach(() => {
   vi.mocked(getChildCategories).mockResolvedValue([]);
   vi.mocked(getIngredientsForCategory).mockResolvedValue(testMembers);
   vi.mocked(getRecipeByCategory).mockResolvedValue(testRecipes);
+  vi.mocked(getCategoryTaxonomy).mockResolvedValue(undefined);
+  vi.mocked(getMappedCategories).mockResolvedValue([]);
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
 });
 
@@ -230,6 +239,52 @@ describe('CategoryPage', () => {
       expect(
         title.compareDocumentPosition(chipsGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    it('chips the taxonomy a node-defined category belongs to', async () => {
+      const taxonomy = { name: 'Test taxonomy', slug: 'test-taxonomy' };
+      vi.mocked(getCategoryTaxonomy).mockResolvedValue(taxonomy);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      // The taxonomy sits next to the parent chips, linking to its page.
+      const taxonomyGroup = screen.getByRole('group', { name: 'Taxonomy' });
+      expect(
+        within(taxonomyGroup).getByRole('link', { name: taxonomy.name }),
+      ).toHaveAttribute('href', `/taxonomy/${taxonomy.slug}`);
+
+      const chipsGroup = screen.getByRole('group', { name: 'Parent categories' });
+      expect(
+        chipsGroup.compareDocumentPosition(taxonomyGroup) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('chips no taxonomy for a loose category', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.queryByRole('group', { name: 'Taxonomy' })).not.toBeInTheDocument();
+    });
+
+    it('lists what the other taxonomy calls the category', async () => {
+      const mappedStyle = category('Test mapped style');
+      vi.mocked(getMappedCategories).mockResolvedValue([
+        {
+          taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+          categories: [mappedStyle],
+        },
+      ]);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      // The other taxonomy's nodes for the same spirit, each a link to its
+      // own category page.
+      const mappingGroup = screen.getByRole('group', {
+        name: 'Test Minimalist Tiki substitution options',
+      });
+      expect(
+        within(mappingGroup).getByRole('link', { name: mappedStyle.name }),
+      ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
     });
 
     it('renders example ingredients for the category', async () => {

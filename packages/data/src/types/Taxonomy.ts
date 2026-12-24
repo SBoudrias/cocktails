@@ -19,6 +19,9 @@ export type TaxonomyNode = {
   refs?: Ref[];
 };
 
+/** A taxonomy as a chip or a link names it: its name and page slug. */
+export type TaxonomyRef = { name: string; slug: string };
+
 export type Taxonomy = {
   name: string;
   slug: string;

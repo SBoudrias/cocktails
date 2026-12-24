@@ -1,4 +1,8 @@
-import type { Category, RootIngredient } from '@cocktails/data';
+import type {
+  Category,
+  RootIngredient,
+  TaxonomySubstitutionOptions,
+} from '@cocktails/data';
 import { useId } from 'react';
 import { LinkListItem } from '#/components/list/LinkList';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
@@ -48,9 +52,9 @@ function renderRelatedCategory(relatedCategory: Category) {
  * A bottle page's substitution section — the same shape the category
  * pages give their member bottles — two forms by size:
  *
- * - Small content (≤5 rows across both lists) keeps the plain lists on
- *   the page: the substitution-friendly categories first, then the
- *   bottles, every row a direct link.
+ * - Small content (≤5 rows across the lists) keeps the plain lists on
+ *   the page: the substitution-friendly categories first, the taxonomy
+ *   mapping's options next, then the bottles, every row a direct link.
  * - Larger content shows the three most-used substitute bottles as plain
  *   rows — real content, each a direct link — with a see-all row that
  *   opens the drawer holding the full lists: the categories first, then
@@ -66,6 +70,7 @@ export default function SubstitutionSection({
   ingredientName,
   substitutes,
   relatedCategories,
+  taxonomyOptions,
   recipeCounts,
 }: {
   /** The bottle whose substitutes the section lists. */
@@ -75,15 +80,21 @@ export default function SubstitutionSection({
   substitutes: RootIngredient[];
   /** Substitution-friendly related categories, listed first. */
   relatedCategories: Category[];
+  /** Substitution options the taxonomy mapping supplies, listed after them. */
+  taxonomyOptions: TaxonomySubstitutionOptions[];
   /** Recipe reference counts by ingredient slug, shown next to each name. */
   recipeCounts: Map<string, number>;
 }) {
   const headerId = useId();
-  const total = substitutes.length + relatedCategories.length;
+  const taxonomyOptionCount = taxonomyOptions.reduce(
+    (count, { options }) => count + options.length,
+    0,
+  );
+  const total = substitutes.length + relatedCategories.length + taxonomyOptionCount;
 
   if (total === 0) return null;
 
-  // The small shape: both lists fit on the page — render them as-is.
+  // The small shape: every list fits on the page — render them as-is.
   if (total <= INLINE_LIMIT) {
     return (
       <SubstitutionLists
@@ -91,6 +102,7 @@ export default function SubstitutionSection({
         substitutes={substitutes}
         recipeCounts={recipeCounts}
         relatedCategories={relatedCategories}
+        taxonomyOptions={taxonomyOptions}
       />
     );
   }
@@ -132,6 +144,7 @@ export default function SubstitutionSection({
                   substitutes={substitutes}
                   recipeCounts={recipeCounts}
                   relatedCategories={relatedCategories}
+                  taxonomyOptions={taxonomyOptions}
                   headerMode="flow"
                 />
               </ListDrawer>

@@ -2,10 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RootIngredient } from '../types/Ingredient.ts';
 import type { Recipe } from '../types/Recipe.ts';
 import type { Source } from '../types/Source.ts';
+import { getCategory } from './categories';
 import {
   getIngredient,
   getIngredientRecipeCounts,
+  getIngredientsForCategory,
   getSubstitutesForIngredient,
+  getTaxonomySubstitutes,
 } from './ingredients';
 import { getAllRecipes } from './recipes';
 
@@ -307,6 +310,74 @@ describe('getSubstitutesForIngredient', () => {
     );
 
     expect(substitution).toBeUndefined();
+  });
+
+  it('offers the mapped categories of the taxonomy mapping as options', async () => {
+    // Appleton 12 declares Blended aged rum (Jamaica): its closest taxonomy
+    // node is Blended aged rum, which maps into three Minimalist Tiki styles.
+    // Those nodes hold no bottles, so the mapped categories themselves are
+    // the options.
+    const options = await getTaxonomySubstitutes(
+      await getIngredient('spirit', 'appleton-12'),
+    );
+
+    expect(options).toEqual([
+      {
+        taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
+        options: [
+          {
+            type: 'category',
+            category: expect.objectContaining({ slug: 'aged-demerara-rum' }),
+          },
+          {
+            type: 'category',
+            category: expect.objectContaining({ slug: 'aged-jamaican-rum' }),
+          },
+          {
+            type: 'category',
+            category: expect.objectContaining({ slug: 'moderately-aged-rum' }),
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('offers the bottles of a mapped node that holds some', async () => {
+    // No bottle declares a Minimalist Tiki node yet: a synthetic bottle of
+    // Aged Demerara rum maps into Smuggler's Cove's Blended aged rum, which
+    // holds bottles (its loose child categories included) — the options are
+    // those bottles, not the category.
+    const ingredient = await getIngredient('spirit', 'el-dorado-15-year');
+    const demerara = await getCategory('aged-demerara-rum');
+    const blendedAged = await getCategory('blended-aged-rum');
+    const blendedAgedMembers = await getIngredientsForCategory(blendedAged);
+
+    const options = await getTaxonomySubstitutes({
+      ...ingredient,
+      slug: 'test-aged-demerara-rum',
+      categories: [demerara],
+    });
+
+    const [mapping] = options;
+    expect(mapping?.taxonomy).toEqual({
+      name: "Smuggler's Cove",
+      slug: 'smugglers-cove',
+    });
+    expect(mapping?.options).toHaveLength(blendedAgedMembers.length);
+    expect(mapping?.options.every((option) => option.type === 'bottle')).toBe(true);
+    expect(mapping?.options[0]).toEqual({
+      type: 'bottle',
+      bottle: expect.objectContaining({ name: expect.any(String) }),
+    });
+  });
+
+  it('offers no taxonomy options for a category no taxonomy classifies', async () => {
+    // Baileys is an Irish cream: no taxonomy node classifies it.
+    const options = await getTaxonomySubstitutes(
+      await getIngredient('liqueur', 'baileys'),
+    );
+
+    expect(options).toEqual([]);
   });
 
   it('lists the other umeshu bottles for every umeshu bottle', async () => {

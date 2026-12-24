@@ -1,4 +1,9 @@
-import { getCategory, getChildCategories } from '@cocktails/data/categories';
+import {
+  getCategory,
+  getCategoryTaxonomy,
+  getChildCategories,
+  getMappedCategories,
+} from '@cocktails/data/categories';
 import {
   getIngredientRecipeCounts,
   getIngredientsForCategory,
@@ -7,12 +12,13 @@ import { getCategoryPageParams } from '@cocktails/data/params';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
+import BottleMembers from '#/components/BottleMembers';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
 import CategoryChips from '#/components/CategoryChips';
-import CategoryMembers from '#/components/CategoryMembers';
 import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
+import TaxonomyOptionsList from '#/components/TaxonomyOptionsList';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 import { getCategoryUrl } from '#/modules/url';
@@ -49,12 +55,15 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const category = await getCategory(slug);
-  const [members, relatedRecipes, childCategories, recipeCounts] = await Promise.all([
-    getIngredientsForCategory(category),
-    getRecipeByCategory(category),
-    getChildCategories(category),
-    getIngredientRecipeCounts(),
-  ]);
+  const [members, relatedRecipes, childCategories, recipeCounts, taxonomy, mappings] =
+    await Promise.all([
+      getIngredientsForCategory(category),
+      getRecipeByCategory(category),
+      getChildCategories(category),
+      getIngredientRecipeCounts(),
+      getCategoryTaxonomy(category),
+      getMappedCategories(category),
+    ]);
 
   const videos = category.refs.filter((ref) => ref.type === 'youtube');
   const [firstVideo, ...additionalVideos] = videos;
@@ -66,7 +75,11 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
       recipeCount={relatedRecipes.length}
       listHeader={`Recipes using ${category.name}`}
       underTitle={
-        <CategoryChips categories={category.parents} label="Parent categories" />
+        <CategoryChips
+          categories={category.parents}
+          label="Parent categories"
+          taxonomy={taxonomy}
+        />
       }
       footer={
         <FixBugCard
@@ -83,6 +96,17 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
           </CardContent>
         </Card>
       )}
+      {mappings.length > 0 && (
+        <TaxonomyOptionsList
+          groups={mappings.map(({ taxonomy: target, categories }) => ({
+            taxonomy: target,
+            options: categories.map((mapped) => ({
+              type: 'category',
+              category: mapped,
+            })),
+          }))}
+        />
+      )}
       {childCategories.length > 0 && (
         <LinkList
           header={`Subcategories of ${category.name}`}
@@ -96,8 +120,10 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
           )}
         />
       )}
-      <CategoryMembers
-        category={category}
+      <BottleMembers
+        header={`Examples of ${category.name}`}
+        drawerTitle={`${category.name} bottles`}
+        drawerDescription={`Every bottle filed under ${category.name}, its child categories included — the most-used first.`}
         members={members}
         recipeCounts={recipeCounts}
       />

@@ -1,7 +1,15 @@
-import type { Category, RootIngredient } from '@cocktails/data';
+import type {
+  Category,
+  RootIngredient,
+  TaxonomySubstitutionOptions,
+} from '@cocktails/data';
 import { type HeaderMode, LinkList, LinkListItem } from '#/components/list/LinkList';
+import TaxonomyOptionsList from '#/components/TaxonomyOptionsList';
 import { ingredientHasData } from '#/modules/hasData';
 import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
+
+/** A bottle with no taxonomy mapping has no mapping options. */
+const NO_TAXONOMY_OPTIONS: TaxonomySubstitutionOptions[] = [];
 
 /**
  * The secondary substitution list: the substitution-friendly related
@@ -40,18 +48,22 @@ function RelatedCategoriesList({
  *
  * - The substitution-friendly related categories lead — the always-shorter
  *   list, each linking to its category page.
+ * - The taxonomy mapping's options follow, one list per target taxonomy: the
+ *   mapped categories holding no bottle (links to their category pages), or
+ *   the bottles of the mapped categories that hold some.
  * - The primary list follows: every specific bottle from a single category,
  *   uncapped since the drawer scrolls, ordered by how many recipes
  *   reference each bottle (the common bottles lead as recommendations) with
  *   the recipe count shown next to each name.
  *
- * Renders nothing when both lists are empty.
+ * Renders nothing when every list is empty.
  */
 export default function SubstitutionLists({
   primaryHeader,
   substitutes,
   recipeCounts,
   relatedCategories,
+  taxonomyOptions = NO_TAXONOMY_OPTIONS,
   headerMode = 'sticky',
 }: {
   /** Header of the primary list, e.g. "Some substitution option". */
@@ -62,14 +74,24 @@ export default function SubstitutionLists({
   recipeCounts: Map<string, number>;
   /** Related categories, listed before the primary list. */
   relatedCategories: Category[];
+  /** Substitution options the taxonomy mapping supplies, listed after them. */
+  taxonomyOptions?: TaxonomySubstitutionOptions[];
   /** Passed to the LinkLists: 'flow' inside the substitution drawer's sheet. */
   headerMode?: HeaderMode;
 }) {
-  if (substitutes.length === 0 && relatedCategories.length === 0) return null;
+  const hasTaxonomyOptions = taxonomyOptions.some(({ options }) => options.length > 0);
+  if (substitutes.length === 0 && relatedCategories.length === 0 && !hasTaxonomyOptions) {
+    return null;
+  }
 
   return (
     <>
       <RelatedCategoriesList categories={relatedCategories} headerMode={headerMode} />
+      <TaxonomyOptionsList
+        groups={taxonomyOptions}
+        recipeCounts={recipeCounts}
+        headerMode={headerMode}
+      />
       {substitutes.length > 0 && (
         <LinkList
           header={primaryHeader}
