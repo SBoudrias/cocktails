@@ -8,21 +8,23 @@ import {
 // A tiny rum catalog: the Smuggler's Cove tree (hierarchical, hanging from
 // its cover) and the Minimalist Tiki styles (flat, one level under the same
 // cover), each mapping into the other. Gin stands outside both.
-const categories: CategoryLike[] = [
-  { name: 'Rum', categoryType: 'spirit' },
-  { name: 'Jamaican rum', categoryType: 'spirit', parents: ['Rum'] },
-  { name: 'Blended aged rum', categoryType: 'spirit', parents: ['Rum'] },
+//
+// The tree is declared once: the loose category files of the rum categories
+// and the Smuggler's Cove nodes describe the same categories, so they hold
+// the same fields.
+const rumTree = [
+  { name: 'Rum' },
+  { name: 'Jamaican rum', parents: ['Rum'] },
+  { name: 'Blended aged rum', parents: ['Rum'] },
   {
     name: 'Blended aged rum (Jamaica)',
-    categoryType: 'spirit',
     parents: ['Blended aged rum', 'Jamaican rum'],
   },
-  {
-    name: 'Flavored rum',
-    categoryType: 'spirit',
-    parents: ['Rum'],
-    substitutable: false,
-  },
+  { name: 'Flavored rum', parents: ['Rum'], substitutable: false },
+];
+
+const categories: CategoryLike[] = [
+  ...rumTree.map((category) => ({ categoryType: 'spirit', ...category })),
   { name: 'Gin', categoryType: 'spirit' },
 ];
 
@@ -39,22 +41,7 @@ const smugglersCove: SystemLike = {
       'Flavored rum': [],
     },
   },
-  nodes: [
-    { name: 'Rum', categoryType: 'spirit' },
-    { name: 'Jamaican rum', categoryType: 'spirit', parents: ['Rum'] },
-    { name: 'Blended aged rum', categoryType: 'spirit', parents: ['Rum'] },
-    {
-      name: 'Blended aged rum (Jamaica)',
-      categoryType: 'spirit',
-      parents: ['Blended aged rum', 'Jamaican rum'],
-    },
-    {
-      name: 'Flavored rum',
-      categoryType: 'spirit',
-      parents: ['Rum'],
-      substitutable: false,
-    },
-  ],
+  nodes: rumTree.map((node) => ({ categoryType: 'spirit', ...node })),
 };
 
 const minimalistTiki: SystemLike = {
