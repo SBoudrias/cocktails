@@ -11,6 +11,11 @@
  */
 
 // Types
+export type {
+  CategorizationSystem,
+  CategorizationSystemMapping,
+  CategorizationSystemNode,
+} from './types/CategorizationSystem.ts';
 export type { Category } from './types/Category.ts';
 export type {
   BaseIngredient,

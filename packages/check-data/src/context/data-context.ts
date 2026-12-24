@@ -4,6 +4,7 @@ import slugify from '@sindresorhus/slugify';
 import type { BatchSizedServing } from '../checks/per-file/servings.ts';
 import type { ApprovedOverlaps } from '../checks/report/approved-overlaps.ts';
 import type { BarLocationUsage } from '../checks/report/bar-locations.ts';
+import type { SystemLike } from '../checks/report/categorization-systems.ts';
 import {
   findMissingEntities,
   type RecipeAttributions,
@@ -24,8 +25,10 @@ interface Attribution {
 interface CategoryData {
   name: string;
   categoryType?: string;
+  description?: string;
   substitutable?: boolean;
   parents?: string[];
+  refs?: unknown[];
 }
 
 interface IngredientData {
@@ -41,8 +44,10 @@ interface BarEntity {
 interface CollectedCategory {
   name: string;
   categoryType: string;
+  description?: string;
   substitutable?: boolean;
   parents?: string[];
+  refs?: unknown[];
   filepath: string;
 }
 
@@ -98,6 +103,8 @@ export interface DataContext {
   /** batch-sized per-serving recipes collected by the per-file pass, for the
    * servings report. */
   batchSizedServings: BatchSizedServing[];
+  /** Categorization system definitions, for the system check. */
+  categorizationSystems: SystemLike[];
 }
 
 /** The single shared context; every check imports this object. */
@@ -123,6 +130,7 @@ export const ctx: DataContext = {
   untrackedRefChannels: new Map<string, number>(),
   referencedIngredientSlugs: new Set<string>(),
   batchSizedServings: [],
+  categorizationSystems: [],
 };
 
 /**
@@ -272,8 +280,10 @@ export async function loadContext(): Promise<void> {
       allCategories.push({
         name: data.name,
         categoryType: data.categoryType,
+        description: data.description,
         substitutable: data.substitutable,
         parents: data.parents,
+        refs: data.refs,
         filepath: categoryFile,
       });
     }
@@ -319,4 +329,21 @@ export async function loadContext(): Promise<void> {
   ctx.ingredientFilesByName = new Map(
     ingredients.map((ingredient) => [ingredient.name, ingredient.filepath] as const),
   );
+
+  // Categorization system definitions: one taxonomy per file. Read raw, like
+  // the rest of the corpus — the check reports what it reads.
+  logger.header('🗂️ Collecting categorization systems');
+  const systemFiles = await Array.fromAsync(
+    fs.glob(path.join(PACKAGE_ROOT, 'data/categorization-systems/*.json')),
+  );
+  const systemRawContents = await Promise.all(systemFiles.map(readDataFile));
+  for (const [i, systemFile] of systemFiles.entries()) {
+    const system: Omit<SystemLike, 'slug'> = JSON.parse(systemRawContents[i]!);
+    ctx.categorizationSystems.push({
+      ...system,
+      slug: path.basename(systemFile, '.json'),
+    });
+  }
+  logger.item(`Found ${ctx.categorizationSystems.length} categorization systems`);
+  logger.footer('Done!');
 }
