@@ -6,12 +6,28 @@ import type { Ref } from '../types/Ref.ts';
 import { CATEGORY_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
+import { getTaxonomyNodes } from './taxonomies';
 
+/** A category as written: a loose category file, or a node of a taxonomy file. */
+interface CategoryFile {
+  name: string;
+  categoryType?: Category['categoryType'];
+  description?: string;
+  substitutable?: boolean;
+  refs?: Ref[];
+  parents?: string[];
+}
+
+/**
+ * A category, from its loose file or from the taxonomy file whose node
+ * defines it: a taxonomy's categories live in the taxonomy file, the others in
+ * `data/categories/`.
+ */
 export const getCategory = memo(async (category: string): Promise<Category> => {
   const filepath = path.join(CATEGORY_ROOT, `${category}.json`);
-  const data = await readJSONFile<
-    Omit<Category, 'slug' | 'parents' | 'category'> & { refs?: Ref[]; parents?: string[] }
-  >(filepath);
+  const data =
+    (await readJSONFile<CategoryFile>(filepath)) ??
+    (await getTaxonomyNodes()).get(category);
 
   if (!data) throw new Error(`Category not found: ${filepath}`);
 
@@ -28,7 +44,11 @@ export const getCategory = memo(async (category: string): Promise<Category> => {
 
 export const getAllCategories = memo(async (): Promise<Category[]> => {
   const files = await fs.readdir(CATEGORY_ROOT);
-  return Promise.all(files.map((file) => getCategory(path.basename(file, '.json'))));
+  const slugs = new Set([
+    ...files.map((file) => path.basename(file, '.json')),
+    ...(await getTaxonomyNodes()).keys(),
+  ]);
+  return Promise.all([...slugs].map((slug) => getCategory(slug)));
 });
 
 export const getCategoriesPerParent = memo(

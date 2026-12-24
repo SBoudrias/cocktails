@@ -1,17 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
   findTaxonomyProblems,
+  mergeCategoryFileIntoNode,
   type CategoryLike,
   type TaxonomyLike,
 } from './taxonomies.ts';
 
 // A tiny rum catalog: the Smuggler's Cove tree (hierarchical, hanging from
 // its cover) and the Minimalist Tiki styles (flat, one level under the same
-// cover), each mapping into the other. Gin stands outside both.
-//
-// The tree is declared once: the loose category files of the rum categories
-// and the Smuggler's Cove nodes describe the same categories, so they hold
-// the same fields.
+// cover), each mapping into the other. Gin is a loose category file: no
+// taxonomy defines it.
 const rumTree = [
   { name: 'Rum' },
   { name: 'Jamaican rum', parents: ['Rum'] },
@@ -23,10 +21,7 @@ const rumTree = [
   { name: 'Flavored rum', parents: ['Rum'], substitutable: false },
 ];
 
-const categories: CategoryLike[] = [
-  ...rumTree.map((category) => ({ categoryType: 'spirit', ...category })),
-  { name: 'Gin', categoryType: 'spirit' },
-];
+const categories: CategoryLike[] = [{ name: 'Gin', categoryType: 'spirit' }];
 
 const smugglersCove: TaxonomyLike = {
   slug: 'smugglers-cove',
@@ -64,8 +59,8 @@ const minimalistTiki: TaxonomyLike = {
   ],
 };
 
-const problemsOf = (systems: readonly TaxonomyLike[]) =>
-  findTaxonomyProblems(systems, categories);
+const problemsOf = (taxonomies: readonly TaxonomyLike[]) =>
+  findTaxonomyProblems(taxonomies, categories);
 
 describe('findTaxonomyProblems', () => {
   it('accepts two taxonomies that each declare their hierarchy and their own mapping', () => {
@@ -320,18 +315,117 @@ describe('findTaxonomyProblems', () => {
     );
   });
 
-  it('fails when a node and the loose category file of the same name disagree', () => {
+  it('fails when a loose category file duplicates a taxonomy node', () => {
     const [problem] = findTaxonomyProblems(
       [smugglersCove, minimalistTiki],
-      categories.map((category) =>
-        category.name === 'Jamaican rum'
-          ? { ...category, description: 'Rum from Jamaica, pot still and funky.' }
-          : category,
-      ),
+      [...categories, { name: 'Jamaican rum', categoryType: 'spirit', parents: ['Rum'] }],
     );
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Jamaican rum" in smugglers-cove.json disagrees with the category file of the same name on description: keep the two copies in step until the category files migrate into the taxonomy"`,
+      `"Node "Jamaican rum" in smugglers-cove.json also has a loose category file: delete the file, the taxonomy node defines the category"`,
     );
+  });
+});
+
+describe('mergeCategoryFileIntoNode', () => {
+  it('carries the fields the node lacks over from the category file', () => {
+    expect(
+      mergeCategoryFileIntoNode(
+        { name: 'Jamaican rum', categoryType: 'spirit' },
+        {
+          name: 'Jamaican rum',
+          categoryType: 'spirit',
+          description: 'Rum from Jamaica, pot still and funky.',
+          substitutable: false,
+          refs: [{ type: 'youtube', videoId: 'abc123', channel: 'the-rum-revival' }],
+        },
+      ),
+    ).toMatchInlineSnapshot(`
+      {
+        "carried": [
+          "description",
+          "substitutable",
+          "refs",
+        ],
+        "conflicts": [],
+        "node": {
+          "categoryType": "spirit",
+          "description": "Rum from Jamaica, pot still and funky.",
+          "name": "Jamaican rum",
+          "refs": [
+            {
+              "channel": "the-rum-revival",
+              "type": "youtube",
+              "videoId": "abc123",
+            },
+          ],
+          "substitutable": false,
+        },
+      }
+    `);
+  });
+
+  it('leaves a node that already holds every field alone', () => {
+    expect(
+      mergeCategoryFileIntoNode(
+        {
+          name: 'Jamaican rum',
+          categoryType: 'spirit',
+          description: 'Rum from Jamaica, pot still and funky.',
+          refs: [{ type: 'youtube', videoId: 'abc123', channel: 'the-rum-revival' }],
+        },
+        {
+          name: 'Jamaican rum',
+          categoryType: 'spirit',
+          description: 'Rum from Jamaica, pot still and funky.',
+          refs: [{ type: 'youtube', videoId: 'abc123', channel: 'the-rum-revival' }],
+        },
+      ),
+    ).toEqual({
+      node: {
+        name: 'Jamaican rum',
+        categoryType: 'spirit',
+        description: 'Rum from Jamaica, pot still and funky.',
+        refs: [{ type: 'youtube', videoId: 'abc123', channel: 'the-rum-revival' }],
+      },
+      carried: [],
+      conflicts: [],
+    });
+  });
+
+  it('reports a field the two set differently instead of picking one', () => {
+    // The file's parents are the catalog's substitution tree, the node's the
+    // taxonomy's own hierarchy: not compared, and nothing is lost by either.
+    expect(
+      mergeCategoryFileIntoNode(
+        {
+          name: 'Blended aged rum',
+          categoryType: 'spirit',
+          description: 'The node’s wording.',
+          parents: ['Molasses and evaporated cane rums'],
+        },
+        {
+          name: 'Blended aged rum',
+          categoryType: 'spirit',
+          description: 'The file’s wording.',
+          parents: ['Aged rum'],
+        },
+      ),
+    ).toMatchInlineSnapshot(`
+      {
+        "carried": [],
+        "conflicts": [
+          "description",
+        ],
+        "node": {
+          "categoryType": "spirit",
+          "description": "The node’s wording.",
+          "name": "Blended aged rum",
+          "parents": [
+            "Molasses and evaporated cane rums",
+          ],
+        },
+      }
+    `);
   });
 });

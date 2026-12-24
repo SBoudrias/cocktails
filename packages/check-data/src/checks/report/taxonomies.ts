@@ -1,5 +1,12 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import slugify from '@sindresorhus/slugify';
+import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
+import { deleteCachedDataFile, readDataFile } from '../../infra/file-cache.ts';
+import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import { report } from '../../infra/report.ts';
+import { writeJSON } from '../../infra/write-json.ts';
 
 /** A taxonomy node, as the check reads it off a taxonomy file. */
 interface TaxonomyNodeLike {
@@ -44,13 +51,9 @@ export interface CategoryLike {
  * Nothing here knows the taxonomies by name: adding a taxonomy is adding a
  * file, and it inherits the same requirements and the same relations.
  *
- * While the loose category files still exist alongside the taxonomy nodes
- * holding the same categories, the two copies of a category must agree on
- * what a category is — its type, description, substitutability and refs. Not
- * on its parents: a taxonomy file carries the taxonomy's own hierarchy (e.g.
- * Smuggler's Cove's production families), while the loose category files
- * still carry the catalog's substitution tree, which groups the styles by
- * age and origin instead.
+ * A category has one home. A node of a taxonomy file defines its category, so
+ * no loose category file may carry the same name; categories no taxonomy
+ * defines (the regional ones, the catalog's own groupings) stay loose files.
  */
 export function findTaxonomyProblems(
   taxonomies: readonly TaxonomyLike[],
@@ -213,24 +216,13 @@ export function findTaxonomyProblems(
     }
   }
 
+  // A category has one home: the node of its taxonomy file, or its loose
+  // category file when no taxonomy defines it.
   for (const taxonomy of taxonomies) {
     for (const node of taxonomy.nodes) {
-      const category = categoryByName.get(node.name);
-      if (!category) continue;
-      const drifted: string[] = [];
-      if (node.categoryType !== category.categoryType) drifted.push('categoryType');
-      if ((node.description ?? '') !== (category.description ?? '')) {
-        drifted.push('description');
-      }
-      if ((node.substitutable ?? true) !== (category.substitutable ?? true)) {
-        drifted.push('substitutable');
-      }
-      if (JSON.stringify(node.refs ?? []) !== JSON.stringify(category.refs ?? [])) {
-        drifted.push('refs');
-      }
-      if (drifted.length === 0) continue;
+      if (!categoryByName.has(node.name)) continue;
       problems.push(
-        `Node "${node.name}" in ${taxonomy.slug}.json disagrees with the category file of the same name on ${drifted.join(', ')}: keep the two copies in step until the category files migrate into the taxonomy`,
+        `Node "${node.name}" in ${taxonomy.slug}.json also has a loose category file: delete the file, the taxonomy node defines the category`,
       );
     }
   }
@@ -238,8 +230,124 @@ export function findTaxonomyProblems(
   return problems;
 }
 
-export function reportTaxonomies(): void {
-  for (const problem of findTaxonomyProblems(ctx.taxonomies, ctx.allCategories)) {
+/**
+ * A duplicate category file merged into the node that defines the category:
+ * the fields the node lacked and the file carried, and the fields both set
+ * differently — a fact to reconcile before the file can go.
+ */
+export function mergeCategoryFileIntoNode(
+  node: TaxonomyNodeLike,
+  category: CategoryLike,
+): { node: TaxonomyNodeLike; carried: string[]; conflicts: string[] } {
+  const merged: TaxonomyNodeLike = { ...node };
+  const carried: string[] = [];
+  const conflicts: string[] = [];
+
+  for (const field of ['categoryType', 'description'] as const) {
+    const fromFile = category[field];
+    if (fromFile === undefined) continue;
+    if (merged[field] === undefined) {
+      merged[field] = fromFile;
+      carried.push(field);
+    } else if (merged[field] !== fromFile) {
+      conflicts.push(field);
+    }
+  }
+
+  if (category.substitutable !== undefined) {
+    if (merged.substitutable === undefined) {
+      merged.substitutable = category.substitutable;
+      carried.push('substitutable');
+    } else if (merged.substitutable !== category.substitutable) {
+      conflicts.push('substitutable');
+    }
+  }
+
+  if (category.refs !== undefined) {
+    if (merged.refs === undefined) {
+      merged.refs = category.refs;
+      carried.push('refs');
+    } else if (JSON.stringify(merged.refs) !== JSON.stringify(category.refs)) {
+      conflicts.push('refs');
+    }
+  }
+
+  return { node: merged, carried, conflicts };
+}
+
+/**
+ * The duplicate files a taxonomy node defines are dropped, carrying over
+ * whatever the file holds and the node lacks. A file that disagrees with its
+ * node on a field both set stays on disk and is reported instead: losing a
+ * fact to an autofix is worse than a file left to reconcile.
+ */
+async function fixDuplicateCategoryFiles(): Promise<void> {
+  logger.header('🧹 Dropping category files a taxonomy node defines...');
+
+  for (const taxonomy of ctx.taxonomies) {
+    const taxonomyFile = path.join(
+      PACKAGE_ROOT,
+      'data/taxonomies',
+      `${taxonomy.slug}.json`,
+    );
+    const looseBySlug = new Map(
+      ctx.allCategories
+        .filter((category) => category.taxonomySlug === undefined)
+        .map((category) => [slugify(category.name), category] as const),
+    );
+
+    for (const node of taxonomy.nodes) {
+      const category = looseBySlug.get(slugify(node.name));
+      if (!category || category.filepath === taxonomyFile) continue;
+
+      const { conflicts } = mergeCategoryFileIntoNode(node, category);
+      if (conflicts.length > 0) {
+        report.fail(
+          `Category file ${path.relative(PACKAGE_ROOT, category.filepath)} duplicates node "${node.name}" in ${taxonomy.slug}.json but disagrees with it on ${conflicts.join(', ')}: make the two agree, then the file is dropped`,
+        );
+        continue;
+      }
+
+      const taxonomyData: { nodes: TaxonomyNodeLike[] } = JSON.parse(
+        await readDataFile(taxonomyFile),
+      );
+      const rawNode = taxonomyData.nodes.find(
+        (candidate) => candidate.name === node.name,
+      );
+      if (rawNode) {
+        const { node: merged, carried } = mergeCategoryFileIntoNode(rawNode, category);
+        if (carried.length > 0) {
+          taxonomyData.nodes = taxonomyData.nodes.map((candidate) =>
+            candidate.name === node.name ? merged : candidate,
+          );
+          await writeJSON(taxonomyFile, taxonomyData);
+          logger.change(
+            `Moved ${carried.join(', ')} from ${path.basename(category.filepath)} to node "${node.name}" in ${taxonomy.slug}.json`,
+          );
+        }
+      }
+
+      await fs.unlink(category.filepath);
+      deleteCachedDataFile(category.filepath);
+      ctx.allCategories = ctx.allCategories.filter(
+        (candidate) => candidate.filepath !== category.filepath,
+      );
+      logger.change(
+        `Dropped ${path.relative(PACKAGE_ROOT, category.filepath)}: ${taxonomy.slug}.json defines the category`,
+      );
+    }
+  }
+
+  logger.footer('Done!');
+}
+
+export async function reportTaxonomies(): Promise<void> {
+  await fixDuplicateCategoryFiles();
+
+  for (const problem of findTaxonomyProblems(
+    ctx.taxonomies,
+    ctx.allCategories.filter((category) => category.taxonomySlug === undefined),
+  )) {
     report.fail(problem);
   }
 }

@@ -46,9 +46,11 @@ interface CollectedCategory {
   categoryType: string;
   description?: string;
   substitutable?: boolean;
-  parents?: string[];
-  refs?: unknown[];
+  parents?: readonly string[];
+  refs?: readonly unknown[];
   filepath: string;
+  /** Slug of the taxonomy whose file defines the category, for a taxonomy node. */
+  taxonomySlug?: string;
 }
 
 interface IngredientRef {
@@ -331,18 +333,41 @@ export async function loadContext(): Promise<void> {
   );
 
   // Taxonomy definitions: one taxonomy per file. Read raw, like
-  // the rest of the corpus — the check reports what it reads.
+  // the rest of the corpus — the check reports what it reads. Their nodes are
+  // categories: registered in the same indexes as the loose category files so
+  // every category rule sees them (the taxonomy check reports a node that a
+  // loose file duplicates).
   logger.header('🗂️ Collecting taxonomies');
   const taxonomyFiles = await Array.fromAsync(
     fs.glob(path.join(PACKAGE_ROOT, 'data/taxonomies/*.json')),
   );
   const taxonomyRawContents = await Promise.all(taxonomyFiles.map(readDataFile));
   for (const [i, taxonomyFile] of taxonomyFiles.entries()) {
-    const taxonomy: Omit<TaxonomyLike, 'slug'> = JSON.parse(taxonomyRawContents[i]!);
-    ctx.taxonomies.push({
-      ...taxonomy,
+    const definition: Omit<TaxonomyLike, 'slug'> = JSON.parse(taxonomyRawContents[i]!);
+    const taxonomy: TaxonomyLike = {
+      ...definition,
       slug: path.basename(taxonomyFile, '.json'),
-    });
+    };
+    ctx.taxonomies.push(taxonomy);
+
+    for (const node of taxonomy.nodes) {
+      const nodeSlug = slugify(node.name);
+      categorySlugs.add(nodeSlug);
+      canonicalNames.set(nodeSlug, node.name);
+      categoryCanonicalNames.set(nodeSlug, node.name);
+      if (!node.categoryType) continue;
+      categoryTypes.set(nodeSlug, node.categoryType);
+      allCategories.push({
+        name: node.name,
+        categoryType: node.categoryType,
+        description: node.description,
+        substitutable: node.substitutable,
+        parents: node.parents,
+        refs: node.refs,
+        filepath: taxonomyFile,
+        taxonomySlug: taxonomy.slug,
+      });
+    }
   }
   logger.item(`Found ${ctx.taxonomies.length} taxonomies`);
   logger.footer('Done!');
