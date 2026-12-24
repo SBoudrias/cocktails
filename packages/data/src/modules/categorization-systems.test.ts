@@ -1,0 +1,138 @@
+import { describe, expect, it } from 'vitest';
+import { getCategorizationSystems } from './categorization-systems';
+
+// The shipped definitions: these are the systems the app and the data checks
+// read, so the tests assert the shape of the real files rather than a fixture.
+const systems = await getCategorizationSystems();
+
+const system = (slug: string) => {
+  const found = systems.find((candidate) => candidate.slug === slug);
+  if (!found) throw new Error(`No categorization system ${slug}`);
+  return found;
+};
+
+/** Every node's naming, with the other system each node maps into. */
+const mappingOf = (slug: string, targetName: string) => {
+  const nodes: Record<string, string[]> = {};
+  for (const node of system(slug).nodes) {
+    nodes[node.name] = [...(node.mapsTo?.[targetName] ?? [])];
+  }
+  return nodes;
+};
+
+describe('getCategorizationSystems', () => {
+  it('loads one system per file, slugged, each covering Rum', () => {
+    expect(systems.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
+      { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
+      { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
+    ]);
+  });
+
+  it('gives every node a slug of its name', () => {
+    expect(system('smugglers-cove').nodes[0]).toMatchObject({
+      name: 'Aged cachaça',
+      slug: 'aged-cachaca',
+    });
+  });
+
+  it('nests every node under its own system, down to a cover', () => {
+    for (const { slug, covers = [], nodes } of systems) {
+      const byName = new Map(nodes.map((node) => [node.name, node]));
+
+      for (const node of nodes) {
+        // A parent names a node of the system or one of its covers, which
+        // ends the walk: Minimalist Tiki's styles hang straight off Rum.
+        const lineage = new Set<string>();
+        let current = node;
+        let reachedCover = false;
+        while (!reachedCover) {
+          const parent = current.parents?.[0];
+          if (!parent || lineage.has(parent)) break;
+          lineage.add(current.name);
+          if (covers.includes(parent)) {
+            reachedCover = true;
+            break;
+          }
+          const next = byName.get(parent);
+          if (!next) break;
+          current = next;
+        }
+        expect(
+          reachedCover || covers.includes(current.name),
+          `${slug}:${node.name} reaches a cover`,
+        ).toBe(true);
+      }
+    }
+  });
+
+  it('maps every node into every other system covering the same spirit', () => {
+    for (const { slug, nodes } of systems) {
+      const others = systems.filter(
+        (other) => other.slug !== slug && other.covers?.some((cover) => cover === 'Rum'),
+      );
+
+      for (const node of nodes) {
+        expect(Object.keys(node.mapsTo ?? {}).toSorted(), `${slug}:${node.name}`).toEqual(
+          others.map((other) => other.name).toSorted(),
+        );
+      }
+    }
+  });
+
+  it('names only nodes the target system declares', () => {
+    for (const { slug, nodes } of systems) {
+      for (const node of nodes) {
+        for (const [targetName, targetNodes] of Object.entries(node.mapsTo ?? {})) {
+          const target = systems.find((candidate) => candidate.name === targetName);
+          const targetNodeNames = new Set(target?.nodes.map((n) => n.name));
+
+          for (const targetNode of targetNodes) {
+            expect(
+              targetNodeNames.has(targetNode),
+              `${slug}:${node.name} → ${targetNode}`,
+            ).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it("maps each Minimalist Tiki style into its Smuggler's Cove node", () => {
+    expect(mappingOf('minimalist-tiki', "Smuggler's Cove")).toMatchInlineSnapshot(`
+      {
+        "Aged Demerara rum": [
+          "Blended aged rum (Demerara)",
+        ],
+        "Aged Jamaican rum": [
+          "Black blended rum (Jamaica)",
+          "Blended aged rum (Jamaica)",
+        ],
+        "Aged cane juice rum": [
+          "Aged cachaça",
+          "Cane coffey still aged rum",
+          "Rhum agricole vieux",
+        ],
+        "Lightly aged/filtered rum": [
+          "Blended lightly aged rum",
+          "Pot still lightly aged rum",
+        ],
+        "Moderately aged rum": [
+          "Blended aged rum",
+          "Column still aged rum",
+        ],
+        "Overproof Demerara rum": [
+          "Black blended overproof rum",
+        ],
+        "Unaged Jamaican overproof rum": [
+          "Jamaican overproof rum",
+          "Pot still lightly aged overproof rum",
+          "Pot still unaged overproof rum",
+        ],
+        "Unaged cane juice rum": [
+          "Rhum agricole blanc",
+          "Unaged cachaça",
+        ],
+      }
+    `);
+  });
+});
