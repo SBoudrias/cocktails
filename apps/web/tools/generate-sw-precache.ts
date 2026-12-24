@@ -59,6 +59,7 @@ const LIST_ENTRIES = [
   'list/style/non-alcoholic',
   'list/style',
   'list/style/tiki',
+  'list/taxonomies',
 ] as const;
 
 const PAGE_ENTRIES = ['index.html', 'offline.html', ...LIST_ENTRIES.map(toHtmlFile)];

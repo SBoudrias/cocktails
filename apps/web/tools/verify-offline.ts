@@ -88,6 +88,7 @@ const LIST_HUBS = [
   'list/style/non-alcoholic',
   'list/style',
   'list/style/tiki',
+  'list/taxonomies',
 ] as const;
 await Promise.all(LIST_HUBS.map((hub) => assertFile(`${hub}.html`)));
 
