@@ -11,6 +11,7 @@
  */
 
 // Types
+export type { Taxonomy, TaxonomyMapping, TaxonomyNode } from './types/Taxonomy.ts';
 export type { Category } from './types/Category.ts';
 export type {
   BaseIngredient,

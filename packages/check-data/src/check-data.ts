@@ -11,6 +11,7 @@ import { findFloatingIngredients } from './checks/report/floating-ingredients.ts
 import { reportRedundantCategories } from './checks/report/redundant-categories.ts';
 import { reportSimilarNames } from './checks/report/similar-names.ts';
 import { reportSubstitutableCategories } from './checks/report/substitutable-categories.ts';
+import { reportTaxonomies } from './checks/report/taxonomies.ts';
 import { reportUntrackedChannels } from './checks/report/untracked-channels.ts';
 import { logger } from './cli-util.ts';
 import { ctx, loadContext } from './context/data-context.ts';
@@ -39,6 +40,7 @@ reportBarLocations();
 reportSimilarNames();
 reportRedundantCategories();
 reportSubstitutableCategories();
+reportTaxonomies();
 await reportBookChapters();
 await reportDuplicateRecipes();
 await reportDuplicateBookAttributions();

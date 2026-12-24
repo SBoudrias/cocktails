@@ -8,6 +8,7 @@ import {
   findMissingEntities,
   type RecipeAttributions,
 } from '../checks/report/missing-entities.ts';
+import type { TaxonomyLike } from '../checks/report/taxonomies.ts';
 import { logger } from '../cli-util.ts';
 import { readDataFile } from '../infra/file-cache.ts';
 import { APPROVED_OVERLAPS_PATH, PACKAGE_ROOT } from '../infra/paths.ts';
@@ -24,8 +25,10 @@ interface Attribution {
 interface CategoryData {
   name: string;
   categoryType?: string;
+  description?: string;
   substitutable?: boolean;
   parents?: string[];
+  refs?: unknown[];
 }
 
 interface IngredientData {
@@ -41,8 +44,10 @@ interface BarEntity {
 interface CollectedCategory {
   name: string;
   categoryType: string;
+  description?: string;
   substitutable?: boolean;
   parents?: string[];
+  refs?: unknown[];
   filepath: string;
 }
 
@@ -98,6 +103,8 @@ export interface DataContext {
   /** batch-sized per-serving recipes collected by the per-file pass, for the
    * servings report. */
   batchSizedServings: BatchSizedServing[];
+  /** Taxonomy definitions, for the taxonomy check. */
+  taxonomies: TaxonomyLike[];
 }
 
 /** The single shared context; every check imports this object. */
@@ -123,6 +130,7 @@ export const ctx: DataContext = {
   untrackedRefChannels: new Map<string, number>(),
   referencedIngredientSlugs: new Set<string>(),
   batchSizedServings: [],
+  taxonomies: [],
 };
 
 /**
@@ -272,8 +280,10 @@ export async function loadContext(): Promise<void> {
       allCategories.push({
         name: data.name,
         categoryType: data.categoryType,
+        description: data.description,
         substitutable: data.substitutable,
         parents: data.parents,
+        refs: data.refs,
         filepath: categoryFile,
       });
     }
@@ -319,4 +329,21 @@ export async function loadContext(): Promise<void> {
   ctx.ingredientFilesByName = new Map(
     ingredients.map((ingredient) => [ingredient.name, ingredient.filepath] as const),
   );
+
+  // Taxonomy definitions: one taxonomy per file. Read raw, like
+  // the rest of the corpus — the check reports what it reads.
+  logger.header('🗂️ Collecting taxonomies');
+  const taxonomyFiles = await Array.fromAsync(
+    fs.glob(path.join(PACKAGE_ROOT, 'data/taxonomies/*.json')),
+  );
+  const taxonomyRawContents = await Promise.all(taxonomyFiles.map(readDataFile));
+  for (const [i, taxonomyFile] of taxonomyFiles.entries()) {
+    const taxonomy: Omit<TaxonomyLike, 'slug'> = JSON.parse(taxonomyRawContents[i]!);
+    ctx.taxonomies.push({
+      ...taxonomy,
+      slug: path.basename(taxonomyFile, '.json'),
+    });
+  }
+  logger.item(`Found ${ctx.taxonomies.length} taxonomies`);
+  logger.footer('Done!');
 }

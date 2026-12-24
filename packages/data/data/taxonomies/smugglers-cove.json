@@ -1,0 +1,192 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Smuggler's Cove",
+  "description": "Martin and Rebecca Cate's Smuggler's Cove rum classification: the book's 21 categories, under the two meta-categories its chart divides them into — 'Molasses & Evaporated Cane Rums' (pot still, blended and column still, each unaged, lightly aged, aged or long aged, plus black pot still, black blended and black blended overproof) and 'Fresh Cane Juice Rums' (cane Coffey still aged, cane pot still unaged and aged, AOC Martinique rhum agricole blanc, vieux and long aged, pot still cachaça unaged and aged). Both meta-category names are the book's own, as listed by Wikipedia's Smuggler's Cove classification (citing Cate & Cate, 2016) and Dan's Rum Guide.",
+  "covers": ["Rum"],
+  "nodes": [
+    {
+      "name": "Aged cachaça",
+      "categoryType": "spirit",
+      "parents": ["Fresh cane juice rums"]
+    },
+    {
+      "name": "Black blended overproof rum",
+      "categoryType": "spirit",
+      "description": "High-proof dark blended rum — typically 109 to 151 proof — with deep molasses, licorice and burnt-sugar notes and the intensity to stand out among many ingredients. Lemon Hart 151, Gosling's 151 and Planteray OFTD are the classic bottles. The engine of tiki giants like the Jet Pilot and the Zombie.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Black blended rum",
+      "categoryType": "spirit",
+      "description": "Dark blended rum — aged rums blended and often colored with caramel for a deep brown-black tint and richer, sweeter body. Gosling's Black Seal owns the Dark 'n' Stormy trademark; Myers's and Coruba are the classic tiki bottles, and the category gives the Jungle Bird its brooding weight.",
+      "parents": ["Molasses and evaporated cane rums"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "sTM6xzUOxOM",
+          "channel": "make-and-drink"
+        }
+      ]
+    },
+    {
+      "name": "Black pot still rum",
+      "categoryType": "spirit",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Blended aged rum",
+      "categoryType": "spirit",
+      "description": "Aged rum blends — rums from different stills or origins married together, with a few years of oak behind them. Richer and rounder than lightly aged rum but more versatile than the black or overproof styles, it is the default golden rum of tiki and punch-making.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Blended lightly aged rum",
+      "categoryType": "spirit",
+      "description": "A blended rum given only a short rest in oak — long enough to soften the spirit and pick up a pale gold tint, not long enough to take on heavy wood. Usually filtered light so it mixes like a white rum with more body. The workhorse base of mid-weight tiki drinks like the Test Pilot and Fog Cutter; Banks 5 Island and Denizen Aged White are go-to bottles.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Blended long aged rum",
+      "categoryType": "spirit",
+      "description": "A long-aged blend of rums: aged rums married for depth, at the oak-forward end of the blended column.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Cane coffey still aged rum",
+      "categoryType": "spirit",
+      "parents": ["Fresh cane juice rums"]
+    },
+    {
+      "name": "Cane pot still aged rum",
+      "categoryType": "spirit",
+      "description": "Aged cane juice rum from a pot still: cane juice given time in wood.",
+      "parents": ["Fresh cane juice rums"]
+    },
+    {
+      "name": "Cane pot still unaged rum",
+      "categoryType": "spirit",
+      "description": "Unaged cane juice rum from a pot still: clairin and young cane in its raw, farmhouse form.",
+      "parents": ["Fresh cane juice rums"]
+    },
+    {
+      "name": "Column still aged rum",
+      "categoryType": "spirit",
+      "description": "Rum from continuous column stills, aged a few years in oak. Lighter-bodied and cleaner than pot-still rum, with soft caramel and oak rather than funk. Angostura 1919, Bacardi 8 and Diplomático Reserva Exclusiva show the range from crisp to lush; it is the golden rum of lighter tiki drinks and punches.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Column still lightly aged rum",
+      "categoryType": "spirit",
+      "description": "Cuban-style white rum: column-distilled, given only a brief oak rest, then filtered to a pale color with faint sweetness and almost no funk. Bacardi Superior, Caña Brava and Havana Club 3 are the archetypes — the Daiquiri and Mojito were built on this style.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Column still long aged rum",
+      "categoryType": "spirit",
+      "description": "Long-aged column still rum: light-bodied, caramel and oak driven.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Fresh cane juice rums",
+      "categoryType": "spirit",
+      "description": "The book's fresh cane juice meta-category: cane Coffey still aged, cane pot still, AOC Martinique rhum agricole and pot still cachaça — the chart's own heading.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Molasses and evaporated cane rums",
+      "categoryType": "spirit",
+      "description": "The book's molasses meta-category: pot still, blended and column still rums by age, plus the black rums — the chart's own heading.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Pot still aged rum",
+      "categoryType": "spirit",
+      "description": "Pot still rum given a few years in oak: full-bodied and ester-forward, the aged pot still profile.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Pot still lightly aged rum",
+      "categoryType": "spirit",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Pot still long aged rum",
+      "categoryType": "spirit",
+      "description": "Pot still rum aged until the oak leads: the long-aged end of the pot still column.",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Pot still unaged rum",
+      "categoryType": "spirit",
+      "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Rhum agricole blanc",
+      "categoryType": "spirit",
+      "description": "Rhum agricole is the French term for sugarcane juice rum, a style of rum originally distilled in the French Caribbean islands from freshly squeezed sugarcane juice rather than molasses. Rhum is the term that typically distinguishes it in French-speaking locales from the rum made with molasses in other parts of the West Indies (Rum, Ron).",
+      "parents": ["Fresh cane juice rums"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "JpFUiuDauR0",
+          "channel": "the-rum-revival"
+        }
+      ]
+    },
+    {
+      "name": "Rhum agricole long aged",
+      "categoryType": "spirit",
+      "description": "AOC Martinique rhum agricole aged until the wood leads: cane juice rhum in its longest aged form.",
+      "parents": ["Fresh cane juice rums"]
+    },
+    {
+      "name": "Rhum agricole vieux",
+      "categoryType": "spirit",
+      "description": "Aged rhum agricole: rum distilled from fresh-pressed sugarcane juice rather than molasses, then aged in oak. Martinique's AOC rules govern the age tiers (VO, VSOP, XO), and the style is grassy, vegetal and complex — Clément and Neisson are reference producers. It brings an earthy brightness to tiki drinks like the Donga Punch.",
+      "parents": ["Fresh cane juice rums"]
+    },
+    {
+      "name": "Unaged cachaça",
+      "categoryType": "spirit",
+      "parents": ["Fresh cane juice rums"]
+    }
+  ],
+  "mapsTo": {
+    "Minimalist Tiki": {
+      "Aged cachaça": ["Aged cane juice rum"],
+      "Black blended overproof rum": ["Overproof Demerara rum"],
+      "Black blended rum": ["Aged Demerara rum", "Aged Jamaican rum"],
+      "Black pot still rum": [],
+      "Blended aged rum": [
+        "Aged Demerara rum",
+        "Aged Jamaican rum",
+        "Moderately aged rum"
+      ],
+      "Blended lightly aged rum": ["Lightly aged/filtered rum"],
+      "Blended long aged rum": ["Aged Demerara rum", "Aged Jamaican rum"],
+      "Cane coffey still aged rum": ["Aged cane juice rum"],
+      "Cane pot still aged rum": ["Aged cane juice rum"],
+      "Cane pot still unaged rum": ["Unaged cane juice rum"],
+      "Column still aged rum": ["Moderately aged rum"],
+      "Column still lightly aged rum": ["Lightly aged/filtered rum"],
+      "Column still long aged rum": ["Moderately aged rum"],
+      "Fresh cane juice rums": ["Aged cane juice rum", "Unaged cane juice rum"],
+      "Molasses and evaporated cane rums": [
+        "Aged Demerara rum",
+        "Aged Jamaican rum",
+        "Lightly aged/filtered rum",
+        "Moderately aged rum",
+        "Overproof Demerara rum",
+        "Unaged Jamaican overproof rum"
+      ],
+      "Pot still aged rum": ["Aged Jamaican rum"],
+      "Pot still lightly aged rum": ["Lightly aged/filtered rum"],
+      "Pot still long aged rum": ["Aged Jamaican rum"],
+      "Pot still unaged rum": ["Unaged Jamaican overproof rum"],
+      "Rhum agricole blanc": ["Unaged cane juice rum"],
+      "Rhum agricole long aged": ["Aged cane juice rum"],
+      "Rhum agricole vieux": ["Aged cane juice rum"],
+      "Unaged cachaça": ["Unaged cane juice rum"]
+    }
+  }
+}
