@@ -55,8 +55,8 @@
   ],
   "mapsTo": {
     "Smuggler's Cove": {
-      "Aged Demerara rum": ["Blended aged rum (Demerara)"],
-      "Aged Jamaican rum": ["Black blended rum (Jamaica)", "Blended aged rum (Jamaica)"],
+      "Aged Demerara rum": ["Blended aged rum"],
+      "Aged Jamaican rum": ["Black blended rum", "Blended aged rum"],
       "Aged cane juice rum": [
         "Aged cachaça",
         "Cane coffey still aged rum",

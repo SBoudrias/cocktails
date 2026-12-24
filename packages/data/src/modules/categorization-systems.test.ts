@@ -96,29 +96,46 @@ describe('getCategorizationSystems', () => {
     }
   });
 
-  it("marks the Smuggler's Cove nodes the book has no category for as extensions", () => {
-    const extensions = system('smugglers-cove')
-      .nodes.filter((node) => node.extension)
-      .map((node) => node.name);
+  it("holds the book's 21 categories under its two meta-categories", () => {
+    const byParent: Record<string, string[]> = {};
+    for (const node of system('smugglers-cove').nodes) {
+      for (const parent of node.parents ?? []) {
+        byParent[parent] = [...(byParent[parent] ?? []), node.name];
+      }
+    }
 
-    // The book's own 21 categories and its 2 groups need no mark; the regional
-    // categories the catalog keeps for its recipes do.
-    expect(system('smugglers-cove').nodes.length - extensions.length).toBe(23);
-    expect(system('minimalist-tiki').nodes.some((node) => node.extension)).toBe(false);
-    expect(extensions).toMatchInlineSnapshot(`
-      [
-        "Barbados rum",
-        "Black blended rum (Demerara)",
-        "Black blended rum (Jamaica)",
-        "Blended aged rum (Barbados)",
-        "Blended aged rum (Demerara)",
-        "Blended aged rum (Jamaica)",
-        "Blended lightly aged rum (Barbados)",
-        "Blended lightly aged rum (Demerara)",
-        "Blended lightly aged rum (Jamaica)",
-        "Jamaican rum",
-        "Pot still lightly aged rum (New England)",
-      ]
+    expect(byParent).toMatchInlineSnapshot(`
+      {
+        "Fresh cane juice rums": [
+          "Aged cachaça",
+          "Cane coffey still aged rum",
+          "Cane pot still aged rum",
+          "Cane pot still unaged rum",
+          "Rhum agricole blanc",
+          "Rhum agricole long aged",
+          "Rhum agricole vieux",
+          "Unaged cachaça",
+        ],
+        "Molasses and evaporated cane rums": [
+          "Black blended overproof rum",
+          "Black blended rum",
+          "Black pot still rum",
+          "Blended aged rum",
+          "Blended lightly aged rum",
+          "Blended long aged rum",
+          "Column still aged rum",
+          "Column still lightly aged rum",
+          "Column still long aged rum",
+          "Pot still aged rum",
+          "Pot still lightly aged rum",
+          "Pot still long aged rum",
+          "Pot still unaged rum",
+        ],
+        "Rum": [
+          "Fresh cane juice rums",
+          "Molasses and evaporated cane rums",
+        ],
+      }
     `);
   });
 
@@ -126,11 +143,11 @@ describe('getCategorizationSystems', () => {
     expect(mappingOf('minimalist-tiki', "Smuggler's Cove")).toMatchInlineSnapshot(`
       {
         "Aged Demerara rum": [
-          "Blended aged rum (Demerara)",
+          "Blended aged rum",
         ],
         "Aged Jamaican rum": [
-          "Black blended rum (Jamaica)",
-          "Blended aged rum (Jamaica)",
+          "Black blended rum",
+          "Blended aged rum",
         ],
         "Aged cane juice rum": [
           "Aged cachaça",

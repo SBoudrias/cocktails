@@ -43,10 +43,6 @@
               "other"
             ]
           },
-          "extension": {
-            "description": "True for a category this catalog added to the system: the system's source taxonomy (e.g. the book it is named after) has no such category. Omit for the source's own categories",
-            "type": "boolean"
-          },
           "description": {
             "description": "One-line description",
             "type": "string"
