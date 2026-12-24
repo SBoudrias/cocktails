@@ -68,11 +68,7 @@
       ],
       "Moderately aged rum": ["Blended aged rum", "Column still aged rum"],
       "Overproof Demerara rum": ["Black blended overproof rum"],
-      "Unaged Jamaican overproof rum": [
-        "Jamaican overproof rum",
-        "Pot still lightly aged overproof rum",
-        "Pot still unaged overproof rum"
-      ],
+      "Unaged Jamaican overproof rum": ["Pot still unaged rum"],
       "Unaged cane juice rum": ["Rhum agricole blanc", "Unaged cachaça"]
     }
   }

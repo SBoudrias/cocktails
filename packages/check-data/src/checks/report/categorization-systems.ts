@@ -33,14 +33,6 @@ export interface CategoryLike {
   refs?: readonly unknown[];
 }
 
-const sameParents = (a: readonly string[] = [], b: readonly string[] = []) => {
-  const sortedB = [...b].toSorted((x, y) => x.localeCompare(y));
-  return (
-    a.length === b.length &&
-    [...a].toSorted((x, y) => x.localeCompare(y)).every((name, i) => name === sortedB[i])
-  );
-};
-
 /**
  * Every problem in the categorization system files, as messages.
  *
@@ -53,9 +45,12 @@ const sameParents = (a: readonly string[] = [], b: readonly string[] = []) => {
  * and it inherits the same requirements and the same relations.
  *
  * While the loose category files still exist alongside the system nodes
- * holding the same categories, the two copies of a category must agree: the
- * categories not yet migrated are the app's source of truth, and the
- * duplicated fields would otherwise drift silently until the migration lands.
+ * holding the same categories, the two copies of a category must agree on
+ * what a category is — its type, description, substitutability and refs. Not
+ * on its parents: the system file carries the taxonomy's own hierarchy (e.g.
+ * Smuggler's Cove's production families), while the loose category files
+ * still carry the catalog's substitution tree, which groups the styles by
+ * age and origin instead.
  */
 export function findCategorizationSystemProblems(
   systems: readonly SystemLike[],
@@ -229,7 +224,6 @@ export function findCategorizationSystemProblems(
       if ((node.substitutable ?? true) !== (category.substitutable ?? true)) {
         drifted.push('substitutable');
       }
-      if (!sameParents(node.parents, category.parents)) drifted.push('parents');
       if (JSON.stringify(node.refs ?? []) !== JSON.stringify(category.refs ?? [])) {
         drifted.push('refs');
       }
