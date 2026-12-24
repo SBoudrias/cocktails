@@ -96,6 +96,46 @@ describe('getCategorizationSystems', () => {
     }
   });
 
+  it("marks the Smuggler's Cove nodes the book has no category for as extensions", () => {
+    const extensions = system('smugglers-cove')
+      .nodes.filter((node) => node.extension)
+      .map((node) => node.name);
+
+    // The book's own categories need no mark; the catalog's substitution
+    // additions do.
+    expect(system('smugglers-cove').nodes.length - extensions.length).toBe(14);
+    expect(system('minimalist-tiki').nodes.some((node) => node.extension)).toBe(false);
+    expect(extensions).toMatchInlineSnapshot(`
+      [
+        "Aged rum",
+        "Barbados rum",
+        "Black blended rum (Demerara)",
+        "Black blended rum (Jamaica)",
+        "Black pot still unaged rum",
+        "Blended aged rum (Barbados)",
+        "Blended aged rum (Demerara)",
+        "Blended aged rum (Jamaica)",
+        "Blended lightly aged rum (Barbados)",
+        "Blended lightly aged rum (Demerara)",
+        "Blended lightly aged rum (Jamaica)",
+        "Charanda",
+        "Coconut rum",
+        "Flavored rum",
+        "Jamaican overproof rum",
+        "Jamaican rum",
+        "Navy strength Jamaican rum",
+        "Navy style rum",
+        "Overproof rum",
+        "Pineapple rum",
+        "Pot still lightly aged overproof rum",
+        "Pot still lightly aged rum (New England)",
+        "Pot still unaged overproof rum",
+        "Rum",
+        "Spiced rum",
+      ]
+    `);
+  });
+
   it("maps each Minimalist Tiki style into its Smuggler's Cove node", () => {
     expect(mappingOf('minimalist-tiki', "Smuggler's Cove")).toMatchInlineSnapshot(`
       {

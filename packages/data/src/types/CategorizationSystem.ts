@@ -12,6 +12,8 @@ export type CategorizationSystemMapping = Record<string, Record<string, string[]
 export type CategorizationSystemNode = {
   name: string;
   categoryType?: Category['categoryType'];
+  /** True when this catalog added the category: the system's source has no such category. */
+  extension?: boolean;
   description?: string;
   /** Parent categories: this system's own node names, or one of its covers. */
   parents?: string[];

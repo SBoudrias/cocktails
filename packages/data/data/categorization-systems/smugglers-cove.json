@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/categorization-system.schema.json",
   "name": "Smuggler's Cove",
-  "description": "Martin and Rebecca Cate's rum classification: pot/column/blended stills crossed with unaged/lightly aged/aged maturation, plus black rums, overproofs, cachaça and Martinique rhum agricole. The island variants (Jamaica, Barbados, Demerara) and the age umbrellas are this catalog's extensions of the book's 21 categories.",
+  "description": "Martin and Rebecca Cate's Smuggler's Cove rum classification, as this catalog models it. The book's 21 categories are two groups: molasses rums (pot still, blended and column still, each unaged, lightly aged, aged or long aged, plus black pot still, black blended and black blended overproof) and fresh cane juice rums (cane Coffey still aged, cane pot still, AOC Martinique rhum agricole blanc/vieux/long aged, pot still cachaça unaged/aged) — grouped by production, with no age umbrella and no island category. Fourteen nodes here are those categories, renamed with the catalog's ' rum' suffix; the rest are extensions this catalog added for substitution (the age and overproof umbrellas, the Jamaica/Barbados/Demerara variants, origin and flavored rums, navy style, charanda), marked 'extension': true. Seven book categories are not modeled yet: pot still aged, pot still long aged, blended long aged, column still long aged, rhum agricole long aged, cane pot still unaged and cane pot still aged.",
   "covers": ["Rum"],
   "nodes": [
     {
@@ -12,11 +12,13 @@
     {
       "name": "Aged rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Rum"]
     },
     {
       "name": "Barbados rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Rum"]
     },
     {
@@ -41,11 +43,13 @@
     {
       "name": "Black blended rum (Demerara)",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Black blended rum"]
     },
     {
       "name": "Black blended rum (Jamaica)",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Dark blended rum from Jamaica: as dark as the Demerara side of the category, but with Jamaica's funky, fruity pot-still signature instead of smoky weight. Coruba and Hamilton's Jamaican Pot Still Black are the benchmarks — a Coruba Mai Tai is practically a style of its own — and a float of it deepens Jet Pilot-style drinks.",
       "parents": ["Black blended rum"]
     },
@@ -57,6 +61,7 @@
     {
       "name": "Black pot still unaged rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Black pot still rum"]
     },
     {
@@ -68,17 +73,20 @@
     {
       "name": "Blended aged rum (Barbados)",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Blended aged rum", "Barbados rum"]
     },
     {
       "name": "Blended aged rum (Demerara)",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Aged blended rum from Guyana's Demerara region: heavy, dark-molasses character with notes of tar, smoke and burnt sugar, shaped by the country's famous wooden stills. El Dorado's aged blends and Lemon Hart are the standards. The historic backbone of the Pearl Diver family and navy-style drinks.",
       "parents": ["Blended aged rum"]
     },
     {
       "name": "Blended aged rum (Jamaica)",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Aged rum blends from Jamaica that keep some of the island's pot-still funk while gaining oak polish. Appleton's aged blends are the reference point — and a blended aged Jamaican rum is what Trader Vic built the original Mai Tai on. A natural fit whenever a classic tiki recipe calls for aged Jamaican rum.",
       "parents": ["Blended aged rum", "Jamaican rum"]
     },
@@ -91,18 +99,21 @@
     {
       "name": "Blended lightly aged rum (Barbados)",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Lightly-aged blended rum from Barbados, rum's historic birthplace: a balanced style with mild funk and light oak, sitting between Jamaican intensity and Trinidadian cleanness. The Real McCoy shows the style. The Royal Bermuda Yacht Club — which the drink of the same name calls for — is its flagship use.",
       "parents": ["Blended lightly aged rum", "Barbados rum"]
     },
     {
       "name": "Blended lightly aged rum (Demerara)",
       "categoryType": "spirit",
+      "extension": true,
       "description": "A young, pale blended rum from Guyana — Demerara's dark-molasses character in a light, mixable package. Hamilton's 86 proof is the benchmark bottle. Classic in a Navy Grog, where it carries body without adding dark color.",
       "parents": ["Blended lightly aged rum"]
     },
     {
       "name": "Blended lightly aged rum (Jamaica)",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Lightly-aged blended rum from Jamaica — pot-still funk in a pale, versatile package, aged just long enough to smooth the edges. Rum-Bar Gold and Appleton Signature are typical bottles. It brings genuine Jamaican character to recipes that want funk without dark color or heavy oak.",
       "parents": ["Blended lightly aged rum", "Jamaican rum"]
     },
@@ -114,12 +125,14 @@
     {
       "name": "Charanda",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Charanda is an alcoholic spirit derived from sugarcane, similar to rum. It is sometimes called aguardiente artisanal rum.",
       "parents": ["Rum"]
     },
     {
       "name": "Coconut rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Flavored rum"],
       "refs": [
         {
@@ -144,46 +157,54 @@
     {
       "name": "Flavored rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Rum"],
       "substitutable": false
     },
     {
       "name": "Jamaican overproof rum",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Jamaican rum bottled well above the standard 40% ABV — typically 63% or more — with the island's funk concentrated by the proof. Worthy Park and Rum-Bar's overproof whites are modern standards. Used in small doses to lift a tall drink, or in Zombie builds where intensity must survive dilution.",
       "parents": ["Overproof rum", "Jamaican rum"]
     },
     {
       "name": "Jamaican rum",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Rum from Jamaica, traditionally pot-distilled from molasses and famous for its high ester count: the funky, fruity notes bartenders describe as overripe banana, pineapple and dunder. Appleton Estate and Hampden are the benchmark producers. That assertive character is why Jamaican rum anchors so many tiki classics, from the Mai Tai to the Zombie.",
       "parents": ["Rum"]
     },
     {
       "name": "Navy strength Jamaican rum",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Jamaican rum bottled at navy strength — 57% ABV or more, the proof at which rum-soaked gunpowder would still ignite. Hampden's HLCF Classic and Smith & Cross are the go-tos: big funk and heat that carry through a Hurricane or a Zombie build.",
       "parents": ["Overproof rum", "Jamaican rum", "Navy style rum"]
     },
     {
       "name": "Navy style rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Overproof rum"]
     },
     {
       "name": "Overproof rum",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Rum bottled above the standard 40% ABV, typically 50–75.5%. The extra proof means the flavor survives ice, juice and a crowd of other ingredients, which is why overproof is the tiki bartender's float of choice — most famously the 151 float on a Zombie.",
       "parents": ["Rum"]
     },
     {
       "name": "Pineapple rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Flavored rum"]
     },
     {
       "name": "Pot still lightly aged overproof rum",
       "categoryType": "spirit",
+      "extension": true,
       "description": "Young, high-proof pot-still Jamaican rum: all the funk of the island's style, barely tamed by oak, with the heat to punch through a tall drink. Rum Fire and Smith & Cross are the standards — a natural backbone where a Zombie-style build wants intensity without dark color.",
       "parents": ["Pot still lightly aged rum", "Overproof rum"],
       "refs": [
@@ -202,11 +223,13 @@
     {
       "name": "Pot still lightly aged rum (New England)",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Pot still lightly aged rum"]
     },
     {
       "name": "Pot still unaged overproof rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Pot still unaged rum", "Overproof rum"],
       "refs": [
         {
@@ -243,6 +266,7 @@
     {
       "name": "Rum",
       "categoryType": "spirit",
+      "extension": true,
       "description": "A spirit distilled from sugarcane — molasses, cane syrup or fresh-pressed juice — and the defining base of tiki and tropical drinks. Styles range from light white mixing rum to long-aged blends, overproof Jamaican pot stills and grassy rhum agricole; the subcategories here loosely follow the Smuggler's Cove rum classification.",
       "refs": [
         {
@@ -255,6 +279,7 @@
     {
       "name": "Spiced rum",
       "categoryType": "spirit",
+      "extension": true,
       "parents": ["Flavored rum"],
       "refs": [
         {
