@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
-  findCategorizationSystemProblems,
+  findTaxonomyProblems,
   type CategoryLike,
-  type SystemLike,
-} from './categorization-systems.ts';
+  type TaxonomyLike,
+} from './taxonomies.ts';
 
 // A tiny rum catalog: the Smuggler's Cove tree (hierarchical, hanging from
 // its cover) and the Minimalist Tiki styles (flat, one level under the same
@@ -28,7 +28,7 @@ const categories: CategoryLike[] = [
   { name: 'Gin', categoryType: 'spirit' },
 ];
 
-const smugglersCove: SystemLike = {
+const smugglersCove: TaxonomyLike = {
   slug: 'smugglers-cove',
   name: "Smuggler's Cove",
   covers: ['Rum'],
@@ -44,7 +44,7 @@ const smugglersCove: SystemLike = {
   nodes: rumTree.map((node) => ({ categoryType: 'spirit', ...node })),
 };
 
-const minimalistTiki: SystemLike = {
+const minimalistTiki: TaxonomyLike = {
   slug: 'minimalist-tiki',
   name: 'Minimalist Tiki',
   covers: ['Rum'],
@@ -64,11 +64,11 @@ const minimalistTiki: SystemLike = {
   ],
 };
 
-const problemsOf = (systems: readonly SystemLike[]) =>
-  findCategorizationSystemProblems(systems, categories);
+const problemsOf = (systems: readonly TaxonomyLike[]) =>
+  findTaxonomyProblems(systems, categories);
 
-describe('findCategorizationSystemProblems', () => {
-  it('accepts two systems that each declare their hierarchy and their own mapping', () => {
+describe('findTaxonomyProblems', () => {
+  it('accepts two taxonomies that each declare their hierarchy and their own mapping', () => {
     expect(problemsOf([smugglersCove, minimalistTiki])).toEqual([]);
   });
 
@@ -114,7 +114,7 @@ describe('findCategorizationSystemProblems', () => {
     );
   });
 
-  it('fails on a parent outside the system and its covers', () => {
+  it('fails on a parent outside the taxonomy and its covers', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
@@ -128,11 +128,11 @@ describe('findCategorizationSystemProblems', () => {
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Aged Jamaican rum" in minimalist-tiki.json has parent "Blended aged rum (Jamaica)", which is neither a node of the system nor one of its covers (Rum): fix the name or move the parent into the system"`,
+      `"Node "Aged Jamaican rum" in minimalist-tiki.json has parent "Blended aged rum (Jamaica)", which is neither a node of the taxonomy nor one of its covers (Rum): fix the name or move the parent into the taxonomy"`,
     );
   });
 
-  it('fails on a system with a node in a parent cycle', () => {
+  it('fails on a taxonomy with a node in a parent cycle', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
@@ -152,7 +152,7 @@ describe('findCategorizationSystemProblems', () => {
     `);
   });
 
-  it('fails on a mapsTo entry missing for one of the system nodes', () => {
+  it('fails on a mapsTo entry missing for one of the taxonomy nodes', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
@@ -168,7 +168,7 @@ describe('findCategorizationSystemProblems', () => {
     );
   });
 
-  it('fails on a mapsTo entry naming a node the system does not declare', () => {
+  it('fails on a mapsTo entry naming a node the taxonomy does not declare', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
@@ -184,11 +184,11 @@ describe('findCategorizationSystemProblems', () => {
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"mapsTo["Smuggler's Cove"] in minimalist-tiki.json has an entry "Rhum agricole blanc", which is not a node of the system: rename it to the node it describes"`,
+      `"mapsTo["Smuggler's Cove"] in minimalist-tiki.json has an entry "Rhum agricole blanc", which is not a node of the taxonomy: rename it to the node it describes"`,
     );
   });
 
-  it('fails on a mapsTo block for a system that does not exist', () => {
+  it('fails on a mapsTo block for a taxonomy that does not exist', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
@@ -201,11 +201,11 @@ describe('findCategorizationSystemProblems', () => {
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"mapsTo in minimalist-tiki.json maps to unknown system "Total Tiki": use the name of one of the system files"`,
+      `"mapsTo in minimalist-tiki.json maps to unknown taxonomy "Total Tiki": use the name of one of the taxonomy files"`,
     );
   });
 
-  it('fails on a mapping to a node the target system does not declare', () => {
+  it('fails on a mapping to a node the target taxonomy does not declare', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
@@ -224,7 +224,7 @@ describe('findCategorizationSystemProblems', () => {
     );
   });
 
-  it('fails on a system mapping into itself', () => {
+  it('fails on a taxonomy mapping into itself', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
@@ -237,15 +237,15 @@ describe('findCategorizationSystemProblems', () => {
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"mapsTo in minimalist-tiki.json maps into its own system: a mapping names another system"`,
+      `"mapsTo in minimalist-tiki.json maps into its own taxonomy: a mapping names another taxonomy"`,
     );
   });
 
-  it('fails on a system with no mapsTo block for a system covering the same categories', () => {
+  it('fails on a taxonomy with no mapsTo block for a taxonomy covering the same categories', () => {
     const [problem] = problemsOf([smugglersCove, { ...minimalistTiki, mapsTo: {} }]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"System minimalist-tiki has no mapsTo block for Smuggler's Cove, which covers the same (Rum): add "mapsTo": { "Smuggler's Cove": { ... } } — every node of the system gets an entry, [] when it maps to nothing there"`,
+      `"Taxonomy minimalist-tiki has no mapsTo block for Smuggler's Cove, which covers the same (Rum): add "mapsTo": { "Smuggler's Cove": { ... } } — every node of the taxonomy gets an entry, [] when it maps to nothing there"`,
     );
   });
 
@@ -263,11 +263,11 @@ describe('findCategorizationSystemProblems', () => {
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Unaged cane juice rum" in minimalist-tiki.json carries a mapsTo of its own: the mapping is one block at the top of the file, keyed by the target system"`,
+      `"Node "Unaged cane juice rum" in minimalist-tiki.json carries a mapsTo of its own: the mapping is one block at the top of the file, keyed by the target taxonomy"`,
     );
   });
 
-  it('fails on a category name declared in two systems, or twice in one', () => {
+  it('fails on a category name declared in two taxonomies, or twice in one', () => {
     expect(
       problemsOf([
         smugglersCove,
@@ -310,18 +310,18 @@ describe('findCategorizationSystemProblems', () => {
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"Cover "Jamaican rum" of smugglers-cove.json has parents (Rum): a cover is the root the system's hierarchy hangs from"`,
+      `"Cover "Jamaican rum" of smugglers-cove.json has parents (Rum): a cover is the root the taxonomy's hierarchy hangs from"`,
     );
   });
 
-  it('fails on a system that declares no covers', () => {
+  it('fails on a taxonomy that declares no covers', () => {
     expect(problemsOf([{ ...smugglersCove, covers: [] }, minimalistTiki])).toContainEqual(
-      'System smugglers-cove declares no covers: list the top-level categories whose members it classifies',
+      'Taxonomy smugglers-cove declares no covers: list the top-level categories whose members it classifies',
     );
   });
 
   it('fails when a node and the loose category file of the same name disagree', () => {
-    const [problem] = findCategorizationSystemProblems(
+    const [problem] = findTaxonomyProblems(
       [smugglersCove, minimalistTiki],
       categories.map((category) =>
         category.name === 'Jamaican rum'
@@ -331,7 +331,7 @@ describe('findCategorizationSystemProblems', () => {
     );
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Jamaican rum" in smugglers-cove.json disagrees with the category file of the same name on description: keep the two copies in step until the category files migrate into the system"`,
+      `"Node "Jamaican rum" in smugglers-cove.json disagrees with the category file of the same name on description: keep the two copies in step until the category files migrate into the taxonomy"`,
     );
   });
 });

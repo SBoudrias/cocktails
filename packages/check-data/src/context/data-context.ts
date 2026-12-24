@@ -4,11 +4,11 @@ import slugify from '@sindresorhus/slugify';
 import type { BatchSizedServing } from '../checks/per-file/servings.ts';
 import type { ApprovedOverlaps } from '../checks/report/approved-overlaps.ts';
 import type { BarLocationUsage } from '../checks/report/bar-locations.ts';
-import type { SystemLike } from '../checks/report/categorization-systems.ts';
 import {
   findMissingEntities,
   type RecipeAttributions,
 } from '../checks/report/missing-entities.ts';
+import type { TaxonomyLike } from '../checks/report/taxonomies.ts';
 import { logger } from '../cli-util.ts';
 import { readDataFile } from '../infra/file-cache.ts';
 import { APPROVED_OVERLAPS_PATH, PACKAGE_ROOT } from '../infra/paths.ts';
@@ -103,8 +103,8 @@ export interface DataContext {
   /** batch-sized per-serving recipes collected by the per-file pass, for the
    * servings report. */
   batchSizedServings: BatchSizedServing[];
-  /** Categorization system definitions, for the system check. */
-  categorizationSystems: SystemLike[];
+  /** Taxonomy definitions, for the taxonomy check. */
+  taxonomies: TaxonomyLike[];
 }
 
 /** The single shared context; every check imports this object. */
@@ -130,7 +130,7 @@ export const ctx: DataContext = {
   untrackedRefChannels: new Map<string, number>(),
   referencedIngredientSlugs: new Set<string>(),
   batchSizedServings: [],
-  categorizationSystems: [],
+  taxonomies: [],
 };
 
 /**
@@ -330,20 +330,20 @@ export async function loadContext(): Promise<void> {
     ingredients.map((ingredient) => [ingredient.name, ingredient.filepath] as const),
   );
 
-  // Categorization system definitions: one taxonomy per file. Read raw, like
+  // Taxonomy definitions: one taxonomy per file. Read raw, like
   // the rest of the corpus — the check reports what it reads.
-  logger.header('🗂️ Collecting categorization systems');
-  const systemFiles = await Array.fromAsync(
-    fs.glob(path.join(PACKAGE_ROOT, 'data/categorization-systems/*.json')),
+  logger.header('🗂️ Collecting taxonomies');
+  const taxonomyFiles = await Array.fromAsync(
+    fs.glob(path.join(PACKAGE_ROOT, 'data/taxonomies/*.json')),
   );
-  const systemRawContents = await Promise.all(systemFiles.map(readDataFile));
-  for (const [i, systemFile] of systemFiles.entries()) {
-    const system: Omit<SystemLike, 'slug'> = JSON.parse(systemRawContents[i]!);
-    ctx.categorizationSystems.push({
-      ...system,
-      slug: path.basename(systemFile, '.json'),
+  const taxonomyRawContents = await Promise.all(taxonomyFiles.map(readDataFile));
+  for (const [i, taxonomyFile] of taxonomyFiles.entries()) {
+    const taxonomy: Omit<TaxonomyLike, 'slug'> = JSON.parse(taxonomyRawContents[i]!);
+    ctx.taxonomies.push({
+      ...taxonomy,
+      slug: path.basename(taxonomyFile, '.json'),
     });
   }
-  logger.item(`Found ${ctx.categorizationSystems.length} categorization systems`);
+  logger.item(`Found ${ctx.taxonomies.length} taxonomies`);
   logger.footer('Done!');
 }

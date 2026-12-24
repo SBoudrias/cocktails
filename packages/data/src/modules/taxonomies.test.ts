@@ -1,41 +1,42 @@
 import { describe, expect, it } from 'vitest';
-import { getCategorizationSystems } from './categorization-systems';
+import { getTaxonomies } from './taxonomies';
 
-// The shipped definitions: these are the systems the app and the data checks
-// read, so the tests assert the shape of the real files rather than a fixture.
-const systems = await getCategorizationSystems();
+// The shipped definitions: these are the taxonomies the app and the data
+// checks read, so the tests assert the shape of the real files rather than a
+// fixture.
+const taxonomies = await getTaxonomies();
 
-const system = (slug: string) => {
-  const found = systems.find((candidate) => candidate.slug === slug);
-  if (!found) throw new Error(`No categorization system ${slug}`);
+const taxonomy = (slug: string) => {
+  const found = taxonomies.find((candidate) => candidate.slug === slug);
+  if (!found) throw new Error(`No taxonomy ${slug}`);
   return found;
 };
 
-/** This system's node names, each mapped to the target system's node names. */
+/** This taxonomy's node names, each mapped to the target taxonomy's node names. */
 const mappingOf = (slug: string, targetName: string) =>
-  system(slug).mapsTo?.[targetName] ?? {};
+  taxonomy(slug).mapsTo?.[targetName] ?? {};
 
-describe('getCategorizationSystems', () => {
-  it('loads one system per file, slugged, each covering Rum', () => {
-    expect(systems.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
+describe('getTaxonomies', () => {
+  it('loads one taxonomy per file, slugged, each covering Rum', () => {
+    expect(taxonomies.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
       { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
     ]);
   });
 
   it('gives every node a slug of its name', () => {
-    expect(system('smugglers-cove').nodes[0]).toMatchObject({
+    expect(taxonomy('smugglers-cove').nodes[0]).toMatchObject({
       name: 'Aged cachaça',
       slug: 'aged-cachaca',
     });
   });
 
-  it('nests every node under its own system, down to a cover', () => {
-    for (const { slug, covers = [], nodes } of systems) {
+  it('nests every node under its own taxonomy, down to a cover', () => {
+    for (const { slug, covers = [], nodes } of taxonomies) {
       const byName = new Map(nodes.map((node) => [node.name, node]));
 
       for (const node of nodes) {
-        // A parent names a node of the system or one of its covers, which
+        // A parent names a node of the taxonomy or one of its covers, which
         // ends the walk: Minimalist Tiki's styles hang straight off Rum.
         const lineage = new Set<string>();
         let current = node;
@@ -60,9 +61,9 @@ describe('getCategorizationSystems', () => {
     }
   });
 
-  it('maps every node into every other system covering the same spirit', () => {
-    for (const { slug, mapsTo = {}, nodes } of systems) {
-      const others = systems.filter(
+  it('maps every node into every other taxonomy covering the same spirit', () => {
+    for (const { slug, mapsTo = {}, nodes } of taxonomies) {
+      const others = taxonomies.filter(
         (other) => other.slug !== slug && other.covers?.some((cover) => cover === 'Rum'),
       );
 
@@ -78,10 +79,10 @@ describe('getCategorizationSystems', () => {
     }
   });
 
-  it('names only nodes the target system declares', () => {
-    for (const { slug, mapsTo = {} } of systems) {
+  it('names only nodes the target taxonomy declares', () => {
+    for (const { slug, mapsTo = {} } of taxonomies) {
       for (const [targetName, mapping] of Object.entries(mapsTo)) {
-        const target = systems.find((candidate) => candidate.name === targetName);
+        const target = taxonomies.find((candidate) => candidate.name === targetName);
         const targetNodeNames = new Set(target?.nodes.map((node) => node.name));
 
         for (const [ownNode, targetNodes] of Object.entries(mapping)) {
@@ -98,7 +99,7 @@ describe('getCategorizationSystems', () => {
 
   it("holds the book's 21 categories under its two meta-categories", () => {
     const byParent: Record<string, string[]> = {};
-    for (const node of system('smugglers-cove').nodes) {
+    for (const node of taxonomy('smugglers-cove').nodes) {
       for (const parent of node.parents ?? []) {
         byParent[parent] = [...(byParent[parent] ?? []), node.name];
       }

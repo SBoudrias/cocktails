@@ -7,7 +7,7 @@
     ".": "./src/index.ts",
     "./recipes": "./src/modules/recipes.ts",
     "./categories": "./src/modules/categories.ts",
-    "./categorization-systems": "./src/modules/categorization-systems.ts",
+    "./taxonomies": "./src/modules/taxonomies.ts",
     "./ingredients": "./src/modules/ingredients.ts",
     "./sources": "./src/modules/sources.ts",
     "./styles": "./src/modules/styles.ts",

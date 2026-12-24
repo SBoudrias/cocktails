@@ -1,18 +1,18 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "./categorization-system.schema.json",
-  "title": "Categorization system",
-  "description": "A categorization system definition: one taxonomy's category nodes (e.g. Smuggler's Cove, Minimalist Tiki) in a single file, with the hierarchy between those nodes and how each node maps into every other system covering the same spirit",
+  "$id": "./taxonomy.schema.json",
+  "title": "Taxonomy",
+  "description": "A taxonomy definition: one way of classifying a spirit's categories (e.g. Smuggler's Cove, Minimalist Tiki) in a single file, with the hierarchy between its nodes and how each node maps into every other taxonomy covering the same spirit",
   "type": "object",
   "properties": {
     "$schema": { "type": "string" },
     "name": { "type": "string" },
     "description": {
-      "description": "One line on what the system classifies and how",
+      "description": "One line on what the taxonomy classifies and how",
       "type": "string"
     },
     "covers": {
-      "description": "Top-level category whose members this system classifies, e.g. Rum. Also the root of the system's own hierarchy: every node's parents chain must reach one of these",
+      "description": "Top-level category whose members this taxonomy classifies, e.g. Rum. Also the root of the taxonomy's own hierarchy: every node's parents chain must reach one of these",
       "type": "array",
       "items": { "type": "string" },
       "minItems": 1,
@@ -48,7 +48,7 @@
             "type": "string"
           },
           "parents": {
-            "description": "Parent categories, named as this system's own nodes — or as one of its covers, the root the hierarchy hangs from. A node without parents is the system's own root, which must be a cover",
+            "description": "Parent categories, named as this taxonomy's own nodes — or as one of its covers, the root the hierarchy hangs from. A node without parents is the taxonomy's own root, which must be a cover",
             "type": "array",
             "items": { "type": "string" },
             "uniqueItems": true
@@ -84,7 +84,7 @@
       }
     },
     "mapsTo": {
-      "description": "How this system maps into another categorization system for the same spirit, keyed by the target system's name. Each target holds one entry per node of this system — named by its node name — listing the target system's nodes holding the same spirit; an empty list says this node deliberately maps to nothing there",
+      "description": "How this taxonomy maps into another taxonomy for the same spirit, keyed by the target taxonomy's name. Each target holds one entry per node of this taxonomy — named by its node name — listing the target's nodes holding the same spirit; an empty list says this node deliberately maps to nothing there",
       "type": "object",
       "propertyNames": { "type": "string", "minLength": 1 },
       "additionalProperties": {

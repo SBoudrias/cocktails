@@ -1,5 +1,5 @@
 {
-  "$schema": "../../schemas/categorization-system.schema.json",
+  "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Minimalist Tiki",
   "description": "Matt Pietrek's rum styles by flavor profile rather than production: the six Golden Era styles from Minimalist Tiki (2019) plus the two unaged styles from his nine-essential-styles update — unaged cane juice (agricole, cachaça, clairin) and unaged Jamaican overproof.",
   "covers": ["Rum"],
