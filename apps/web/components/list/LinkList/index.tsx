@@ -19,6 +19,7 @@ export function LinkListItem<RouteType>({
   secondary,
   tertiary,
   count,
+  children,
 }: {
   href?: LinkProps<RouteType>['href'];
   /** Leading icon (sized by the caller). */
@@ -28,6 +29,8 @@ export function LinkListItem<RouteType>({
   tertiary?: React.ReactNode;
   /** Muted trailing count — the recipe-count tertiary every list draws. */
   count?: number;
+  /** Content nested under the row, e.g. a tree's child list. */
+  children?: React.ReactNode;
 }) {
   // A row: 12px vertical padding, 16px sides, the bottom divider (its color
   // from the base reset). The chevron sits absolutely at the right, the row
@@ -61,6 +64,7 @@ export function LinkListItem<RouteType>({
       ) : (
         <div className={rowClass}>{content}</div>
       )}
+      {children}
     </li>
   );
 }

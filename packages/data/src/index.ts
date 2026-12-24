@@ -11,7 +11,12 @@
  */
 
 // Types
-export type { Taxonomy, TaxonomyMapping, TaxonomyNode } from './types/Taxonomy.ts';
+export type {
+  Taxonomy,
+  TaxonomyMapping,
+  TaxonomyNode,
+  TaxonomyRef,
+} from './types/Taxonomy.ts';
 export type { Category } from './types/Category.ts';
 export type {
   BaseIngredient,
@@ -21,6 +26,8 @@ export type {
   RootIngredient,
   Technique,
   TechniqueFatWash,
+  TaxonomySubstitutionOption,
+  TaxonomySubstitutionOptions,
 } from './types/Ingredient.ts';
 export type { Attribution, Chapter, Recipe, RecipeTechnique } from './types/Recipe.ts';
 export type { BookRef, PodcastRef, Ref, WebsiteRef, YoutubeRef } from './types/Ref.ts';

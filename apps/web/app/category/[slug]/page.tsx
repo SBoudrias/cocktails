@@ -1,4 +1,9 @@
-import { getCategory, getChildCategories } from '@cocktails/data/categories';
+import {
+  getCategory,
+  getCategoryTaxonomy,
+  getChildCategories,
+  getMappedCategories,
+} from '@cocktails/data/categories';
 import {
   getIngredientRecipeCounts,
   getIngredientsForCategory,
@@ -8,12 +13,13 @@ import { getRecipeByCategory } from '@cocktails/data/recipes';
 import { getTaxonomyNodes } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
+import BottleMembers from '#/components/BottleMembers';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
 import CategoryChips from '#/components/CategoryChips';
-import CategoryMembers from '#/components/CategoryMembers';
 import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
+import TaxonomyOptionsList from '#/components/TaxonomyOptionsList';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 import { getCategoryEditUrl, getCategoryUrl } from '#/modules/url';
@@ -50,18 +56,15 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const category = await getCategory(slug);
-  const [members, relatedRecipes, childCategories, recipeCounts, taxonomyNodes] =
+  const [members, relatedRecipes, childCategories, recipeCounts, taxonomy, mappings] =
     await Promise.all([
       getIngredientsForCategory(category),
       getRecipeByCategory(category),
       getChildCategories(category),
       getIngredientRecipeCounts(),
-      getTaxonomyNodes(),
+      getCategoryTaxonomy(category),
+      getMappedCategories(category),
     ]);
-  // A category a taxonomy node defines has no file of its own: its definition
-  // lives in that taxonomy's file, where the fix-it card has to point.
-  const taxonomyNode = taxonomyNodes.get(category.slug);
-  const taxonomy = taxonomyNode ? { slug: taxonomyNode.taxonomySlug } : undefined;
 
   const videos = category.refs.filter((ref) => ref.type === 'youtube');
   const [firstVideo, ...additionalVideos] = videos;
@@ -73,7 +76,11 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
       recipeCount={relatedRecipes.length}
       listHeader={`Recipes using ${category.name}`}
       underTitle={
-        <CategoryChips categories={category.parents} label="Parent categories" />
+        <CategoryChips
+          categories={category.parents}
+          label="Parent categories"
+          taxonomy={taxonomy}
+        />
       }
       footer={<FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} m={1} />}
     >
@@ -84,6 +91,17 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
             <p>{category.description}</p>
           </CardContent>
         </Card>
+      )}
+      {mappings.length > 0 && (
+        <TaxonomyOptionsList
+          groups={mappings.map(({ taxonomy: target, categories }) => ({
+            taxonomy: target,
+            options: categories.map((mapped) => ({
+              type: 'category',
+              category: mapped,
+            })),
+          }))}
+        />
       )}
       {childCategories.length > 0 && (
         <LinkList
@@ -98,8 +116,10 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
           )}
         />
       )}
-      <CategoryMembers
-        category={category}
+      <BottleMembers
+        header={`Examples of ${category.name}`}
+        drawerTitle={`${category.name} bottles`}
+        drawerDescription={`Every bottle filed under ${category.name}, its child categories included — the most-used first.`}
         members={members}
         recipeCounts={recipeCounts}
       />

@@ -4,10 +4,21 @@ import slugify from '@sindresorhus/slugify';
 import uniqBy from 'lodash/uniqBy';
 import { match } from 'ts-pattern';
 import type { Category } from '../types/Category.ts';
-import type { RootIngredient } from '../types/Ingredient.ts';
+import type {
+  RootIngredient,
+  TaxonomySubstitutionOption,
+  TaxonomySubstitutionOptions,
+} from '../types/Ingredient.ts';
 import type { Recipe } from '../types/Recipe.ts';
 import type { Ref } from '../types/Ref.ts';
-import { getCategoriesPerParent, getCategory, getRelatedCategories } from './categories';
+import type { Taxonomy, TaxonomyRef } from '../types/Taxonomy.ts';
+import {
+  getCategoriesPerParent,
+  getCategory,
+  getClassifyingTaxonomyNodes,
+  getMappedCategories,
+  getRelatedCategories,
+} from './categories';
 import { INGREDIENT_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
@@ -136,6 +147,28 @@ export const getIngredientsForCategory = async (
     .toSorted(byRecipeCountThenName(recipeCounts));
 };
 
+/**
+ * Every bottle a taxonomy classifies: the union of its nodes' members
+ * (getIngredientsForCategory, so a meta-category brings its children's
+ * bottles along), each bottle once, most-used first.
+ */
+export async function getIngredientsForTaxonomy(
+  taxonomy: Taxonomy,
+): Promise<RootIngredient[]> {
+  const bottles = new Map<string, RootIngredient>();
+
+  for (const node of taxonomy.nodes) {
+    const category = await getCategory(node.slug);
+    for (const member of await getIngredientsForCategory(category)) {
+      bottles.set(member.slug, member);
+    }
+  }
+
+  return [...bottles.values()].toSorted(
+    byRecipeCountThenName(await getIngredientRecipeCounts()),
+  );
+}
+
 type IngredientSubstitutions = {
   /**
    * Every bottle sharing any of the ingredient's declared categories —
@@ -149,6 +182,76 @@ type IngredientSubstitutions = {
    */
   relatedCategories: Category[];
 };
+
+/**
+ * The substitution options a bottle's taxonomy mapping supplies: the taxonomy
+ * nodes classifying its declared categories map into the other taxonomies,
+ * and every mapped node contributes either its bottles (the node holds some)
+ * or the category itself (it holds none — the style the other taxonomy calls
+ * this one). The bottle itself and the categories it declares stay out — the
+ * page already leads with them.
+ */
+async function findTaxonomySubstitutions(
+  ingredient: RootIngredient,
+): Promise<TaxonomySubstitutionOptions[]> {
+  const declaredSlugs = new Set(ingredient.categories.map(({ slug }) => slug));
+
+  const classifyingNodes = new Map<string, Category>();
+  for (const category of ingredient.categories) {
+    for (const node of await getClassifyingTaxonomyNodes(category)) {
+      classifyingNodes.set(node.slug, node);
+    }
+  }
+
+  const groups = new Map<
+    string,
+    {
+      taxonomy: TaxonomyRef;
+      options: TaxonomySubstitutionOption[];
+      seen: { bottles: Set<string>; categories: Set<string> };
+    }
+  >();
+
+  for (const node of classifyingNodes.values()) {
+    for (const { taxonomy, categories } of await getMappedCategories(node)) {
+      let group = groups.get(taxonomy.slug);
+      if (!group) {
+        group = {
+          taxonomy,
+          options: [],
+          seen: { bottles: new Set(), categories: new Set() },
+        };
+        groups.set(taxonomy.slug, group);
+      }
+
+      for (const mappedCategory of categories) {
+        if (declaredSlugs.has(mappedCategory.slug)) continue;
+
+        const members = await getIngredientsForCategory(mappedCategory);
+        if (members.length > 0) {
+          for (const bottle of members) {
+            if (
+              bottle.slug === ingredient.slug ||
+              declaredSlugs.has(bottle.slug) ||
+              group.seen.bottles.has(bottle.slug)
+            ) {
+              continue;
+            }
+            group.seen.bottles.add(bottle.slug);
+            group.options.push({ type: 'bottle', bottle });
+          }
+          continue;
+        }
+
+        if (group.seen.categories.has(mappedCategory.slug)) continue;
+        group.seen.categories.add(mappedCategory.slug);
+        group.options.push({ type: 'category', category: mappedCategory });
+      }
+    }
+  }
+
+  return [...groups.values()].map(({ taxonomy, options }) => ({ taxonomy, options }));
+}
 
 /**
  * How deep a category sits in the category hierarchy: 0 for a root category,
@@ -227,6 +330,19 @@ export const getSubstitutesForIngredient = memo(
 
     return { substitutes, relatedCategories };
   },
+  (ingredient) => ingredient.slug,
+);
+
+/**
+ * The substitution options the taxonomy mapping supplies for a bottle, per
+ * target taxonomy: the taxonomy nodes classifying the bottle's declared
+ * categories map into the other taxonomies, and each mapped node offers its
+ * bottles, or the category itself when it holds none
+ * (`findTaxonomySubstitutions`). Empty for a bottle no taxonomy classifies.
+ */
+export const getTaxonomySubstitutes = memo(
+  async (ingredient: RootIngredient): Promise<TaxonomySubstitutionOptions[]> =>
+    findTaxonomySubstitutions(ingredient),
   (ingredient) => ingredient.slug,
 );
 

@@ -51,6 +51,13 @@ export const getTaxonomies = memo(async (): Promise<Taxonomy[]> => {
   return taxonomies.toSorted((a, b) => a.slug.localeCompare(b.slug));
 });
 
+/** One taxonomy by its page slug (e.g. `smugglers-cove`). */
+export async function getTaxonomy(slug: string): Promise<Taxonomy> {
+  const taxonomy = (await getTaxonomies()).find((candidate) => candidate.slug === slug);
+  if (!taxonomy) throw new Error(`Taxonomy not found: ${slug}`);
+  return taxonomy;
+}
+
 /**
  * The category nodes of every taxonomy file, keyed by slug. A taxonomy node is
  * a category: the taxonomy file is where its definition lives, next to the

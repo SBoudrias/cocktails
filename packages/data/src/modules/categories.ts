@@ -3,10 +3,11 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import type { Category } from '../types/Category.ts';
 import type { Ref } from '../types/Ref.ts';
+import type { TaxonomyRef } from '../types/Taxonomy.ts';
 import { CATEGORY_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
-import { getTaxonomyNodes } from './taxonomies';
+import { getTaxonomies, getTaxonomyNodes } from './taxonomies';
 
 /** A category as written: a loose category file, or a node of a taxonomy file. */
 interface CategoryFile {
@@ -126,6 +127,100 @@ export const getRelatedCategories = memo(
         return !isDuplicate;
       })
       .toSorted((a, b) => a.name.localeCompare(b.name));
+  },
+  (category) => category.slug,
+);
+
+/**
+ * The taxonomy whose node defines a category: a taxonomy node's category page
+ * names its taxonomy and links to it. Undefined for a loose category file.
+ */
+export const getCategoryTaxonomy = memo(
+  async (category: Category): Promise<TaxonomyRef | undefined> => {
+    const node = (await getTaxonomyNodes()).get(category.slug);
+    if (!node) return undefined;
+
+    const taxonomy = (await getTaxonomies()).find(
+      ({ slug }) => slug === node.taxonomySlug,
+    );
+    return taxonomy && { name: taxonomy.name, slug: taxonomy.slug };
+  },
+  (category) => category.slug,
+);
+
+export type CategoryMapping = {
+  /** The other taxonomy this mapping names nodes in. */
+  taxonomy: TaxonomyRef;
+  /** The nodes of that taxonomy naming the same spirit, as categories. */
+  categories: Category[];
+};
+
+/**
+ * What the other taxonomies call a category: the nodes its taxonomy's
+ * `mapsTo` entry names in each other taxonomy, resolved as categories. A
+ * taxonomy node mapping to no node at all (an empty list) leaves that
+ * taxonomy out; a loose category file maps into nothing.
+ */
+export const getMappedCategories = memo(
+  async (category: Category): Promise<CategoryMapping[]> => {
+    const node = (await getTaxonomyNodes()).get(category.slug);
+    if (!node) return [];
+
+    const taxonomies = await getTaxonomies();
+    const ownTaxonomy = taxonomies.find(({ slug }) => slug === node.taxonomySlug);
+    if (!ownTaxonomy?.mapsTo) return [];
+
+    const mappings: CategoryMapping[] = [];
+    for (const [targetName, nodeMapping] of Object.entries(ownTaxonomy.mapsTo)) {
+      const target = taxonomies.find(({ name }) => name === targetName);
+      const mappedNames = target ? (nodeMapping[category.name] ?? []) : [];
+      if (!target || mappedNames.length === 0) continue;
+
+      mappings.push({
+        taxonomy: { name: target.name, slug: target.slug },
+        categories: await Promise.all(
+          mappedNames.map((name) => getCategory(slugify(name))),
+        ),
+      });
+    }
+
+    return mappings;
+  },
+  (category) => category.slug,
+);
+
+/**
+ * The taxonomy nodes that classify a category: the closest taxonomy node on
+ * the category's own chain of parents — the category itself when a taxonomy
+ * node defines it (e.g. Blended aged rum (Jamaica) → Blended aged rum, while
+ * the meta-category above it stays out). A category listing several parents
+ * can fall under one node per parent. Empty when no taxonomy classifies the
+ * category.
+ */
+export const getClassifyingTaxonomyNodes = memo(
+  async (category: Category): Promise<Category[]> => {
+    const taxonomyNodes = await getTaxonomyNodes();
+    const found = new Map<string, Category>();
+
+    // The walk stops at the first taxonomy node of each chain: the broader
+    // nodes above it classify everything it does, so they add nothing.
+    const walk = async (current: Category, visited: Set<string>) => {
+      if (visited.has(current.slug)) return;
+      visited.add(current.slug);
+
+      if (taxonomyNodes.has(current.slug)) {
+        found.set(current.slug, current);
+        return;
+      }
+
+      for (const parent of current.parents) {
+        await walk(parent, visited);
+      }
+    };
+
+    await walk(category, new Set());
+
+    return [...found.values()];
   },
   (category) => category.slug,
 );
