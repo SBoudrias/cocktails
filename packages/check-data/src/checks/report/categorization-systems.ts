@@ -9,7 +9,8 @@ interface SystemNodeLike {
   parents?: readonly string[];
   substitutable?: boolean;
   refs?: readonly unknown[];
-  mapsTo?: Readonly<Record<string, readonly string[]>>;
+  /** The removed per-node mapping, read only to flag a file still using it. */
+  mapsTo?: unknown;
 }
 
 /** A categorization system definition file. */
@@ -17,6 +18,8 @@ export interface SystemLike {
   slug: string;
   name: string;
   covers?: readonly string[];
+  /** Target system name -> this system's node name -> the target's node names. */
+  mapsTo?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
   nodes: readonly SystemNodeLike[];
 }
 
@@ -146,43 +149,71 @@ export function findCategorizationSystemProblems(
       );
     }
 
+    for (const node of system.nodes) {
+      if (node.mapsTo === undefined) continue;
+      problems.push(
+        `Node "${node.name}" in ${system.slug}.json carries a mapsTo of its own: the mapping is one block at the top of the file, keyed by the target system`,
+      );
+    }
+
     const related = systems.filter(
       (other) =>
         other !== system && (other.covers ?? []).some((cover) => covers.includes(cover)),
     );
+    const mapsTo = system.mapsTo ?? {};
 
-    for (const node of system.nodes) {
-      const mapsTo = node.mapsTo ?? {};
-
-      for (const [targetName, targetNodes] of Object.entries(mapsTo)) {
-        if (targetName === system.name) {
-          problems.push(
-            `Node "${node.name}" in ${system.slug}.json maps to its own system: a mapping names another system`,
-          );
-          continue;
-        }
-        const target = systemByName.get(targetName);
-        if (!target) {
-          problems.push(
-            `Node "${node.name}" in ${system.slug}.json maps to unknown system "${targetName}": use the name of one of the system files`,
-          );
-          continue;
-        }
-        const targetNodeNames = new Set(target.nodes.map((n) => n.name));
-        for (const targetNode of targetNodes) {
-          if (targetNodeNames.has(targetNode)) continue;
-          problems.push(
-            `Node "${node.name}" in ${system.slug}.json maps to "${targetNode}", which is not a node of ${target.slug}.json: fix the name`,
-          );
-        }
-      }
-
-      for (const other of related) {
-        if (Object.hasOwn(mapsTo, other.name)) continue;
+    for (const [targetName, mapping] of Object.entries(mapsTo)) {
+      if (targetName === system.name) {
         problems.push(
-          `Node "${node.name}" in ${system.slug}.json has no mapping to ${other.name}, which covers the same (${covers.join(', ')}): add it under mapsTo — an empty list when ${other.name} has no node for the same spirit`,
+          `mapsTo in ${system.slug}.json maps into its own system: a mapping names another system`,
+        );
+        continue;
+      }
+      const target = systemByName.get(targetName);
+      if (!target) {
+        problems.push(
+          `mapsTo in ${system.slug}.json maps to unknown system "${targetName}": use the name of one of the system files`,
+        );
+        continue;
+      }
+      const targetNodeNames = new Set(target.nodes.map((node) => node.name));
+
+      for (const ownNode of nodeNames) {
+        if (Object.hasOwn(mapping, ownNode)) continue;
+        problems.push(
+          `mapsTo["${targetName}"] in ${system.slug}.json has no entry for node "${ownNode}": list the ${target.name} nodes holding the same spirit, or [] when ${ownNode} maps to nothing there`,
         );
       }
+
+      for (const [ownNode, targetNodes] of Object.entries(mapping)) {
+        if (!nodeNames.has(ownNode)) {
+          problems.push(
+            `mapsTo["${targetName}"] in ${system.slug}.json has an entry "${ownNode}", which is not a node of the system: rename it to the node it describes`,
+          );
+          continue;
+        }
+        const seen = new Set<string>();
+        for (const targetNode of targetNodes) {
+          if (!targetNodeNames.has(targetNode)) {
+            problems.push(
+              `mapsTo["${targetName}"] in ${system.slug}.json maps "${ownNode}" to "${targetNode}", which is not a node of ${target.slug}.json: fix the name`,
+            );
+          }
+          if (seen.has(targetNode)) {
+            problems.push(
+              `mapsTo["${targetName}"] in ${system.slug}.json lists "${targetNode}" twice for "${ownNode}": keep one`,
+            );
+          }
+          seen.add(targetNode);
+        }
+      }
+    }
+
+    for (const other of related) {
+      if (Object.hasOwn(mapsTo, other.name)) continue;
+      problems.push(
+        `System ${system.slug} has no mapsTo block for ${other.name}, which covers the same (${covers.join(', ')}): add "mapsTo": { "${other.name}": { ... } } — every node of the system gets an entry, [] when it maps to nothing there`,
+      );
     }
   }
 

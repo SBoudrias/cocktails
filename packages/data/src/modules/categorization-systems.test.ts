@@ -11,14 +11,9 @@ const system = (slug: string) => {
   return found;
 };
 
-/** Every node's naming, with the other system each node maps into. */
-const mappingOf = (slug: string, targetName: string) => {
-  const nodes: Record<string, string[]> = {};
-  for (const node of system(slug).nodes) {
-    nodes[node.name] = [...(node.mapsTo?.[targetName] ?? [])];
-  }
-  return nodes;
-};
+/** This system's node names, each mapped to the target system's node names. */
+const mappingOf = (slug: string, targetName: string) =>
+  system(slug).mapsTo?.[targetName] ?? {};
 
 describe('getCategorizationSystems', () => {
   it('loads one system per file, slugged, each covering Rum', () => {
@@ -66,30 +61,34 @@ describe('getCategorizationSystems', () => {
   });
 
   it('maps every node into every other system covering the same spirit', () => {
-    for (const { slug, nodes } of systems) {
+    for (const { slug, mapsTo = {}, nodes } of systems) {
       const others = systems.filter(
         (other) => other.slug !== slug && other.covers?.some((cover) => cover === 'Rum'),
       );
 
-      for (const node of nodes) {
-        expect(Object.keys(node.mapsTo ?? {}).toSorted(), `${slug}:${node.name}`).toEqual(
-          others.map((other) => other.name).toSorted(),
-        );
+      expect(Object.keys(mapsTo).toSorted(), slug).toEqual(
+        others.map((other) => other.name).toSorted(),
+      );
+      for (const other of others) {
+        expect(
+          Object.keys(mapsTo[other.name] ?? {}).toSorted(),
+          `${slug} → ${other.name}`,
+        ).toEqual(nodes.map((node) => node.name).toSorted());
       }
     }
   });
 
   it('names only nodes the target system declares', () => {
-    for (const { slug, nodes } of systems) {
-      for (const node of nodes) {
-        for (const [targetName, targetNodes] of Object.entries(node.mapsTo ?? {})) {
-          const target = systems.find((candidate) => candidate.name === targetName);
-          const targetNodeNames = new Set(target?.nodes.map((n) => n.name));
+    for (const { slug, mapsTo = {} } of systems) {
+      for (const [targetName, mapping] of Object.entries(mapsTo)) {
+        const target = systems.find((candidate) => candidate.name === targetName);
+        const targetNodeNames = new Set(target?.nodes.map((node) => node.name));
 
+        for (const [ownNode, targetNodes] of Object.entries(mapping)) {
           for (const targetNode of targetNodes) {
             expect(
               targetNodeNames.has(targetNode),
-              `${slug}:${node.name} → ${targetNode}`,
+              `${slug}:${ownNode} → ${targetNode}`,
             ).toBe(true);
           }
         }

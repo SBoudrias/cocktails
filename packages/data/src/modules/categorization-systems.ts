@@ -3,6 +3,7 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import type {
   CategorizationSystem,
+  CategorizationSystemMapping,
   CategorizationSystemNode,
 } from '../types/CategorizationSystem.ts';
 import { CATEGORIZATION_SYSTEM_ROOT } from './constants';
@@ -12,13 +13,14 @@ import memo from './memo';
 /**
  * A categorization system definition file as written: one taxonomy's nodes
  * (e.g. Smuggler's Cove, Minimalist Tiki) in a single file, each node naming
- * its parents inside the system and how it maps into the other systems
- * covering the same spirit.
+ * its parents inside the system, and the file's own mapping of those nodes
+ * into the other systems covering the same spirit.
  */
 interface CategorizationSystemFile {
   name: string;
   description?: string;
   covers?: string[];
+  mapsTo?: CategorizationSystemMapping;
   nodes: CategorizationSystemNode[];
 }
 

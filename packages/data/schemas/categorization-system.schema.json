@@ -18,6 +18,20 @@
       "minItems": 1,
       "uniqueItems": true
     },
+    "mapsTo": {
+      "description": "How this system maps into another categorization system for the same spirit, keyed by the target system's name. Each target holds one entry per node of this system — named by its node name — listing the target system's nodes holding the same spirit; an empty list says this node deliberately maps to nothing there",
+      "type": "object",
+      "propertyNames": { "type": "string", "minLength": 1 },
+      "additionalProperties": {
+        "type": "object",
+        "propertyNames": { "type": "string", "minLength": 1 },
+        "additionalProperties": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "uniqueItems": true
+        }
+      }
+    },
     "nodes": {
       "type": "array",
       "minItems": 1,
@@ -76,16 +90,6 @@
                   "additionalProperties": false
                 }
               ]
-            }
-          },
-          "mapsTo": {
-            "description": "How this node maps into other categorization systems for the same spirit, keyed by the target system's name. The listed names are that system's nodes holding the same spirit; an empty list says the target system has no node for it",
-            "type": "object",
-            "propertyNames": { "type": "string", "minLength": 1 },
-            "additionalProperties": {
-              "type": "array",
-              "items": { "type": "string" },
-              "uniqueItems": true
             }
           }
         },

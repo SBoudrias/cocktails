@@ -30,36 +30,29 @@ const smugglersCove: SystemLike = {
   slug: 'smugglers-cove',
   name: "Smuggler's Cove",
   covers: ['Rum'],
+  mapsTo: {
+    'Minimalist Tiki': {
+      Rum: ['Aged Jamaican rum'],
+      'Jamaican rum': ['Aged Jamaican rum'],
+      'Blended aged rum': ['Aged Jamaican rum'],
+      'Blended aged rum (Jamaica)': ['Aged Jamaican rum'],
+      'Flavored rum': [],
+    },
+  },
   nodes: [
-    {
-      name: 'Rum',
-      categoryType: 'spirit',
-      mapsTo: { 'Minimalist Tiki': ['Aged Jamaican rum'] },
-    },
-    {
-      name: 'Jamaican rum',
-      categoryType: 'spirit',
-      parents: ['Rum'],
-      mapsTo: { 'Minimalist Tiki': ['Aged Jamaican rum'] },
-    },
-    {
-      name: 'Blended aged rum',
-      categoryType: 'spirit',
-      parents: ['Rum'],
-      mapsTo: { 'Minimalist Tiki': ['Aged Jamaican rum'] },
-    },
+    { name: 'Rum', categoryType: 'spirit' },
+    { name: 'Jamaican rum', categoryType: 'spirit', parents: ['Rum'] },
+    { name: 'Blended aged rum', categoryType: 'spirit', parents: ['Rum'] },
     {
       name: 'Blended aged rum (Jamaica)',
       categoryType: 'spirit',
       parents: ['Blended aged rum', 'Jamaican rum'],
-      mapsTo: { 'Minimalist Tiki': ['Aged Jamaican rum'] },
     },
     {
       name: 'Flavored rum',
       categoryType: 'spirit',
       parents: ['Rum'],
       substitutable: false,
-      mapsTo: { 'Minimalist Tiki': [] },
     },
   ],
 };
@@ -68,25 +61,19 @@ const minimalistTiki: SystemLike = {
   slug: 'minimalist-tiki',
   name: 'Minimalist Tiki',
   covers: ['Rum'],
+  mapsTo: {
+    "Smuggler's Cove": {
+      'Aged Jamaican rum': [
+        'Blended aged rum (Jamaica)',
+        'Blended aged rum',
+        'Jamaican rum',
+      ],
+      'Unaged cane juice rum': [],
+    },
+  },
   nodes: [
-    {
-      name: 'Aged Jamaican rum',
-      categoryType: 'spirit',
-      parents: ['Rum'],
-      mapsTo: {
-        "Smuggler's Cove": [
-          'Blended aged rum (Jamaica)',
-          'Blended aged rum',
-          'Jamaican rum',
-        ],
-      },
-    },
-    {
-      name: 'Unaged cane juice rum',
-      categoryType: 'spirit',
-      parents: ['Rum'],
-      mapsTo: { "Smuggler's Cove": [] },
-    },
+    { name: 'Aged Jamaican rum', categoryType: 'spirit', parents: ['Rum'] },
+    { name: 'Unaged cane juice rum', categoryType: 'spirit', parents: ['Rum'] },
   ],
 };
 
@@ -106,24 +93,22 @@ describe('findCategorizationSystemProblems', () => {
       smugglersCove,
       {
         ...minimalistTiki,
-        nodes: minimalistTiki.nodes.map((node) =>
-          node.name === 'Aged Jamaican rum'
-            ? { ...node, mapsTo: { "Smuggler's Cove": ['Jamaican rum'] } }
-            : node,
-        ),
+        mapsTo: {
+          "Smuggler's Cove": {
+            'Aged Jamaican rum': ['Jamaican rum'],
+            'Unaged cane juice rum': [],
+          },
+        },
       },
     ];
 
     expect(problemsOf(lopsided)).toEqual([]);
   });
 
-  it('takes an empty mapping as a statement that the other system has no node for it', () => {
-    const mapped = [smugglersCove, minimalistTiki];
-    expect(problemsOf(mapped)).toEqual([]);
-
-    // Flavored rum is mapped to nothing in Minimalist Tiki on purpose.
-    const flavoredRum = smugglersCove.nodes.find((node) => node.name === 'Flavored rum');
-    expect(flavoredRum?.mapsTo).toEqual({ 'Minimalist Tiki': [] });
+  it('takes an empty list as a statement that the node maps to nothing there', () => {
+    // Flavored rum has no Minimalist Tiki style, and says so.
+    expect(smugglersCove.mapsTo?.['Minimalist Tiki']?.['Flavored rum']).toEqual([]);
+    expect(problemsOf([smugglersCove, minimalistTiki])).toEqual([]);
   });
 
   it('fails on a node that never reaches a cover through its parents', () => {
@@ -180,37 +165,56 @@ describe('findCategorizationSystemProblems', () => {
     `);
   });
 
-  it('fails on a node with no mapping to another system covering the same categories', () => {
+  it('fails on a mapsTo entry missing for one of the system nodes', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
         ...minimalistTiki,
-        nodes: minimalistTiki.nodes.map((node) =>
-          node.name === 'Unaged cane juice rum' ? { ...node, mapsTo: {} } : node,
-        ),
+        mapsTo: {
+          "Smuggler's Cove": { 'Aged Jamaican rum': ['Jamaican rum'] },
+        },
       },
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Unaged cane juice rum" in minimalist-tiki.json has no mapping to Smuggler's Cove, which covers the same (Rum): add it under mapsTo — an empty list when Smuggler's Cove has no node for the same spirit"`,
+      `"mapsTo["Smuggler's Cove"] in minimalist-tiki.json has no entry for node "Unaged cane juice rum": list the Smuggler's Cove nodes holding the same spirit, or [] when Unaged cane juice rum maps to nothing there"`,
     );
   });
 
-  it('fails on a mapping to a system that does not exist', () => {
+  it('fails on a mapsTo entry naming a node the system does not declare', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
         ...minimalistTiki,
-        nodes: minimalistTiki.nodes.map((node) =>
-          node.name === 'Unaged cane juice rum'
-            ? { ...node, mapsTo: { 'Total Tiki': [] } }
-            : node,
-        ),
+        mapsTo: {
+          "Smuggler's Cove": {
+            'Aged Jamaican rum': ['Jamaican rum'],
+            'Unaged cane juice rum': [],
+            'Rhum agricole blanc': [],
+          },
+        },
       },
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Unaged cane juice rum" in minimalist-tiki.json maps to unknown system "Total Tiki": use the name of one of the system files"`,
+      `"mapsTo["Smuggler's Cove"] in minimalist-tiki.json has an entry "Rhum agricole blanc", which is not a node of the system: rename it to the node it describes"`,
+    );
+  });
+
+  it('fails on a mapsTo block for a system that does not exist', () => {
+    const [problem] = problemsOf([
+      smugglersCove,
+      {
+        ...minimalistTiki,
+        mapsTo: {
+          ...minimalistTiki.mapsTo,
+          'Total Tiki': { 'Aged Jamaican rum': [], 'Unaged cane juice rum': [] },
+        },
+      },
+    ]);
+
+    expect(problem).toMatchInlineSnapshot(
+      `"mapsTo in minimalist-tiki.json maps to unknown system "Total Tiki": use the name of one of the system files"`,
     );
   });
 
@@ -219,37 +223,60 @@ describe('findCategorizationSystemProblems', () => {
       smugglersCove,
       {
         ...minimalistTiki,
-        nodes: minimalistTiki.nodes.map((node) =>
-          node.name === 'Unaged cane juice rum'
-            ? { ...node, mapsTo: { "Smuggler's Cove": ['Unaged cachaça'] } }
-            : node,
-        ),
+        mapsTo: {
+          "Smuggler's Cove": {
+            'Aged Jamaican rum': ['Jamaican rum'],
+            'Unaged cane juice rum': ['Unaged cachaça'],
+          },
+        },
       },
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Unaged cane juice rum" in minimalist-tiki.json maps to "Unaged cachaça", which is not a node of smugglers-cove.json: fix the name"`,
+      `"mapsTo["Smuggler's Cove"] in minimalist-tiki.json maps "Unaged cane juice rum" to "Unaged cachaça", which is not a node of smugglers-cove.json: fix the name"`,
     );
   });
 
-  it('fails on a node mapping to its own system', () => {
+  it('fails on a system mapping into itself', () => {
+    const [problem] = problemsOf([
+      smugglersCove,
+      {
+        ...minimalistTiki,
+        mapsTo: {
+          ...minimalistTiki.mapsTo,
+          'Minimalist Tiki': { 'Aged Jamaican rum': [], 'Unaged cane juice rum': [] },
+        },
+      },
+    ]);
+
+    expect(problem).toMatchInlineSnapshot(
+      `"mapsTo in minimalist-tiki.json maps into its own system: a mapping names another system"`,
+    );
+  });
+
+  it('fails on a system with no mapsTo block for a system covering the same categories', () => {
+    const [problem] = problemsOf([smugglersCove, { ...minimalistTiki, mapsTo: {} }]);
+
+    expect(problem).toMatchInlineSnapshot(
+      `"System minimalist-tiki has no mapsTo block for Smuggler's Cove, which covers the same (Rum): add "mapsTo": { "Smuggler's Cove": { ... } } — every node of the system gets an entry, [] when it maps to nothing there"`,
+    );
+  });
+
+  it('fails on a per-node mapsTo left over in a node', () => {
     const [problem] = problemsOf([
       smugglersCove,
       {
         ...minimalistTiki,
         nodes: minimalistTiki.nodes.map((node) =>
           node.name === 'Unaged cane juice rum'
-            ? {
-                ...node,
-                mapsTo: { ...node.mapsTo, 'Minimalist Tiki': [] },
-              }
+            ? { ...node, mapsTo: { "Smuggler's Cove": [] } }
             : node,
         ),
       },
     ]);
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Unaged cane juice rum" in minimalist-tiki.json maps to its own system: a mapping names another system"`,
+      `"Node "Unaged cane juice rum" in minimalist-tiki.json carries a mapsTo of its own: the mapping is one block at the top of the file, keyed by the target system"`,
     );
   });
 
