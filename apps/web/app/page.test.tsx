@@ -135,4 +135,14 @@ describe('HomePage', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByText('By style')).not.toBeInTheDocument();
   });
+
+  it('links to the taxonomy hub, not each taxonomy', async () => {
+    await setupApp(await HomePage());
+
+    expect(screen.getByRole('link', { name: 'By Taxonomy' })).toHaveAttribute(
+      'href',
+      '/list/taxonomies',
+    );
+    expect(screen.queryByRole('link', { name: /smuggler/i })).not.toBeInTheDocument();
+  });
 });

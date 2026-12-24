@@ -125,6 +125,10 @@ export function getStyleListUrl(): Route {
   return '/list/style';
 }
 
+export function getTaxonomyListUrl(): Route {
+  return '/list/taxonomies';
+}
+
 export function getMilkClarificationCalculatorUrl({
   milkType,
   batchQuantity,

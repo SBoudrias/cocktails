@@ -18,6 +18,7 @@ import {
   getRecipeListUrl,
   getSourceUrl,
   getStyleListUrl,
+  getTaxonomyListUrl,
 } from '#/modules/url';
 
 export const metadata: Metadata = {
@@ -125,6 +126,7 @@ export default async function HomePage() {
         </HomeSection>
         <HomeSection title="Other lists">
           <LinkListItem href={getStyleListUrl()} primary="By Style" />
+          <LinkListItem href={getTaxonomyListUrl()} primary="By Taxonomy" />
           <LinkListItem href={getAuthorListUrl()} primary="By Author" />
           <LinkListItem href={getBarListUrl()} primary="By Bar" />
           <LinkListItem href={getBottleListUrl()} primary="All Bottles" />
