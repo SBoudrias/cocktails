@@ -7,11 +7,8 @@ import {
 
 // A tiny rum catalog: the Smuggler's Cove tree (hierarchical, hanging from
 // its cover) and the Minimalist Tiki styles (flat, one level under the same
-// cover), each mapping into the other. Gin stands outside both.
-//
-// The tree is declared once: the loose category files of the rum categories
-// and the Smuggler's Cove nodes describe the same categories, so they hold
-// the same fields.
+// cover), each mapping into the other. Gin is a loose category file: no
+// system defines it.
 const rumTree = [
   { name: 'Rum' },
   { name: 'Jamaican rum', parents: ['Rum'] },
@@ -23,10 +20,7 @@ const rumTree = [
   { name: 'Flavored rum', parents: ['Rum'], substitutable: false },
 ];
 
-const categories: CategoryLike[] = [
-  ...rumTree.map((category) => ({ categoryType: 'spirit', ...category })),
-  { name: 'Gin', categoryType: 'spirit' },
-];
+const categories: CategoryLike[] = [{ name: 'Gin', categoryType: 'spirit' }];
 
 const smugglersCove: TaxonomyLike = {
   slug: 'smugglers-cove',
@@ -320,18 +314,14 @@ describe('findTaxonomyProblems', () => {
     );
   });
 
-  it('fails when a node and the loose category file of the same name disagree', () => {
+  it('fails when a loose category file duplicates a taxonomy node', () => {
     const [problem] = findTaxonomyProblems(
       [smugglersCove, minimalistTiki],
-      categories.map((category) =>
-        category.name === 'Jamaican rum'
-          ? { ...category, description: 'Rum from Jamaica, pot still and funky.' }
-          : category,
-      ),
+      [...categories, { name: 'Jamaican rum', categoryType: 'spirit', parents: ['Rum'] }],
     );
 
     expect(problem).toMatchInlineSnapshot(
-      `"Node "Jamaican rum" in smugglers-cove.json disagrees with the category file of the same name on description: keep the two copies in step until the category files migrate into the taxonomy"`,
+      `"Node "Jamaican rum" in smugglers-cove.json also has a loose category file: delete the file, the taxonomy node defines the category"`,
     );
   });
 });

@@ -44,13 +44,9 @@ export interface CategoryLike {
  * Nothing here knows the taxonomies by name: adding a taxonomy is adding a
  * file, and it inherits the same requirements and the same relations.
  *
- * While the loose category files still exist alongside the taxonomy nodes
- * holding the same categories, the two copies of a category must agree on
- * what a category is — its type, description, substitutability and refs. Not
- * on its parents: a taxonomy file carries the taxonomy's own hierarchy (e.g.
- * Smuggler's Cove's production families), while the loose category files
- * still carry the catalog's substitution tree, which groups the styles by
- * age and origin instead.
+ * A category has one home. A node of a taxonomy file defines its category, so
+ * no loose category file may carry the same name; categories no taxonomy
+ * defines (the regional ones, the catalog's own groupings) stay loose files.
  */
 export function findTaxonomyProblems(
   taxonomies: readonly TaxonomyLike[],
@@ -213,24 +209,13 @@ export function findTaxonomyProblems(
     }
   }
 
+  // A category has one home: the node of its taxonomy file, or its loose
+  // category file when no taxonomy defines it.
   for (const taxonomy of taxonomies) {
     for (const node of taxonomy.nodes) {
-      const category = categoryByName.get(node.name);
-      if (!category) continue;
-      const drifted: string[] = [];
-      if (node.categoryType !== category.categoryType) drifted.push('categoryType');
-      if ((node.description ?? '') !== (category.description ?? '')) {
-        drifted.push('description');
-      }
-      if ((node.substitutable ?? true) !== (category.substitutable ?? true)) {
-        drifted.push('substitutable');
-      }
-      if (JSON.stringify(node.refs ?? []) !== JSON.stringify(category.refs ?? [])) {
-        drifted.push('refs');
-      }
-      if (drifted.length === 0) continue;
+      if (!categoryByName.has(node.name)) continue;
       problems.push(
-        `Node "${node.name}" in ${taxonomy.slug}.json disagrees with the category file of the same name on ${drifted.join(', ')}: keep the two copies in step until the category files migrate into the taxonomy`,
+        `Node "${node.name}" in ${taxonomy.slug}.json also has a loose category file: delete the file, the taxonomy node defines the category`,
       );
     }
   }
@@ -239,7 +224,10 @@ export function findTaxonomyProblems(
 }
 
 export function reportTaxonomies(): void {
-  for (const problem of findTaxonomyProblems(ctx.taxonomies, ctx.allCategories)) {
+  for (const problem of findTaxonomyProblems(
+    ctx.taxonomies,
+    ctx.allCategories.filter((category) => category.taxonomySlug === undefined),
+  )) {
     report.fail(problem);
   }
 }

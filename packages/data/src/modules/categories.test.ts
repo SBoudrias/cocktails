@@ -19,6 +19,42 @@ describe('getChildCategories', () => {
   });
 });
 
+describe('categories defined by a categorization system', () => {
+  it('resolves a category whose definition is a system node', async () => {
+    // No loose file: Smuggler's Cove defines Blended aged rum.
+    const category = await getCategory('blended-aged-rum');
+
+    expect(category.name).toBe('Blended aged rum');
+    expect(category.categoryType).toBe('spirit');
+    expect(category.parents.map(({ name }) => name)).toEqual([
+      'Molasses and evaporated cane rums',
+    ]);
+  });
+
+  it('keeps the catalog substitution tree around a node-defined category', async () => {
+    // The island variant is still a loose file under Aged rum; its parent
+    // list is the catalog's substitution wiring, not the system hierarchy.
+    const jamaica = await getCategory('blended-aged-rum-jamaica');
+
+    expect(jamaica.parents.map(({ slug }) => slug)).toEqual([
+      'blended-aged-rum',
+      'jamaican-rum',
+    ]);
+    expect((await getRelatedCategories(jamaica)).map(({ slug }) => slug))
+      .toMatchInlineSnapshot(`
+      [
+        "blended-aged-rum",
+        "blended-aged-rum-barbados",
+        "blended-aged-rum-demerara",
+        "blended-lightly-aged-rum-jamaica",
+        "jamaican-overproof-rum",
+        "jamaican-rum",
+        "navy-strength-jamaican-rum",
+      ]
+    `);
+  });
+});
+
 describe('getRelatedCategories', () => {
   it('keeps the parent of a non-substituting family and drops its siblings', async () => {
     // Vodka is a flavor island: chili pepper, chocolate and citrus vodkas
