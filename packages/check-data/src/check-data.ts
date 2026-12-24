@@ -40,7 +40,7 @@ reportBarLocations();
 reportSimilarNames();
 reportRedundantCategories();
 reportSubstitutableCategories();
-reportTaxonomies();
+await reportTaxonomies();
 await reportBookChapters();
 await reportDuplicateRecipes();
 await reportDuplicateBookAttributions();

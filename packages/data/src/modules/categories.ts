@@ -3,12 +3,12 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import type { Category } from '../types/Category.ts';
 import type { Ref } from '../types/Ref.ts';
-import { getTaxonomyNodes } from './taxonomies';
 import { CATEGORY_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
+import { getTaxonomyNodes } from './taxonomies';
 
-/** A category as written: a loose category file, or a node of a system file. */
+/** A category as written: a loose category file, or a node of a taxonomy file. */
 interface CategoryFile {
   name: string;
   categoryType?: Category['categoryType'];
@@ -19,8 +19,8 @@ interface CategoryFile {
 }
 
 /**
- * A category, from its loose file or from the system file whose node defines
- * it: a system's categories live in the system file, the others in
+ * A category, from its loose file or from the taxonomy file whose node
+ * defines it: a taxonomy's categories live in the taxonomy file, the others in
  * `data/categories/`.
  */
 export const getCategory = memo(async (category: string): Promise<Category> => {

@@ -1,9 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Source } from '../types/Source.ts';
-import { getTaxonomyNodes } from './taxonomies';
 import { isChapterFolder } from './chapters';
 import { CATEGORY_ROOT, INGREDIENT_ROOT, RECIPE_ROOT } from './constants';
+import { getTaxonomyNodes } from './taxonomies';
 
 export async function getRecipePageParams(): Promise<
   {

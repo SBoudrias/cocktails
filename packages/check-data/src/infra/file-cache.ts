@@ -30,3 +30,7 @@ export function renameCachedDataFile(oldPath: string, newPath: string): void {
     rawFileCache.set(newPath, cached);
   }
 }
+
+export function deleteCachedDataFile(filepath: string): void {
+  rawFileCache.delete(filepath);
+}

@@ -19,8 +19,8 @@ describe('getChildCategories', () => {
   });
 });
 
-describe('categories defined by a categorization system', () => {
-  it('resolves a category whose definition is a system node', async () => {
+describe('categories defined by a taxonomy', () => {
+  it('resolves a category whose definition is a taxonomy node', async () => {
     // No loose file: Smuggler's Cove defines Blended aged rum.
     const category = await getCategory('blended-aged-rum');
 
@@ -33,7 +33,7 @@ describe('categories defined by a categorization system', () => {
 
   it('keeps the catalog substitution tree around a node-defined category', async () => {
     // The island variant is still a loose file under Aged rum; its parent
-    // list is the catalog's substitution wiring, not the system hierarchy.
+    // list is the catalog's substitution wiring, not the taxonomy hierarchy.
     const jamaica = await getCategory('blended-aged-rum-jamaica');
 
     expect(jamaica.parents.map(({ slug }) => slug)).toEqual([

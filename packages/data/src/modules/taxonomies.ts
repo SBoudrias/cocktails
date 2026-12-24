@@ -54,8 +54,13 @@ export const getTaxonomies = memo(async (): Promise<Taxonomy[]> => {
  * loose category files the other categories still use.
  */
 export const getTaxonomyNodes = memo(
-  async (): Promise<Map<string, TaxonomyNode & { slug: string; taxonomySlug: string }>> => {
-    const nodes = new Map<string, TaxonomyNode & { slug: string; taxonomySlug: string }>();
+  async (): Promise<
+    Map<string, TaxonomyNode & { slug: string; taxonomySlug: string }>
+  > => {
+    const nodes = new Map<
+      string,
+      TaxonomyNode & { slug: string; taxonomySlug: string }
+    >();
 
     for (const taxonomy of await getTaxonomies()) {
       for (const node of taxonomy.nodes) {
