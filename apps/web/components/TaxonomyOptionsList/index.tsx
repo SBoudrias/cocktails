@@ -37,9 +37,9 @@ export function renderTaxonomyOption(
 
 /**
  * The substitution options a taxonomy mapping supplies, one list per target
- * taxonomy, headered with its name. A category page lists what the other
- * taxonomy calls the category; a bottle page's substitution drawer adds the
- * same options to its lists.
+ * taxonomy, headered with its name: the taxonomy list a bottle page's
+ * substitution drawer (or inline substitution lists) adds under its
+ * categories.
  */
 export default function TaxonomyOptionsList({
   groups,

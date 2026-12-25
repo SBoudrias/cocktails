@@ -17,36 +17,30 @@ const NO_CATEGORIES: Category[] = [];
 const NO_TAXONOMIES: TaxonomyRef[] = [];
 
 /**
- * The page's categories as pill chips right under the page title: category
- * pages list the category's parents, ingredient pages the bottle's
- * categories, a taxonomy page the categories it covers.
+ * The page's categories as pill chips right under the page title: ingredient
+ * pages list the bottle's categories, a taxonomy page the categories its
+ * system covers.
  *
  * A taxonomy page also states how many categories the taxonomy holds (a
  * quiet count chip) and the taxonomies it maps into, each a link to its
- * page. On a node-defined category page, the taxonomy that defines the
- * category is chipped next to the rest.
+ * page.
  */
 export default function CategoryChips({
   categories = NO_CATEGORIES,
   label = 'Categories',
-  taxonomy,
   countLabel,
   mappedTaxonomies = NO_TAXONOMIES,
 }: {
   categories?: Category[];
   /** Accessible name of the chips group. */
   label?: string;
-  /** The taxonomy the page's category is a node of, chipped next to the rest. */
-  taxonomy?: TaxonomyRef;
   /** A quiet chip counting the page's categories, e.g. "21 categories". */
   countLabel?: string;
   /** Taxonomies the page's system maps into, chipped "Maps to {name}". */
   mappedTaxonomies?: TaxonomyRef[];
 }) {
   const hasCategories = categories.length > 0 || countLabel !== undefined;
-  if (!hasCategories && taxonomy === undefined && mappedTaxonomies.length === 0) {
-    return null;
-  }
+  if (!hasCategories && mappedTaxonomies.length === 0) return null;
 
   return (
     <div className="mx-4 -mt-1 mb-2 flex flex-wrap items-center gap-1.5">
@@ -69,18 +63,6 @@ export default function CategoryChips({
           {countLabel !== undefined && (
             <span className={quietChipClass}>{countLabel}</span>
           )}
-        </div>
-      )}
-      {taxonomy && (
-        <div
-          role="group"
-          aria-label="Taxonomy"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <Link href={getTaxonomyUrl(taxonomy)} className={chipClass}>
-            <BookOpen className="size-3.5 text-muted-foreground" />
-            {taxonomy.name}
-          </Link>
         </div>
       )}
       {mappedTaxonomies.length > 0 && (

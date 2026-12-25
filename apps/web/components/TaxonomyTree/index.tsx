@@ -18,10 +18,17 @@ export type TaxonomyTreeItem = {
 
 /**
  * One node's row inside its section: the direct children of the section's
- * meta-category sit at depth 0, each generation below them steps in one
- * level — inside the same surface block, never as a second one.
+ * meta-category sit at depth 0, every generation below them carries one
+ * step-in marker — inside the same surface block, never as a second one.
  */
-type TreeRow = { item: TaxonomyTreeItem; depth: number };
+type TreeRow = {
+  item: TaxonomyTreeItem;
+  /** 0 for the section's own children, 1 for their descendants. */
+  depth: number;
+  /** The row's branch path of category slugs: a category reached through two
+   * branches of a diamond gets a row per branch, each with its own key. */
+  path: string;
+};
 
 /** A subtree as rows, depth first. */
 function flattenRows(
@@ -29,18 +36,21 @@ function flattenRows(
   depth: number,
   ancestors: Set<string>,
   rows: TreeRow[],
+  parentPath: string,
 ): TreeRow[] {
   for (const item of items) {
     // A hierarchy looping back on itself renders each category once per
     // branch instead of nesting forever.
     if (ancestors.has(item.category.slug)) continue;
 
-    rows.push({ item, depth });
+    const path = `${parentPath}/${item.category.slug}`;
+    rows.push({ item, depth, path });
     flattenRows(
       item.children,
       depth + 1,
       new Set(ancestors).add(item.category.slug),
       rows,
+      path,
     );
   }
 
@@ -82,9 +92,9 @@ function TreeSection({
           </span>
         </StickyGroupHeader>
         <div className="surface">
-          {rows.map(({ item, depth }) => (
+          {rows.map(({ item, depth, path }) => (
             <LinkListItem
-              key={item.category.slug}
+              key={path}
               href={getCategoryUrl(item.category)}
               leading={
                 depth > 0 && (
@@ -140,37 +150,53 @@ export default function TaxonomyTree({
   header: string;
 }) {
   const hasPopulated = items.some((item) => item.bottleCount > 0);
-  const branched = items.some((item) => item.children.length > 0);
+  const metaCategories = items.filter((item) => item.children.length > 0);
+  // A root with no children of its own (no taxonomy in the data mixes the
+  // two shapes yet) keeps the flat section, one trailing block after the
+  // meta-categories rather than a section each.
+  const standaloneRoots = items.filter((item) => item.children.length === 0);
+  const flatRows = items.map((item) => ({
+    item,
+    depth: 0,
+    path: item.category.slug,
+  }));
 
   return (
     <List className="mt-4">
-      {branched ? (
-        items.map((root) =>
-          root.children.length > 0 ? (
+      {metaCategories.length > 0 ? (
+        <>
+          {metaCategories.map((root) => (
             <TreeSection
               key={root.category.slug}
               title={root.category.name}
               right={<MetaCategoryLink item={root} />}
-              rows={flattenRows(root.children, 0, new Set([root.category.slug]), [])}
+              rows={flattenRows(
+                root.children,
+                0,
+                new Set([root.category.slug]),
+                [],
+                root.category.slug,
+              )}
               hasPopulated={hasPopulated}
             />
-          ) : (
-            // A meta-category-less root (no taxonomy in the data has one
-            // yet) lists under the flat header: the taxonomy still shows
-            // every category, its meta-categories sectioned apart.
+          ))}
+          {standaloneRoots.length > 0 && (
             <TreeSection
-              key={root.category.slug}
               title={header}
-              rows={[{ item: root, depth: 0 }]}
+              rows={standaloneRoots.map((item) => ({
+                item,
+                depth: 0,
+                path: item.category.slug,
+              }))}
               hasPopulated={hasPopulated}
             />
-          ),
-        )
+          )}
+        </>
       ) : (
         <TreeSection
           title={header}
           right={<span>{items.length}</span>}
-          rows={items.map((item) => ({ item, depth: 0 }))}
+          rows={flatRows}
           hasPopulated={hasPopulated}
         />
       )}

@@ -34,8 +34,9 @@ export default function AppHeader({
       </AppBar>
       {/* With the title in the bar there is no page heading to space the
           under-title row off: the row's own -mt-1 is measured against the
-          heading's my-2 where there is one, so give it the same gap here. */}
-      {underTitle && <div className="mt-2">{underTitle}</div>}
+          heading's my-2 where there is one, so give it the same gap here
+          (mt-3 less the row's -mt-1 = 8px of breathing room). */}
+      {underTitle && <div className="mt-3">{underTitle}</div>}
     </>
   );
 }

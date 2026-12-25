@@ -398,6 +398,11 @@ describe('TaxonomyPage', () => {
 
       const group = screen.getByRole('group', { name: 'Rum categories' });
 
+      // The section header counts the styles it lists.
+      expect(
+        within(group).getByText(String(flatTaxonomy.nodes.length)),
+      ).toBeInTheDocument();
+
       // No bottles: every style counts zero, and each links to its category.
       for (const style of [flatStyleOne, flatStyleTwo]) {
         expect(rowLink(group, style, 0)).toHaveAttribute('href', getCategoryUrl(style));
@@ -411,6 +416,11 @@ describe('TaxonomyPage', () => {
       const midLink = rowLink(group, deepMid, 0);
       const leafLink = rowLink(group, deepLeaf, 0);
 
+      // Depth first: a node's descendants follow it.
+      expect(
+        midLink.compareDocumentPosition(leafLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
       // Both rows live in the one surface block: the step is a leading icon,
       // never a second surface.
       expect(leafLink.closest('.surface')).toBe(midLink.closest('.surface'));
@@ -423,10 +433,10 @@ describe('TaxonomyPage', () => {
 
       // A category holding no bottle steps back next to the populated ones.
       expect(within(molassesGroup).getByText(columnStillOverproof.name)).toHaveClass(
-        'text-muted-foreground',
+        'text-foreground/55',
       );
       expect(within(molassesGroup).getByText(agedBlend.name)).not.toHaveClass(
-        'text-muted-foreground',
+        'text-foreground/55',
       );
     });
 
@@ -437,9 +447,7 @@ describe('TaxonomyPage', () => {
 
       // Minimalist Tiki today: all styles are empty, so none of them leads.
       for (const style of [flatStyleOne, flatStyleTwo]) {
-        expect(within(group).getByText(style.name)).not.toHaveClass(
-          'text-muted-foreground',
-        );
+        expect(within(group).getByText(style.name)).not.toHaveClass('text-foreground/55');
       }
     });
   });
