@@ -27,7 +27,7 @@ export default function RecipeBadges({
   ];
 
   return (
-    <ul aria-label="Preparation, ice and glassware" className={styles.badges}>
+    <ul aria-label="Preparation, serve and glassware" className={styles.badges}>
       {badges.map(({ field, value, shape }) => (
         <li key={field} className={styles.badge}>
           <div className={styles.bubble}>

@@ -242,4 +242,24 @@ describe('recipe schema', () => {
       ).toBe(false);
     }
   });
+
+  it('accepts a warm serve', async () => {
+    const validate = await validatePromise;
+
+    expect(
+      validate({
+        name: 'Hot Rum Cow',
+        preparation: 'blended',
+        served_on: 'warm',
+        glassware: 'irish',
+        ingredients: [
+          {
+            name: 'Blended lightly aged rum',
+            type: 'category',
+            quantity: { amount: 1.5, unit: 'oz' },
+          },
+        ],
+      }),
+    ).toBe(true);
+  });
 });

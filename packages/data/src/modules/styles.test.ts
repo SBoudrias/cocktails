@@ -290,25 +290,31 @@ describe('getRecipesByStyle', () => {
   });
 
   it('files the drinks served warm by their served_on metadata', async () => {
-    const [warm, daiquiriFamily] = await Promise.all([
+    const [warm, blended] = await Promise.all([
       getRecipesByStyle('warm'),
-      getRecipesByStyle('daiquiri-family'),
+      getRecipesByStyle('blended'),
     ]);
 
     const keysOf = (recipes: Recipe[]) =>
       new Set(recipes.map((recipe) => `${recipe.source.slug}/${recipe.slug}`));
 
-    // A hot toddy and a mulled wine are warm; a tea syrup made with boiling
-    // water and served on ice is not.
+    // An Irish coffee, a hot toddy and a mulled wine are warm; a tea syrup made
+    // with boiling water and served on ice is not.
     expect(keysOf(warm)).toContain('anders-erickson/irish-coffee');
+    expect(keysOf(warm)).toContain('anders-erickson/rum-hot-toddy');
     expect(keysOf(warm)).toContain('anders-erickson/gloegg');
     expect(keysOf(warm)).not.toContain('make-and-drink/mai-name-is-earl');
     for (const recipe of warm) {
       expect(recipe.served_on).toBe('warm');
     }
 
+    // Hot Rum Cow is whirred in an electric drink mixer with very hot milk: a
+    // warm serve, not a frozen one, so it leaves the blended style.
+    expect(keysOf(warm)).toContain('make-and-drink/hot-rum-cow');
+    expect(keysOf(blended)).not.toContain('make-and-drink/hot-rum-cow');
+    expect(keysOf(blended)).toContain('anders-erickson/frozen-strawberry-margarita');
+
     // A chilled serve is not warm.
-    expect(keysOf(daiquiriFamily)).toContain('tropical-standard/daiquiri');
     expect(keysOf(warm)).not.toContain('tropical-standard/daiquiri');
   });
 
