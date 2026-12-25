@@ -241,6 +241,7 @@ const multiCoverTaxonomy: Taxonomy = {
   name: 'Test agave taxonomy',
   slug: 'test-agave-taxonomy',
   description: 'Test agave taxonomy covering tequila and mezcal.',
+  refs: [],
   covers: [tequilaCover.name, mezcalCover.name],
   nodes: [
     {
@@ -300,6 +301,7 @@ const multiCoverTaxonomy: Taxonomy = {
 const singleCoverBottleParentTaxonomy: Taxonomy = {
   name: 'Test single cover bottle parent',
   slug: 'test-single-cover-bottle-parent',
+  refs: [],
   covers: [tequilaCover.name],
   nodes: [
     {
