@@ -397,8 +397,9 @@ describe('getCategoryBottleCounts', () => {
 
     // The same numbers the categories' pages show: the whole subtree, the
     // meta-category included, the bottles its classes map to as well, and 0
-    // for a category holding no bottle.
-    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(123);
+    // for a category holding no bottle. (The meta-categories map to nothing:
+    // a group heading is no other taxonomy's class.)
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(101);
     expect(counts.get('fresh-cane-juice-rums')).toBe(45);
     expect(counts.get('black-pot-still-rum')).toBe(0);
   });
@@ -579,9 +580,9 @@ describe('getTaxonomyNodeCounts', () => {
     const counts = await getTaxonomyNodeCounts(await getTaxonomy('smugglers-cove'));
 
     // The meta-category counts its 13 child categories and their own
-    // children, plus the bottles of the Indexotica rum classes it maps to:
-    // the same number its category page shows.
-    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(123);
+    // children — the same number its category page shows. It maps to nothing
+    // in the other taxonomies: a group heading names no spirit class there.
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(101);
     expect(counts.get('fresh-cane-juice-rums')).toBe(45);
     // Blended aged rum adds the bottles of the three Indexotica rum classes
     // its mapping names to its own 19.
