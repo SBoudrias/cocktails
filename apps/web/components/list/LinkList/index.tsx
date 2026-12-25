@@ -12,6 +12,42 @@ import LinkRowAction from './LinkRowAction';
 // height.
 const secondaryClass = 'text-xs leading-[1.35] text-muted-foreground';
 
+const INDENT_CLASS = ['', 'pl-7', 'pl-10'] as const;
+
+function getRowStyles({
+  hasHref,
+  compact,
+  indent,
+  muted,
+}: {
+  hasHref: boolean;
+  compact: boolean;
+  indent: number;
+  muted: boolean;
+}) {
+  return {
+    // A row: 12px vertical padding (10px when compact), 16px sides, the bottom
+    // divider (its color from the base reset). The chevron sits absolutely at
+    // the right, the row reserving its 48px so text wraps clear of it.
+    // group/row carries the press feedback (LinkRowAction's shine sweeps on
+    // :active); overflow-clip keeps the band's travel inside the row.
+    row: cn(
+      'group/row relative flex w-full items-center gap-3 overflow-clip border-b px-4 text-base transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [a]:hover:bg-muted',
+      compact ? 'py-2.5' : 'py-3',
+      INDENT_CLASS[Math.min(indent, INDENT_CLASS.length - 1)],
+      hasHref && 'pr-12',
+    ),
+    leading: cn('flex shrink-0 items-center', indent > 0 ? '-mr-1' : 'min-w-6'),
+    body: cn('flex min-w-0 flex-1 flex-col text-left', compact ? 'gap-0.5' : 'gap-1'),
+    primary: cn('min-w-0', muted && 'text-foreground/55'),
+    secondary: cn(secondaryClass, muted && 'text-muted-foreground/65'),
+    count: cn(
+      'shrink-0 tabular-nums',
+      muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
+    ),
+  };
+}
+
 export function LinkListItem<RouteType>({
   href,
   leading,
@@ -39,52 +75,17 @@ export function LinkListItem<RouteType>({
   /** Tighter vertical rhythm for denser taxonomy lists (py-2.5, gap-0.5). */
   compact?: boolean;
 }) {
-  // A row: 12px vertical padding (10px when compact), 16px sides, the bottom
-  // divider (its color from the base reset). The chevron sits absolutely at
-  // the right, the row reserving its 48px so text wraps clear of it.
-  // group/row carries the press feedback (LinkRowAction's shine sweeps on
-  // :active); overflow-clip keeps the band's travel inside the row.
-  const rowClass = cn(
-    'group/row relative flex w-full items-center gap-3 overflow-clip border-b px-4 text-base transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [a]:hover:bg-muted',
-    compact ? 'py-2.5' : 'py-3',
-    indent === 1 && 'pl-7',
-    indent >= 2 && 'pl-10',
-    href && 'pr-12',
-  );
+  const styles = getRowStyles({ hasHref: Boolean(href), compact, indent, muted });
 
   const content = (
     <>
-      {leading && (
-        <span
-          className={cn('flex shrink-0 items-center', indent > 0 ? '-mr-1' : 'min-w-6')}
-        >
-          {leading}
-        </span>
-      )}
-      <span
-        className={cn(
-          'flex min-w-0 flex-1 flex-col text-left',
-          compact ? 'gap-0.5' : 'gap-1',
-        )}
-      >
-        <span className={cn('min-w-0', muted && 'text-foreground/55')}>{primary}</span>
-        {secondary && (
-          <span className={cn(secondaryClass, muted && 'text-muted-foreground/65')}>
-            {secondary}
-          </span>
-        )}
+      {leading && <span className={styles.leading}>{leading}</span>}
+      <span className={styles.body}>
+        <span className={styles.primary}>{primary}</span>
+        {secondary && <span className={styles.secondary}>{secondary}</span>}
       </span>
       {tertiary && <span className="shrink-0">{tertiary}</span>}
-      {count != null && (
-        <span
-          className={cn(
-            'shrink-0 tabular-nums',
-            muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
-          )}
-        >
-          {count}
-        </span>
-      )}
+      {count != null && <span className={styles.count}>{count}</span>}
       {href && <LinkRowAction muted={muted} />}
     </>
   );
@@ -92,11 +93,11 @@ export function LinkListItem<RouteType>({
   return (
     <li>
       {href ? (
-        <Link href={href} className={rowClass}>
+        <Link href={href} className={styles.row}>
           {content}
         </Link>
       ) : (
-        <div className={rowClass}>{content}</div>
+        <div className={styles.row}>{content}</div>
       )}
     </li>
   );
