@@ -251,7 +251,6 @@ describe('getTaxonomies', () => {
         ],
         "Lightly aged/filtered rum": [
           "Blended lightly aged rum",
-          "Pot still lightly aged rum",
         ],
         "Moderately aged rum": [
           "Blended aged rum",
