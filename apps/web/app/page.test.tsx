@@ -4,6 +4,7 @@ import { getAllSources } from '@cocktails/data/sources';
 import { screen, within } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import { beforeEach, vi } from 'vitest';
+import { getTaxonomyListUrl } from '#/modules/url';
 import { setupApp } from '#/vitest.setup';
 import HomePage from './page';
 
@@ -141,7 +142,7 @@ describe('HomePage', () => {
 
     expect(screen.getByRole('link', { name: 'By Taxonomy' })).toHaveAttribute(
       'href',
-      '/list/taxonomies',
+      getTaxonomyListUrl(),
     );
     expect(screen.queryByRole('link', { name: /smuggler/i })).not.toBeInTheDocument();
   });
