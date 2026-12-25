@@ -1,4 +1,5 @@
 import type { Category } from '@cocktails/data';
+import { cn } from 'cn';
 import { ChevronRight, CornerDownRight } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
@@ -92,28 +93,35 @@ function TreeSection({
           </span>
         </StickyGroupHeader>
         <div className="surface">
-          {rows.map(({ item, depth, path }) => (
-            <LinkListItem
-              key={path}
-              href={getCategoryUrl(item.category)}
-              leading={
-                depth > 0 && (
-                  <CornerDownRight
-                    className="size-4 text-muted-foreground"
-                    aria-hidden="true"
-                  />
-                )
-              }
-              primary={item.category.name}
-              secondary={
-                item.category.description && (
-                  <span className="line-clamp-1">{item.category.description}</span>
-                )
-              }
-              count={item.bottleCount}
-              muted={hasPopulated && item.bottleCount === 0}
-            />
-          ))}
+          {rows.map(({ item, depth, path }) => {
+            const muted = hasPopulated && item.bottleCount === 0;
+
+            return (
+              <LinkListItem
+                key={path}
+                href={getCategoryUrl(item.category)}
+                leading={
+                  depth > 0 && (
+                    <CornerDownRight
+                      className={cn(
+                        'size-4',
+                        muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
+                      )}
+                      aria-hidden="true"
+                    />
+                  )
+                }
+                primary={item.category.name}
+                secondary={
+                  item.category.description && (
+                    <span className="line-clamp-1">{item.category.description}</span>
+                  )
+                }
+                count={item.bottleCount}
+                muted={muted}
+              />
+            );
+          })}
         </div>
       </List>
     </li>
@@ -155,11 +163,6 @@ export default function TaxonomyTree({
   // two shapes yet) keeps the flat section, one trailing block after the
   // meta-categories rather than a section each.
   const standaloneRoots = items.filter((item) => item.children.length === 0);
-  const flatRows = items.map((item) => ({
-    item,
-    depth: 0,
-    path: item.category.slug,
-  }));
 
   return (
     <List className="mt-4">
@@ -196,7 +199,11 @@ export default function TaxonomyTree({
         <TreeSection
           title={header}
           right={<span>{items.length}</span>}
-          rows={flatRows}
+          rows={items.map((item) => ({
+            item,
+            depth: 0,
+            path: item.category.slug,
+          }))}
           hasPopulated={hasPopulated}
         />
       )}

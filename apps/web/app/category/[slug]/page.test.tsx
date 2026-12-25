@@ -456,15 +456,33 @@ describe('CategoryPage', () => {
       ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
     });
 
+    /** The category page's hierarchy when its parents have siblings to show. */
+    async function hierarchyWithSiblings(
+      siblingGroups: Awaited<ReturnType<typeof getSiblingGroups>>,
+    ) {
+      vi.mocked(getSiblingGroups).mockResolvedValue(siblingGroups);
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+      return hierarchyGroup();
+    }
+
+    /** The link standing in for a sibling set too broad to chip: the parent's
+     * page, with the count of the siblings left out. */
+    function broadSiblingLink(
+      hierarchy: HTMLElement,
+      parent: Category,
+      siblingCount: number,
+    ) {
+      return within(hierarchy).getByRole('link', {
+        name: `${siblingCount} sibling categories under ${parent.name}`,
+      });
+    }
+
     it('chips a small sibling set under its parent', async () => {
       const sibling = category('Test sibling gin');
-      vi.mocked(getSiblingGroups).mockResolvedValue([
+      const hierarchy = await hierarchyWithSiblings([
         { parent: parentCategory, siblings: [sibling] },
       ]);
 
-      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
-
-      const hierarchy = hierarchyGroup();
       expect(
         within(hierarchy).getByText(`Siblings under ${parentCategory.name}`),
       ).toBeInTheDocument();
@@ -478,32 +496,47 @@ describe('CategoryPage', () => {
       const siblingSet = Array.from({ length: 12 }, (unused, index) =>
         category(`Test sibling ${index + 1}`),
       );
-      vi.mocked(getSiblingGroups).mockResolvedValue([
+      const hierarchy = await hierarchyWithSiblings([
         { parent: parentCategory, siblings: siblingSet },
       ]);
 
-      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
-
-      const hierarchy = hierarchyGroup();
       expect(
-        within(hierarchy).getByRole('link', {
-          name: `${siblingSet.length} sibling categories under ${parentCategory.name}`,
-        }),
+        broadSiblingLink(hierarchy, parentCategory, siblingSet.length),
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
+    });
+
+    it('chips the small parent group and links the broad one in the same list', async () => {
+      const sibling = category('Test sibling gin');
+      const broadSet = Array.from({ length: 12 }, (unused, index) =>
+        category(`Test broad sibling ${index + 1}`),
+      );
+      const hierarchy = await hierarchyWithSiblings([
+        { parent: parentCategory, siblings: [sibling] },
+        { parent: otherParentCategory, siblings: broadSet },
+      ]);
+
+      expect(
+        within(hierarchy).getByText(`Siblings under ${parentCategory.name}`),
+      ).toBeInTheDocument();
+      expect(within(hierarchy).getByRole('link', { name: sibling.name })).toHaveAttribute(
+        'href',
+        getCategoryUrl(sibling),
+      );
+      expect(
+        broadSiblingLink(hierarchy, otherParentCategory, broadSet.length),
+      ).toHaveAttribute('href', getCategoryUrl(otherParentCategory));
+      expect(within(hierarchy).queryByText('Sibling categories')).not.toBeInTheDocument();
     });
 
     it('merges a multi-parent sibling set under one label, each sibling once', async () => {
       const shared = category('Test shared sibling');
       const other = category('Test other sibling');
       // Both parents list the shared sibling: the chips hold it once.
-      vi.mocked(getSiblingGroups).mockResolvedValue([
+      const hierarchy = await hierarchyWithSiblings([
         { parent: parentCategory, siblings: [shared] },
         { parent: otherParentCategory, siblings: [shared, other] },
       ]);
 
-      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
-
-      const hierarchy = hierarchyGroup();
       expect(within(hierarchy).getByText('Sibling categories')).toBeInTheDocument();
       expect(within(hierarchy).getAllByRole('link', { name: shared.name })).toHaveLength(
         1,

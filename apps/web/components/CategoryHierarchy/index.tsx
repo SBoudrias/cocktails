@@ -139,23 +139,32 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
   const renderChild = ({
     category: child,
     bottleCount: childCount,
-  }: CategoryHierarchyData['children'][number]) => (
-    <LinkListItem
-      key={child.slug}
-      href={getCategoryUrl(child)}
-      leading={
-        // A step-in under the you-are-here row: the subcategories hang below
-        // the category, the same step-in marker the taxonomy tree uses.
-        <CornerDownRight className="size-4 text-muted-foreground" aria-hidden="true" />
-      }
-      primary={child.name}
-      secondary={
-        child.description && <span className="line-clamp-1">{child.description}</span>
-      }
-      count={childCount}
-      muted={childrenHaveBottles && childCount === 0}
-    />
-  );
+  }: CategoryHierarchyData['children'][number]) => {
+    const muted = childrenHaveBottles && childCount === 0;
+    return (
+      <LinkListItem
+        key={child.slug}
+        href={getCategoryUrl(child)}
+        leading={
+          // A step-in under the you-are-here row: the subcategories hang below
+          // the category, the same step-in marker the taxonomy tree uses.
+          <CornerDownRight
+            className={cn(
+              'size-4',
+              muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
+            )}
+            aria-hidden="true"
+          />
+        }
+        primary={child.name}
+        secondary={
+          child.description && <span className="line-clamp-1">{child.description}</span>
+        }
+        count={childCount}
+        muted={muted}
+      />
+    );
+  };
 
   // A drawer trigger sits mid-block when more rows follow it: it needs the
   // row divider there, or it fuses into the next section.
