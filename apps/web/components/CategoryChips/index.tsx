@@ -6,8 +6,7 @@ import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 const chipClass =
   'inline-flex items-center gap-1 rounded-full bg-primary/16 px-2 text-[0.8125rem] text-foreground hover:bg-primary/30';
 
-// A chip stating a fact instead of linking: a system's category count, or
-// the taxonomy a system maps into.
+// A chip stating a fact instead of linking: a taxonomy's category count.
 const quietChipClass =
   'inline-flex items-center gap-1 rounded-full bg-primary/8 px-2 text-[0.8125rem] text-muted-foreground';
 

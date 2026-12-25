@@ -27,7 +27,7 @@ export default function TaxonomyDescription({ text }: { text: string }) {
               // The clamp puts the button on its own line: give it a breath
               // above, and the lighter jade that passes AA on the glass card.
               'inline-block font-medium text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
-              clampable && !expanded && 'mt-1.5',
+              !expanded && 'mt-1.5',
             )}
           >
             {expanded ? 'Less' : 'More'}
