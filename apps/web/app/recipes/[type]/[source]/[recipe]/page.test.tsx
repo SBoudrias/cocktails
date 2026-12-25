@@ -245,11 +245,11 @@ describe('RecipePage', () => {
     expect(barLink).toHaveTextContent('Test City, TS');
   });
 
-  it('captions the preparation, ice and glassware badges', async () => {
+  it('captions the preparation, serve and glassware badges', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     const badges = within(
-      screen.getByRole('list', { name: 'Preparation, ice and glassware' }),
+      screen.getByRole('list', { name: 'Preparation, serve and glassware' }),
     ).getAllByRole('listitem');
     expect(badges.map((badge) => badge.textContent)).toEqual([
       attributedRecipe.preparation,
@@ -294,7 +294,7 @@ describe('RecipePage', () => {
       await RecipePage({ params: getRecipePageParams(clarifiedRecipe) }),
     );
 
-    const badges = screen.getByRole('list', { name: 'Preparation, ice and glassware' });
+    const badges = screen.getByRole('list', { name: 'Preparation, serve and glassware' });
     expect(badges).toHaveTextContent('stirred');
 
     // Milk is not rendered inside the ingredient list.

@@ -513,7 +513,9 @@ const styleDefinitions: StyleDefinition[] = [
     slug: 'blended',
     name: 'Blended',
     description: 'Whirred with ice until smooth — frozen drinks.',
-    matches: (recipe) => recipe.preparation === 'blended',
+    // Blending is not freezing: a hot drink whirred in an electric drink mixer
+    // (Hot Rum Cow, with very hot milk) belongs to the warm style alone.
+    matches: (recipe) => recipe.preparation === 'blended' && recipe.served_on !== 'warm',
   },
   {
     slug: 'warm',
