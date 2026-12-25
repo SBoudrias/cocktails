@@ -70,6 +70,7 @@ export default function CategoryChips({
           aria-label="Mapped taxonomies"
           className="flex flex-wrap items-center gap-1.5"
         >
+          <span className="text-xs text-muted-foreground">Maps to</span>
           {mappedTaxonomies.map((mappedTaxonomy) => (
             <Link
               key={mappedTaxonomy.slug}
@@ -77,7 +78,7 @@ export default function CategoryChips({
               className={chipClass}
             >
               <BookOpen className="size-3.5 text-(--primary-light)" aria-hidden="true" />
-              Maps to {mappedTaxonomy.name}
+              {mappedTaxonomy.name}
             </Link>
           ))}
         </div>

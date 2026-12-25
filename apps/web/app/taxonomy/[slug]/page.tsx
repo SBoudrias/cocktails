@@ -49,7 +49,7 @@ function buildSections({
   coveredCategories: Category[];
   coverCounts: Map<string, number>;
   fallbackHeader: string;
-}): TaxonomyTreeSection[] {
+}): { sections: TaxonomyTreeSection[]; promotedMetaRootCount: number } {
   if (coveredCategories.length > 1) {
     const sections: TaxonomyTreeSection[] = [];
     const matchedSlugs = new Set<string>();
@@ -79,7 +79,7 @@ function buildSections({
       sections.push({ title: 'Categories', items: unmatched });
     }
 
-    return sections;
+    return { sections, promotedMetaRootCount: 0 };
   }
 
   const isPureMetaRoot = ({ treeItem, directBottleCount }: NodeTreeItem) =>
@@ -91,18 +91,24 @@ function buildSections({
     .map(({ treeItem }) => treeItem);
 
   if (metaRoots.length > 0) {
-    return [
-      ...metaRoots.map(({ treeItem }) => ({
-        title: treeItem.category.name,
-        category: treeItem.category,
-        bottleCount: treeItem.bottleCount,
-        items: treeItem.children,
-      })),
-      ...(otherRoots.length > 0 ? [{ title: fallbackHeader, items: otherRoots }] : []),
-    ];
+    return {
+      sections: [
+        ...metaRoots.map(({ treeItem }) => ({
+          title: treeItem.category.name,
+          category: treeItem.category,
+          bottleCount: treeItem.bottleCount,
+          items: treeItem.children,
+        })),
+        ...(otherRoots.length > 0 ? [{ title: fallbackHeader, items: otherRoots }] : []),
+      ],
+      promotedMetaRootCount: metaRoots.length,
+    };
   }
 
-  return [{ title: fallbackHeader, items: otherRoots }];
+  return {
+    sections: [{ title: fallbackHeader, items: otherRoots }],
+    promotedMetaRootCount: 0,
+  };
 }
 
 export async function generateStaticParams(): Promise<Params[]> {
@@ -186,21 +192,19 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
     for (const parent of parents) parent.children.push(entry.treeItem);
   }
 
-  // Pure grouping meta-categories (children in the taxonomy, no bottles filed
-  // directly under them — like Smuggler's Cove's two chart headings) organize
-  // categories rather than counting as one; a bottle-holding parent (like
-  // Tequila blanco with bar-side sub-classes under it) IS a category itself.
-  const categoryCount = nodes.filter(
-    ({ treeItem, directBottleCount }) =>
-      treeItem.children.length === 0 || directBottleCount > 0,
-  ).length;
   const coverLabel = taxonomy.covers?.join(', ');
-  const sections = buildSections({
+  const { sections, promotedMetaRootCount } = buildSections({
     rootNodes,
     coveredCategories,
     coverCounts,
     fallbackHeader: coverLabel ? `${coverLabel} categories` : 'Categories',
   });
+  // Count every taxonomy node that actually renders as a category row:
+  // only the pure 0-direct-bottle root meta-categories promoted to section
+  // headers (Smuggler's Cove's two chart headings) are excluded, so non-root
+  // 0-direct-bottle parents (e.g. Whisky single malt Scotch) and multi-cover
+  // nodes all keep their count.
+  const categoryCount = nodes.length - promotedMetaRootCount;
   const videos = taxonomy.refs.filter((ref) => ref.type === 'youtube');
   const [firstVideo, ...additionalVideos] = videos;
 
