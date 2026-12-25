@@ -2,7 +2,7 @@
   "$schema": "../../../../schemas/recipe.schema.json",
   "name": "Charles Dickens Punch",
   "preparation": "other",
-  "served_on": "up",
+  "served_on": "warm",
   "glassware": "punch",
   "ingredients": [
     {

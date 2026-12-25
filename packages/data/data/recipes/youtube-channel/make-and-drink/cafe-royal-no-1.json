@@ -2,7 +2,7 @@
   "$schema": "../../../../schemas/recipe.schema.json",
   "name": "Cafe Royal No. 1",
   "preparation": "built",
-  "served_on": "up",
+  "served_on": "warm",
   "glassware": "irish",
   "ingredients": [
     {

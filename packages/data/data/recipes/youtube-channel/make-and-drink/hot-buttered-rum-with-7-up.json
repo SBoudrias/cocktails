@@ -2,7 +2,7 @@
   "$schema": "../../../../schemas/recipe.schema.json",
   "name": "Hot Buttered Rum with 7 Up",
   "preparation": "built",
-  "served_on": "ice cubes",
+  "served_on": "warm",
   "glassware": "highball",
   "ingredients": [
     {

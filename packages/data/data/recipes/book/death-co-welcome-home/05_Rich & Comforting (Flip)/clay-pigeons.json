@@ -2,7 +2,7 @@
   "$schema": "../../../../../schemas/recipe.schema.json",
   "name": "Clay Pigeons",
   "preparation": "built",
-  "served_on": "up",
+  "served_on": "warm",
   "glassware": "irish",
   "ingredients": [
     {

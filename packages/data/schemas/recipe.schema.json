@@ -38,7 +38,7 @@
       ]
     },
     "served_on": {
-      "enum": ["big rock", "up", "crushed ice", "blended", "ice cubes"]
+      "enum": ["big rock", "up", "crushed ice", "blended", "ice cubes", "warm"]
     },
     "glassware": {
       "enum": [

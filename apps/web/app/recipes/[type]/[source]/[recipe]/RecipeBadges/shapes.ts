@@ -176,6 +176,12 @@ export const servedOnShapes: Record<Recipe['served_on'], Shape> = {
     ].join(' '),
     facets: 'M4.8 15.6 L5.6 18.6 M11.4 9.4 L12.4 12.4 M10 5.4 L10 9.6',
   },
+  // placeholder: three rising steam curls, the heat off the drink's surface
+  // (the 'warm' badge's final geometry lands with the design)
+  warm: {
+    motion:
+      'M7.5 19.4 C5.6 16.6 9.4 14.8 7.5 12 C6.4 10.3 7 9 8.1 7.6 M12 20 C10.1 17.2 13.9 15.4 12 12.6 C10.9 10.9 11.5 9.6 12.6 8.2 M16.5 19.4 C14.6 16.6 18.4 14.8 16.5 12 C15.4 10.3 16 9 17.1 7.6',
+  },
   // frozen drink just after serving: the slush heaps a little above the
   // drink in a soft, slumping mound, all of it inside the glass
   blended: {
