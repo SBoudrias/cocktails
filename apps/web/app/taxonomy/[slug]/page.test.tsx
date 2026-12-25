@@ -453,6 +453,80 @@ describe('TaxonomyPage', () => {
         expect(within(group).getByText(style.name)).not.toHaveClass('text-foreground/55');
       }
     });
+
+    it('orders rows within a section by bottle count descending, sinking empty rows', async () => {
+      // Override counts so the alphabetically-last category has the most
+      // bottles and the alphabetically-first has none.
+      vi.mocked(getTaxonomyNodeCounts).mockResolvedValueOnce(
+        new Map([
+          [molasses.slug, 15],
+          [freshCane.slug, 0],
+          [agedBlend.slug, 0],
+          [columnStill.slug, 5],
+          [columnStillOverproof.slug, 10],
+          [agricole.slug, 0],
+        ]),
+      );
+
+      await setupApp(await getTaxonomyPage(taxonomy.slug));
+
+      const molassesGroup = screen.getByRole('group', { name: molasses.name });
+      const rowHrefs = within(molassesGroup)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'))
+        // Drop the meta-category header link to check only its child rows.
+        .filter((href) => href !== getCategoryUrl(molasses));
+
+      expect(rowHrefs).toEqual([
+        getCategoryUrl(columnStillOverproof),
+        getCategoryUrl(columnStill),
+        getCategoryUrl(agedBlend),
+      ]);
+    });
+  });
+
+  describe('videos', () => {
+    it('renders the first youtube ref inline and additional ones in Other videos', async () => {
+      const videoTaxonomy: Taxonomy = {
+        ...flatTaxonomy,
+        refs: [
+          {
+            type: 'youtube',
+            videoId: 'primaryVideoId',
+            channel: 'test-channel',
+            start: 42,
+          },
+          { type: 'youtube', videoId: 'secondVideoId', channel: 'test-channel' },
+          {
+            type: 'youtube',
+            videoId: 'thirdVideoId',
+            channel: 'test-channel',
+            start: 15,
+          },
+        ],
+      };
+      vi.mocked(getTaxonomy).mockResolvedValueOnce(videoTaxonomy);
+
+      const { container } = await setupApp(await getTaxonomyPage(videoTaxonomy.slug));
+
+      // The first youtube ref renders as the lead Video; the other two sit in
+      // the Other videos VideoListCard below the tree.
+      const players = [...container.querySelectorAll('lite-youtube')];
+      expect(players.map((el) => el.getAttribute('videoid'))).toEqual([
+        'primaryVideoId',
+        'secondVideoId',
+        'thirdVideoId',
+      ]);
+      expect(players[0]).toHaveAttribute('params', 'start=42');
+      expect(screen.getByText('Other videos')).toBeInTheDocument();
+    });
+
+    it('renders no video section when the taxonomy carries no refs', async () => {
+      const { container } = await setupApp(await getTaxonomyPage(taxonomy.slug));
+
+      expect(container.querySelector('lite-youtube')).toBeNull();
+      expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
+    });
   });
 
   describe('categories only', () => {

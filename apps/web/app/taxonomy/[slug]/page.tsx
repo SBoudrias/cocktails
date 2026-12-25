@@ -6,9 +6,11 @@ import { getMappedTaxonomies, getTaxonomy } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import AppHeader from '#/components/AppHeader';
+import VideoListCard from '#/components/card/VideoListCard';
 import CategoryChips from '#/components/CategoryChips';
 import TaxonomyTree, { type TaxonomyTreeItem } from '#/components/TaxonomyTree';
 import { Card, CardContent } from '#/components/ui/card';
+import Video from '#/components/Video';
 import TaxonomyDescription from './TaxonomyDescription';
 
 type Params = { slug: string };
@@ -93,6 +95,8 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
   const metaNames = new Set(taxonomy.nodes.flatMap((node) => node.parents ?? []));
   const categoryCount = taxonomy.nodes.filter((node) => !metaNames.has(node.name)).length;
   const coverLabel = taxonomy.covers?.join(', ');
+  const videos = (taxonomy.refs ?? []).filter((ref) => ref.type === 'youtube');
+  const [firstVideo, ...additionalVideos] = videos;
 
   return (
     <>
@@ -107,6 +111,7 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
           />
         }
       />
+      {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {taxonomy.description && (
         <Card m={1}>
           <CardContent>
@@ -118,6 +123,9 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
         header={coverLabel ? `${coverLabel} categories` : 'Categories'}
         items={roots}
       />
+      {additionalVideos.length > 0 && (
+        <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
+      )}
     </>
   );
 }

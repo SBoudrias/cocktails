@@ -31,5 +31,6 @@ export type Taxonomy = {
   /** Top-level categories whose members this taxonomy classifies. */
   covers?: string[];
   mapsTo?: TaxonomyMapping;
+  refs?: Ref[];
   nodes: (TaxonomyNode & { slug: string })[];
 };

@@ -110,7 +110,7 @@ export default function CategoryMembers({
                 description={`Every bottle filed under ${category.name}, its child categories included — the most-used first.`}
                 keepContentMounted
                 trigger={`See all ${members.length} bottles`}
-                triggerClassName="flex w-full items-center justify-center gap-1 px-4 py-3 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                triggerClassName="flex w-full items-center justify-center gap-1 px-4 py-3 text-sm font-medium text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <List>
                   <li>

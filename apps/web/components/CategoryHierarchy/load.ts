@@ -26,7 +26,17 @@ function ancestorChains(category: Category): Category[][] {
   return category.parents.flatMap((parent) => chainsTo(parent, new Set([category.slug])));
 }
 
-/** Everything the hierarchy block draws. */
+/** How many siblings of one parent still show as chips inside the card; a
+ * broader family gets a quiet link to the parent instead. */
+export const SIBLING_CHIP_LIMIT = 4;
+
+/** A category paired with the number of bottles it classifies. */
+export type CategoryWithCount = {
+  category: Category;
+  bottleCount: number;
+};
+
+/** Everything the hierarchy card draws. */
 export type CategoryHierarchyData = {
   category: Category;
   /** Bottles the category classifies, its child categories included. */
@@ -34,27 +44,27 @@ export type CategoryHierarchyData = {
   /** The ancestor trails above the category, one per parent path. */
   chains: Category[][];
   /** The direct subcategories, most populated first, with their counts. */
-  children: { category: Category; bottleCount: number }[];
+  children: CategoryWithCount[];
   /** Siblings under each parent whose children substitute for each other. */
-  siblingGroups: { parent: Category; siblings: Category[] }[];
-  /** Every sibling once, alphabetical. */
-  siblings: Category[];
+  siblingGroups: { parent: Category; siblings: CategoryWithCount[] }[];
+  /** Every sibling once, alphabetical, with its bottle count when chipped. */
+  siblings: CategoryWithCount[];
   taxonomies: TaxonomyRef[];
   mappings: Awaited<ReturnType<typeof getMappedCategories>>;
 };
 
 /**
- * What the hierarchy block needs, loaded by the page: a category's lineage in
+ * What the hierarchy card needs, loaded by the page: a category's lineage in
  * the category tree, the taxonomies it belongs to and what the other
  * taxonomies call it. Undefined when the category sits alone — no parents, no
  * children, no siblings, no taxonomy and no mapping — the page then draws no
- * block at all.
+ * card at all.
  */
 export async function getCategoryHierarchy(
   category: Category,
   bottleCount: number,
 ): Promise<CategoryHierarchyData | undefined> {
-  const [childCategories, siblingGroups, taxonomies, mappings] = await Promise.all([
+  const [childCategories, rawSiblingGroups, taxonomies, mappings] = await Promise.all([
     getDirectChildCategories(category),
     getSiblingGroups(category),
     getCategoryTaxonomies(category),
@@ -62,9 +72,9 @@ export async function getCategoryHierarchy(
   ]);
 
   const chains = ancestorChains(category);
-  const siblings = [
+  const rawSiblings = [
     ...new Map(
-      siblingGroups
+      rawSiblingGroups
         .flatMap(({ siblings: groupSiblings }) => groupSiblings)
         .map((sibling) => [sibling.slug, sibling] as const),
     ).values(),
@@ -73,17 +83,33 @@ export async function getCategoryHierarchy(
   if (
     chains.length === 0 &&
     childCategories.length === 0 &&
-    siblings.length === 0 &&
+    rawSiblings.length === 0 &&
     taxonomies.length === 0 &&
     mappings.length === 0
   ) {
     return undefined;
   }
 
+  // Only fetch bottle counts for categories that actually display a count:
+  // direct subcategories and siblings rendered as inline chips.
+  const chipSiblings = rawSiblingGroups
+    .filter(({ siblings: groupSiblings }) => groupSiblings.length <= SIBLING_CHIP_LIMIT)
+    .flatMap(({ siblings: groupSiblings }) => groupSiblings);
+  const categoriesToCount = [
+    ...new Map(
+      [...childCategories, ...chipSiblings].map((item) => [item.slug, item] as const),
+    ).values(),
+  ];
   const counts =
-    childCategories.length > 0
-      ? await getCategoryBottleCounts(childCategories)
+    categoriesToCount.length > 0
+      ? await getCategoryBottleCounts(categoriesToCount)
       : new Map<string, number>();
+
+  const withCount = (item: Category): CategoryWithCount => ({
+    category: item,
+    bottleCount: counts.get(item.slug) ?? 0,
+  });
+
   const children = childCategories
     // The most populated subcategories lead; ties go by name.
     .toSorted(
@@ -91,7 +117,13 @@ export async function getCategoryHierarchy(
         (counts.get(b.slug) ?? 0) - (counts.get(a.slug) ?? 0) ||
         a.name.localeCompare(b.name),
     )
-    .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
+    .map(withCount);
+
+  const siblingGroups = rawSiblingGroups.map(({ parent, siblings: groupSiblings }) => ({
+    parent,
+    siblings: groupSiblings.map(withCount),
+  }));
+  const siblings = rawSiblings.map(withCount);
 
   return {
     category,
