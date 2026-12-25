@@ -1,0 +1,113 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Gin",
+  "description": "Gin by style, following the chapters of Anders Erickson's beginner's guide to gin (2023), with the legal frame from Regulation (EU) 2019/787 Annex I — which protects gin, distilled gin and London dry gin as three separate categories and caps a 'dry' gin at 0.1 g/L sugar — and The Oxford Companion to Spirits & Cocktails. Every style sits flat under the Gin cover, as the chapter list and the catalog both walk them. Genever and sloe gin are not nodes: genever is its own EU spirit drink category and sloe gin is a liqueur.",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "6SlljhQsjDY",
+      "channel": "anders-erickson"
+    }
+  ],
+  "covers": ["Gin"],
+  "nodes": [
+    {
+      "name": "Old Tom gin",
+      "categoryType": "spirit",
+      "description": "The 19th-century gin that sits between genever and London dry — lightly sweetened, softer and rounder than a dry gin, recovered from old bartender's manuals. Hayman's Old Tom and Ransom are the archetypes, and the Martinez is its drink.",
+      "parents": ["Gin"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+          "channel": "anders-erickson",
+          "start": 399
+        }
+      ]
+    },
+    {
+      "name": "London dry gin",
+      "categoryType": "spirit",
+      "description": "The benchmark gin style: unsweetened, juniper-forward and built on a charge of citrus peel and coriander, produced anywhere in the world despite the name. Beefeater and Tanqueray are the archetypes. The gin of a classic Martini, Negroni, Gimlet and Tom Collins.",
+      "parents": ["Gin"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+          "channel": "anders-erickson",
+          "start": 525
+        }
+      ]
+    },
+    {
+      "name": "Dry gin",
+      "categoryType": "spirit",
+      "description": "Unsweetened, juniper-led gin outside the London dry family — typically modern botanical showcase styles like The Botanist Islay or Japan's Roku, built around regional botanicals rather than the classic juniper-citrus spine.",
+      "parents": ["Gin"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+          "channel": "anders-erickson",
+          "start": 598
+        }
+      ]
+    },
+    {
+      "name": "Gin (Plymouth)",
+      "categoryType": "spirit",
+      "description": "A style of gin historically made only in Plymouth, England — softer and slightly sweeter than London dry, with less juniper bite and an earthy, rooty background. One distillery still holds the name. The original spec of many Victorian classics, and a distinctly smooth Martini.",
+      "parents": ["Gin"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+          "channel": "anders-erickson",
+          "start": 658
+        }
+      ]
+    },
+    {
+      "name": "Gin (navy strength)",
+      "categoryType": "spirit",
+      "description": "Gin bottled at 57.15% ABV or more — naval proof, the strength at which gunpowder wet with the spirit still ignites. Assertive, spicy and strong enough to carry a Gimlet or Negroni on its own; Plymouth Navy Strength, Hayman's Royal Dock and Perry's Tot are the archetypes.",
+      "parents": ["Gin"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+          "channel": "anders-erickson",
+          "start": 713
+        }
+      ]
+    },
+    {
+      "name": "Gin (New American)",
+      "categoryType": "spirit",
+      "description": "The American craft gin wave: juniper pulled back behind a regional botanical bill — grapefruit peel, fennel, sage, lavender — in a softer, fuller-bodied frame. Aviation, St. George Terroir and Dorothy Parker are the archetypes.",
+      "parents": ["Gin"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+          "channel": "anders-erickson",
+          "start": 820
+        }
+      ]
+    },
+    {
+      "name": "Gin (barrel aged)",
+      "categoryType": "spirit",
+      "description": "Gin rested weeks to months in wood — usually ex-bourbon or refill casks — picking up vanilla, caramel and oak tannin that round off the juniper and color the spirit gold. Bourbon-barreled Big Gin and St. George Dry Rye Reposado are the archetypes.",
+      "parents": ["Gin"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+          "channel": "anders-erickson",
+          "start": 1004
+        }
+      ]
+    }
+  ]
+}

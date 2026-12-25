@@ -129,8 +129,17 @@ function processProperties(
             arrayItems.set(key, parseSchema(itemsDef, resolveRef));
           }
         } else if (itemsDef.$ref) {
-          // Items reference another schema - store full ref string
-          refs.set(`${key}[]`, itemsDef.$ref);
+          // Items pointing at a definition of the same schema (`#/$defs/ref`)
+          // parse like an inline item schema; a ref to another schema file
+          // is stored whole and resolved by name when formatting.
+          const inDocument = itemsDef.$ref.startsWith('#')
+            ? resolveRef?.(itemsDef.$ref)
+            : undefined;
+          if (inDocument) {
+            arrayItems.set(key, parseSchema(inDocument, resolveRef));
+          } else {
+            refs.set(`${key}[]`, itemsDef.$ref);
+          }
         } else {
           arrayItems.set(key, parseSchema(itemsDef, resolveRef));
         }

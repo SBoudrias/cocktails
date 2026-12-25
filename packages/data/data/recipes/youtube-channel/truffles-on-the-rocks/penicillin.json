@@ -31,7 +31,7 @@
       }
     },
     {
-      "name": "Whisky (blended Scotch)",
+      "name": "Scotch (blended)",
       "type": "category",
       "quantity": {
         "amount": 2,
@@ -39,7 +39,7 @@
       }
     },
     {
-      "name": "Whisky (Islay Scotch)",
+      "name": "Scotch (Islay)",
       "type": "category",
       "technique": {
         "technique": "application",

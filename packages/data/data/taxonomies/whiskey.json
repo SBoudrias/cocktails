@@ -1,0 +1,232 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Whiskey",
+  "description": "Whiskey by style and origin, following the catalog's bottles: the American classes, double-oak finishing as a class of its own, Irish, Japanese and the Scotch family — Scotland's five types and five protected regions under Scotch, with peated cutting across them. Sources: US 27 CFR 5.22 standards of identity for bourbon, rye and corn whisky; the Scotch Whisky Regulations 2009 for the five types and five protected regions; Regulation (EU) 2019/787 Annex I, which requires at least three years in wooden casks; the 2021 Japanese labelling standard; and Anders Erickson's Scotch (2024) and bourbon (2025) guides. Classes the catalog does not group yet — single pot still Irish, Tennessee whiskey, wheat whiskey and American single malt — stay where their bottles sit.",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "yqniYWLN6PE",
+      "channel": "anders-erickson"
+    },
+    {
+      "type": "youtube",
+      "videoId": "uGGDZgPHSas",
+      "channel": "anders-erickson"
+    }
+  ],
+  "covers": ["Whiskey"],
+  "nodes": [
+    {
+      "name": "Whiskey (Bourbon)",
+      "categoryType": "spirit",
+      "description": "American whiskey distilled from a mash of at least 51% corn and aged in new charred oak, which gives it caramel, vanilla and baking-spice sweetness. It goes into the barrel at no more than 62.5% ABV and is bottled at 40% or higher. The default pour for an Old Fashioned, Mint Julep or Whiskey Sour.",
+      "parents": ["Whiskey"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "uGGDZgPHSas",
+          "channel": "anders-erickson",
+          "start": 355
+        }
+      ]
+    },
+    {
+      "name": "Whiskey (rye)",
+      "categoryType": "spirit",
+      "description": "American whiskey made from a mash of at least 51% rye grain: drier and spicier than bourbon, with black pepper, clove and rye-bread notes against less corn sweetness. It was the whiskey of the pre-prohibition era, which is why the Sazerac, Manhattan and Brooklyn taste most period-correct with it.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whiskey (straight corn)",
+      "categoryType": "spirit",
+      "description": "American whisky from a mash of at least 80% corn, laid down in used or uncharred new oak rather than a fresh charred barrel — sweeter and rawer, all corn bread and vanilla. Two years or more in cask makes it straight; Mellow Corn is the archetype.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whiskey (double oaked)",
+      "categoryType": "spirit",
+      "description": "Whiskey given a second rest in a fresh toasted and charred barrel, which lays maple, caramel and toasted-marshmallow oak over the spirit — Woodford Reserve Double Oaked is the archetype. The style crosses classes: bourbon, Tennessee and Irish whiskey all take the double treatment.",
+      "parents": ["Whiskey"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "uGGDZgPHSas",
+          "channel": "anders-erickson",
+          "start": 692
+        }
+      ]
+    },
+    {
+      "name": "Whiskey (Irish)",
+      "categoryType": "spirit",
+      "description": "Whiskey from Ireland, typically triple-distilled and unpeated: smooth, light and gently sweet, with green apple and vanilla over the grain. Bushmills and Powers are classic bottles. The spirit of an Irish Coffee and the softer half of a Cameron's Kick.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whiskey (Japanese)",
+      "categoryType": "spirit",
+      "description": "Japan's reading of the Scotch model: Suntory and Nikka as the founding houses, mizunara oak for sandalwood and incense, and a blending craft that makes Yamazaki and Hibiki. Under the 2021 labelling standard, Japanese whisky must be mashed, distilled and aged at least three years in Japan.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whisky (peated)",
+      "categoryType": "spirit",
+      "description": "Whisky kilned over burning peat, which smokes the barley and then the bottle with phenol — iodine and bandage on Islay, campfire and bacon further afield. A flavor family rather than a region: Islay is its capital, but Skye, Campbeltown, the Highlands and peated malts from outside Scotland belong here too.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Scotch",
+      "categoryType": "spirit",
+      "description": "Whisky distilled and aged at least three years in Scotland, from peaty, medicinal Islay malts to honeyed Speyside. The Rob Roy and Rusty Nail are its classics, and a peaty Islay split is what puts the smoke in a Penicillin.",
+      "parents": ["Whiskey"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 97
+        }
+      ]
+    },
+    {
+      "name": "Scotch (single malt)",
+      "categoryType": "spirit",
+      "description": "Scotch from one distillery, made only of malted barley in pot stills: the archetype of the drink, and the only Scotch that may name one of the five protected regions. Springbank, Macallan and Lagavulin are the shapes to know.",
+      "parents": ["Scotch"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    },
+    {
+      "name": "Scotch (Islay)",
+      "categoryType": "spirit",
+      "description": "Whisky from Islay, the southernmost of Scotland's five protected regions and its peated heartland: Caol Ila, Laphroaig, Bowmore and Port Charlotte, sea salt and iodine smoke over a long finish. The Penicillin is its cocktail.",
+      "parents": ["Scotch (single malt)", "Whisky (peated)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Scotch (Speyside)",
+      "categoryType": "spirit",
+      "description": "Scotland's densest cluster of distilleries, along the Spey and its tributaries: honeyed, orchard-fruit malts, rarely peated — Macallan, Glenfiddich and Glen Grant.",
+      "parents": ["Scotch (single malt)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Scotch (Highland)",
+      "categoryType": "spirit",
+      "description": "The largest protected region, the north and west of the mainland: Scotland's widest range of styles, from heathery and honeyed to coastal and faintly smoky — Oban, Clynelish and Glenmorangie.",
+      "parents": ["Scotch (single malt)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Scotch (Lowland)",
+      "categoryType": "spirit",
+      "description": "The south of Scotland, Glasgow and Edinburgh included: light, grassy and gentle malts, often triple-distilled — Auchentoshan and Glenkinchie are the archetypes.",
+      "parents": ["Scotch (single malt)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Scotch (Campbeltown)",
+      "categoryType": "spirit",
+      "description": "The Kintyre peninsula that was Scotland's whisky capital before Prohibition: a handful of distilleries left, with oily, briny, faintly smoky malts — Springbank, Kilkerran and Glen Scotia.",
+      "parents": ["Scotch (single malt)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Scotch (single grain)",
+      "categoryType": "spirit",
+      "description": "Scotch from one distillery, from grain other than malted barley — wheat or corn, usually in a column still. Lighter and softer than any single malt, and rarely bottled on its own: most grain whisky goes into blends.",
+      "parents": ["Scotch"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    },
+    {
+      "name": "Scotch (blended malt)",
+      "categoryType": "spirit",
+      "description": "A marriage of single malt whiskies from two or more distilleries, with no grain whisky in the bottle — the old name was vatted malt. Monkey Shoulder and Naked Grouse are the archetypes.",
+      "parents": ["Scotch"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    },
+    {
+      "name": "Scotch (blended grain)",
+      "categoryType": "spirit",
+      "description": "A blend of grain whiskies from two or more distilleries, with no malt in the bottle: soft, sweet and rarely bottled — grain whisky is usually the quiet backbone of a blended Scotch instead.",
+      "parents": ["Scotch"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    },
+    {
+      "name": "Scotch (blended)",
+      "categoryType": "spirit",
+      "description": "A blend of single malt and grain Scotch whiskies: lighter, softer and more consistent than any single malt, which is exactly what a cocktail calls for. The Blood and Sand and Penicillin are its territory.",
+      "parents": ["Scotch"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    }
+  ]
+}

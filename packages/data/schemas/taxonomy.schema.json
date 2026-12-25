@@ -11,6 +11,11 @@
       "description": "One line on what the taxonomy classifies and how",
       "type": "string"
     },
+    "refs": {
+      "description": "Sources the taxonomy's node list is based on — the videos, books, articles or podcast episodes defining the styles it classes",
+      "type": "array",
+      "items": { "$ref": "#/$defs/ref" }
+    },
     "covers": {
       "description": "Top-level category whose members this taxonomy classifies, e.g. Rum. Also the root of the taxonomy's own hierarchy: every node's parents chain must reach one of these",
       "type": "array",
@@ -59,24 +64,7 @@
           },
           "refs": {
             "type": "array",
-            "items": {
-              "anyOf": [
-                {
-                  "type": "object",
-                  "properties": {
-                    "type": { "const": "youtube" },
-                    "videoId": { "type": "string" },
-                    "channel": {
-                      "description": "Slug of the youtube-channel source that published the video",
-                      "type": "string"
-                    },
-                    "start": { "type": "number" }
-                  },
-                  "required": ["type", "videoId", "channel"],
-                  "additionalProperties": false
-                }
-              ]
-            }
+            "items": { "$ref": "#/$defs/ref" }
           }
         },
         "required": ["name", "categoryType"],
@@ -96,6 +84,57 @@
           "uniqueItems": true
         }
       }
+    }
+  },
+  "$defs": {
+    "ref": {
+      "description": "A reference to a source: a video, a book page, a website or a podcast episode",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "youtube" },
+            "videoId": { "type": "string" },
+            "channel": {
+              "description": "Slug of the youtube-channel source that published the video",
+              "type": "string"
+            },
+            "start": { "type": "number" }
+          },
+          "required": ["type", "videoId", "channel"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "book" },
+            "title": { "type": "string" },
+            "page": { "type": "number" }
+          },
+          "required": ["type", "title", "page"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "website" },
+            "name": { "type": "string" },
+            "url": { "type": "string" }
+          },
+          "required": ["type", "name", "url"],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "properties": {
+            "type": { "const": "podcast" },
+            "episodeTitle": { "type": "string" },
+            "episodeLink": { "type": "string" }
+          },
+          "required": ["type", "episodeTitle"],
+          "additionalProperties": false
+        }
+      ]
     }
   },
   "required": ["name", "covers", "nodes"],

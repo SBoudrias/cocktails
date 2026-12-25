@@ -16,11 +16,24 @@ const taxonomy = (slug: string) => {
 const mappingOf = (slug: string, targetName: string) =>
   taxonomy(slug).mapsTo?.[targetName] ?? {};
 
+/** Every parent a taxonomy's nodes declare, each listing its children in file order. */
+const childrenByParent = (slug: string) => {
+  const byParent: Record<string, string[]> = {};
+  for (const node of taxonomy(slug).nodes) {
+    for (const parent of node.parents ?? []) {
+      byParent[parent] = [...(byParent[parent] ?? []), node.name];
+    }
+  }
+  return byParent;
+};
+
 describe('getTaxonomies', () => {
-  it('loads one taxonomy per file, slugged, each covering Rum', () => {
+  it('loads one taxonomy per file, slugged, each covering its spirit', () => {
     expect(taxonomies.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
+      { slug: 'gin', name: 'Gin', covers: ['Gin'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
       { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
+      { slug: 'whiskey', name: 'Whiskey', covers: ['Whiskey'] },
     ]);
   });
 
@@ -31,30 +44,58 @@ describe('getTaxonomies', () => {
     });
   });
 
+  it('keeps the taxonomy-level refs each file declares', () => {
+    expect(taxonomy('gin').refs).toMatchInlineSnapshot(`
+      [
+        {
+          "channel": "anders-erickson",
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+        },
+      ]
+    `);
+    expect(taxonomy('whiskey').refs).toMatchInlineSnapshot(`
+      [
+        {
+          "channel": "anders-erickson",
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+        },
+        {
+          "channel": "anders-erickson",
+          "type": "youtube",
+          "videoId": "uGGDZgPHSas",
+        },
+      ]
+    `);
+    expect(taxonomy('minimalist-tiki').refs).toEqual([]);
+  });
+
   it('nests every node under its own taxonomy, down to a cover', () => {
     for (const { slug, covers = [], nodes } of taxonomies) {
       const byName = new Map(nodes.map((node) => [node.name, node]));
 
+      // Every parent a node declares must ground it: a node reaches a cover
+      // when each of its parents does, so a second parent is walked as well
+      // as the first — Scotch (Islay) names both its single malt
+      // class and Whisky (peated), and both hang off Whiskey.
+      const reachesCover = (name: string, lineage: Set<string>): boolean => {
+        if (covers.includes(name)) return true;
+        if (lineage.has(name)) return false;
+        const node = byName.get(name);
+        if (!node) return false;
+        // A node with no parents is the taxonomy's own root, which is only
+        // grounded when it is a cover — checked above.
+        const parents = node.parents ?? [];
+        if (parents.length === 0) return false;
+
+        const nextLineage = new Set([...lineage, name]);
+        return parents.every((parent) => reachesCover(parent, nextLineage));
+      };
+
       for (const node of nodes) {
-        // A parent names a node of the taxonomy or one of its covers, which
-        // ends the walk: Minimalist Tiki's styles hang straight off Rum.
-        const lineage = new Set<string>();
-        let current = node;
-        let reachedCover = false;
-        while (!reachedCover) {
-          const parent = current.parents?.[0];
-          if (!parent || lineage.has(parent)) break;
-          lineage.add(current.name);
-          if (covers.includes(parent)) {
-            reachedCover = true;
-            break;
-          }
-          const next = byName.get(parent);
-          if (!next) break;
-          current = next;
-        }
         expect(
-          reachedCover || covers.includes(current.name),
+          reachesCover(node.name, new Set()),
           `${slug}:${node.name} reaches a cover`,
         ).toBe(true);
       }
@@ -62,9 +103,10 @@ describe('getTaxonomies', () => {
   });
 
   it('maps every node into every other taxonomy covering the same spirit', () => {
-    for (const { slug, mapsTo = {}, nodes } of taxonomies) {
+    for (const { slug, covers = [], mapsTo = {}, nodes } of taxonomies) {
       const others = taxonomies.filter(
-        (other) => other.slug !== slug && other.covers?.some((cover) => cover === 'Rum'),
+        (other) =>
+          other.slug !== slug && other.covers?.some((cover) => covers.includes(cover)),
       );
 
       expect(Object.keys(mapsTo).toSorted(), slug).toEqual(
@@ -97,15 +139,66 @@ describe('getTaxonomies', () => {
     }
   });
 
-  it("holds the book's 21 categories under its two meta-categories", () => {
-    const byParent: Record<string, string[]> = {};
-    for (const node of taxonomy('smugglers-cove').nodes) {
-      for (const parent of node.parents ?? []) {
-        byParent[parent] = [...(byParent[parent] ?? []), node.name];
+  it('holds every gin style flat under the Gin cover', () => {
+    expect(childrenByParent('gin')).toMatchInlineSnapshot(`
+      {
+        "Gin": [
+          "Old Tom gin",
+          "London dry gin",
+          "Dry gin",
+          "Gin (Plymouth)",
+          "Gin (navy strength)",
+          "Gin (New American)",
+          "Gin (barrel aged)",
+        ],
       }
-    }
+    `);
+  });
 
-    expect(byParent).toMatchInlineSnapshot(`
+  it('hangs the Scotch types under Scotch and the localities under single malt', () => {
+    expect(childrenByParent('whiskey')).toMatchInlineSnapshot(`
+      {
+        "Scotch": [
+          "Scotch (single malt)",
+          "Scotch (single grain)",
+          "Scotch (blended malt)",
+          "Scotch (blended grain)",
+          "Scotch (blended)",
+        ],
+        "Scotch (single malt)": [
+          "Scotch (Islay)",
+          "Scotch (Speyside)",
+          "Scotch (Highland)",
+          "Scotch (Lowland)",
+          "Scotch (Campbeltown)",
+        ],
+        "Whiskey": [
+          "Whiskey (Bourbon)",
+          "Whiskey (rye)",
+          "Whiskey (straight corn)",
+          "Whiskey (double oaked)",
+          "Whiskey (Irish)",
+          "Whiskey (Japanese)",
+          "Whisky (peated)",
+          "Scotch",
+        ],
+        "Whisky (peated)": [
+          "Scotch (Islay)",
+        ],
+      }
+    `);
+  });
+
+  it('grounds Scotch (Islay) on its single malt and its peated parents', () => {
+    const islay = taxonomy('whiskey').nodes.find(
+      (node) => node.name === 'Scotch (Islay)',
+    );
+
+    expect(islay?.parents).toEqual(['Scotch (single malt)', 'Whisky (peated)']);
+  });
+
+  it("holds the book's 21 categories under its two meta-categories", () => {
+    expect(childrenByParent('smugglers-cove')).toMatchInlineSnapshot(`
       {
         "Fresh cane juice rums": [
           "Aged cachaça",
