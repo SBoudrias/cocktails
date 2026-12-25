@@ -111,8 +111,8 @@ function TreeSection({
   const headerId = useId();
 
   return (
-    <li>
-      <List role="group" aria-labelledby={titleId}>
+    <li className="mt-2 first:mt-0">
+      <List role="group" aria-labelledby={titleId} className="my-0">
         <StickyGroupHeader id={headerId}>
           <span className="flex items-center justify-between gap-2">
             <span id={titleId} className="font-semibold text-(--primary-light)">
@@ -130,6 +130,7 @@ function TreeSection({
                 key={path}
                 href={getCategoryUrl(item.category)}
                 indent={depth}
+                compact
                 leading={
                   depth > 0 && (
                     <CornerDownRight
@@ -143,6 +144,7 @@ function TreeSection({
                 }
                 primary={item.category.name}
                 secondary={
+                  !muted &&
                   item.category.description && (
                     <span className="line-clamp-1">{item.category.description}</span>
                   )
@@ -169,7 +171,7 @@ function SectionCategoryLink({
   return (
     <Link
       href={getCategoryUrl(category)}
-      className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-muted-foreground transition-colors hover:text-foreground"
+      className="-my-1 -mr-1 flex min-h-8 shrink-0 items-center gap-0.5 rounded-md p-1 text-xs font-normal text-muted-foreground tabular-nums transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       {bottleCount} {bottleCount === 1 ? 'bottle' : 'bottles'}
       <ChevronRight className="size-3.5" aria-hidden="true" />
@@ -189,7 +191,7 @@ export default function TaxonomyTree({ sections }: { sections: TaxonomyTreeSecti
   const hasPopulated = sections.some((section) => hasAnyBottles(section.items));
 
   return (
-    <List className="mt-4">
+    <List className="my-0">
       {sections.map((section) => {
         const key = section.category?.slug ?? section.title;
         const rows = flattenRows(
@@ -205,15 +207,11 @@ export default function TaxonomyTree({ sections }: { sections: TaxonomyTreeSecti
             key={key}
             title={section.title}
             right={
-              section.category ? (
+              section.category && (
                 <SectionCategoryLink
                   category={section.category}
                   bottleCount={section.bottleCount ?? 0}
                 />
-              ) : (
-                <span className="text-xs font-normal text-muted-foreground tabular-nums">
-                  {rows.length}
-                </span>
               )
             }
             rows={rows}

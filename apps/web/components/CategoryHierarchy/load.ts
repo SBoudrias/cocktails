@@ -26,10 +26,6 @@ function ancestorChains(category: Category): Category[][] {
   return category.parents.flatMap((parent) => chainsTo(parent, new Set([category.slug])));
 }
 
-/** How many siblings of one parent still show as chips inside the card; a
- * broader family gets a quiet link to the parent instead. */
-export const SIBLING_CHIP_LIMIT = 4;
-
 /** A category paired with the number of bottles it classifies. */
 export type CategoryWithCount = {
   category: Category;
@@ -45,10 +41,8 @@ export type CategoryHierarchyData = {
   chains: Category[][];
   /** The direct subcategories, most populated first, with their counts. */
   children: CategoryWithCount[];
-  /** Siblings under each parent whose children substitute for each other. */
-  siblingGroups: { parent: Category; siblings: CategoryWithCount[] }[];
-  /** Every sibling once, alphabetical, with its bottle count when chipped. */
-  siblings: CategoryWithCount[];
+  /** Sibling counts per parent whose children substitute for each other. */
+  siblingGroups: { parent: Category; siblingCount: number }[];
   taxonomies: TaxonomyRef[];
   mappings: Awaited<ReturnType<typeof getMappedCategories>>;
 };
@@ -72,43 +66,24 @@ export async function getCategoryHierarchy(
   ]);
 
   const chains = ancestorChains(category);
-  const rawSiblings = [
-    ...new Map(
-      rawSiblingGroups
-        .flatMap(({ siblings: groupSiblings }) => groupSiblings)
-        .map((sibling) => [sibling.slug, sibling] as const),
-    ).values(),
-  ].toSorted((a, b) => a.name.localeCompare(b.name));
+  const siblingGroups = rawSiblingGroups
+    .filter(({ siblings }) => siblings.length > 0)
+    .map(({ parent, siblings }) => ({ parent, siblingCount: siblings.length }));
 
   if (
     chains.length === 0 &&
     childCategories.length === 0 &&
-    rawSiblings.length === 0 &&
+    siblingGroups.length === 0 &&
     taxonomies.length === 0 &&
     mappings.length === 0
   ) {
     return undefined;
   }
 
-  // Only fetch bottle counts for categories that actually display a count:
-  // direct subcategories and siblings rendered as inline chips.
-  const chipSiblings = rawSiblingGroups
-    .filter(({ siblings: groupSiblings }) => groupSiblings.length <= SIBLING_CHIP_LIMIT)
-    .flatMap(({ siblings: groupSiblings }) => groupSiblings);
-  const categoriesToCount = [
-    ...new Map(
-      [...childCategories, ...chipSiblings].map((item) => [item.slug, item] as const),
-    ).values(),
-  ];
   const counts =
-    categoriesToCount.length > 0
-      ? await getCategoryBottleCounts(categoriesToCount)
+    childCategories.length > 0
+      ? await getCategoryBottleCounts(childCategories)
       : new Map<string, number>();
-
-  const withCount = (item: Category): CategoryWithCount => ({
-    category: item,
-    bottleCount: counts.get(item.slug) ?? 0,
-  });
 
   const children = childCategories
     // The most populated subcategories lead; ties go by name.
@@ -117,13 +92,7 @@ export async function getCategoryHierarchy(
         (counts.get(b.slug) ?? 0) - (counts.get(a.slug) ?? 0) ||
         a.name.localeCompare(b.name),
     )
-    .map(withCount);
-
-  const siblingGroups = rawSiblingGroups.map(({ parent, siblings: groupSiblings }) => ({
-    parent,
-    siblings: groupSiblings.map(withCount),
-  }));
-  const siblings = rawSiblings.map(withCount);
+    .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
 
   return {
     category,
@@ -131,7 +100,6 @@ export async function getCategoryHierarchy(
     chains,
     children,
     siblingGroups,
-    siblings,
     taxonomies,
     mappings,
   };

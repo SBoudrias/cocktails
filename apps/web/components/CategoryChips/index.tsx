@@ -4,11 +4,11 @@ import Link from 'next/link';
 import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 
 const chipClass =
-  'inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/16 px-2.5 py-0.5 text-[0.8125rem] text-foreground transition-colors hover:bg-primary/30';
+  'inline-flex items-center gap-1 rounded-full bg-primary/16 px-2 py-0.5 text-xs text-foreground transition-colors hover:bg-primary/30';
 
 // A chip stating a fact instead of linking: a taxonomy's category count.
 const quietChipClass =
-  'inline-flex items-center gap-1 rounded-full border border-border bg-primary/8 px-2.5 py-0.5 text-[0.8125rem] text-(--primary-light)';
+  'inline-flex items-center gap-1 rounded-full bg-primary/8 px-2 py-0.5 text-xs text-(--primary-light)';
 
 // Stable empty defaults: an array literal in the parameter list allocates a
 // fresh array on every render.
