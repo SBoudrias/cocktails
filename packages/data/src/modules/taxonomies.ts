@@ -89,12 +89,16 @@ export const getTaxonomyNodes = memo(
 
 /**
  * The other taxonomies a taxonomy maps into, resolved to name and slug: the
- * targets named by its `mapsTo` block, in taxonomy-file order. Empty when the
- * taxonomy maps to nothing (or only maps to nothing for every node).
+ * `mapsTo` targets holding at least one non-empty mapping, in taxonomy-file
+ * order. Empty when the taxonomy maps every node to nothing.
  */
 export const getMappedTaxonomies = memo(
   async (taxonomy: Taxonomy): Promise<TaxonomyRef[]> => {
-    const targetNames = Object.keys(taxonomy.mapsTo ?? {});
+    const targetNames = Object.entries(taxonomy.mapsTo ?? {})
+      .filter(([, nodeMap]) =>
+        Object.values(nodeMap).some((targetNodes) => targetNodes.length > 0),
+      )
+      .map(([name]) => name);
     if (targetNames.length === 0) return [];
 
     return (await getTaxonomies())

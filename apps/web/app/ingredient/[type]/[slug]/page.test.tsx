@@ -15,7 +15,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
+import { getCategoryUrl, getIngredientEditUrl, getIngredientUrl } from '#/modules/url';
 import { byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
@@ -622,6 +622,18 @@ describe('IngredientPage', () => {
           }),
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    it('links the fix card to the ingredient file', async () => {
+      await setupApp(getPage(TEST_SPIRIT.slug));
+
+      expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
+        'href',
+        getIngredientEditUrl(TEST_SPIRIT),
+      );
+      expect(getIngredientEditUrl(TEST_SPIRIT)).toMatch(
+        /packages\/data\/data\/ingredients\/spirit\/test-spirit\.json$/,
+      );
     });
 
     it("navigates in-app to the top category from its card's Learn more", async () => {

@@ -280,17 +280,14 @@ export const getCoveredCategories = memo(
 );
 
 /**
- * The taxonomies a category belongs to: the taxonomy whose node defines it,
- * the taxonomies of the nodes classifying a loose category under them, and
- * every taxonomy covering the category itself (a root like Rum). One entry per
- * taxonomy, in taxonomy-file order.
+ * The taxonomies a category belongs to: the taxonomy whose node defines it or
+ * classifies it (for a node, the node is its own classifier), and every
+ * taxonomy covering the category itself (a root like Rum). One entry per
+ * taxonomy, alphabetical by slug.
  */
 export const getCategoryTaxonomies = memo(
   async (category: Category): Promise<TaxonomyRef[]> => {
     const refs = new Map<string, TaxonomyRef>();
-
-    const own = await getCategoryTaxonomy(category);
-    if (own) refs.set(own.slug, own);
 
     for (const node of await getClassifyingTaxonomyNodes(category)) {
       const classifying = await getCategoryTaxonomy(node);

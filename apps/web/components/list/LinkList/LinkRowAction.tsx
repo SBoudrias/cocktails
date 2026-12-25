@@ -31,7 +31,7 @@ export default function LinkRowAction({ muted = false }: { muted?: boolean }) {
       <ChevronRight
         className={cn(
           'absolute top-1/2 right-4 size-6 -translate-y-1/2',
-          muted ? 'text-muted-foreground' : 'text-foreground',
+          muted ? 'text-muted-foreground/50' : 'text-foreground',
         )}
       />
     </>

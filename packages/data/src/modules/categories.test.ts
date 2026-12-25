@@ -1,12 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import {
   getCategory,
+  getCategoryTaxonomies,
   getCategoryTaxonomy,
   getChildCategories,
   getClassifyingTaxonomyNodes,
+  getCoveredCategories,
+  getDirectChildCategories,
   getMappedCategories,
   getRelatedCategories,
+  getSiblingGroups,
 } from './categories';
+import { getTaxonomy } from './taxonomies';
 
 describe('getChildCategories', () => {
   it('returns nested child categories once', async () => {
@@ -181,5 +186,91 @@ describe('getClassifyingTaxonomyNodes', () => {
 
   it('returns nothing for a category no taxonomy classifies', async () => {
     expect(await getClassifyingTaxonomyNodes(await getCategory('aged-rum'))).toEqual([]);
+  });
+});
+
+describe('getDirectChildCategories', () => {
+  it('lists one level down, alphabetical, never the grandchildren', async () => {
+    const children = await getDirectChildCategories(
+      await getCategory('molasses-and-evaporated-cane-rums'),
+    );
+    const slugs = children.map(({ slug }) => slug);
+
+    // The meta-category's 13 direct categories; the island variants under
+    // Blended aged rum are grandchildren and stay out.
+    expect(slugs).toHaveLength(13);
+    expect(slugs).not.toContain('blended-aged-rum-jamaica');
+    expect(slugs).toEqual(slugs.toSorted());
+  });
+});
+
+describe('getSiblingGroups', () => {
+  it('groups the siblings under each parent of a multi-parent category', async () => {
+    const groups = await getSiblingGroups(await getCategory('blended-aged-rum-jamaica'));
+
+    expect(
+      groups.map(({ parent, siblings }) => ({
+        parent: parent.slug,
+        siblings: siblings.map(({ slug }) => slug).toSorted(),
+      })),
+    ).toEqual([
+      {
+        parent: 'blended-aged-rum',
+        siblings: ['blended-aged-rum-barbados', 'blended-aged-rum-demerara'],
+      },
+      {
+        parent: 'jamaican-rum',
+        siblings: [
+          'blended-lightly-aged-rum-jamaica',
+          'jamaican-overproof-rum',
+          'navy-strength-jamaican-rum',
+        ],
+      },
+    ]);
+  });
+
+  it('leaves out a parent whose children do not substitute for each other', async () => {
+    // Vodka is a flavor island: its children cannot stand in for one
+    // another, so Chocolate vodka has no sibling group under it.
+    expect(await getSiblingGroups(await getCategory('chocolate-vodka'))).toEqual([]);
+  });
+});
+
+describe('getCoveredCategories', () => {
+  it('resolves the categories a taxonomy covers', async () => {
+    const covered = await getCoveredCategories(await getTaxonomy('smugglers-cove'));
+
+    expect(covered.map(({ slug }) => slug)).toEqual(['rum']);
+  });
+});
+
+describe('getCategoryTaxonomies', () => {
+  it('names the taxonomy whose node defines the category', async () => {
+    // Blended aged rum has no loose file: Smuggler's Cove defines it.
+    expect(
+      (await getCategoryTaxonomies(await getCategory('blended-aged-rum'))).map(
+        ({ slug }) => slug,
+      ),
+    ).toEqual(['smugglers-cove']);
+  });
+
+  it('names the taxonomy classifying a loose category below a node', async () => {
+    // Blended aged rum (Jamaica) is no node: its node parent classifies it.
+    expect(
+      (await getCategoryTaxonomies(await getCategory('blended-aged-rum-jamaica'))).map(
+        ({ slug }) => slug,
+      ),
+    ).toEqual(['smugglers-cove']);
+  });
+
+  it('names every taxonomy covering a root category', async () => {
+    // Rum is the cover of both taxonomies: both link from its page.
+    expect(
+      (await getCategoryTaxonomies(await getCategory('rum'))).map(({ slug }) => slug),
+    ).toEqual(['minimalist-tiki', 'smugglers-cove']);
+  });
+
+  it('returns nothing for a category no taxonomy covers or classifies', async () => {
+    expect(await getCategoryTaxonomies(await getCategory('aged-rum'))).toEqual([]);
   });
 });

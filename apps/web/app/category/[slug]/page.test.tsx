@@ -1,4 +1,4 @@
-import type { Recipe } from '@cocktails/data';
+import type { Category, Recipe } from '@cocktails/data';
 import {
   getCategory,
   getCategoryTaxonomies,
@@ -98,9 +98,20 @@ const { substitutes: bigMembers, counts: bigMemberCounts } = shelf(
 // The category's own subcategories, for the nested-children list.
 const childCategories = [category('Test aged variant'), category('Test other variant')];
 
+// A category naming two parents: the hierarchy block trails both chains.
+const otherParentCategory = category('Test other parent');
+const MULTI_PARENT_CATEGORY = {
+  slug: 'test-multi-parent-gin',
+  name: 'Test multi-parent gin',
+} as const;
+const multiParentCategory = category(MULTI_PARENT_CATEGORY.name, {
+  parents: [parentCategory, otherParentCategory],
+});
+
 const categoriesBySlug = new Map([
   [testCategory.slug, testCategory],
   [bigCategory.slug, bigCategory],
+  [multiParentCategory.slug, multiParentCategory],
 ]);
 
 vi.mocked(getCategory).mockImplementation(async (slug) => {
@@ -287,37 +298,41 @@ describe('CategoryPage', () => {
       const broadChildren = Array.from({ length: 7 }, (unused, index) =>
         category(`Test broad child ${index + 1}`),
       );
+      // Counts scrambled against the alphabetical order, so only sorting by
+      // bottle count puts the right five children first.
+      const broadCounts = [1, 7, 2, 6, 3, 5, 4];
+      const countOf = (child: Category) => broadCounts[broadChildren.indexOf(child)]!;
       vi.mocked(getDirectChildCategories).mockResolvedValue(broadChildren);
-      // Counts descend with the index: the most populated children lead.
       vi.mocked(getCategoryBottleCounts).mockResolvedValue(
-        new Map(
-          broadChildren.map((child, index) => [child.slug, broadChildren.length - index]),
-        ),
+        new Map(broadChildren.map((child) => [child.slug, countOf(child)])),
       );
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const hierarchy = hierarchyGroup();
       const sorted = broadChildren.toSorted(
-        (a, b) =>
-          broadChildren.length -
-          broadChildren.indexOf(b) -
-          (broadChildren.length - broadChildren.indexOf(a)),
+        (a, b) => countOf(b) - countOf(a) || a.name.localeCompare(b.name),
       );
 
-      // The five most populated children show inline.
-      for (const child of sorted.slice(0, 5)) {
+      // The five most populated children show inline, most populated first.
+      const previewLinks = sorted.slice(0, 5).map((child) =>
+        within(hierarchy).getByRole('link', {
+          name: `${child.name} ${countOf(child)}`,
+        }),
+      );
+      expect(previewLinks.map((link) => link.getAttribute('href'))).toEqual(
+        sorted.slice(0, 5).map((child) => getCategoryUrl(child)),
+      );
+      for (const [index, link] of previewLinks.entries()) {
+        if (index === 0) continue;
         expect(
-          within(hierarchy).getByRole('link', {
-            name: `${child.name} ${broadChildren.length - broadChildren.indexOf(child)}`,
-          }),
-        ).toBeInTheDocument();
+          previewLinks[index - 1]!.compareDocumentPosition(link) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
       }
 
-      // The rest wait behind the see-all row's drawer.
-      const overTheCap = sorted.slice(5);
-      expect(overTheCap.length).toBeGreaterThan(0);
-      for (const child of overTheCap) {
+      // The two least populated wait behind the see-all row's drawer.
+      for (const child of sorted.slice(5)) {
         expect(
           within(hierarchy).queryByRole('link', { name: new RegExp(child.name) }),
         ).not.toBeInTheDocument();
@@ -327,25 +342,98 @@ describe('CategoryPage', () => {
           name: `See all ${broadChildren.length} direct subcategories`,
         }),
       ).toBeInTheDocument();
+
+      // keepMounted: the closed sheet holds every direct subcategory, so
+      // every subcategory link ships in the static export's HTML.
+      const sheet = screen.getAllByRole('dialog', { hidden: true })[0]!;
+      expect(sheet).toHaveTextContent(`Subcategories of ${TEST_CATEGORY.name}`);
+      expect(within(sheet).getAllByRole('link', { hidden: true })).toHaveLength(
+        broadChildren.length,
+      );
     });
 
-    it('links the taxonomy the category belongs to', async () => {
-      const taxonomy = { name: 'Test taxonomy', slug: 'test-taxonomy' };
-      vi.mocked(getCategoryTaxonomies).mockResolvedValue([taxonomy]);
+    it('links every taxonomy the category belongs to', async () => {
+      const taxonomies = [
+        { name: 'Test taxonomy', slug: 'test-taxonomy' },
+        { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+      ];
+      vi.mocked(getCategoryTaxonomies).mockResolvedValue(taxonomies);
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      expect(
-        within(hierarchyGroup()).getByRole('link', { name: taxonomy.name }),
-      ).toHaveAttribute('href', getTaxonomyUrl(taxonomy));
+      for (const taxonomy of taxonomies) {
+        expect(
+          within(hierarchyGroup()).getByRole('link', { name: taxonomy.name }),
+        ).toHaveAttribute('href', getTaxonomyUrl(taxonomy));
+      }
     });
 
-    it('links the taxonomy for free', async () => {
+    it('links no taxonomy for a loose category', async () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
+      const taxonomyHrefs = within(hierarchyGroup())
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href') ?? '')
+        .filter((href) => href.startsWith('/taxonomy/'));
+      expect(taxonomyHrefs).toEqual([]);
+    });
+
+    it('stacks both ancestor trails of a multi-parent category', async () => {
+      await setupApp(await getCategoryPage(MULTI_PARENT_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      const rootLink = within(hierarchy).getByRole('link', { name: rootGin.name });
+      const parentLink = within(hierarchy).getByRole('link', {
+        name: parentCategory.name,
+      });
+      const otherParentLink = within(hierarchy).getByRole('link', {
+        name: otherParentCategory.name,
+      });
+
+      // The first trail runs root → parent; the second parent's trail follows.
       expect(
-        within(hierarchyGroup()).queryByRole('link', { name: 'Test taxonomy' }),
-      ).not.toBeInTheDocument();
+        rootLink.compareDocumentPosition(parentLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        parentLink.compareDocumentPosition(otherParentLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('quiets an empty subcategory next to populated ones', async () => {
+      vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map([
+          [childCategories[0]!.slug, 7],
+          [childCategories[1]!.slug, 0],
+        ]),
+      );
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      expect(within(hierarchy).getByText(childCategories[1]!.name)).toHaveClass(
+        'text-foreground/55',
+      );
+      expect(within(hierarchy).getByText(childCategories[0]!.name)).not.toHaveClass(
+        'text-foreground/55',
+      );
+    });
+
+    it('keeps empty subcategories at full weight when none holds a bottle', async () => {
+      vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map(childCategories.map((child) => [child.slug, 0])),
+      );
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      for (const child of childCategories) {
+        expect(within(hierarchy).getByText(child.name)).not.toHaveClass(
+          'text-foreground/55',
+        );
+      }
     });
 
     it('chips what the other taxonomy calls the category', async () => {
@@ -404,6 +492,28 @@ describe('CategoryPage', () => {
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
 
+    it('merges a multi-parent sibling set under one label, each sibling once', async () => {
+      const shared = category('Test shared sibling');
+      const other = category('Test other sibling');
+      // Both parents list the shared sibling: the chips hold it once.
+      vi.mocked(getSiblingGroups).mockResolvedValue([
+        { parent: parentCategory, siblings: [shared] },
+        { parent: otherParentCategory, siblings: [shared, other] },
+      ]);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      expect(within(hierarchy).getByText('Sibling categories')).toBeInTheDocument();
+      expect(within(hierarchy).getAllByRole('link', { name: shared.name })).toHaveLength(
+        1,
+      );
+      expect(within(hierarchy).getByRole('link', { name: other.name })).toHaveAttribute(
+        'href',
+        getCategoryUrl(other),
+      );
+    });
+
     it('renders no hierarchy block for a category with no lineage at all', async () => {
       await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
 
@@ -415,8 +525,15 @@ describe('CategoryPage', () => {
 
       const description = screen.getByText(testCategory.description!);
       const hierarchy = hierarchyGroup();
+      const membersGroup = screen.getByRole('group', {
+        name: `Examples of ${TEST_CATEGORY.name}`,
+      });
       expect(
         description.compareDocumentPosition(hierarchy) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        hierarchy.compareDocumentPosition(membersGroup) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
   });

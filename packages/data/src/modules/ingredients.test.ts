@@ -4,6 +4,7 @@ import type { Recipe } from '../types/Recipe.ts';
 import type { Source } from '../types/Source.ts';
 import { getCategory } from './categories';
 import {
+  getCategoryBottleCounts,
   getIngredient,
   getIngredientRecipeCounts,
   getIngredientsForCategory,
@@ -351,6 +352,22 @@ describe('getIngredientsForCategory', () => {
   });
 });
 
+describe('getCategoryBottleCounts', () => {
+  it('counts each category its whole subtree, keyed by slug', async () => {
+    const counts = await getCategoryBottleCounts([
+      await getCategory('molasses-and-evaporated-cane-rums'),
+      await getCategory('fresh-cane-juice-rums'),
+      await getCategory('black-pot-still-rum'),
+    ]);
+
+    // The same numbers the categories' pages show: the whole subtree, the
+    // meta-category included, and 0 for a category holding no bottle.
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(123);
+    expect(counts.get('fresh-cane-juice-rums')).toBe(45);
+    expect(counts.get('black-pot-still-rum')).toBe(0);
+  });
+});
+
 describe('getTaxonomySubstitutes', () => {
   it('offers the mapped categories of the taxonomy mapping as options', async () => {
     // Appleton 12 declares Blended aged rum (Jamaica): its own mapsTo names
@@ -457,6 +474,48 @@ describe('getTaxonomySubstitutes', () => {
       type: 'bottle',
       bottle: expect.objectContaining({ name: expect.any(String) }),
     });
+  });
+
+  it('merges the bottles of two mapped nodes, most-used first, each once', async () => {
+    // A bottle declaring Minimalist Tiki's Aged Jamaican rum maps into two
+    // Smuggler's Cove nodes (Black blended rum and Blended aged rum): the
+    // options are both nodes' bottles, merged by recipe count, each once.
+    const ingredient = await getIngredient('spirit', 'appleton-12');
+    const agedJamaicanRum = await getCategory('aged-jamaican-rum');
+    const blackBlendedRum = await getIngredientsForCategory(
+      await getCategory('black-blended-rum'),
+    );
+    const blendedAgedRum = await getIngredientsForCategory(
+      await getCategory('blended-aged-rum'),
+    );
+
+    const options = await getTaxonomySubstitutes({
+      ...ingredient,
+      slug: 'test-aged-jamaican-rum',
+      categories: [agedJamaicanRum],
+    });
+
+    const [mapping] = options;
+    expect(mapping?.taxonomy).toEqual({
+      name: "Smuggler's Cove",
+      slug: 'smugglers-cove',
+    });
+    const bottleSlugs = (mapping?.options ?? []).map((option) =>
+      option.type === 'bottle' ? option.bottle.slug : `category/${option.category.slug}`,
+    );
+    expect(bottleSlugs.every((slug) => !slug.startsWith('category/'))).toBe(true);
+
+    // Both mapped nodes' bottles, no bottle twice.
+    const union = new Set(
+      [...blackBlendedRum, ...blendedAgedRum].map(({ slug }) => slug),
+    );
+    expect(new Set(bottleSlugs)).toEqual(union);
+    expect(bottleSlugs).toHaveLength(union.size);
+
+    // Most-used first: the recipe counts descend.
+    const recipeCounts = await getIngredientRecipeCounts();
+    const counts = bottleSlugs.map((slug) => recipeCounts.get(slug) ?? 0);
+    expect(counts).toEqual(counts.toSorted((a, b) => b - a));
   });
 
   it('offers no taxonomy options for a category no taxonomy classifies', async () => {

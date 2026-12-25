@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getTaxonomies, getTaxonomy } from './taxonomies';
+import type { Taxonomy } from '../types/Taxonomy.ts';
+import { getMappedTaxonomies, getTaxonomies, getTaxonomy } from './taxonomies';
 
 // The shipped definitions: these are the taxonomies the app and the data
 // checks read, so the tests assert the shape of the real files rather than a
@@ -38,6 +39,37 @@ describe('getTaxonomy', () => {
   it('throws for an unknown slug', async () => {
     await expect(getTaxonomy('no-such-taxonomy')).rejects.toThrow(
       'Taxonomy not found: no-such-taxonomy',
+    );
+  });
+});
+
+describe('getMappedTaxonomies', () => {
+  it('resolves the taxonomies a taxonomy maps into', async () => {
+    expect(await getMappedTaxonomies(taxonomy('smugglers-cove'))).toEqual([
+      { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
+    ]);
+    expect(await getMappedTaxonomies(taxonomy('minimalist-tiki'))).toEqual([
+      { name: "Smuggler's Cove", slug: 'smugglers-cove' },
+    ]);
+  });
+
+  it('leaves out a target every node maps to nothing in', async () => {
+    // A taxonomy whose whole mapping into another is [] maps into nothing:
+    // the other taxonomy's chip would name a mapping that is not there.
+    const unmapped: Taxonomy = {
+      ...taxonomy('smugglers-cove'),
+      slug: 'test-unmapped-target',
+      mapsTo: { 'Minimalist Tiki': { 'Aged cachaça': [], 'Blended aged rum': [] } },
+    };
+
+    expect(await getMappedTaxonomies(unmapped)).toEqual([]);
+  });
+
+  it('returns nothing for a taxonomy with no mapping at all', async () => {
+    const { mapsTo: _mapsTo, ...unmapped } = taxonomy('smugglers-cove');
+
+    expect(await getMappedTaxonomies({ ...unmapped, slug: 'test-no-mapping' })).toEqual(
+      [],
     );
   });
 });

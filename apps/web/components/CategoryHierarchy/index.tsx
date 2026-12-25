@@ -1,12 +1,6 @@
 import type { Category, TaxonomyRef } from '@cocktails/data';
-import {
-  getCategoryTaxonomies,
-  getDirectChildCategories,
-  getMappedCategories,
-  getSiblingGroups,
-} from '@cocktails/data/categories';
-import { getCategoryBottleCounts } from '@cocktails/data/ingredients';
-import { BookOpen, ChevronRight } from 'lucide-react';
+import { cn } from 'cn';
+import { BookOpen, ChevronRight, CornerDownRight } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useId } from 'react';
 import { LinkListItem } from '#/components/list/LinkList';
@@ -14,13 +8,14 @@ import StickyGroupHeader from '#/components/list/StickyGroupHeader';
 import ListDrawer from '#/components/ListDrawer';
 import { List, ListSubheader } from '#/components/ui/list';
 import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
+import type { CategoryHierarchyData } from './load';
 
 /** How many direct subcategories the block lists before the see-all row:
  * the most populated ones lead, the drawer holds the rest. */
 const CHILD_PREVIEW_COUNT = 5;
 
-/** How many siblings still show as chips inside the block; a broader family
- * gets a row per parent instead. */
+/** How many siblings of one parent still show as chips inside the block; a
+ * broader family gets a quiet row to the parent instead. */
 const SIBLING_CHIP_LIMIT = 4;
 
 const chipClass =
@@ -29,101 +24,6 @@ const chipClass =
 /** "1 bottle", "3 bottles": a bottle count with its unit. */
 function bottlesLabel(count: number): string {
   return `${count} ${count === 1 ? 'bottle' : 'bottles'}`;
-}
-
-/**
- * A category's ancestor paths: the chain from a root down to each parent, so
- * a category naming two parents trails both. A cycle in the data is clipped
- * instead of looping forever.
- */
-function ancestorChains(category: Category): Category[][] {
-  const chainsTo = (node: Category, path: Set<string>): Category[][] => {
-    const parents = node.parents.filter((parent) => !path.has(parent.slug));
-    if (parents.length === 0) return [[node]];
-
-    const branch = new Set(path).add(node.slug);
-    return parents.flatMap((parent) =>
-      chainsTo(parent, branch).map((chain) => [...chain, node]),
-    );
-  };
-
-  return category.parents.flatMap((parent) => chainsTo(parent, new Set([category.slug])));
-}
-
-/** Everything the hierarchy block draws. */
-export type CategoryHierarchyData = {
-  category: Category;
-  /** Bottles the category classifies, its child categories included. */
-  bottleCount: number;
-  /** The ancestor trails above the category, one per parent path. */
-  chains: Category[][];
-  /** The direct subcategories, most populated first, with their counts. */
-  children: { category: Category; bottleCount: number }[];
-  /** Siblings under each parent whose children substitute for each other. */
-  siblingGroups: { parent: Category; siblings: Category[] }[];
-  /** Every sibling once, alphabetical. */
-  siblings: Category[];
-  taxonomies: TaxonomyRef[];
-  mappings: Awaited<ReturnType<typeof getMappedCategories>>;
-};
-
-/**
- * What the hierarchy block needs, loaded by the page: a category's lineage in
- * the category tree, the taxonomies it belongs to and what the other
- * taxonomies call it. Undefined when the category sits alone — no parents, no
- * children, no siblings, no taxonomy and no mapping — the page then draws no
- * block at all.
- */
-export async function getCategoryHierarchy(
-  category: Category,
-  bottleCount: number,
-): Promise<CategoryHierarchyData | undefined> {
-  const [childCategories, siblingGroups, taxonomies, mappings] = await Promise.all([
-    getDirectChildCategories(category),
-    getSiblingGroups(category),
-    getCategoryTaxonomies(category),
-    getMappedCategories(category),
-  ]);
-
-  const chains = ancestorChains(category);
-  const siblings = [
-    ...new Map(
-      siblingGroups
-        .flatMap(({ siblings: groupSiblings }) => groupSiblings)
-        .map((sibling) => [sibling.slug, sibling] as const),
-    ).values(),
-  ].toSorted((a, b) => a.name.localeCompare(b.name));
-
-  if (
-    chains.length === 0 &&
-    childCategories.length === 0 &&
-    siblings.length === 0 &&
-    taxonomies.length === 0 &&
-    mappings.length === 0
-  ) {
-    return undefined;
-  }
-
-  const counts = await getCategoryBottleCounts([...childCategories, ...siblings]);
-  const children = childCategories
-    // The most populated subcategories lead; ties go by name.
-    .toSorted(
-      (a, b) =>
-        (counts.get(b.slug) ?? 0) - (counts.get(a.slug) ?? 0) ||
-        a.name.localeCompare(b.name),
-    )
-    .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
-
-  return {
-    category,
-    bottleCount,
-    chains,
-    children,
-    siblingGroups,
-    siblings,
-    taxonomies,
-    mappings,
-  };
 }
 
 /** One chain of the ancestor trail: each ancestor a link, › between them. */
@@ -168,7 +68,7 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
   if (taxonomies.length === 0) return null;
 
   return (
-    <span className="flex shrink-0 items-center gap-2">
+    <span className="flex flex-wrap items-center justify-end gap-2">
       {taxonomies.map((taxonomy) => (
         <Link
           key={taxonomy.slug}
@@ -181,6 +81,32 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
         </Link>
       ))}
     </span>
+  );
+}
+
+/**
+ * A broad sibling family: one quiet row per parent, linking the parent's own
+ * page (which lists every child, the siblings included) — quieter than the
+ * subcategory rows above, since it is a signpost, not a child.
+ */
+function SiblingGroupRow({
+  parent,
+  siblingCount,
+}: {
+  parent: Category;
+  siblingCount: number;
+}) {
+  return (
+    <li>
+      <Link
+        href={getCategoryUrl(parent)}
+        className="flex w-full items-center justify-between gap-2 border-b px-4 py-3 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      >
+        {siblingCount} sibling {siblingCount === 1 ? 'category' : 'categories'} under{' '}
+        {parent.name}
+        <ChevronRight className="size-4 shrink-0" aria-hidden="true" />
+      </Link>
+    </li>
   );
 }
 
@@ -217,6 +143,11 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
     <LinkListItem
       key={child.slug}
       href={getCategoryUrl(child)}
+      leading={
+        // A step-in under the you-are-here row: the subcategories hang below
+        // the category, the same step-in marker the taxonomy tree uses.
+        <CornerDownRight className="size-4 text-muted-foreground" aria-hidden="true" />
+      }
       primary={child.name}
       secondary={
         child.description && <span className="line-clamp-1">{child.description}</span>
@@ -226,12 +157,21 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
     />
   );
 
+  // A drawer trigger sits mid-block when more rows follow it: it needs the
+  // row divider there, or it fuses into the next section.
+  const hasRowsAfterChildren = mappings.length > 0 || siblings.length > 0;
+  // Small families stay tappable as chips; a parent group over the limit
+  // gets a quiet row to the parent instead.
+  const siblingsFitAsChips = siblingGroups.every(
+    ({ siblings: groupSiblings }) => groupSiblings.length <= SIBLING_CHIP_LIMIT,
+  );
+
   return (
     <List>
       <li>
         <List role="group" aria-labelledby={titleId}>
           <StickyGroupHeader id={headerId}>
-            <span className="flex items-center justify-between gap-2">
+            <span className="flex flex-wrap items-center justify-between gap-2 gap-y-1">
               <span id={titleId}>Hierarchy</span>
               <TaxonomyLinks taxonomies={taxonomies} />
             </span>
@@ -261,7 +201,10 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
                   description={`Every direct subcategory of ${category.name}, with the bottles each classifies.`}
                   keepContentMounted
                   trigger={`See all ${children.length} direct subcategories`}
-                  triggerClassName="flex w-full items-center justify-center gap-1 px-4 py-3 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                  triggerClassName={cn(
+                    'flex w-full items-center justify-center gap-1 px-4 py-3 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50',
+                    hasRowsAfterChildren && 'border-b',
+                  )}
                 >
                   <List>
                     <li>
@@ -284,7 +227,7 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
               />
             ))}
             {siblings.length > 0 &&
-              (siblings.length <= SIBLING_CHIP_LIMIT ? (
+              (siblingsFitAsChips ? (
                 <ChipRow
                   label={
                     siblingGroups.length === 1
@@ -294,15 +237,23 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
                   categories={siblings}
                 />
               ) : (
-                siblingGroups.map(({ parent, siblings: groupSiblings }) => (
-                  <LinkListItem
-                    key={parent.slug}
-                    href={getCategoryUrl(parent)}
-                    primary={`${groupSiblings.length} sibling ${
-                      groupSiblings.length === 1 ? 'category' : 'categories'
-                    } under ${parent.name}`}
-                  />
-                ))
+                siblingGroups.map(({ parent, siblings: groupSiblings }) =>
+                  groupSiblings.length <= SIBLING_CHIP_LIMIT ? (
+                    <ChipRow
+                      key={parent.slug}
+                      label={`Siblings under ${parent.name}`}
+                      categories={groupSiblings.toSorted((a, b) =>
+                        a.name.localeCompare(b.name),
+                      )}
+                    />
+                  ) : (
+                    <SiblingGroupRow
+                      key={parent.slug}
+                      parent={parent}
+                      siblingCount={groupSiblings.length}
+                    />
+                  ),
+                )
               ))}
           </div>
         </List>

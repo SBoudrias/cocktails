@@ -115,9 +115,9 @@ export default function CategoryMembers({
                 <List>
                   <li>
                     <List role="group" aria-labelledby={`${headerId}-sheet`}>
-                      <li id={`${headerId}-sheet`}>
+                      <li>
                         <ListSubheader>
-                          <MemberListHeader header={header} />
+                          <MemberListHeader id={`${headerId}-sheet`} header={header} />
                         </ListSubheader>
                       </li>
                       <div className="surface">
