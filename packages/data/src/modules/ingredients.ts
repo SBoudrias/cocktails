@@ -119,13 +119,13 @@ export const getIngredientPerCategories = memo(
 );
 
 /**
- * Every bottle that belongs to a category: the ones declaring it directly
- * plus the ones from its child categories — every descendant, like the
- * category page's "Subcategories of ..." list — each once. Ordered by how
- * many recipes reference each bottle (most-used first — the common bottles
- * lead as recommendations), ties broken alphabetically.
+ * Every bottle that belongs to a category in its own hierarchy: the ones
+ * declaring it directly plus the ones from its child categories — every
+ * descendant, like the category page's "Subcategories of ..." list — each
+ * once. Ordered by how many recipes reference each bottle (most-used first —
+ * the common bottles lead as recommendations), ties broken alphabetically.
  */
-export const getIngredientsForCategory = async (
+const getOwnIngredientsForCategory = async (
   category: Category,
 ): Promise<RootIngredient[]> => {
   const ingredientsByCategories = await getIngredientPerCategories();
@@ -144,10 +144,45 @@ export const getIngredientsForCategory = async (
 };
 
 /**
+ * Every bottle a category stands for: the ones its own hierarchy holds
+ * (getOwnIngredientsForCategory, so a meta-category carries its whole
+ * subtree) plus, when a taxonomy node defines it, the bottles of the
+ * categories its taxonomy's `mapsTo` block names for it in the other
+ * taxonomies. The taxonomies name the same spirit, so a Minimalist Tiki node
+ * holding no bottle of its own still lists the Smuggler's Cove bottles its
+ * class maps to. A mapped category adds its own members only, never its own
+ * mappings. Each bottle once, most-used first.
+ */
+export const getIngredientsForCategory = memo(
+  async (category: Category): Promise<RootIngredient[]> => {
+    const own = await getOwnIngredientsForCategory(category);
+    const mappings = await getMappedCategories(category);
+    if (mappings.length === 0) return own;
+
+    const mapped = await Promise.all(
+      mappings.flatMap(({ categories }) =>
+        categories.map((mappedCategory) => getOwnIngredientsForCategory(mappedCategory)),
+      ),
+    );
+
+    const bottleSlugs = new Set<string>();
+    return [...own, ...mapped.flat()]
+      .filter(({ slug }) => {
+        const isUnique = !bottleSlugs.has(slug);
+        bottleSlugs.add(slug);
+        return isUnique;
+      })
+      .toSorted(byRecipeCountThenName(await getIngredientRecipeCounts()));
+  },
+  (category) => category.slug,
+);
+
+/**
  * The member bottles of each node of a taxonomy, keyed by node slug: what
  * getIngredientsForCategory gives its category, so a meta-category carries
- * its whole subtree. Shared by the tree's counts and the taxonomy's bottle
- * list.
+ * its whole subtree and a node also carries the bottles of the classes other
+ * taxonomies' mappings name for it. Shared by the tree's counts and the
+ * taxonomy's bottle list.
  */
 const getTaxonomyNodeMembers = memo(
   async (taxonomy: Taxonomy): Promise<Map<string, RootIngredient[]>> =>
@@ -230,10 +265,13 @@ type IngredientSubstitutions = {
 /**
  * The substitution options a bottle's taxonomy mapping supplies: the taxonomy
  * nodes classifying its declared categories map into the other taxonomies,
- * and every mapped node contributes either its bottles (the node holds some)
- * or the category itself (it holds none — the style the other taxonomy calls
- * this one). The bottle itself and the categories it declares stay out — the
- * page already leads with them.
+ * and every mapped node contributes either its bottles (the node holds some
+ * of its own) or the category itself (it holds none — the style the other
+ * taxonomy calls this one), carrying the bottle count its page lists. A
+ * mapped node contributes the bottles it holds itself, never the ones its
+ * own mapping adds: those belong to a third taxonomy, whose group of the
+ * drawer would list them a second time. The bottle itself and the categories
+ * it declares stay out — the page already leads with them.
  */
 async function findTaxonomySubstitutions(
   ingredient: RootIngredient,
@@ -251,7 +289,7 @@ async function findTaxonomySubstitutions(
     string,
     {
       taxonomy: TaxonomyRef;
-      categories: Category[];
+      categories: { category: Category; bottleCount: number }[];
       bottles: RootIngredient[];
       seen: { bottles: Set<string>; categories: Set<string> };
     }
@@ -273,7 +311,7 @@ async function findTaxonomySubstitutions(
       for (const mappedCategory of categories) {
         if (declaredSlugs.has(mappedCategory.slug)) continue;
 
-        const members = await getIngredientsForCategory(mappedCategory);
+        const members = await getOwnIngredientsForCategory(mappedCategory);
         if (members.length > 0) {
           for (const bottle of members) {
             if (bottle.slug === ingredient.slug || group.seen.bottles.has(bottle.slug)) {
@@ -287,7 +325,11 @@ async function findTaxonomySubstitutions(
 
         if (group.seen.categories.has(mappedCategory.slug)) continue;
         group.seen.categories.add(mappedCategory.slug);
-        group.categories.push(mappedCategory);
+        group.categories.push({
+          category: mappedCategory,
+          // The node's own page lists the bottles its class maps to as well.
+          bottleCount: (await getIngredientsForCategory(mappedCategory)).length,
+        });
       }
     }
   }
@@ -299,11 +341,11 @@ async function findTaxonomySubstitutions(
     .map(({ taxonomy, categories, bottles }) => ({
       taxonomy,
       options: [
-        // A mapped node holding no bottle: the category itself, its count 0.
-        ...categories.map((category): TaxonomySubstitutionOption => ({
+        // A mapped node holding no bottle of its own: the category itself.
+        ...categories.map(({ category, bottleCount }): TaxonomySubstitutionOption => ({
           type: 'category',
           category,
-          bottleCount: 0,
+          bottleCount,
         })),
         ...bottles
           .toSorted(byRecipeCountThenName(recipeCounts))
