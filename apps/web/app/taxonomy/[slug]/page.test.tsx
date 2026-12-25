@@ -1,7 +1,11 @@
 import type { Category, Taxonomy, TaxonomyRef } from '@cocktails/data';
 import { getCategory, getCoveredCategories } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
-import { getTaxonomyNodeCounts } from '@cocktails/data/ingredients';
+import {
+  getCategoryBottleCounts,
+  getIngredientPerCategories,
+  getTaxonomyNodeCounts,
+} from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getMappedTaxonomies, getTaxonomy } from '@cocktails/data/taxonomies';
 import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
@@ -19,6 +23,8 @@ vi.mock('@cocktails/data/categories', async (importOriginal) => ({
 }));
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
+  getCategoryBottleCounts: vi.fn(),
+  getIngredientPerCategories: vi.fn(),
   getTaxonomyNodeCounts: vi.fn(),
 }));
 vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
@@ -182,10 +188,147 @@ const deepTaxonomy: Taxonomy = {
   ],
 };
 
+// A two-cover taxonomy with bottle-holding parents (the Agave shape): covers
+// Tequila and Mezcal, where Tequila (blanco) and Tequila añejo hold direct
+// bottles AND have bar-side sub-classes hanging off them.
+const tequilaCover = category('Test tequila');
+const mezcalCover = category('Test mezcal');
+const tequilaBlanco = category('Test tequila blanco', { parents: [tequilaCover] });
+const tequilaAncestral = category('Test tequila ancestral', { parents: [tequilaBlanco] });
+const highProofTequila = category('Test high-proof tequila', {
+  parents: [tequilaBlanco],
+});
+const tequilaAnejo = category('Test tequila anejo', { parents: [tequilaCover] });
+const tequilaCristalino = category('Test tequila cristalino', {
+  parents: [tequilaAnejo],
+});
+const tequilaReposado = category('Test tequila reposado', { parents: [tequilaCover] });
+const mezcalEspadin = category('Test mezcal espadin', { parents: [mezcalCover] });
+const mezcalTobala = category('Test mezcal tobala', { parents: [mezcalCover] });
+
+const { substitutes: tequilaBlancoMembers } = shelf(
+  [
+    ['Blanco First', 9],
+    ['Blanco Second', 6],
+    ['Blanco Third', 3],
+  ],
+  [tequilaBlanco],
+);
+const { substitutes: tequilaAncestralMembers } = shelf(
+  [['Ancestral First', 4]],
+  [tequilaAncestral],
+);
+const { substitutes: tequilaAnejoMembers } = shelf(
+  [
+    ['Anejo First', 5],
+    ['Anejo Second', 2],
+  ],
+  [tequilaAnejo],
+);
+const { substitutes: tequilaReposadoMembers } = shelf(
+  [['Reposado First', 7]],
+  [tequilaReposado],
+);
+const { substitutes: mezcalEspadinMembers } = shelf(
+  [
+    ['Espadin First', 8],
+    ['Espadin Second', 3],
+  ],
+  [mezcalEspadin],
+);
+
+const multiCoverTaxonomy: Taxonomy = {
+  name: 'Test agave taxonomy',
+  slug: 'test-agave-taxonomy',
+  description: 'Test agave taxonomy covering tequila and mezcal.',
+  covers: [tequilaCover.name, mezcalCover.name],
+  nodes: [
+    {
+      name: tequilaBlanco.name,
+      categoryType: 'spirit',
+      parents: [tequilaCover.name],
+      slug: tequilaBlanco.slug,
+    },
+    {
+      name: tequilaAncestral.name,
+      categoryType: 'spirit',
+      parents: [tequilaBlanco.name],
+      slug: tequilaAncestral.slug,
+    },
+    {
+      name: highProofTequila.name,
+      categoryType: 'spirit',
+      parents: [tequilaBlanco.name],
+      slug: highProofTequila.slug,
+    },
+    {
+      name: tequilaAnejo.name,
+      categoryType: 'spirit',
+      parents: [tequilaCover.name],
+      slug: tequilaAnejo.slug,
+    },
+    {
+      name: tequilaCristalino.name,
+      categoryType: 'spirit',
+      parents: [tequilaAnejo.name],
+      slug: tequilaCristalino.slug,
+    },
+    {
+      name: tequilaReposado.name,
+      categoryType: 'spirit',
+      parents: [tequilaCover.name],
+      slug: tequilaReposado.slug,
+    },
+    {
+      name: mezcalEspadin.name,
+      categoryType: 'spirit',
+      parents: [mezcalCover.name],
+      slug: mezcalEspadin.slug,
+    },
+    {
+      name: mezcalTobala.name,
+      categoryType: 'spirit',
+      parents: [mezcalCover.name],
+      slug: mezcalTobala.slug,
+    },
+  ],
+};
+
+// A single-cover taxonomy whose parent node holds direct bottles (not a
+// 0-bottle meta-category): renders as one section with the parent as a normal
+// row and its sub-class stepped in below it.
+const singleCoverBottleParentTaxonomy: Taxonomy = {
+  name: 'Test single cover bottle parent',
+  slug: 'test-single-cover-bottle-parent',
+  covers: [tequilaCover.name],
+  nodes: [
+    {
+      name: tequilaBlanco.name,
+      categoryType: 'spirit',
+      parents: [tequilaCover.name],
+      slug: tequilaBlanco.slug,
+    },
+    {
+      name: tequilaAncestral.name,
+      categoryType: 'spirit',
+      parents: [tequilaBlanco.name],
+      slug: tequilaAncestral.slug,
+    },
+    {
+      name: tequilaReposado.name,
+      categoryType: 'spirit',
+      parents: [tequilaCover.name],
+      slug: tequilaReposado.slug,
+    },
+  ],
+};
+
 const taxonomies = new Map([
   [taxonomy.slug, taxonomy],
   [flatTaxonomy.slug, flatTaxonomy],
   [deepTaxonomy.slug, deepTaxonomy],
+  [multiCoverTaxonomy.slug, multiCoverTaxonomy],
+  [singleCoverBottleParentTaxonomy.slug, singleCoverBottleParentTaxonomy],
 ]);
 
 // What each taxonomy maps into: the two systems call each other's categories
@@ -194,6 +337,16 @@ const mappedTaxonomiesBySlug = new Map<string, TaxonomyRef[]>([
   [taxonomy.slug, [{ name: flatTaxonomy.name, slug: flatTaxonomy.slug }]],
   [flatTaxonomy.slug, [{ name: taxonomy.name, slug: taxonomy.slug }]],
   [deepTaxonomy.slug, []],
+  [multiCoverTaxonomy.slug, []],
+  [singleCoverBottleParentTaxonomy.slug, []],
+]);
+
+const coveredBySlug = new Map<string, Category[]>([
+  [taxonomy.slug, [cover]],
+  [flatTaxonomy.slug, [cover]],
+  [deepTaxonomy.slug, [cover]],
+  [multiCoverTaxonomy.slug, [tequilaCover, mezcalCover]],
+  [singleCoverBottleParentTaxonomy.slug, [tequilaCover]],
 ]);
 
 const categoriesBySlug = new Map(
@@ -209,13 +362,41 @@ const categoriesBySlug = new Map(
     deepMeta,
     deepMid,
     deepLeaf,
+    tequilaBlanco,
+    tequilaAncestral,
+    highProofTequila,
+    tequilaAnejo,
+    tequilaCristalino,
+    tequilaReposado,
+    mezcalEspadin,
+    mezcalTobala,
   ].map((entry) => [entry.slug, entry] as const),
 );
+
+// Direct bottles filed under each category slug (excluding descendants):
+// meta-categories like molasses and freshCane have none, while bottle-holding
+// parents like tequilaBlanco and tequilaAnejo carry their own bottles.
+const directMembersBySlug = {
+  [agedBlend.slug]: agedBlendMembers,
+  [columnStill.slug]: columnStillMembers,
+  [agricole.slug]: agricoleMembers,
+  [tequilaBlanco.slug]: tequilaBlancoMembers,
+  [tequilaAncestral.slug]: tequilaAncestralMembers,
+  [tequilaAnejo.slug]: tequilaAnejoMembers,
+  [tequilaReposado.slug]: tequilaReposadoMembers,
+  [mezcalEspadin.slug]: mezcalEspadinMembers,
+};
 
 // The bottle count each node of the test taxonomy classifies, keyed by node
 // slug — what getTaxonomyNodeCounts returns. The data layer's
 // getIngredientsForCategory walks the whole subtree, so a meta-category
 // counts its children's bottles too.
+const tequilaBlancoSubtreeCount =
+  tequilaBlancoMembers.length + tequilaAncestralMembers.length;
+const tequilaCoverCount =
+  tequilaBlancoSubtreeCount + tequilaAnejoMembers.length + tequilaReposadoMembers.length;
+const mezcalCoverCount = mezcalEspadinMembers.length;
+
 const countsByNode = new Map<string, number>([
   [molasses.slug, agedBlendMembers.length + columnStillMembers.length],
   [freshCane.slug, agricoleMembers.length],
@@ -228,6 +409,19 @@ const countsByNode = new Map<string, number>([
   [deepMeta.slug, 0],
   [deepMid.slug, 0],
   [deepLeaf.slug, 0],
+  [tequilaBlanco.slug, tequilaBlancoSubtreeCount],
+  [tequilaAncestral.slug, tequilaAncestralMembers.length],
+  [highProofTequila.slug, 0],
+  [tequilaAnejo.slug, tequilaAnejoMembers.length],
+  [tequilaCristalino.slug, 0],
+  [tequilaReposado.slug, tequilaReposadoMembers.length],
+  [mezcalEspadin.slug, mezcalEspadinMembers.length],
+  [mezcalTobala.slug, 0],
+]);
+
+const coverCountsBySlug = new Map<string, number>([
+  [tequilaCover.slug, tequilaCoverCount],
+  [mezcalCover.slug, mezcalCoverCount],
 ]);
 
 const nodeSlugsByTaxonomy = new Map(
@@ -247,7 +441,18 @@ vi.mocked(getMappedTaxonomies).mockImplementation(
   async (entry) => mappedTaxonomiesBySlug.get(entry.slug) ?? [],
 );
 
-vi.mocked(getCoveredCategories).mockResolvedValue([cover]);
+vi.mocked(getCoveredCategories).mockImplementation(
+  async (entry) => coveredBySlug.get(entry.slug) ?? [cover],
+);
+
+vi.mocked(getIngredientPerCategories).mockResolvedValue(directMembersBySlug);
+
+vi.mocked(getCategoryBottleCounts).mockImplementation(
+  async (categories) =>
+    new Map(
+      categories.map((entry) => [entry.slug, coverCountsBySlug.get(entry.slug) ?? 0]),
+    ),
+);
 
 vi.mocked(getCategory).mockImplementation(async (slug) => {
   const found = categoriesBySlug.get(slug);
@@ -482,6 +687,105 @@ describe('TaxonomyPage', () => {
         getCategoryUrl(columnStill),
         getCategoryUrl(agedBlend),
       ]);
+    });
+
+    it('sections a multi-cover taxonomy by cover and keeps bottle-holding parents as rows with indented children', async () => {
+      await setupApp(await getTaxonomyPage(multiCoverTaxonomy.slug));
+
+      // All 8 nodes count as real categories (bottle-holding parents like
+      // Tequila blanco and Tequila añejo are categories, not meta-categories).
+      const coveredGroup = screen.getByRole('group', { name: 'Covered categories' });
+      expect(
+        within(coveredGroup).getByText(`${multiCoverTaxonomy.nodes.length} categories`),
+      ).toBeInTheDocument();
+
+      // One section per cover, each header linking to its cover category with
+      // its bottle count — never promoting bottle-holding parents to section
+      // titles.
+      const tequilaGroup = screen.getByRole('group', { name: tequilaCover.name });
+      expect(
+        within(tequilaGroup).getByRole('link', { name: `${tequilaCoverCount} bottles` }),
+      ).toHaveAttribute('href', getCategoryUrl(tequilaCover));
+      expect(
+        screen.queryByRole('group', { name: tequilaBlanco.name }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: tequilaAnejo.name }),
+      ).not.toBeInTheDocument();
+
+      // Inside Tequila: Tequila blanco renders as a depth-0 row and its two
+      // bar-side sub-classes step in (pl-7) right below it inside the same
+      // surface block.
+      const blancoLink = rowLink(tequilaGroup, tequilaBlanco, tequilaBlancoSubtreeCount);
+      const ancestralLink = rowLink(
+        tequilaGroup,
+        tequilaAncestral,
+        tequilaAncestralMembers.length,
+      );
+      const highProofLink = rowLink(tequilaGroup, highProofTequila, 0);
+      const anejoLink = rowLink(tequilaGroup, tequilaAnejo, tequilaAnejoMembers.length);
+      const cristalinoLink = rowLink(tequilaGroup, tequilaCristalino, 0);
+      const reposadoLink = rowLink(
+        tequilaGroup,
+        tequilaReposado,
+        tequilaReposadoMembers.length,
+      );
+
+      expect(blancoLink).not.toHaveClass('pl-7');
+      expect(ancestralLink).toHaveClass('pl-7');
+      expect(highProofLink).toHaveClass('pl-7');
+      expect(ancestralLink.closest('.surface')).toBe(blancoLink.closest('.surface'));
+      expect(
+        blancoLink.compareDocumentPosition(ancestralLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        ancestralLink.compareDocumentPosition(highProofLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      expect(anejoLink).not.toHaveClass('pl-7');
+      expect(cristalinoLink).toHaveClass('pl-7');
+      expect(reposadoLink).not.toHaveClass('pl-7');
+
+      // The second cover gets its own section with its own rows and count link.
+      const mezcalGroup = screen.getByRole('group', { name: mezcalCover.name });
+      expect(
+        within(mezcalGroup).getByRole('link', { name: `${mezcalCoverCount} bottles` }),
+      ).toHaveAttribute('href', getCategoryUrl(mezcalCover));
+      expect(
+        rowLink(mezcalGroup, mezcalEspadin, mezcalEspadinMembers.length),
+      ).toBeInTheDocument();
+      expect(rowLink(mezcalGroup, mezcalTobala, 0)).toBeInTheDocument();
+    });
+
+    it('keeps a bottle-holding parent as a normal row on a single-cover taxonomy', async () => {
+      await setupApp(await getTaxonomyPage(singleCoverBottleParentTaxonomy.slug));
+
+      // All 3 nodes count as categories and share one section rather than
+      // turning the bottle-holding parent into a meta-category section header.
+      const coveredGroup = screen.getByRole('group', { name: 'Covered categories' });
+      expect(
+        within(coveredGroup).getByText(
+          `${singleCoverBottleParentTaxonomy.nodes.length} categories`,
+        ),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: tequilaBlanco.name }),
+      ).not.toBeInTheDocument();
+
+      const group = screen.getByRole('group', {
+        name: `${tequilaCover.name} categories`,
+      });
+      const blancoLink = rowLink(group, tequilaBlanco, tequilaBlancoSubtreeCount);
+      const ancestralLink = rowLink(
+        group,
+        tequilaAncestral,
+        tequilaAncestralMembers.length,
+      );
+      expect(blancoLink).not.toHaveClass('pl-7');
+      expect(ancestralLink).toHaveClass('pl-7');
+      expect(ancestralLink.closest('.surface')).toBe(blancoLink.closest('.surface'));
     });
   });
 
