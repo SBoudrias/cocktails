@@ -1,6 +1,10 @@
-import type { Taxonomy } from '@cocktails/data';
+import type { Category, Taxonomy } from '@cocktails/data';
 import { getCategory, getCoveredCategories } from '@cocktails/data/categories';
-import { getTaxonomyNodeCounts } from '@cocktails/data/ingredients';
+import {
+  getCategoryBottleCounts,
+  getIngredientPerCategories,
+  getTaxonomyNodeCounts,
+} from '@cocktails/data/ingredients';
 import { getTaxonomyPageParams } from '@cocktails/data/params';
 import { getMappedTaxonomies, getTaxonomy } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
@@ -8,7 +12,10 @@ import { notFound, unstable_rethrow } from 'next/navigation';
 import AppHeader from '#/components/AppHeader';
 import VideoListCard from '#/components/card/VideoListCard';
 import CategoryChips from '#/components/CategoryChips';
-import TaxonomyTree, { type TaxonomyTreeItem } from '#/components/TaxonomyTree';
+import TaxonomyTree, {
+  type TaxonomyTreeItem,
+  type TaxonomyTreeSection,
+} from '#/components/TaxonomyTree';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 import TaxonomyDescription from './TaxonomyDescription';
@@ -18,7 +25,85 @@ type Params = { slug: string };
 type NodeTreeItem = {
   node: Taxonomy['nodes'][number];
   treeItem: TaxonomyTreeItem;
+  /** Bottles filed directly under this node (not its descendants). */
+  directBottleCount: number;
 };
+
+/**
+ * Group a taxonomy's root nodes into rendered sections:
+ *
+ * - A multi-cover taxonomy (e.g. Agave covering Tequila and Mezcal) sections
+ *   by cover, keeping bottle-holding parents (like Tequila blanco with its
+ *   sub-classes) as normal rows with their children stepped in underneath.
+ * - A single-cover taxonomy promotes pure 0-direct-bottle meta-categories
+ *   (Smuggler's Cove's Fresh cane juice / Molasses headings) to section
+ *   headers, while keeping bottle-holding parents and leaves as normal rows.
+ */
+function buildSections({
+  rootNodes,
+  coveredCategories,
+  coverCounts,
+  fallbackHeader,
+}: {
+  rootNodes: NodeTreeItem[];
+  coveredCategories: Category[];
+  coverCounts: Map<string, number>;
+  fallbackHeader: string;
+}): TaxonomyTreeSection[] {
+  if (coveredCategories.length > 1) {
+    const sections: TaxonomyTreeSection[] = [];
+    const matchedSlugs = new Set<string>();
+
+    for (const cover of coveredCategories) {
+      const items = rootNodes
+        .filter(({ node }) => node.parents?.includes(cover.name))
+        .map(({ treeItem }) => {
+          matchedSlugs.add(treeItem.category.slug);
+          return treeItem;
+        });
+
+      if (items.length > 0) {
+        sections.push({
+          title: cover.name,
+          category: cover,
+          bottleCount: coverCounts.get(cover.slug) ?? 0,
+          items,
+        });
+      }
+    }
+
+    const unmatched = rootNodes
+      .filter(({ treeItem }) => !matchedSlugs.has(treeItem.category.slug))
+      .map(({ treeItem }) => treeItem);
+    if (unmatched.length > 0) {
+      sections.push({ title: 'Categories', items: unmatched });
+    }
+
+    return sections;
+  }
+
+  const isPureMetaRoot = ({ treeItem, directBottleCount }: NodeTreeItem) =>
+    treeItem.children.length > 0 && directBottleCount === 0;
+
+  const metaRoots = rootNodes.filter(isPureMetaRoot);
+  const otherRoots = rootNodes
+    .filter((entry) => !isPureMetaRoot(entry))
+    .map(({ treeItem }) => treeItem);
+
+  if (metaRoots.length > 0) {
+    return [
+      ...metaRoots.map(({ treeItem }) => ({
+        title: treeItem.category.name,
+        category: treeItem.category,
+        bottleCount: treeItem.bottleCount,
+        items: treeItem.children,
+      })),
+      ...(otherRoots.length > 0 ? [{ title: fallbackHeader, items: otherRoots }] : []),
+    ];
+  }
+
+  return [{ title: fallbackHeader, items: otherRoots }];
+}
 
 export async function generateStaticParams(): Promise<Params[]> {
   return getTaxonomyPageParams();
@@ -50,21 +135,33 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const taxonomy = await getTaxonomy(slug);
-  const [nodeCategories, nodeCounts, coveredCategories, mappedTaxonomies] =
-    await Promise.all([
-      Promise.all(
-        taxonomy.nodes.map(async (node) => ({
-          node,
-          category: await getCategory(node.slug),
-        })),
-      ),
-      getTaxonomyNodeCounts(taxonomy),
-      getCoveredCategories(taxonomy),
-      getMappedTaxonomies(taxonomy),
-    ]);
+  const [
+    nodeCategories,
+    nodeCounts,
+    ingredientsByCategory,
+    coveredCategories,
+    mappedTaxonomies,
+  ] = await Promise.all([
+    Promise.all(
+      taxonomy.nodes.map(async (node) => ({
+        node,
+        category: await getCategory(node.slug),
+      })),
+    ),
+    getTaxonomyNodeCounts(taxonomy),
+    getIngredientPerCategories(),
+    getCoveredCategories(taxonomy),
+    getMappedTaxonomies(taxonomy),
+  ]);
+
+  const coverCounts =
+    coveredCategories.length > 1
+      ? await getCategoryBottleCounts(coveredCategories)
+      : new Map<string, number>();
 
   const nodes: NodeTreeItem[] = nodeCategories.map(({ node, category }) => ({
     node,
+    directBottleCount: ingredientsByCategory[node.slug]?.length ?? 0,
     treeItem: {
       category,
       bottleCount: nodeCounts.get(node.slug) ?? 0,
@@ -79,22 +176,31 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
   const itemsByName = new Map<string, TaxonomyTreeItem>();
   for (const { node, treeItem } of nodes) itemsByName.set(node.name, treeItem);
 
-  const roots: TaxonomyTreeItem[] = [];
-  for (const { node, treeItem } of nodes) {
-    const parents = (node.parents ?? [])
+  const rootNodes: NodeTreeItem[] = [];
+  for (const entry of nodes) {
+    const parents = (entry.node.parents ?? [])
       .map((parentName) => itemsByName.get(parentName))
       .filter((parent) => parent !== undefined);
 
-    if (parents.length === 0) roots.push(treeItem);
-    for (const parent of parents) parent.children.push(treeItem);
+    if (parents.length === 0) rootNodes.push(entry);
+    for (const parent of parents) parent.children.push(entry.treeItem);
   }
 
-  // The taxonomy's categories are its leaf nodes: the meta-categories above
-  // them only group them (Smuggler's Cove's 21 categories under its 2
-  // meta-categories).
-  const metaNames = new Set(taxonomy.nodes.flatMap((node) => node.parents ?? []));
-  const categoryCount = taxonomy.nodes.filter((node) => !metaNames.has(node.name)).length;
+  // Pure grouping meta-categories (children in the taxonomy, no bottles filed
+  // directly under them — like Smuggler's Cove's two chart headings) organize
+  // categories rather than counting as one; a bottle-holding parent (like
+  // Tequila blanco with bar-side sub-classes under it) IS a category itself.
+  const categoryCount = nodes.filter(
+    ({ treeItem, directBottleCount }) =>
+      treeItem.children.length === 0 || directBottleCount > 0,
+  ).length;
   const coverLabel = taxonomy.covers?.join(', ');
+  const sections = buildSections({
+    rootNodes,
+    coveredCategories,
+    coverCounts,
+    fallbackHeader: coverLabel ? `${coverLabel} categories` : 'Categories',
+  });
   const videos = (taxonomy.refs ?? []).filter((ref) => ref.type === 'youtube');
   const [firstVideo, ...additionalVideos] = videos;
 
@@ -119,10 +225,7 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
           </CardContent>
         </Card>
       )}
-      <TaxonomyTree
-        header={coverLabel ? `${coverLabel} categories` : 'Categories'}
-        items={roots}
-      />
+      <TaxonomyTree sections={sections} />
       {additionalVideos.length > 0 && (
         <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
       )}

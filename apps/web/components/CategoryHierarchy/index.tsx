@@ -54,11 +54,9 @@ function AncestorTrail({ chain }: { chain: Category[] }) {
 function PillSection({
   label,
   items,
-  showCounts = false,
 }: {
   label: string;
-  items: CategoryWithCount[];
-  showCounts?: boolean;
+  items: { category: Category; bottleCount?: number }[];
 }) {
   return (
     <div className="mx-4 border-t py-2.5">
@@ -68,7 +66,7 @@ function PillSection({
           <li key={item.slug}>
             <Link href={getCategoryUrl(item)} className={pillClass}>
               <span>{item.name}</span>
-              {showCounts && bottleCount > 0 && (
+              {bottleCount !== undefined && bottleCount > 0 && (
                 <span className="font-medium text-(--primary-light) tabular-nums">
                   {bottleCount}
                 </span>
@@ -318,7 +316,7 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
         <PillSection
           key={taxonomy.slug}
           label={`Also called in ${taxonomy.name}`}
-          items={categories.map((mapped) => ({ category: mapped, bottleCount: 0 }))}
+          items={categories.map((mapped) => ({ category: mapped }))}
         />
       ))}
 
@@ -331,7 +329,6 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
                 : 'Sibling categories'
             }
             items={siblings}
-            showCounts
           />
         ) : (
           siblingGroups.map(({ parent, siblings: groupSiblings }) =>
@@ -342,7 +339,6 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
                 items={groupSiblings.toSorted((a, b) =>
                   a.category.name.localeCompare(b.category.name),
                 )}
-                showCounts
               />
             ) : (
               <SiblingGroupRow

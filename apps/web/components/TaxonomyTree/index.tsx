@@ -18,13 +18,27 @@ export type TaxonomyTreeItem = {
 };
 
 /**
- * One node's row inside its section: the direct children of the section's
- * meta-category sit at depth 0, every generation below them carries one
- * step-in marker — inside the same surface block, never as a second one.
+ * One section of the taxonomy tree: a sticky header over a single `.surface`
+ * block of rows. When `category` is set (a 0-direct-bottle meta-category or a
+ * cover in a multi-cover taxonomy), the header's right edge links to that
+ * category page with its bottle count; otherwise it shows the row count.
+ */
+export type TaxonomyTreeSection = {
+  title: string;
+  category?: Category;
+  bottleCount?: number;
+  items: TaxonomyTreeItem[];
+};
+
+/**
+ * One node's row inside its section: depth 0 is the section's direct rows,
+ * stepping in per generation (`indent={depth}`, `pl-7` / `pl-10`) with a
+ * `CornerDownRight` marker — inside the same surface block, never as a second
+ * one.
  */
 type TreeRow = {
   item: TaxonomyTreeItem;
-  /** 0 for the section's own children, 1 for their descendants. */
+  /** 0 for the section's direct rows, stepping in per generation below them. */
   depth: number;
   /** The row's branch path of category slugs: a category reached through two
    * branches of a diamond gets a row per branch, each with its own key. */
@@ -144,14 +158,20 @@ function TreeSection({
   );
 }
 
-/** A meta-category's bottle count, linking to its own category page. */
-function MetaCategoryLink({ item }: { item: TaxonomyTreeItem }) {
+/** A section header's bottle count, linking to its own category page. */
+function SectionCategoryLink({
+  category,
+  bottleCount,
+}: {
+  category: Category;
+  bottleCount: number;
+}) {
   return (
     <Link
-      href={getCategoryUrl(item.category)}
+      href={getCategoryUrl(category)}
       className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-muted-foreground transition-colors hover:text-foreground"
     >
-      {item.bottleCount} {item.bottleCount === 1 ? 'bottle' : 'bottles'}
+      {bottleCount} {bottleCount === 1 ? 'bottle' : 'bottles'}
       <ChevronRight className="size-3.5" aria-hidden="true" />
     </Link>
   );
@@ -159,76 +179,48 @@ function MetaCategoryLink({ item }: { item: TaxonomyTreeItem }) {
 
 /**
  * A taxonomy's own hierarchy, one category per row linking to its category
- * page with its bottle count: a section per meta-category (a StickyGroupHeader
- * whose right side links the meta-category, over a surface block of its
- * categories), or — a flat taxonomy, whose categories all hang off the cover —
- * one section of every style.
+ * page with its bottle count: one StickyGroupHeader + `.surface` block per
+ * section (a cover in a multi-cover taxonomy, a 0-direct-bottle meta-category,
+ * or a single section for a flat/single-cover system). Nodes with children
+ * inside a section stay normal rows with their descendants stepped in below
+ * them inside the same `.surface`.
  */
-export default function TaxonomyTree({
-  items,
-  header,
-}: {
-  items: TaxonomyTreeItem[];
-  /** The section's header when the taxonomy has no meta-categories, e.g.
-   * "Rum categories". */
-  header: string;
-}) {
-  const hasPopulated = hasAnyBottles(items);
-  const metaCategories = items.filter((item) => item.children.length > 0);
-  // A root with no children of its own (no taxonomy in the data mixes the
-  // two shapes yet) keeps the flat section, one trailing block after the
-  // meta-categories rather than a section each.
-  const standaloneRoots = sortByBottles(
-    items.filter((item) => item.children.length === 0),
-  );
+export default function TaxonomyTree({ sections }: { sections: TaxonomyTreeSection[] }) {
+  const hasPopulated = sections.some((section) => hasAnyBottles(section.items));
 
   return (
     <List className="mt-4">
-      {metaCategories.length > 0 ? (
-        <>
-          {metaCategories.map((root) => (
-            <TreeSection
-              key={root.category.slug}
-              title={root.category.name}
-              right={<MetaCategoryLink item={root} />}
-              rows={flattenRows(
-                root.children,
-                0,
-                new Set([root.category.slug]),
-                [],
-                root.category.slug,
-              )}
-              hasPopulated={hasPopulated}
-            />
-          ))}
-          {standaloneRoots.length > 0 && (
-            <TreeSection
-              title={header}
-              rows={standaloneRoots.map((item) => ({
-                item,
-                depth: 0,
-                path: item.category.slug,
-              }))}
-              hasPopulated={hasPopulated}
-            />
-          )}
-        </>
-      ) : (
-        <TreeSection
-          title={header}
-          right={
-            <span className="text-xs font-normal text-muted-foreground tabular-nums">
-              {items.length}
-            </span>
-          }
-          rows={sortByBottles(items).map((item) => ({
-            item,
-            depth: 0,
-            path: item.category.slug,
-          }))}
-          hasPopulated={hasPopulated}
-        />
-      )}
+      {sections.map((section) => {
+        const key = section.category?.slug ?? section.title;
+        const rows = flattenRows(
+          section.items,
+          0,
+          new Set(section.category ? [section.category.slug] : []),
+          [],
+          key,
+        );
+
+        return (
+          <TreeSection
+            key={key}
+            title={section.title}
+            right={
+              section.category ? (
+                <SectionCategoryLink
+                  category={section.category}
+                  bottleCount={section.bottleCount ?? 0}
+                />
+              ) : (
+                <span className="text-xs font-normal text-muted-foreground tabular-nums">
+                  {rows.length}
+                </span>
+              )
+            }
+            rows={rows}
+            hasPopulated={hasPopulated}
+          />
+        );
+      })}
     </List>
   );
 }
