@@ -2,5 +2,8 @@
   "$schema": "../../schemas/category.schema.json",
   "name": "Blended aged rum (Barbados)",
   "categoryType": "spirit",
-  "parents": ["Blended aged rum", "Barbados rum"]
+  "parents": ["Blended aged rum", "Barbados rum"],
+  "mapsTo": {
+    "Minimalist Tiki": ["Moderately aged rum"]
+  }
 }

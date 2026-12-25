@@ -27,7 +27,7 @@ import {
   CardTitle,
 } from '#/components/ui/card';
 import Video from '#/components/Video';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryUrl, getIngredientEditUrl } from '#/modules/url';
 import IngredientCalculators from './IngredientCalculators';
 
 type Params = { type: string; slug: string };
@@ -70,9 +70,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       getIngredientRecipeCounts(),
     ],
   );
-  const hasSubstitutes =
-    substitution !== undefined ||
-    taxonomyOptions.some(({ options }) => options.length > 0);
+  const hasSubstitutes = substitution !== undefined || taxonomyOptions.length > 0;
 
   const topCategory = ingredient.categories[0];
   const [firstVideo, ...additionalVideos] = uniqBy(
@@ -106,12 +104,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
           )}
         </>
       }
-      footer={
-        <FixBugCard
-          fixUrl={`https://github.com/SBoudrias/cocktails/edit/main/src/data/ingredients/${ingredient.type}/${ingredient.slug}.json`}
-          m={1}
-        />
-      }
+      footer={<FixBugCard fixUrl={getIngredientEditUrl(ingredient)} m={1} />}
     >
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {!ingredient.description && topCategory?.description ? (

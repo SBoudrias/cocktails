@@ -32,7 +32,10 @@ export default function AppHeader({
           <Search className="size-6" />
         </Link>
       </AppBar>
-      {underTitle}
+      {/* With the title in the bar there is no page heading to space the
+          under-title row off: the row's own -mt-1 is measured against the
+          heading's my-2 where there is one, so give it the same gap here. */}
+      {underTitle && <div className="mt-2">{underTitle}</div>}
     </>
   );
 }

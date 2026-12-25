@@ -64,6 +64,15 @@ const TEST_JAMAICAN_RUM = {
   name: 'Test Jamaican Rum',
 } as const;
 
+// The taxonomy-only page: nothing but the mapping's options — no sibling
+// bottle, no related category — so the large shape's preview rows come from
+// the options themselves.
+const TEST_TAXONOMY_ONLY = {
+  type: 'spirit',
+  slug: 'test-taxonomy-only',
+  name: 'Test Taxonomy Only',
+} as const;
+
 // The taxonomy-mapped page: the mapped node of the other taxonomy holds
 // bottles, so the option is a bottle with its recipe count, not a category.
 const TEST_MAPPED_BOTTLE = {
@@ -150,8 +159,8 @@ const jamaicanRumTaxonomyOptions: TaxonomySubstitutionOptions[] = [
   {
     taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
     options: [
-      { type: 'category', category: mappedStyleOne },
-      { type: 'category', category: mappedStyleTwo },
+      { type: 'category', category: mappedStyleOne, bottleCount: 0 },
+      { type: 'category', category: mappedStyleTwo, bottleCount: 0 },
     ],
   },
 ];
@@ -199,6 +208,23 @@ const { substitutes: smallShelfSubstitutes } = shelf(
   ],
   [smallShelfCategory],
 );
+
+// The taxonomy-only page's options: six mapped categories, all empty — more
+// rows than the page shows inline, so the section takes the drawer shape.
+const taxonomyOnlyCategory = category('Test taxonomy-only node');
+const taxonomyOnlyOptions = Array.from({ length: 6 }, (unused, index) =>
+  category(`Test mapped option ${index + 1}`),
+);
+const taxonomyOnlyTaxonomyOptions: TaxonomySubstitutionOptions[] = [
+  {
+    taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+    options: taxonomyOnlyOptions.map((mapped) => ({
+      type: 'category',
+      category: mapped,
+      bottleCount: 0,
+    })),
+  },
+];
 
 // The taxonomy-mapped page's option: a bottle of the mapped node, with its
 // own recipe count.
@@ -267,6 +293,14 @@ const pages: Record<string, RootIngredient> = {
     refs: [],
     ingredients: [],
   },
+  [TEST_TAXONOMY_ONLY.slug]: {
+    name: TEST_TAXONOMY_ONLY.name,
+    slug: TEST_TAXONOMY_ONLY.slug,
+    type: 'spirit',
+    categories: [taxonomyOnlyCategory],
+    refs: [],
+    ingredients: [],
+  },
   [TEST_SMALL_SHELF_BOTTLE.slug]: {
     name: TEST_SMALL_SHELF_BOTTLE.name,
     slug: TEST_SMALL_SHELF_BOTTLE.slug,
@@ -309,11 +343,13 @@ const substitutionBySlug = new Map<
     { substitutes: smallShelfSubstitutes, relatedCategories: [] },
   ],
   [TEST_MAPPED_BOTTLE.slug, { substitutes: [], relatedCategories: [] }],
+  [TEST_TAXONOMY_ONLY.slug, { substitutes: [], relatedCategories: [] }],
 ]);
 
 /** The taxonomy mapping's options each bottle page gets, keyed by slug. */
 const taxonomyOptionsBySlug = new Map<string, TaxonomySubstitutionOptions[]>([
   [TEST_JAMAICAN_RUM.slug, jamaicanRumTaxonomyOptions],
+  [TEST_TAXONOMY_ONLY.slug, taxonomyOnlyTaxonomyOptions],
   [
     TEST_MAPPED_BOTTLE.slug,
     [
@@ -806,13 +842,14 @@ describe('IngredientPage', () => {
         screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
       );
 
-      // The other taxonomy's styles, each linking to its category page.
+      // The other taxonomy's styles, each linking to its category page with
+      // its bottle count trailing the name.
       const optionsGroup = screen.getByRole('group', {
         name: 'Test Minimalist Tiki substitution options',
       });
       for (const mappedStyle of [mappedStyleOne, mappedStyleTwo]) {
         expect(
-          within(optionsGroup).getByRole('link', { name: mappedStyle.name }),
+          within(optionsGroup).getByRole('link', { name: `${mappedStyle.name} 0` }),
         ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
       }
     });
@@ -832,6 +869,26 @@ describe('IngredientPage', () => {
           name: `${mappedBottle!.name} ${mappedBottleRecipeCounts.get(mappedBottle!.slug)}`,
         }),
       ).toHaveAttribute('href', getIngredientUrl(mappedBottle!));
+    });
+
+    it("previews the mapping's options when nothing else fills the slots", async () => {
+      // No sibling bottle and no related category: the three preview rows
+      // are the mapping's options, and the see-all row counts them too.
+      await setupApp(getPage(TEST_TAXONOMY_ONLY.slug));
+
+      const section = screen.getByRole('group', {
+        name: `Substitutes for ${TEST_TAXONOMY_ONLY.name}`,
+      });
+      const previewLinks = within(section).getAllByRole('link');
+      expect(previewLinks).toHaveLength(3);
+      expect(previewLinks.map((link) => link.getAttribute('href'))).toEqual(
+        taxonomyOnlyOptions.slice(0, 3).map((mapped) => getCategoryUrl(mapped)),
+      );
+      expect(
+        within(section).getByRole('button', {
+          name: `See all ${taxonomyOnlyOptions.length} substitutions`,
+        }),
+      ).toBeInTheDocument();
     });
 
     it('lists every bottle of a large category, uncapped', async () => {

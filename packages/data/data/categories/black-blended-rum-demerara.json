@@ -2,5 +2,8 @@
   "$schema": "../../schemas/category.schema.json",
   "name": "Black blended rum (Demerara)",
   "categoryType": "spirit",
-  "parents": ["Black blended rum"]
+  "parents": ["Black blended rum"],
+  "mapsTo": {
+    "Minimalist Tiki": ["Aged Demerara rum"]
+  }
 }

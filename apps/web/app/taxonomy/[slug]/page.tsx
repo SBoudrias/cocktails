@@ -1,16 +1,11 @@
 import type { Taxonomy } from '@cocktails/data';
 import { getCategory } from '@cocktails/data/categories';
-import {
-  getIngredientRecipeCounts,
-  getIngredientsForCategory,
-  getIngredientsForTaxonomy,
-} from '@cocktails/data/ingredients';
+import { getTaxonomyNodeCounts } from '@cocktails/data/ingredients';
 import { getTaxonomyPageParams } from '@cocktails/data/params';
 import { getTaxonomy } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import AppHeader from '#/components/AppHeader';
-import BottleMembers from '#/components/BottleMembers';
 import TaxonomyTree, { type TaxonomyTreeItem } from '#/components/TaxonomyTree';
 import { Card, CardContent } from '#/components/ui/card';
 
@@ -51,27 +46,28 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const taxonomy = await getTaxonomy(slug);
-  const [nodes, members, recipeCounts] = await Promise.all([
+  const [nodeCategories, nodeCounts] = await Promise.all([
     Promise.all(
-      taxonomy.nodes.map(async (node): Promise<NodeTreeItem> => {
-        const category = await getCategory(node.slug);
-
-        return {
-          node,
-          treeItem: {
-            category,
-            bottleCount: (await getIngredientsForCategory(category)).length,
-            children: [],
-          },
-        };
-      }),
+      taxonomy.nodes.map(async (node) => ({
+        node,
+        category: await getCategory(node.slug),
+      })),
     ),
-    getIngredientsForTaxonomy(taxonomy),
-    getIngredientRecipeCounts(),
+    getTaxonomyNodeCounts(taxonomy),
   ]);
 
-  // The taxonomy's own hierarchy: each node hangs under the deepest node
-  // parent it names, and the nodes hanging straight off a cover are the
+  const nodes: NodeTreeItem[] = nodeCategories.map(({ node, category }) => ({
+    node,
+    treeItem: {
+      category,
+      bottleCount: nodeCounts.get(node.slug) ?? 0,
+      children: [],
+    },
+  }));
+
+  // The taxonomy's own hierarchy: each node hangs under every taxonomy node
+  // its parents name (a node naming two nodes appears under both), and the
+  // nodes whose parents name no node of the taxonomy — a cover — are the
   // roots.
   const itemsByName = new Map<string, TaxonomyTreeItem>();
   for (const { node, treeItem } of nodes) itemsByName.set(node.name, treeItem);
@@ -101,13 +97,6 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
       <TaxonomyTree
         header={coverLabel ? `${coverLabel} categories` : 'Categories'}
         items={roots}
-      />
-      <BottleMembers
-        header={`Bottles ${taxonomy.name} classifies`}
-        drawerTitle={`${taxonomy.name} bottles`}
-        drawerDescription={`Every bottle a ${taxonomy.name} category holds, the most-used first.`}
-        members={members}
-        recipeCounts={recipeCounts}
       />
     </>
   );

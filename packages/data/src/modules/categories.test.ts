@@ -131,9 +131,30 @@ describe('getMappedCategories', () => {
     );
   });
 
-  it('returns nothing for a loose category file', async () => {
+  it('maps a loose island variant by its own block, not its node', async () => {
+    // Blended aged rum (Jamaica) is not a node: its own mapsTo narrows the
+    // three styles of its parent node down to Minimalist Tiki's Jamaican one.
+    const mappings = await getMappedCategories(
+      await getCategory('blended-aged-rum-jamaica'),
+    );
+
     expect(
-      await getMappedCategories(await getCategory('blended-aged-rum-jamaica')),
+      mappings.map(({ taxonomy, categories }) => ({
+        taxonomy,
+        categories: categories.map(({ slug }) => slug),
+      })),
+    ).toEqual([
+      {
+        taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
+        categories: ['aged-jamaican-rum'],
+      },
+    ]);
+  });
+
+  it('keeps a loose category mapping to an empty list out of every taxonomy', async () => {
+    // Black pot still unaged rum mirrors its node, which maps to nothing.
+    expect(
+      await getMappedCategories(await getCategory('black-pot-still-unaged-rum')),
     ).toEqual([]);
   });
 });

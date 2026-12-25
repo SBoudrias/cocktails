@@ -3,7 +3,7 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import type { Category } from '../types/Category.ts';
 import type { Ref } from '../types/Ref.ts';
-import type { TaxonomyRef } from '../types/Taxonomy.ts';
+import type { CategoryMapsTo, TaxonomyRef } from '../types/Taxonomy.ts';
 import { CATEGORY_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
@@ -15,6 +15,7 @@ interface CategoryFile {
   categoryType?: Category['categoryType'];
   description?: string;
   substitutable?: boolean;
+  mapsTo?: CategoryMapsTo;
   refs?: Ref[];
   parents?: string[];
 }
@@ -148,7 +149,7 @@ export const getCategoryTaxonomy = memo(
   (category) => category.slug,
 );
 
-export type CategoryMapping = {
+type CategoryMapping = {
   /** The other taxonomy this mapping names nodes in. */
   taxonomy: TaxonomyRef;
   /** The nodes of that taxonomy naming the same spirit, as categories. */
@@ -156,25 +157,28 @@ export type CategoryMapping = {
 };
 
 /**
- * What the other taxonomies call a category: the nodes its taxonomy's
- * `mapsTo` entry names in each other taxonomy, resolved as categories. A
- * taxonomy node mapping to no node at all (an empty list) leaves that
- * taxonomy out; a loose category file maps into nothing.
+ * What the other taxonomies call a category: the nodes its `mapsTo` entry
+ * names in each other taxonomy, resolved as categories. A taxonomy node takes
+ * its mapping from its taxonomy file; a loose category brings its own block,
+ * which replaces any mapping it would inherit from the nodes classifying it.
+ * An empty list leaves that taxonomy out.
  */
 export const getMappedCategories = memo(
   async (category: Category): Promise<CategoryMapping[]> => {
-    const node = (await getTaxonomyNodes()).get(category.slug);
-    if (!node) return [];
-
     const taxonomies = await getTaxonomies();
-    const ownTaxonomy = taxonomies.find(({ slug }) => slug === node.taxonomySlug);
-    if (!ownTaxonomy?.mapsTo) return [];
+    const node = (await getTaxonomyNodes()).get(category.slug);
+    const ownTaxonomy = node
+      ? taxonomies.find(({ slug }) => slug === node.taxonomySlug)
+      : undefined;
 
     const mappings: CategoryMapping[] = [];
-    for (const [targetName, nodeMapping] of Object.entries(ownTaxonomy.mapsTo)) {
-      const target = taxonomies.find(({ name }) => name === targetName);
-      const mappedNames = target ? (nodeMapping[category.name] ?? []) : [];
-      if (!target || mappedNames.length === 0) continue;
+    for (const target of taxonomies) {
+      if (target.slug === ownTaxonomy?.slug) continue;
+
+      const mappedNames = category.mapsTo
+        ? (category.mapsTo[target.name] ?? [])
+        : (ownTaxonomy?.mapsTo?.[target.name]?.[category.name] ?? []);
+      if (mappedNames.length === 0) continue;
 
       mappings.push({
         taxonomy: { name: target.name, slug: target.slug },
@@ -204,7 +208,7 @@ export const getClassifyingTaxonomyNodes = memo(
 
     // The walk stops at the first taxonomy node of each chain: the broader
     // nodes above it classify everything it does, so they add nothing.
-    const walk = async (current: Category, visited: Set<string>) => {
+    const walk = (current: Category, visited: Set<string>) => {
       if (visited.has(current.slug)) return;
       visited.add(current.slug);
 
@@ -214,11 +218,11 @@ export const getClassifyingTaxonomyNodes = memo(
       }
 
       for (const parent of current.parents) {
-        await walk(parent, visited);
+        walk(parent, visited);
       }
     };
 
-    await walk(category, new Set());
+    walk(category, new Set());
 
     return [...found.values()];
   },

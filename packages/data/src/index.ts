@@ -12,6 +12,7 @@
 
 // Types
 export type {
+  CategoryMapsTo,
   Taxonomy,
   TaxonomyMapping,
   TaxonomyNode,

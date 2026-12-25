@@ -3,6 +3,9 @@
   "name": "Pot still unaged overproof rum",
   "categoryType": "spirit",
   "parents": ["Pot still unaged rum", "Overproof rum"],
+  "mapsTo": {
+    "Minimalist Tiki": ["Unaged Jamaican overproof rum"]
+  },
   "refs": [
     {
       "type": "youtube",

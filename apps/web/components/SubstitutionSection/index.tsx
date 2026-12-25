@@ -8,6 +8,7 @@ import { LinkListItem } from '#/components/list/LinkList';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
 import ListDrawer from '#/components/ListDrawer';
 import SubstitutionLists from '#/components/SubstitutionLists';
+import { renderTaxonomyOption } from '#/components/TaxonomyOptionsList';
 import { List } from '#/components/ui/list';
 import { ingredientHasData } from '#/modules/hasData';
 import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
@@ -55,9 +56,11 @@ function renderRelatedCategory(relatedCategory: Category) {
  * - Small content (≤5 rows across the lists) keeps the plain lists on
  *   the page: the substitution-friendly categories first, the taxonomy
  *   mapping's options next, then the bottles, every row a direct link.
- * - Larger content shows the three most-used substitute bottles as plain
- *   rows — real content, each a direct link — with a see-all row that
- *   opens the drawer holding the full lists: the categories first, then
+ * - Larger content shows three preview rows — real content, each a direct
+ *   link: the most-used substitute bottles first, padded with the leading
+ *   related categories and then the taxonomy mapping's options when there
+ *   are fewer bottles — with a see-all row that opens the drawer holding
+ *   the full lists: the categories and the mapping's options first, then
  *   every bottle, uncapped since the sheet scrolls. The sheet's content
  *   stays mounted while closed (keepMounted), so every substitution link
  *   remains in the static export's HTML for crawlers.
@@ -111,14 +114,21 @@ export default function SubstitutionSection({
   // the see-all row as its last row and the drawer's trigger. The
   // bottles lead — the most-used substitutes double as recommendations —
   // and a page with fewer than three of them pads the preview with the
-  // leading related categories (a bottle sitting in a non-substituting
-  // family can hold categories and no sibling bottles at all).
+  // leading related categories, then the taxonomy mapping's options (a
+  // bottle sitting in a non-substituting family can hold categories and no
+  // sibling bottles at all, and a bottle whose only options come from the
+  // mapping has nothing else to show).
   const bottleRows = Math.min(substitutes.length, PREVIEW_COUNT);
+  const categoryRows = Math.min(relatedCategories.length, PREVIEW_COUNT - bottleRows);
   const preview = [
     ...substitutes
       .slice(0, PREVIEW_COUNT)
       .map((substitute) => renderSubstitute(substitute, recipeCounts)),
     ...relatedCategories.slice(0, PREVIEW_COUNT - bottleRows).map(renderRelatedCategory),
+    ...taxonomyOptions
+      .flatMap(({ options }) => options)
+      .slice(0, PREVIEW_COUNT - bottleRows - categoryRows)
+      .map((option) => renderTaxonomyOption(option, recipeCounts)),
   ];
 
   return (

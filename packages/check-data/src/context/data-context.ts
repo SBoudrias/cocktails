@@ -28,6 +28,7 @@ interface CategoryData {
   description?: string;
   substitutable?: boolean;
   parents?: string[];
+  mapsTo?: Record<string, string[]>;
   refs?: unknown[];
 }
 
@@ -47,6 +48,7 @@ interface CollectedCategory {
   description?: string;
   substitutable?: boolean;
   parents?: readonly string[];
+  mapsTo?: Readonly<Record<string, readonly string[]>>;
   refs?: readonly unknown[];
   filepath: string;
   /** Slug of the taxonomy whose file defines the category, for a taxonomy node. */
@@ -285,6 +287,7 @@ export async function loadContext(): Promise<void> {
         description: data.description,
         substitutable: data.substitutable,
         parents: data.parents,
+        mapsTo: data.mapsTo,
         refs: data.refs,
         filepath: categoryFile,
       });

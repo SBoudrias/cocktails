@@ -15,18 +15,23 @@ export type TaxonomyTreeItem = {
 
 function TreeLevel({
   items,
-  visited,
+  ancestors,
+  surface = false,
 }: {
   items: TaxonomyTreeItem[];
-  /** The categories already on the page: a hierarchy looping back on itself
-   * renders each category once instead of nesting forever. */
-  visited: Set<string>;
+  /** The categories on the branch above this level: a hierarchy looping back
+   * on itself renders each category once instead of nesting forever. */
+  ancestors: Set<string>;
+  /** The root level paints the surface block; nested levels sit inside it. */
+  surface?: boolean;
 }) {
+  if (items.length === 0) return null;
+
   return (
-    <ul className="surface">
+    <ul className={surface ? 'surface' : undefined}>
       {items.map((item) => {
-        if (visited.has(item.category.slug)) return null;
-        visited.add(item.category.slug);
+        if (ancestors.has(item.category.slug)) return null;
+        const branch = new Set(ancestors).add(item.category.slug);
 
         return (
           <LinkListItem
@@ -37,7 +42,7 @@ function TreeLevel({
           >
             {item.children.length > 0 && (
               <div className="ml-4 border-l">
-                <TreeLevel items={item.children} visited={visited} />
+                <TreeLevel items={item.children} ancestors={branch} />
               </div>
             )}
           </LinkListItem>
@@ -69,7 +74,7 @@ export default function TaxonomyTree({
       <ListSubheader>
         <span id={headerId}>{header}</span>
       </ListSubheader>
-      <TreeLevel items={items} visited={new Set()} />
+      <TreeLevel items={items} ancestors={new Set()} surface />
     </section>
   );
 }

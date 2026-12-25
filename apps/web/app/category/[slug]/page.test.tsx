@@ -3,12 +3,13 @@ import {
   getCategory,
   getCategoryTaxonomy,
   getChildCategories,
-  getMappedCategories,
 } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import {
+  getCategoryBottleCounts,
   getIngredientRecipeCounts,
   getIngredientsForCategory,
+  getMappedCategoryOptions,
 } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
@@ -17,7 +18,7 @@ import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryEditUrl, getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import {
@@ -34,12 +35,13 @@ vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   getCategory: vi.fn(),
   getCategoryTaxonomy: vi.fn(),
   getChildCategories: vi.fn(),
-  getMappedCategories: vi.fn(),
 }));
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
+  getCategoryBottleCounts: vi.fn(),
   getIngredientsForCategory: vi.fn(),
   getIngredientRecipeCounts: vi.fn(),
+  getMappedCategoryOptions: vi.fn(),
 }));
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
@@ -149,7 +151,8 @@ beforeEach(() => {
   vi.mocked(getIngredientsForCategory).mockResolvedValue(testMembers);
   vi.mocked(getRecipeByCategory).mockResolvedValue(testRecipes);
   vi.mocked(getCategoryTaxonomy).mockResolvedValue(undefined);
-  vi.mocked(getMappedCategories).mockResolvedValue([]);
+  vi.mocked(getMappedCategoryOptions).mockResolvedValue([]);
+  vi.mocked(getCategoryBottleCounts).mockResolvedValue(new Map());
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
 });
 
@@ -251,7 +254,7 @@ describe('CategoryPage', () => {
       const taxonomyGroup = screen.getByRole('group', { name: 'Taxonomy' });
       expect(
         within(taxonomyGroup).getByRole('link', { name: taxonomy.name }),
-      ).toHaveAttribute('href', `/taxonomy/${taxonomy.slug}`);
+      ).toHaveAttribute('href', getTaxonomyUrl(taxonomy));
 
       const chipsGroup = screen.getByRole('group', { name: 'Parent categories' });
       expect(
@@ -260,30 +263,59 @@ describe('CategoryPage', () => {
       ).toBeTruthy();
     });
 
+    it('links the fix card to the taxonomy file of a node-defined category', async () => {
+      // The node has no file of its own: its definition lives in the
+      // taxonomy file.
+      const taxonomy = { name: 'Test taxonomy', slug: 'test-taxonomy' };
+      vi.mocked(getCategoryTaxonomy).mockResolvedValue(taxonomy);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
+        'href',
+        getCategoryEditUrl(testCategory, taxonomy),
+      );
+    });
+
+    it('links the fix card to the loose category file of a loose category', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
+        'href',
+        getCategoryEditUrl(testCategory),
+      );
+      expect(getCategoryEditUrl(testCategory)).toMatch(
+        /packages\/data\/data\/categories\/test-gin\.json$/,
+      );
+    });
+
     it('chips no taxonomy for a loose category', async () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       expect(screen.queryByRole('group', { name: 'Taxonomy' })).not.toBeInTheDocument();
     });
 
-    it('lists what the other taxonomy calls the category', async () => {
+    it('lists what the other taxonomy calls the category, with its bottle count', async () => {
       const mappedStyle = category('Test mapped style');
-      vi.mocked(getMappedCategories).mockResolvedValue([
+      const bottleCount = 4;
+      vi.mocked(getMappedCategoryOptions).mockResolvedValue([
         {
           taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
-          categories: [mappedStyle],
+          options: [{ type: 'category', category: mappedStyle, bottleCount }],
         },
       ]);
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // The other taxonomy's nodes for the same spirit, each a link to its
-      // own category page.
+      // own category page, its bottle count trailing the name.
       const mappingGroup = screen.getByRole('group', {
         name: 'Test Minimalist Tiki substitution options',
       });
       expect(
-        within(mappingGroup).getByRole('link', { name: mappedStyle.name }),
+        within(mappingGroup).getByRole('link', {
+          name: `${mappedStyle.name} ${bottleCount}`,
+        }),
       ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
     });
 
@@ -301,8 +333,15 @@ describe('CategoryPage', () => {
       ).toBeInTheDocument();
     });
 
-    it('renders links to nested child categories', async () => {
+    it('renders links to nested child categories, with their bottle counts', async () => {
       vi.mocked(getChildCategories).mockResolvedValue(childCategories);
+      // The counts the data layer gives each child category — its own
+      // bottles and its child categories' (getIngredientsForCategory).
+      const childBottleCounts = new Map([
+        [childCategories[0]!.slug, 7],
+        [childCategories[1]!.slug, 0],
+      ]);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(childBottleCounts);
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
@@ -310,10 +349,10 @@ describe('CategoryPage', () => {
         screen.getByText(`Subcategories of ${TEST_CATEGORY.name}`),
       ).toBeInTheDocument();
       for (const childCategory of childCategories) {
-        expect(screen.getByRole('link', { name: childCategory.name })).toHaveAttribute(
-          'href',
-          getCategoryUrl(childCategory),
-        );
+        const count = childBottleCounts.get(childCategory.slug) ?? 0;
+        expect(
+          screen.getByRole('link', { name: `${childCategory.name} ${count}` }),
+        ).toHaveAttribute('href', getCategoryUrl(childCategory));
       }
     });
 
@@ -324,6 +363,20 @@ describe('CategoryPage', () => {
         screen.getByRole('heading', { level: 1, name: TEST_CATEGORY.name }),
       ).toBeInTheDocument();
       expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    });
+
+    it('spaces the chips off the app header when the category has no recipes', async () => {
+      // Without recipes there is no page heading for the chips' negative top
+      // margin to sit against: the app header wraps them in a positive gap.
+      vi.mocked(getRecipeByCategory).mockResolvedValue([]);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
+      const chipsGroup = screen.getByRole('group', { name: 'Parent categories' });
+      const spacingWrapper = chipsGroup.closest('.mt-2');
+      expect(spacingWrapper).not.toBeNull();
+      expect(spacingWrapper).toContainElement(chipsGroup);
     });
   });
 
