@@ -176,11 +176,12 @@ export const servedOnShapes: Record<Recipe['served_on'], Shape> = {
     ].join(' '),
     facets: 'M4.8 15.6 L5.6 18.6 M11.4 9.4 L12.4 12.4 M10 5.4 L10 9.6',
   },
-  // placeholder: three rising steam curls, the heat off the drink's surface
-  // (the 'warm' badge's final geometry lands with the design)
+  // no ice: an ember flame — a copper outer flame around a moonlight-gold core
   warm: {
-    motion:
-      'M7.5 19.4 C5.6 16.6 9.4 14.8 7.5 12 C6.4 10.3 7 9 8.1 7.6 M12 20 C10.1 17.2 13.9 15.4 12 12.6 C10.9 10.9 11.5 9.6 12.6 8.2 M16.5 19.4 C14.6 16.6 18.4 14.8 16.5 12 C15.4 10.3 16 9 17.1 7.6',
+    body: 'M12.4 2.6 C15.4 6.6 18.4 10.2 18.4 14.8 A6.4 6.4 0 0 1 5.6 14.8 C5.6 11.8 6.8 9.4 8 7.8 C8.1 9.6 9 10.8 10 10.6 C10 7.6 11 4.8 12.4 2.6 Z',
+    material: 'copper',
+    solid:
+      'M12.2 11.2 C13.9 13.5 14.8 15.1 14.8 16.8 A2.8 2.8 0 0 1 9.2 16.8 C9.2 15.1 10.3 13.4 12.2 11.2 Z',
   },
   // frozen drink just after serving: the slush heaps a little above the
   // drink in a soft, slumping mound, all of it inside the glass
