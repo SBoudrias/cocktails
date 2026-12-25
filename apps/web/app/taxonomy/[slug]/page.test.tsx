@@ -83,7 +83,7 @@ const { substitutes: agricoleMembers } = shelf(
 // The description runs past the clamp: the taxonomy page shows it behind a
 // More toggle rather than pushing the hierarchy off the first screen.
 const taxonomyDescription =
-  "Test taxonomy description: the book's own categories, under the two meta-categories its chart divides them into, with the book's prose kept long enough that the page clamps it to a few lines behind a More toggle.";
+  "Test taxonomy description: the book's own categories, under the two meta-categories its chart divides them into — molasses rums by still and age tier, plus fresh cane juice rums from French Caribbean agricoles and Brazilian cachaça — kept long enough that the page clamps it to two lines behind a More toggle.";
 const taxonomy: Taxonomy = {
   name: 'Test taxonomy',
   slug: 'test-taxonomy',
@@ -491,10 +491,12 @@ function rowLink(group: HTMLElement, node: Category, bottleCount: number) {
 
 describe('TaxonomyPage', () => {
   describe('header, chips and description', () => {
-    it('renders the taxonomy name and description', async () => {
+    it('renders the taxonomy name as an h1 landmark and description', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
-      expect(screen.getByText(taxonomy.name)).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { level: 1, name: taxonomy.name }),
+      ).toBeInTheDocument();
       expect(screen.getByText(taxonomyDescription)).toBeInTheDocument();
     });
 
@@ -529,13 +531,13 @@ describe('TaxonomyPage', () => {
       const { user } = await setupApp(await getTaxonomyPage(taxonomy.slug));
 
       const description = screen.getByText(taxonomyDescription);
-      expect(description).toHaveClass('line-clamp-3');
+      expect(description).toHaveClass('line-clamp-2');
 
       const more = screen.getByRole('button', { name: 'More' });
       expect(more).toHaveAttribute('aria-expanded', 'false');
       await user.click(more);
 
-      expect(screen.getByText(taxonomyDescription)).not.toHaveClass('line-clamp-3');
+      expect(screen.getByText(taxonomyDescription)).not.toHaveClass('line-clamp-2');
       expect(screen.getByRole('button', { name: 'Less' })).toHaveAttribute(
         'aria-expanded',
         'true',
@@ -545,7 +547,7 @@ describe('TaxonomyPage', () => {
     it('leaves a short description unclamped, with no More toggle', async () => {
       await setupApp(await getTaxonomyPage(flatTaxonomy.slug));
 
-      expect(screen.getByText(flatTaxonomy.description!)).not.toHaveClass('line-clamp-3');
+      expect(screen.getByText(flatTaxonomy.description!)).not.toHaveClass('line-clamp-2');
       expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
     });
   });
@@ -601,15 +603,16 @@ describe('TaxonomyPage', () => {
       ).toBeInTheDocument();
     });
 
-    it('renders a flat taxonomy as one section of rows', async () => {
+    it('renders a flat taxonomy as one section of rows without a duplicate header count', async () => {
       await setupApp(await getTaxonomyPage(flatTaxonomy.slug));
 
       const group = screen.getByRole('group', { name: 'Rum categories' });
 
-      // The section header counts the styles it lists.
+      // The count already lives in the header chips above, so the flat section
+      // header omits a duplicate bare number on its right edge.
       expect(
-        within(group).getByText(String(flatTaxonomy.nodes.length)),
-      ).toBeInTheDocument();
+        within(group).queryByText(String(flatTaxonomy.nodes.length)),
+      ).not.toBeInTheDocument();
 
       // No bottles: every style counts zero, and each links to its category.
       for (const style of [flatStyleOne, flatStyleTwo]) {

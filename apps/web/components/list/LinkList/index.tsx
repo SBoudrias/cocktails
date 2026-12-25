@@ -21,6 +21,7 @@ export function LinkListItem<RouteType>({
   count,
   muted = false,
   indent = 0,
+  compact = false,
 }: {
   href?: LinkProps<RouteType>['href'];
   /** Leading icon (sized by the caller). */
@@ -35,14 +36,17 @@ export function LinkListItem<RouteType>({
   muted?: boolean;
   /** Inline nesting step inside one surface block (depth 3+ taxonomy rows). */
   indent?: number;
+  /** Tighter vertical rhythm for denser taxonomy lists (py-2.5, gap-0.5). */
+  compact?: boolean;
 }) {
-  // A row: 12px vertical padding, 16px sides, the bottom divider (its color
-  // from the base reset). The chevron sits absolutely at the right, the row
-  // reserving its 48px so text wraps clear of it. group/row carries the
-  // press feedback (LinkRowAction's shine sweeps on :active); overflow-clip
-  // keeps the band's travel inside the row.
+  // A row: 12px vertical padding (10px when compact), 16px sides, the bottom
+  // divider (its color from the base reset). The chevron sits absolutely at
+  // the right, the row reserving its 48px so text wraps clear of it.
+  // group/row carries the press feedback (LinkRowAction's shine sweeps on
+  // :active); overflow-clip keeps the band's travel inside the row.
   const rowClass = cn(
-    'group/row relative flex w-full items-center gap-3 overflow-clip border-b px-4 py-3 text-base transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [a]:hover:bg-muted',
+    'group/row relative flex w-full items-center gap-3 overflow-clip border-b px-4 text-base transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [a]:hover:bg-muted',
+    compact ? 'py-2.5' : 'py-3',
     indent === 1 && 'pl-7',
     indent >= 2 && 'pl-10',
     href && 'pr-12',
@@ -57,7 +61,12 @@ export function LinkListItem<RouteType>({
           {leading}
         </span>
       )}
-      <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
+      <span
+        className={cn(
+          'flex min-w-0 flex-1 flex-col text-left',
+          compact ? 'gap-0.5' : 'gap-1',
+        )}
+      >
         <span className={cn('min-w-0', muted && 'text-foreground/55')}>{primary}</span>
         {secondary && (
           <span className={cn(secondaryClass, muted && 'text-muted-foreground/65')}>

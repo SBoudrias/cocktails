@@ -23,7 +23,7 @@ export default function AppHeader({
   return (
     <>
       <AppBar>
-        <div className="grow truncate text-center text-xl/[1.6] font-medium">{title}</div>
+        <h1 className="grow truncate text-center text-xl/[1.6] font-medium">{title}</h1>
         <Link
           href={getRecipeListUrl()}
           aria-label="Search"

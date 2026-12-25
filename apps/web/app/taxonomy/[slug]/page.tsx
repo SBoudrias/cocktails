@@ -220,7 +220,7 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {taxonomy.description && (
         <Card m={1}>
-          <CardContent>
+          <CardContent className="py-3">
             <TaxonomyDescription text={taxonomy.description} />
           </CardContent>
         </Card>

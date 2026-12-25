@@ -294,12 +294,12 @@ describe('CategoryPage', () => {
       }
     });
 
-    it('caps a broad family at five subcategories, the rest in a drawer', async () => {
+    it('displays every direct subcategory inline, most populated first, with no drawer', async () => {
       const broadChildren = Array.from({ length: 7 }, (unused, index) =>
         category(`Test broad child ${index + 1}`),
       );
       // Counts scrambled against the alphabetical order, so only sorting by
-      // bottle count puts the right five children first.
+      // bottle count puts them in descending bottle order.
       const broadCounts = [1, 7, 2, 6, 3, 5, 4];
       const countOf = (child: Category) => broadCounts[broadChildren.indexOf(child)]!;
       vi.mocked(getDirectChildCategories).mockResolvedValue(broadChildren);
@@ -314,42 +314,24 @@ describe('CategoryPage', () => {
         (a, b) => countOf(b) - countOf(a) || a.name.localeCompare(b.name),
       );
 
-      // The five most populated children show inline, most populated first.
-      const previewLinks = sorted.slice(0, 5).map((child) =>
+      const childLinks = sorted.map((child) =>
         within(hierarchy).getByRole('link', {
           name: `${child.name} ${countOf(child)}`,
         }),
       );
-      expect(previewLinks.map((link) => link.getAttribute('href'))).toEqual(
-        sorted.slice(0, 5).map((child) => getCategoryUrl(child)),
+      expect(childLinks.map((link) => link.getAttribute('href'))).toEqual(
+        sorted.map((child) => getCategoryUrl(child)),
       );
-      for (const [index, link] of previewLinks.entries()) {
+      for (const [index, link] of childLinks.entries()) {
         if (index === 0) continue;
         expect(
-          previewLinks[index - 1]!.compareDocumentPosition(link) &
+          childLinks[index - 1]!.compareDocumentPosition(link) &
             Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBeTruthy();
       }
-
-      // The two least populated wait behind the see-all row's drawer.
-      for (const child of sorted.slice(5)) {
-        expect(
-          within(hierarchy).queryByRole('link', { name: new RegExp(child.name) }),
-        ).not.toBeInTheDocument();
-      }
       expect(
-        within(hierarchy).getByRole('button', {
-          name: `See all ${broadChildren.length} direct subcategories`,
-        }),
-      ).toBeInTheDocument();
-
-      // keepMounted: the closed sheet holds every direct subcategory, so
-      // every subcategory link ships in the static export's HTML.
-      const sheet = screen.getAllByRole('dialog', { hidden: true })[0]!;
-      expect(sheet).toHaveTextContent(`Subcategories of ${TEST_CATEGORY.name}`);
-      expect(within(sheet).getAllByRole('link', { hidden: true })).toHaveLength(
-        broadChildren.length,
-      );
+        within(hierarchy).queryByRole('button', { name: /direct subcategories/i }),
+      ).not.toBeInTheDocument();
     });
 
     it('links every taxonomy the category belongs to', async () => {
@@ -465,18 +447,6 @@ describe('CategoryPage', () => {
       return hierarchyGroup();
     }
 
-    /** The link standing in for a sibling set too broad to chip: the parent's
-     * page, with the count of the siblings left out and its Browse cue. */
-    function broadSiblingLink(
-      hierarchy: HTMLElement,
-      parent: Category,
-      siblingCount: number,
-    ) {
-      return within(hierarchy).getByRole('link', {
-        name: `${siblingCount} sibling categories under ${parent.name} Browse`,
-      });
-    }
-
     it('renders inside a dedicated glass card distinct from the surface lists below', async () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
@@ -489,46 +459,18 @@ describe('CategoryPage', () => {
       expect(within(hierarchyGroup()).getByText(/2 paths/)).toBeInTheDocument();
     });
 
-    it('chips a single sibling under its parent with singular phrasing', async () => {
+    it('shows a sibling box at the same level for a single sibling, linking to its parent', async () => {
       const sibling = category('Test sibling gin');
       const hierarchy = await hierarchyWithSiblings([
         { parent: parentCategory, siblings: [sibling] },
       ]);
 
       expect(
-        within(hierarchy).getByText(`Sibling under ${parentCategory.name}`),
-      ).toBeInTheDocument();
-      expect(within(hierarchy).getByRole('link', { name: sibling.name })).toHaveAttribute(
-        'href',
-        getCategoryUrl(sibling),
-      );
+        within(hierarchy).getByRole('link', { name: '1 sibling category' }),
+      ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
 
-    it('chips multiple siblings under their parent with their bottle counts', async () => {
-      const siblingOne = category('Test sibling one');
-      const siblingTwo = category('Test sibling two');
-      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
-        new Map([
-          [siblingOne.slug, 4],
-          [siblingTwo.slug, 0],
-        ]),
-      );
-      const hierarchy = await hierarchyWithSiblings([
-        { parent: parentCategory, siblings: [siblingOne, siblingTwo] },
-      ]);
-
-      expect(
-        within(hierarchy).getByText(`Siblings under ${parentCategory.name}`),
-      ).toBeInTheDocument();
-      expect(
-        within(hierarchy).getByRole('link', { name: `${siblingOne.name} 4` }),
-      ).toHaveAttribute('href', getCategoryUrl(siblingOne));
-      expect(
-        within(hierarchy).getByRole('link', { name: siblingTwo.name }),
-      ).toHaveAttribute('href', getCategoryUrl(siblingTwo));
-    });
-
-    it('links the parent instead of a broad sibling set', async () => {
+    it('shows a sibling count box linking to the parent for multiple siblings', async () => {
       const siblingSet = Array.from({ length: 12 }, (unused, index) =>
         category(`Test sibling ${index + 1}`),
       );
@@ -537,11 +479,13 @@ describe('CategoryPage', () => {
       ]);
 
       expect(
-        broadSiblingLink(hierarchy, parentCategory, siblingSet.length),
+        within(hierarchy).getByRole('link', {
+          name: `${siblingSet.length} sibling categories`,
+        }),
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
 
-    it('chips the small parent group and links the broad one in the same card', async () => {
+    it('names each parent when a multi-parent category has multiple sibling groups', async () => {
       const sibling = category('Test sibling gin');
       const broadSet = Array.from({ length: 12 }, (unused, index) =>
         category(`Test broad sibling ${index + 1}`),
@@ -552,35 +496,15 @@ describe('CategoryPage', () => {
       ]);
 
       expect(
-        within(hierarchy).getByText(`Sibling under ${parentCategory.name}`),
-      ).toBeInTheDocument();
-      expect(within(hierarchy).getByRole('link', { name: sibling.name })).toHaveAttribute(
-        'href',
-        getCategoryUrl(sibling),
-      );
+        within(hierarchy).getByRole('link', {
+          name: `1 sibling category under ${parentCategory.name}`,
+        }),
+      ).toHaveAttribute('href', getCategoryUrl(parentCategory));
       expect(
-        broadSiblingLink(hierarchy, otherParentCategory, broadSet.length),
+        within(hierarchy).getByRole('link', {
+          name: `${broadSet.length} sibling categories under ${otherParentCategory.name}`,
+        }),
       ).toHaveAttribute('href', getCategoryUrl(otherParentCategory));
-      expect(within(hierarchy).queryByText('Sibling categories')).not.toBeInTheDocument();
-    });
-
-    it('merges a multi-parent sibling set under one label, each sibling once', async () => {
-      const shared = category('Test shared sibling');
-      const other = category('Test other sibling');
-      // Both parents list the shared sibling: the chips hold it once.
-      const hierarchy = await hierarchyWithSiblings([
-        { parent: parentCategory, siblings: [shared] },
-        { parent: otherParentCategory, siblings: [shared, other] },
-      ]);
-
-      expect(within(hierarchy).getByText('Sibling categories')).toBeInTheDocument();
-      expect(within(hierarchy).getAllByRole('link', { name: shared.name })).toHaveLength(
-        1,
-      );
-      expect(within(hierarchy).getByRole('link', { name: other.name })).toHaveAttribute(
-        'href',
-        getCategoryUrl(other),
-      );
     });
 
     it('renders no hierarchy block for a category with no lineage at all', async () => {
