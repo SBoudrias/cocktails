@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Whiskey",
-  "description": "Whiskey by style and origin, following the catalog's bottles: the American classes, Irish, Japanese and the Scotch family, with peated cutting across the last two. Sources: US 27 CFR 5.22 standards of identity for bourbon, rye and corn whisky; the Scotch Whisky Regulations 2009 for Scotland's five types and five protected regions; Regulation (EU) 2019/787 Annex I, which requires at least three years in wooden casks; the 2021 Japanese labelling standard; and Anders Erickson's Scotch (2024) and bourbon (2025) guides. Styles the catalog does not group yet — single malt and single grain Scotch, blended malt, single pot still Irish, Tennessee whiskey, wheat whiskey and American single malt — stay where their bottles sit.",
+  "description": "Whiskey by style and origin, following the catalog's bottles: the American classes, double-oak finishing as a class of its own, Irish, Japanese and the Scotch family — Scotland's five types and five protected regions under Whisky (Scotch), with peated cutting across them. Sources: US 27 CFR 5.22 standards of identity for bourbon, rye and corn whisky; the Scotch Whisky Regulations 2009 for the five types and five protected regions; Regulation (EU) 2019/787 Annex I, which requires at least three years in wooden casks; the 2021 Japanese labelling standard; and Anders Erickson's Scotch (2024) and bourbon (2025) guides. Classes the catalog does not group yet — single pot still Irish, Tennessee whiskey, wheat whiskey and American single malt — stay where their bottles sit.",
   "refs": [
     {
       "type": "youtube",
@@ -43,6 +43,20 @@
       "parents": ["Whiskey"]
     },
     {
+      "name": "Whiskey (double oaked)",
+      "categoryType": "spirit",
+      "description": "Whiskey given a second rest in a fresh toasted and charred barrel, which lays maple, caramel and toasted-marshmallow oak over the spirit — Woodford Reserve Double Oaked is the archetype. The style crosses classes: bourbon, Tennessee and Irish whiskey all take the double treatment.",
+      "parents": ["Whiskey"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "uGGDZgPHSas",
+          "channel": "anders-erickson",
+          "start": 692
+        }
+      ]
+    },
+    {
       "name": "Whiskey (Irish)",
       "categoryType": "spirit",
       "description": "Whiskey from Ireland, typically triple-distilled and unpeated: smooth, light and gently sweet, with green apple and vanilla over the grain. Bushmills and Powers are classic bottles. The spirit of an Irish Coffee and the softer half of a Cameron's Kick.",
@@ -75,9 +89,9 @@
       ]
     },
     {
-      "name": "Whisky (blended Scotch)",
+      "name": "Whisky (single malt Scotch)",
       "categoryType": "spirit",
-      "description": "A blend of single malt and grain Scotch whiskies: lighter, softer and more consistent than any single malt, which is exactly what a cocktail calls for. The Blood and Sand and Penicillin are its territory.",
+      "description": "Scotch from one distillery, made only of malted barley in pot stills: the archetype of the drink, and the only Scotch that may name one of the five protected regions. Springbank, Macallan and Lagavulin are the shapes to know.",
       "parents": ["Whisky (Scotch)"],
       "refs": [
         {
@@ -92,13 +106,125 @@
       "name": "Whisky (Islay Scotch)",
       "categoryType": "spirit",
       "description": "Whisky from Islay, the southernmost of Scotland's five protected regions and its peated heartland: Caol Ila, Laphroaig, Bowmore and Port Charlotte, sea salt and iodine smoke over a long finish. The Penicillin is its cocktail.",
-      "parents": ["Whisky (Scotch)", "Whisky (peated)"],
+      "parents": ["Whisky (single malt Scotch)", "Whisky (peated)"],
       "refs": [
         {
           "type": "youtube",
           "videoId": "yqniYWLN6PE",
           "channel": "anders-erickson",
           "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Whisky (Speyside)",
+      "categoryType": "spirit",
+      "description": "Scotland's densest cluster of distilleries, along the Spey and its tributaries: honeyed, orchard-fruit malts, rarely peated — Macallan, Glenfiddich and Glen Grant.",
+      "parents": ["Whisky (single malt Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Whisky (Highland)",
+      "categoryType": "spirit",
+      "description": "The largest protected region, the north and west of the mainland: Scotland's widest range of styles, from heathery and honeyed to coastal and faintly smoky — Oban, Clynelish and Glenmorangie.",
+      "parents": ["Whisky (single malt Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Whisky (Lowland)",
+      "categoryType": "spirit",
+      "description": "The south of Scotland, Glasgow and Edinburgh included: light, grassy and gentle malts, often triple-distilled — Auchentoshan and Glenkinchie are the archetypes.",
+      "parents": ["Whisky (single malt Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Whisky (Campbeltown)",
+      "categoryType": "spirit",
+      "description": "The Kintyre peninsula that was Scotland's whisky capital before Prohibition: a handful of distilleries left, with oily, briny, faintly smoky malts — Springbank, Kilkerran and Glen Scotia.",
+      "parents": ["Whisky (single malt Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    },
+    {
+      "name": "Whisky (single grain Scotch)",
+      "categoryType": "spirit",
+      "description": "Scotch from one distillery, from grain other than malted barley — wheat or corn, usually in a column still. Lighter and softer than any single malt, and rarely bottled on its own: most grain whisky goes into blends.",
+      "parents": ["Whisky (Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    },
+    {
+      "name": "Whisky (blended malt Scotch)",
+      "categoryType": "spirit",
+      "description": "A marriage of single malt whiskies from two or more distilleries, with no grain whisky in the bottle — the old name was vatted malt. Monkey Shoulder and Naked Grouse are the archetypes.",
+      "parents": ["Whisky (Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    },
+    {
+      "name": "Whisky (blended grain Scotch)",
+      "categoryType": "spirit",
+      "description": "A blend of grain whiskies from two or more distilleries, with no malt in the bottle: soft, sweet and rarely bottled — grain whisky is usually the quiet backbone of a blended Scotch instead.",
+      "parents": ["Whisky (Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    },
+    {
+      "name": "Whisky (blended Scotch)",
+      "categoryType": "spirit",
+      "description": "A blend of single malt and grain Scotch whiskies: lighter, softer and more consistent than any single malt, which is exactly what a cocktail calls for. The Blood and Sand and Penicillin are its territory.",
+      "parents": ["Whisky (Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
         }
       ]
     }
