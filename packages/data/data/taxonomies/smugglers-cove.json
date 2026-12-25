@@ -22,9 +22,9 @@
       "parents": ["Molasses and evaporated cane rums"],
       "refs": [
         {
-          "channel": "make-and-drink",
           "type": "youtube",
-          "videoId": "sTM6xzUOxOM"
+          "videoId": "sTM6xzUOxOM",
+          "channel": "make-and-drink"
         }
       ]
     },
@@ -127,9 +127,9 @@
       "parents": ["Fresh cane juice rums"],
       "refs": [
         {
-          "channel": "the-rum-revival",
           "type": "youtube",
-          "videoId": "JpFUiuDauR0"
+          "videoId": "JpFUiuDauR0",
+          "channel": "the-rum-revival"
         }
       ]
     },
