@@ -1,5 +1,6 @@
 {
   "$schema": "../../schemas/category.schema.json",
   "name": "Tequila",
-  "categoryType": "spirit"
+  "categoryType": "spirit",
+  "description": "Mexico's best-known agave spirit, distilled from blue agave in Jalisco and four neighbouring states — the Margarita and Paloma base, and a sipping spirit in its own right. Its classes here follow NOM-006-SCFI-2012: blanco, joven u oro, reposado, añejo and extra añejo, each aged a set time in oak."
 }

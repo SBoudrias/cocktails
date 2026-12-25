@@ -30,6 +30,7 @@ const childrenByParent = (slug: string) => {
 describe('getTaxonomies', () => {
   it('loads one taxonomy per file, slugged, each covering its spirit', () => {
     expect(taxonomies.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
+      { slug: 'agave', name: 'Agave', covers: ['Tequila', 'Mezcal'] },
       { slug: 'gin', name: 'Gin', covers: ['Gin'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
       { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
@@ -268,5 +269,57 @@ describe('getTaxonomies', () => {
         ],
       }
     `);
+  });
+});
+
+// The agave taxonomy: one file covering two spirits, tequila from
+// NOM-006-SCFI-2012 and mezcal from NOM-070-SCFI-2016, each hanging off its
+// own cover. Its own block so the agave nodes are read apart from the rum
+// ones.
+describe('the agave taxonomy', () => {
+  const agave = taxonomy('agave');
+  const nodesOf = (cover: string) => {
+    const nodes = agave.nodes.filter((node) => node.parents?.[0] === cover);
+    return nodes.map((node) => node.name).toSorted();
+  };
+
+  it('covers Tequila and Mezcal, both of which stay root categories', () => {
+    expect(agave.covers).toEqual(['Tequila', 'Mezcal']);
+  });
+
+  it('hangs the tequila classes off the Tequila cover', () => {
+    expect(nodesOf('Tequila')).toMatchInlineSnapshot(`
+      [
+        "Tequila (blanco)",
+        "Tequila añejo",
+        "Tequila extra añejo",
+        "Tequila joven (oro)",
+        "Tequila reposado",
+      ]
+    `);
+  });
+
+  it('hangs the mezcal classes off the Mezcal cover', () => {
+    expect(nodesOf('Mezcal')).toMatchInlineSnapshot(`
+      [
+        "Mezcal abocado",
+        "Mezcal ancestral",
+        "Mezcal artesanal",
+        "Mezcal añejo",
+        "Mezcal destilado con",
+        "Mezcal joven (blanco)",
+        "Mezcal madurado en vidrio",
+        "Mezcal reposado",
+      ]
+    `);
+  });
+
+  it('nests the bar-side tequila classes under the class they come from', () => {
+    const parentOf = (name: string) =>
+      agave.nodes.find((node) => node.name === name)?.parents?.[0];
+
+    expect(parentOf('Tequila cristalino')).toBe('Tequila añejo');
+    expect(parentOf('Tequila ancestral')).toBe('Tequila (blanco)');
+    expect(parentOf('High-proof tequila (blanco)')).toBe('Tequila (blanco)');
   });
 });

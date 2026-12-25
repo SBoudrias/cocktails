@@ -1,0 +1,104 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Agave",
+  "description": "The two Mexican agave spirits by their own law: tequila under NOM-006-SCFI-2012 (the five maturation classes — blanco, joven u oro, reposado, añejo, extra añejo; the 100% agave / mixto composition axis is a label claim, not a node) and mezcal under NOM-070-SCFI-2016 (its age classes and its production categories, which cross rather than nest: a mezcal is both a joven and an artesanal). Two classes the law does not know — tequila cristalino and tequila ancestral — are the bar's and the producers' own, kept under the añejo and blanco nodes they come from. Sotol and raicilla are separate denominations, kept as their own top-level categories.",
+  "covers": ["Tequila", "Mezcal"],
+  "nodes": [
+    {
+      "name": "High-proof tequila (blanco)",
+      "categoryType": "spirit",
+      "description": "Tequila blanco bottled at the top of NOM-006's 35–55% range — 50% and up, where a Margarita needs less bite. Siembra Valles High Proof and Tapatío 110 are the archetypes.",
+      "parents": ["Tequila (blanco)"]
+    },
+    {
+      "name": "Mezcal abocado",
+      "categoryType": "spirit",
+      "description": "Mezcal flavored after distillation — the maguey worm (gusano), damiana, lime, orange, mango or honey. NOM-070's dessert end of the shelf: the worm bottle and the fruit-forward entry mezcals. Crema de mezcal, sweetened with agave syrup, is the best known.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal añejo",
+      "categoryType": "spirit",
+      "description": "Mezcal aged more than a year in oak vessels of 1,000 litres at most: the smoke softened by vanilla and dried fruit. Rare in the catalog, where single-village producers mostly bottle joven.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal artesanal",
+      "categoryType": "spirit",
+      "description": "NOM-070's production category for small-batch mezcal made by hand: piñas roasted in a pit or an oven, crushed by tahona or mill, fermented in wooden vats and distilled in copper. A production class, so it crosses the age classes — most single-village bottles are artesanal and joven at once.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal ancestral",
+      "categoryType": "spirit",
+      "description": "NOM-070's strictest production category: pit-roasted in an earthen oven, crushed with a tahona, fermented with wild yeast in wood or clay and distilled in clay or copper alembics. The oldest way of making mezcal, tied to a village and a palenquero.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal destilado con",
+      "categoryType": "spirit",
+      "description": "Mezcal redistilled with an ingredient in the still — most famously the pechuga, a triple distillation with raw chicken breast, or corn as in Mezcal Vago Elote. Savory and culinary: a specialty end of the shelf, not a mixer.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal joven (blanco)",
+      "categoryType": "spirit",
+      "description": "NOM-070's youngest class: mezcal bottled unaged, the pure expression of the agave and the roast — espadín in the house bottles, tobalá in Del Maguey's. The smoke-forward pour of a mezcal Margarita or a Naked & Famous.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal madurado en vidrio",
+      "categoryType": "spirit",
+      "description": "Mezcal rested in glass demijohns after distillation, no wood involved — the tradition's way of settling a rough batch. Stays clear and vegetal, with the smoke rounded off.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal reposado",
+      "categoryType": "spirit",
+      "description": "Mezcal rested in oak for two months to a year — the wood eases the smoke and adds vanilla and caramel. Still rare on the shelf, where most mezcal is bottled young.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Tequila (blanco)",
+      "categoryType": "spirit",
+      "description": "Tequila bottled young and unaged, showing pure agave: vegetal sweetness, black pepper and citrus. Look for '100% agave' on the label — the mixing standard for Margaritas and Palomas.",
+      "parents": ["Tequila"]
+    },
+    {
+      "name": "Tequila añejo",
+      "categoryType": "spirit",
+      "description": "Tequila aged at least one year in oak, and under three: the agave under vanilla, caramel and dried fruit. A sipping tequila that also makes a rounder Margarita when a recipe asks for one.",
+      "parents": ["Tequila"]
+    },
+    {
+      "name": "Tequila ancestral",
+      "categoryType": "spirit",
+      "description": "Tequila made the mezcal way — piñas roasted in an earthen pit, mashed by hand or tahona, fermented with wild yeast and distilled in clay or copper — as a one-off batch with a mezcalero: Siembra Valles Ancestral. No class of its own in NOM-006, so it sits at the hand-made, unaged end of blanco.",
+      "parents": ["Tequila (blanco)"]
+    },
+    {
+      "name": "Tequila cristalino",
+      "categoryType": "spirit",
+      "description": "An añejo or extra añejo tequila filtered through charcoal to strip its color, leaving the age sweetness in a clear spirit. The bar's class, not NOM-006's — a soft entry for drinkers who do not want the taste of wood.",
+      "parents": ["Tequila añejo"]
+    },
+    {
+      "name": "Tequila extra añejo",
+      "categoryType": "spirit",
+      "description": "Tequila aged at least three years in oak — the class NOM-006 added in 2005. Darker, rounder and drier, more dried fruit and wood spice; a sipping pour, and the usual source of a cristalino.",
+      "parents": ["Tequila"]
+    },
+    {
+      "name": "Tequila joven (oro)",
+      "categoryType": "spirit",
+      "description": "NOM-006's gold class: a blanco blended with reposado or añejo, or a blanco colored and sweetened with caramel. The cheap end of the shelf — a blanco or a reposado does the job better in a cocktail.",
+      "parents": ["Tequila"]
+    },
+    {
+      "name": "Tequila reposado",
+      "categoryType": "spirit",
+      "description": "'Rested' tequila: aged between two months and a year in oak, which rounds the agave with soft vanilla and spice while keeping its pepper edge. El Tesoro and Fortaleza show the artisanal end. It adds warmth to Margaritas and is a natural upgrade in an El Diablo.",
+      "parents": ["Tequila"]
+    }
+  ]
+}

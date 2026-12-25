@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Del Maguey Chichicapa Mezcal",
   "type": "spirit",
-  "categories": ["Mezcal"]
+  "categories": ["Mezcal joven (blanco)"]
 }
