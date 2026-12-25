@@ -515,6 +515,12 @@ const styleDefinitions: StyleDefinition[] = [
     description: 'Whirred with ice until smooth — frozen drinks.',
     matches: (recipe) => recipe.preparation === 'blended',
   },
+  {
+    slug: 'warm',
+    name: 'Warm',
+    description: 'Served hot — toddies, Irish coffees, mulled wine and hot punches.',
+    matches: (recipe) => recipe.served_on === 'warm',
+  },
 ];
 
 export function getRecipeStyles(): RecipeStyle[] {

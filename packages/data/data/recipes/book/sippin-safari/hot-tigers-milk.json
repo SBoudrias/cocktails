@@ -2,7 +2,7 @@
   "$schema": "../../../../schemas/recipe.schema.json",
   "name": "Hot Tiger's Milk",
   "preparation": "built",
-  "served_on": "up",
+  "served_on": "warm",
   "glassware": "irish",
   "ingredients": [
     {

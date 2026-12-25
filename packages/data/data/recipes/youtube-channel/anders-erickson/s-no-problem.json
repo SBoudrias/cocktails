@@ -2,7 +2,7 @@
   "$schema": "../../../../schemas/recipe.schema.json",
   "name": "S'no Problem",
   "preparation": "built",
-  "served_on": "up",
+  "served_on": "warm",
   "glassware": "irish",
   "ingredients": [
     {

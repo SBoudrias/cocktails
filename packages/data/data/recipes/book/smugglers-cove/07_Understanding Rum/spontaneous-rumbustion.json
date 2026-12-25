@@ -2,7 +2,7 @@
   "$schema": "../../../../../schemas/recipe.schema.json",
   "name": "Spontaneous Rumbustion",
   "preparation": "shaken",
-  "served_on": "up",
+  "served_on": "warm",
   "glassware": "irish",
   "ingredients": [
     {

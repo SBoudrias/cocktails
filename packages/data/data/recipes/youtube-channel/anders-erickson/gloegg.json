@@ -2,7 +2,7 @@
   "$schema": "../../../../schemas/recipe.schema.json",
   "name": "Glögg",
   "preparation": "other",
-  "served_on": "up",
+  "served_on": "warm",
   "glassware": "wine glass",
   "servings": 4,
   "ingredients": [

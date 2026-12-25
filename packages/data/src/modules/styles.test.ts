@@ -289,6 +289,29 @@ describe('getRecipesByStyle', () => {
     expect(flips).toContain('death-and-co/grasshopper');
   });
 
+  it('files the drinks served warm by their served_on metadata', async () => {
+    const [warm, daiquiriFamily] = await Promise.all([
+      getRecipesByStyle('warm'),
+      getRecipesByStyle('daiquiri-family'),
+    ]);
+
+    const keysOf = (recipes: Recipe[]) =>
+      new Set(recipes.map((recipe) => `${recipe.source.slug}/${recipe.slug}`));
+
+    // A hot toddy and a mulled wine are warm; a tea syrup made with boiling
+    // water and served on ice is not.
+    expect(keysOf(warm)).toContain('anders-erickson/irish-coffee');
+    expect(keysOf(warm)).toContain('anders-erickson/gloegg');
+    expect(keysOf(warm)).not.toContain('make-and-drink/mai-name-is-earl');
+    for (const recipe of warm) {
+      expect(recipe.served_on).toBe('warm');
+    }
+
+    // A chilled serve is not warm.
+    expect(keysOf(daiquiriFamily)).toContain('tropical-standard/daiquiri');
+    expect(keysOf(warm)).not.toContain('tropical-standard/daiquiri');
+  });
+
   it('returns only matching recipes, alphabetically sorted', async () => {
     const punch = await getRecipesByStyle('punch');
 

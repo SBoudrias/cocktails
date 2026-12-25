@@ -48,7 +48,7 @@ export type Recipe = {
     | 'swizzled'
     | 'other';
   techniques?: RecipeTechnique[];
-  served_on: 'big rock' | 'up' | 'crushed ice' | 'blended' | 'ice cubes';
+  served_on: 'big rock' | 'up' | 'crushed ice' | 'blended' | 'ice cubes' | 'warm';
   glassware:
     | 'old fashioned'
     | 'collins'

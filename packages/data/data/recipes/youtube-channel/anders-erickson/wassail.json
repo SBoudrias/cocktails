@@ -2,7 +2,7 @@
   "$schema": "../../../../schemas/recipe.schema.json",
   "name": "Wassail",
   "preparation": "other",
-  "served_on": "up",
+  "served_on": "warm",
   "glassware": "irish",
   "servings": 8,
   "ingredients": [
