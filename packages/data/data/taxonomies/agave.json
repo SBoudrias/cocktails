@@ -7,7 +7,7 @@
     {
       "name": "High-proof tequila (blanco)",
       "categoryType": "spirit",
-      "description": "Tequila blanco bottled at the top of NOM-006's 35–55% range — 50% and up, where a Margarita needs less bite. Siembra Valles High Proof and Tapatío 110 are the archetypes.",
+      "description": "Tequila blanco bottled at the top of NOM-006's 35–55% range — 50% and up: a stronger, more agave-forward pour that gives a Margarita more bite. Siembra Valles High Proof and Tapatío 110 are the archetypes.",
       "parents": ["Tequila (blanco)"]
     },
     {
@@ -19,19 +19,19 @@
     {
       "name": "Mezcal añejo",
       "categoryType": "spirit",
-      "description": "Mezcal aged more than a year in oak vessels of 1,000 litres at most: the smoke softened by vanilla and dried fruit. Rare in the catalog, where single-village producers mostly bottle joven.",
-      "parents": ["Mezcal"]
-    },
-    {
-      "name": "Mezcal artesanal",
-      "categoryType": "spirit",
-      "description": "NOM-070's production category for small-batch mezcal made by hand: piñas roasted in a pit or an oven, crushed by tahona or mill, fermented in wooden vats and distilled in copper. A production class, so it crosses the age classes — most single-village bottles are artesanal and joven at once.",
+      "description": "Mezcal aged more than a year in oak vessels of 1,000 liters at most: the smoke softened by vanilla and dried fruit. Rare in the catalog, where single-village producers mostly bottle joven.",
       "parents": ["Mezcal"]
     },
     {
       "name": "Mezcal ancestral",
       "categoryType": "spirit",
       "description": "NOM-070's strictest production category: pit-roasted in an earthen oven, crushed with a tahona, fermented with wild yeast in wood or clay and distilled in clay or copper alembics. The oldest way of making mezcal, tied to a village and a palenquero.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal artesanal",
+      "categoryType": "spirit",
+      "description": "NOM-070's production category for small-batch mezcal made by hand: piñas roasted in a pit or an oven, crushed by tahona or mill, fermented in wooden vats and distilled in copper. A production class, so it crosses the age classes — most single-village bottles are artesanal and joven at once.",
       "parents": ["Mezcal"]
     },
     {

@@ -314,6 +314,36 @@ describe('the agave taxonomy', () => {
     `);
   });
 
+  it('holds the 16 NOM nodes, every one under a cover or another node of its cover', () => {
+    expect(agave.nodes.map((node) => `${node.parents?.[0]} › ${node.name}`).toSorted())
+      .toMatchInlineSnapshot(`
+      [
+        "Mezcal › Mezcal abocado",
+        "Mezcal › Mezcal ancestral",
+        "Mezcal › Mezcal artesanal",
+        "Mezcal › Mezcal añejo",
+        "Mezcal › Mezcal destilado con",
+        "Mezcal › Mezcal joven (blanco)",
+        "Mezcal › Mezcal madurado en vidrio",
+        "Mezcal › Mezcal reposado",
+        "Tequila (blanco) › High-proof tequila (blanco)",
+        "Tequila (blanco) › Tequila ancestral",
+        "Tequila añejo › Tequila cristalino",
+        "Tequila › Tequila (blanco)",
+        "Tequila › Tequila añejo",
+        "Tequila › Tequila extra añejo",
+        "Tequila › Tequila joven (oro)",
+        "Tequila › Tequila reposado",
+      ]
+    `);
+  });
+
+  it('grounds both covers through the nodes hanging off them', () => {
+    for (const cover of agave.covers ?? []) {
+      expect(nodesOf(cover).length, cover).toBeGreaterThan(0);
+    }
+  });
+
   it('nests the bar-side tequila classes under the class they come from', () => {
     const parentOf = (name: string) =>
       agave.nodes.find((node) => node.name === name)?.parents?.[0];
