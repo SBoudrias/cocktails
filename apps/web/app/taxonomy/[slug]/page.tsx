@@ -1,13 +1,15 @@
 import type { Taxonomy } from '@cocktails/data';
-import { getCategory } from '@cocktails/data/categories';
+import { getCategory, getCoveredCategories } from '@cocktails/data/categories';
 import { getTaxonomyNodeCounts } from '@cocktails/data/ingredients';
 import { getTaxonomyPageParams } from '@cocktails/data/params';
-import { getTaxonomy } from '@cocktails/data/taxonomies';
+import { getMappedTaxonomies, getTaxonomy } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import AppHeader from '#/components/AppHeader';
+import CategoryChips from '#/components/CategoryChips';
 import TaxonomyTree, { type TaxonomyTreeItem } from '#/components/TaxonomyTree';
 import { Card, CardContent } from '#/components/ui/card';
+import TaxonomyDescription from './TaxonomyDescription';
 
 type Params = { slug: string };
 
@@ -46,15 +48,18 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const taxonomy = await getTaxonomy(slug);
-  const [nodeCategories, nodeCounts] = await Promise.all([
-    Promise.all(
-      taxonomy.nodes.map(async (node) => ({
-        node,
-        category: await getCategory(node.slug),
-      })),
-    ),
-    getTaxonomyNodeCounts(taxonomy),
-  ]);
+  const [nodeCategories, nodeCounts, coveredCategories, mappedTaxonomies] =
+    await Promise.all([
+      Promise.all(
+        taxonomy.nodes.map(async (node) => ({
+          node,
+          category: await getCategory(node.slug),
+        })),
+      ),
+      getTaxonomyNodeCounts(taxonomy),
+      getCoveredCategories(taxonomy),
+      getMappedTaxonomies(taxonomy),
+    ]);
 
   const nodes: NodeTreeItem[] = nodeCategories.map(({ node, category }) => ({
     node,
@@ -82,15 +87,30 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
     for (const parent of parents) parent.children.push(treeItem);
   }
 
+  // The taxonomy's categories are its leaf nodes: the meta-categories above
+  // them only group them (Smuggler's Cove's 21 categories under its 2
+  // meta-categories).
+  const metaNames = new Set(taxonomy.nodes.flatMap((node) => node.parents ?? []));
+  const categoryCount = taxonomy.nodes.filter((node) => !metaNames.has(node.name)).length;
   const coverLabel = taxonomy.covers?.join(', ');
 
   return (
     <>
-      <AppHeader title={taxonomy.name} />
+      <AppHeader
+        title={taxonomy.name}
+        underTitle={
+          <CategoryChips
+            categories={coveredCategories}
+            label="Covered categories"
+            countLabel={`${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'}`}
+            mappedTaxonomies={mappedTaxonomies}
+          />
+        }
+      />
       {taxonomy.description && (
         <Card m={1}>
           <CardContent>
-            <p>{taxonomy.description}</p>
+            <TaxonomyDescription text={taxonomy.description} />
           </CardContent>
         </Card>
       )}

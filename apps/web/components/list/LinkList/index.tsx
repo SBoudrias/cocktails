@@ -19,6 +19,7 @@ export function LinkListItem<RouteType>({
   secondary,
   tertiary,
   count,
+  muted = false,
   children,
 }: {
   href?: LinkProps<RouteType>['href'];
@@ -29,6 +30,9 @@ export function LinkListItem<RouteType>({
   tertiary?: React.ReactNode;
   /** Muted trailing count — the recipe-count tertiary every list draws. */
   count?: number;
+  /** A row holding nothing yet (a category with no bottle in a populated
+   * list): its name, count and chevron step back so populated rows lead. */
+  muted?: boolean;
   /** Content nested under the row, e.g. a tree's child list. */
   children?: React.ReactNode;
 }) {
@@ -46,12 +50,21 @@ export function LinkListItem<RouteType>({
     <>
       {leading && <span className="flex min-w-9 shrink-0 items-center">{leading}</span>}
       <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
-        <span className="min-w-0">{primary}</span>
+        <span className={cn('min-w-0', muted && 'text-muted-foreground')}>{primary}</span>
         {secondary && <span className={secondaryClass}>{secondary}</span>}
       </span>
       {tertiary && <span className="shrink-0">{tertiary}</span>}
-      {count != null && <span className="shrink-0 text-muted-foreground">{count}</span>}
-      {href && <LinkRowAction />}
+      {count != null && (
+        <span
+          className={cn(
+            'shrink-0',
+            muted ? 'text-muted-foreground/60' : 'text-muted-foreground',
+          )}
+        >
+          {count}
+        </span>
+      )}
+      {href && <LinkRowAction muted={muted} />}
     </>
   );
 
