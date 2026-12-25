@@ -46,9 +46,15 @@ describe('getTaxonomy', () => {
 describe('getMappedTaxonomies', () => {
   it('resolves the taxonomies a taxonomy maps into', async () => {
     expect(await getMappedTaxonomies(taxonomy('smugglers-cove'))).toEqual([
+      { name: 'Indexotica rum classes', slug: 'indexotica-rum-classes' },
       { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
     ]);
     expect(await getMappedTaxonomies(taxonomy('minimalist-tiki'))).toEqual([
+      { name: 'Indexotica rum classes', slug: 'indexotica-rum-classes' },
+      { name: "Smuggler's Cove", slug: 'smugglers-cove' },
+    ]);
+    expect(await getMappedTaxonomies(taxonomy('indexotica-rum-classes'))).toEqual([
+      { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
       { name: "Smuggler's Cove", slug: 'smugglers-cove' },
     ]);
   });
@@ -79,6 +85,7 @@ describe('getTaxonomies', () => {
     expect(taxonomies.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
       { slug: 'agave', name: 'Agave', covers: ['Tequila', 'Mezcal'] },
       { slug: 'gin', name: 'Gin', covers: ['Gin'] },
+      { slug: 'indexotica-rum-classes', name: 'Indexotica rum classes', covers: ['Rum'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
       { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
       { slug: 'whiskey', name: 'Whiskey', covers: ['Whiskey'] },

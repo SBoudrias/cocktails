@@ -240,14 +240,8 @@ async function findTaxonomySubstitutions(
 ): Promise<TaxonomySubstitutionOptions[]> {
   const declaredSlugs = new Set(ingredient.categories.map(({ slug }) => slug));
 
-  // A category's own mapsTo replaces the mapping it would inherit from the
-  // taxonomy nodes classifying it.
   const mappingSources = new Map<string, Category>();
   for (const category of ingredient.categories) {
-    if (category.mapsTo) {
-      mappingSources.set(category.slug, category);
-      continue;
-    }
     for (const node of await getClassifyingTaxonomyNodes(category)) {
       mappingSources.set(node.slug, node);
     }

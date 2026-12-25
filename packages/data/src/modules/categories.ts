@@ -3,7 +3,7 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import type { Category } from '../types/Category.ts';
 import type { Ref } from '../types/Ref.ts';
-import type { CategoryMapsTo, Taxonomy, TaxonomyRef } from '../types/Taxonomy.ts';
+import type { Taxonomy, TaxonomyRef } from '../types/Taxonomy.ts';
 import { CATEGORY_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
@@ -15,7 +15,6 @@ interface CategoryFile {
   categoryType?: Category['categoryType'];
   description?: string;
   substitutable?: boolean;
-  mapsTo?: CategoryMapsTo;
   refs?: Ref[];
   parents?: string[];
 }
@@ -196,11 +195,10 @@ type CategoryMapping = {
 };
 
 /**
- * What the other taxonomies call a category: the nodes its `mapsTo` entry
- * names in each other taxonomy, resolved as categories. A taxonomy node takes
- * its mapping from its taxonomy file; a loose category brings its own block,
- * which replaces any mapping it would inherit from the nodes classifying it.
- * An empty list leaves that taxonomy out.
+ * What the other taxonomies call a category: the nodes its taxonomy file's
+ * `mapsTo` entry names in each other taxonomy, resolved as categories. A
+ * loose category belongs to no taxonomy, so it maps into none of them. An
+ * empty list leaves that taxonomy out.
  */
 export const getMappedCategories = memo(
   async (category: Category): Promise<CategoryMapping[]> => {
@@ -214,9 +212,7 @@ export const getMappedCategories = memo(
     for (const target of taxonomies) {
       if (target.slug === ownTaxonomy?.slug) continue;
 
-      const mappedNames = category.mapsTo
-        ? (category.mapsTo[target.name] ?? [])
-        : (ownTaxonomy?.mapsTo?.[target.name]?.[category.name] ?? []);
+      const mappedNames = ownTaxonomy?.mapsTo?.[target.name]?.[category.name] ?? [];
       if (mappedNames.length === 0) continue;
 
       mappings.push({
