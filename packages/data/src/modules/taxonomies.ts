@@ -42,6 +42,7 @@ export const getTaxonomies = memo(async (): Promise<Taxonomy[]> => {
 
     taxonomies.push({
       ...data,
+      refs: data.refs ?? [],
       slug: path.basename(file, '.json'),
       nodes: data.nodes.map((node) => ({ ...node, slug: slugify(node.name) })),
     });

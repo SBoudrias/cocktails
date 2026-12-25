@@ -270,6 +270,60 @@ describe('createSchemaFormatter', () => {
     });
   });
 
+  describe('in-document $ref', () => {
+    it('resolves array items pointing into $defs, keeping the variant key order', () => {
+      const formatter = createSchemaFormatter();
+      formatter.addSchema({
+        $id: './test.schema.json',
+        type: 'object',
+        properties: {
+          $schema: { type: 'string' },
+          refs: { type: 'array', items: { $ref: '#/$defs/ref' } },
+        },
+        $defs: {
+          ref: {
+            anyOf: [
+              {
+                type: 'object',
+                properties: {
+                  type: { const: 'youtube' },
+                  videoId: { type: 'string' },
+                  channel: { type: 'string' },
+                  start: { type: 'number' },
+                },
+                required: ['type', 'videoId', 'channel'],
+                additionalProperties: false,
+              },
+              {
+                type: 'object',
+                properties: {
+                  type: { const: 'book' },
+                  title: { type: 'string' },
+                  page: { type: 'number' },
+                },
+                required: ['type', 'title', 'page'],
+                additionalProperties: false,
+              },
+            ],
+          },
+        },
+      });
+
+      const result = formatter.format({
+        refs: [
+          { channel: 'anders-erickson', start: 97, type: 'youtube', videoId: 'abc' },
+          { page: 12, type: 'book', title: "Smuggler's Cove" },
+        ],
+        $schema: './test.schema.json',
+      });
+
+      expect(Object.keys(result as object)).toEqual(['$schema', 'refs']);
+      const refs = (result as { refs: object[] }).refs;
+      expect(Object.keys(refs[0]!)).toEqual(['type', 'videoId', 'channel', 'start']);
+      expect(Object.keys(refs[1]!)).toEqual(['type', 'title', 'page']);
+    });
+  });
+
   describe('$schema path matching', () => {
     it('matches schema by basename regardless of path', () => {
       const formatter = createSchemaFormatter();

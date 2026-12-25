@@ -44,6 +44,15 @@ export function createSchemaFormatter(): SchemaFormatter {
     return schema;
   }
 
+  /**
+   * Resolve a ref against the schema that declares it: a `#/...` pointer
+   * names a definition inside that schema (`#/$defs/ref`), anything else a
+   * registered schema file.
+   */
+  function resolveRefFrom(owner: JSONSchema7, ref: string): JSONSchema7 | undefined {
+    return ref.startsWith('#') ? resolvePointer(owner, ref.slice(1)) : resolveRef(ref);
+  }
+
   function resolvePointer(schema: JSONSchema7, pointer: string): JSONSchema7 | undefined {
     // Parse JSON pointer like "/properties/ingredients"
     const parts = pointer.split('/').filter(Boolean);
@@ -68,7 +77,10 @@ export function createSchemaFormatter(): SchemaFormatter {
     }
     const basename = getBasename(id);
     rawSchemas.set(basename, schema);
-    schemas.set(basename, parseSchema(schema, resolveRef));
+    schemas.set(
+      basename,
+      parseSchema(schema, (ref) => resolveRefFrom(schema, ref)),
+    );
   }
 
   function format(data: unknown): unknown {
