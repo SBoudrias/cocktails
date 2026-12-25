@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import { ChevronRight } from 'lucide-react';
 import { useLinkStatus } from 'next/link';
 
@@ -9,7 +10,7 @@ import { useLinkStatus } from 'next/link';
 // whose prefetch has not landed — Next's Link-status context), so the
 // tap is acknowledged without the jump of an icon swap. A client
 // component of its own keeps LinkList itself server-renderable.
-export default function LinkRowAction() {
+export default function LinkRowAction({ muted = false }: { muted?: boolean }) {
   const { pending } = useLinkStatus();
 
   return (
@@ -27,7 +28,12 @@ export default function LinkRowAction() {
             : 'group-active/row:animate-row-shine-once motion-reduce:group-active/row:animate-none')
         }
       />
-      <ChevronRight className="absolute top-1/2 right-4 size-6 -translate-y-1/2 text-foreground" />
+      <ChevronRight
+        className={cn(
+          'absolute top-1/2 right-4 size-6 -translate-y-1/2',
+          muted ? 'text-muted-foreground' : 'text-foreground',
+        )}
+      />
     </>
   );
 }

@@ -213,32 +213,6 @@ export async function getIngredientsForTaxonomy(
   );
 }
 
-/**
- * What the other taxonomies call a category, as substitution option groups:
- * each mapped node as a category option carrying the bottle count it
- * classifies (getIngredientsForCategory, its whole subtree included) — the
- * count the category page shows next to the mapped category.
- */
-export const getMappedCategoryOptions = memo(
-  async (category: Category): Promise<TaxonomySubstitutionOptions[]> => {
-    const mappings = await getMappedCategories(category);
-
-    return Promise.all(
-      mappings.map(async ({ taxonomy, categories }) => ({
-        taxonomy,
-        options: await Promise.all(
-          categories.map(async (mapped): Promise<TaxonomySubstitutionOption> => ({
-            type: 'category',
-            category: mapped,
-            bottleCount: (await getIngredientsForCategory(mapped)).length,
-          })),
-        ),
-      })),
-    );
-  },
-  (category) => category.slug,
-);
-
 type IngredientSubstitutions = {
   /**
    * Every bottle sharing any of the ingredient's declared categories —
