@@ -105,7 +105,7 @@
   ],
   "mapsTo": {
     "Minimalist Tiki": {
-      "Barbados rum": ["Lightly aged/filtered rum", "Moderately aged rum"],
+      "Barbados rum": [],
       "Black blended rum (Demerara)": ["Aged Demerara rum"],
       "Black blended rum (Jamaica)": ["Aged Jamaican rum"],
       "Black pot still unaged rum": [],
@@ -115,14 +115,14 @@
       "Blended lightly aged rum (Barbados)": ["Lightly aged/filtered rum"],
       "Blended lightly aged rum (Demerara)": ["Lightly aged/filtered rum"],
       "Blended lightly aged rum (Jamaica)": ["Lightly aged/filtered rum"],
-      "Jamaican rum": ["Aged Jamaican rum", "Lightly aged/filtered rum"],
-      "Overproof rum": ["Lightly aged/filtered rum", "Unaged Jamaican overproof rum"],
+      "Jamaican rum": [],
+      "Overproof rum": [],
       "Pot still lightly aged overproof rum": ["Lightly aged/filtered rum"],
       "Pot still lightly aged rum (New England)": ["Lightly aged/filtered rum"],
       "Pot still unaged overproof rum": ["Unaged Jamaican overproof rum"]
     },
     "Smuggler's Cove": {
-      "Barbados rum": ["Blended aged rum", "Blended lightly aged rum"],
+      "Barbados rum": [],
       "Black blended rum (Demerara)": ["Black blended rum"],
       "Black blended rum (Jamaica)": ["Black blended rum"],
       "Black pot still unaged rum": ["Black pot still rum"],
@@ -132,12 +132,8 @@
       "Blended lightly aged rum (Barbados)": ["Blended lightly aged rum"],
       "Blended lightly aged rum (Demerara)": ["Blended lightly aged rum"],
       "Blended lightly aged rum (Jamaica)": ["Blended lightly aged rum"],
-      "Jamaican rum": [
-        "Black blended rum",
-        "Blended aged rum",
-        "Blended lightly aged rum"
-      ],
-      "Overproof rum": ["Pot still lightly aged rum", "Pot still unaged rum"],
+      "Jamaican rum": [],
+      "Overproof rum": [],
       "Pot still lightly aged overproof rum": ["Pot still lightly aged rum"],
       "Pot still lightly aged rum (New England)": ["Pot still lightly aged rum"],
       "Pot still unaged overproof rum": ["Pot still unaged rum"]
