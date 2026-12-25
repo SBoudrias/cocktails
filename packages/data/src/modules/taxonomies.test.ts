@@ -77,7 +77,7 @@ describe('getTaxonomies', () => {
 
       // Every parent a node declares must ground it: a node reaches a cover
       // when each of its parents does, so a second parent is walked as well
-      // as the first — Whisky (Islay Scotch) names both its single malt
+      // as the first — Scotch (Islay) names both its single malt
       // class and Whisky (peated), and both hang off Whiskey.
       const reachesCover = (name: string, lineage: Set<string>): boolean => {
         if (covers.includes(name)) return true;
@@ -155,9 +155,23 @@ describe('getTaxonomies', () => {
     `);
   });
 
-  it('hangs the Scotch types under Whisky (Scotch) and the localities under single malt', () => {
+  it('hangs the Scotch types under Scotch and the localities under single malt', () => {
     expect(childrenByParent('whiskey')).toMatchInlineSnapshot(`
       {
+        "Scotch": [
+          "Scotch (single malt)",
+          "Scotch (single grain)",
+          "Scotch (blended malt)",
+          "Scotch (blended grain)",
+          "Scotch (blended)",
+        ],
+        "Scotch (single malt)": [
+          "Scotch (Islay)",
+          "Scotch (Speyside)",
+          "Scotch (Highland)",
+          "Scotch (Lowland)",
+          "Scotch (Campbeltown)",
+        ],
         "Whiskey": [
           "Whiskey (Bourbon)",
           "Whiskey (rye)",
@@ -166,35 +180,21 @@ describe('getTaxonomies', () => {
           "Whiskey (Irish)",
           "Whiskey (Japanese)",
           "Whisky (peated)",
-          "Whisky (Scotch)",
-        ],
-        "Whisky (Scotch)": [
-          "Whisky (single malt Scotch)",
-          "Whisky (single grain Scotch)",
-          "Whisky (blended malt Scotch)",
-          "Whisky (blended grain Scotch)",
-          "Whisky (blended Scotch)",
+          "Scotch",
         ],
         "Whisky (peated)": [
-          "Whisky (Islay Scotch)",
-        ],
-        "Whisky (single malt Scotch)": [
-          "Whisky (Islay Scotch)",
-          "Whisky (Speyside)",
-          "Whisky (Highland)",
-          "Whisky (Lowland)",
-          "Whisky (Campbeltown)",
+          "Scotch (Islay)",
         ],
       }
     `);
   });
 
-  it('grounds Whisky (Islay Scotch) on its single malt and its peated parents', () => {
+  it('grounds Scotch (Islay) on its single malt and its peated parents', () => {
     const islay = taxonomy('whiskey').nodes.find(
-      (node) => node.name === 'Whisky (Islay Scotch)',
+      (node) => node.name === 'Scotch (Islay)',
     );
 
-    expect(islay?.parents).toEqual(['Whisky (single malt Scotch)', 'Whisky (peated)']);
+    expect(islay?.parents).toEqual(['Scotch (single malt)', 'Whisky (peated)']);
   });
 
   it("holds the book's 21 categories under its two meta-categories", () => {

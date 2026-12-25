@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Bowmore 12 Year",
   "type": "spirit",
-  "categories": ["Whisky (Islay Scotch)"]
+  "categories": ["Scotch (Islay)"]
 }

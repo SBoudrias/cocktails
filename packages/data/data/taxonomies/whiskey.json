@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Whiskey",
-  "description": "Whiskey by style and origin, following the catalog's bottles: the American classes, double-oak finishing as a class of its own, Irish, Japanese and the Scotch family — Scotland's five types and five protected regions under Whisky (Scotch), with peated cutting across them. Sources: US 27 CFR 5.22 standards of identity for bourbon, rye and corn whisky; the Scotch Whisky Regulations 2009 for the five types and five protected regions; Regulation (EU) 2019/787 Annex I, which requires at least three years in wooden casks; the 2021 Japanese labelling standard; and Anders Erickson's Scotch (2024) and bourbon (2025) guides. Classes the catalog does not group yet — single pot still Irish, Tennessee whiskey, wheat whiskey and American single malt — stay where their bottles sit.",
+  "description": "Whiskey by style and origin, following the catalog's bottles: the American classes, double-oak finishing as a class of its own, Irish, Japanese and the Scotch family — Scotland's five types and five protected regions under Scotch, with peated cutting across them. Sources: US 27 CFR 5.22 standards of identity for bourbon, rye and corn whisky; the Scotch Whisky Regulations 2009 for the five types and five protected regions; Regulation (EU) 2019/787 Annex I, which requires at least three years in wooden casks; the 2021 Japanese labelling standard; and Anders Erickson's Scotch (2024) and bourbon (2025) guides. Classes the catalog does not group yet — single pot still Irish, Tennessee whiskey, wheat whiskey and American single malt — stay where their bottles sit.",
   "refs": [
     {
       "type": "youtube",
@@ -75,7 +75,7 @@
       "parents": ["Whiskey"]
     },
     {
-      "name": "Whisky (Scotch)",
+      "name": "Scotch",
       "categoryType": "spirit",
       "description": "Whisky distilled and aged at least three years in Scotland, from peaty, medicinal Islay malts to honeyed Speyside. The Rob Roy and Rusty Nail are its classics, and a peaty Islay split is what puts the smoke in a Penicillin.",
       "parents": ["Whiskey"],
@@ -89,10 +89,10 @@
       ]
     },
     {
-      "name": "Whisky (single malt Scotch)",
+      "name": "Scotch (single malt)",
       "categoryType": "spirit",
       "description": "Scotch from one distillery, made only of malted barley in pot stills: the archetype of the drink, and the only Scotch that may name one of the five protected regions. Springbank, Macallan and Lagavulin are the shapes to know.",
-      "parents": ["Whisky (Scotch)"],
+      "parents": ["Scotch"],
       "refs": [
         {
           "type": "youtube",
@@ -103,10 +103,10 @@
       ]
     },
     {
-      "name": "Whisky (Islay Scotch)",
+      "name": "Scotch (Islay)",
       "categoryType": "spirit",
       "description": "Whisky from Islay, the southernmost of Scotland's five protected regions and its peated heartland: Caol Ila, Laphroaig, Bowmore and Port Charlotte, sea salt and iodine smoke over a long finish. The Penicillin is its cocktail.",
-      "parents": ["Whisky (single malt Scotch)", "Whisky (peated)"],
+      "parents": ["Scotch (single malt)", "Whisky (peated)"],
       "refs": [
         {
           "type": "youtube",
@@ -117,10 +117,10 @@
       ]
     },
     {
-      "name": "Whisky (Speyside)",
+      "name": "Scotch (Speyside)",
       "categoryType": "spirit",
       "description": "Scotland's densest cluster of distilleries, along the Spey and its tributaries: honeyed, orchard-fruit malts, rarely peated — Macallan, Glenfiddich and Glen Grant.",
-      "parents": ["Whisky (single malt Scotch)"],
+      "parents": ["Scotch (single malt)"],
       "refs": [
         {
           "type": "youtube",
@@ -131,10 +131,10 @@
       ]
     },
     {
-      "name": "Whisky (Highland)",
+      "name": "Scotch (Highland)",
       "categoryType": "spirit",
       "description": "The largest protected region, the north and west of the mainland: Scotland's widest range of styles, from heathery and honeyed to coastal and faintly smoky — Oban, Clynelish and Glenmorangie.",
-      "parents": ["Whisky (single malt Scotch)"],
+      "parents": ["Scotch (single malt)"],
       "refs": [
         {
           "type": "youtube",
@@ -145,10 +145,10 @@
       ]
     },
     {
-      "name": "Whisky (Lowland)",
+      "name": "Scotch (Lowland)",
       "categoryType": "spirit",
       "description": "The south of Scotland, Glasgow and Edinburgh included: light, grassy and gentle malts, often triple-distilled — Auchentoshan and Glenkinchie are the archetypes.",
-      "parents": ["Whisky (single malt Scotch)"],
+      "parents": ["Scotch (single malt)"],
       "refs": [
         {
           "type": "youtube",
@@ -159,10 +159,10 @@
       ]
     },
     {
-      "name": "Whisky (Campbeltown)",
+      "name": "Scotch (Campbeltown)",
       "categoryType": "spirit",
       "description": "The Kintyre peninsula that was Scotland's whisky capital before Prohibition: a handful of distilleries left, with oily, briny, faintly smoky malts — Springbank, Kilkerran and Glen Scotia.",
-      "parents": ["Whisky (single malt Scotch)"],
+      "parents": ["Scotch (single malt)"],
       "refs": [
         {
           "type": "youtube",
@@ -173,10 +173,10 @@
       ]
     },
     {
-      "name": "Whisky (single grain Scotch)",
+      "name": "Scotch (single grain)",
       "categoryType": "spirit",
       "description": "Scotch from one distillery, from grain other than malted barley — wheat or corn, usually in a column still. Lighter and softer than any single malt, and rarely bottled on its own: most grain whisky goes into blends.",
-      "parents": ["Whisky (Scotch)"],
+      "parents": ["Scotch"],
       "refs": [
         {
           "type": "youtube",
@@ -187,10 +187,10 @@
       ]
     },
     {
-      "name": "Whisky (blended malt Scotch)",
+      "name": "Scotch (blended malt)",
       "categoryType": "spirit",
       "description": "A marriage of single malt whiskies from two or more distilleries, with no grain whisky in the bottle — the old name was vatted malt. Monkey Shoulder and Naked Grouse are the archetypes.",
-      "parents": ["Whisky (Scotch)"],
+      "parents": ["Scotch"],
       "refs": [
         {
           "type": "youtube",
@@ -201,10 +201,10 @@
       ]
     },
     {
-      "name": "Whisky (blended grain Scotch)",
+      "name": "Scotch (blended grain)",
       "categoryType": "spirit",
       "description": "A blend of grain whiskies from two or more distilleries, with no malt in the bottle: soft, sweet and rarely bottled — grain whisky is usually the quiet backbone of a blended Scotch instead.",
-      "parents": ["Whisky (Scotch)"],
+      "parents": ["Scotch"],
       "refs": [
         {
           "type": "youtube",
@@ -215,10 +215,10 @@
       ]
     },
     {
-      "name": "Whisky (blended Scotch)",
+      "name": "Scotch (blended)",
       "categoryType": "spirit",
       "description": "A blend of single malt and grain Scotch whiskies: lighter, softer and more consistent than any single malt, which is exactly what a cocktail calls for. The Blood and Sand and Penicillin are its territory.",
-      "parents": ["Whisky (Scotch)"],
+      "parents": ["Scotch"],
       "refs": [
         {
           "type": "youtube",

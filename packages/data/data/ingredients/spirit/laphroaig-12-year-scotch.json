@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Laphroaig 12-Year Scotch",
   "type": "spirit",
-  "categories": ["Whisky (Islay Scotch)"]
+  "categories": ["Scotch (Islay)"]
 }
