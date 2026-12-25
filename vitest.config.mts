@@ -93,7 +93,6 @@ export default defineConfig({
         ['', 'src/index.ts'],
         ['recipes', 'src/modules/recipes.ts'],
         ['categories', 'src/modules/categories.ts'],
-        ['taxonomies', 'src/modules/taxonomies.ts'],
         ['ingredients', 'src/modules/ingredients.ts'],
         ['sources', 'src/modules/sources.ts'],
         ['authors', 'src/modules/authors.ts'],

@@ -21,10 +21,6 @@ export function getCategoryUrl(category: { slug: string }): Route<`/category/${s
   return `/category/${category.slug}`;
 }
 
-export function getTaxonomyUrl(taxonomy: { slug: string }): Route<`/taxonomy/${string}`> {
-  return `/taxonomy/${taxonomy.slug}`;
-}
-
 export function getIngredientUrl(
   ingredient: Omit<RecipeIngredient, 'quantity'>,
 ): Route<`/category/${string}` | `/ingredient/${string}/${string}`> {
