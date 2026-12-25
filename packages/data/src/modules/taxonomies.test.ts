@@ -17,10 +17,12 @@ const mappingOf = (slug: string, targetName: string) =>
   taxonomy(slug).mapsTo?.[targetName] ?? {};
 
 describe('getTaxonomies', () => {
-  it('loads one taxonomy per file, slugged, each covering Rum', () => {
+  it('loads one taxonomy per file, slugged, each covering its spirit', () => {
     expect(taxonomies.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
+      { slug: 'gin', name: 'Gin', covers: ['Gin'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
       { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
+      { slug: 'whiskey', name: 'Whiskey', covers: ['Whiskey'] },
     ]);
   });
 
@@ -62,9 +64,10 @@ describe('getTaxonomies', () => {
   });
 
   it('maps every node into every other taxonomy covering the same spirit', () => {
-    for (const { slug, mapsTo = {}, nodes } of taxonomies) {
+    for (const { slug, covers = [], mapsTo = {}, nodes } of taxonomies) {
       const others = taxonomies.filter(
-        (other) => other.slug !== slug && other.covers?.some((cover) => cover === 'Rum'),
+        (other) =>
+          other.slug !== slug && other.covers?.some((cover) => covers.includes(cover)),
       );
 
       expect(Object.keys(mapsTo).toSorted(), slug).toEqual(

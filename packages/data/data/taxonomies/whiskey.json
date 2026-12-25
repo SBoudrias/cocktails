@@ -1,0 +1,94 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Whiskey",
+  "description": "Whiskey by style and origin, following the catalog's bottles: the American classes, Irish, Japanese and the Scotch family, with peated cutting across the last two. Sources: US 27 CFR 5.22 standards of identity for bourbon, rye and corn whisky; the Scotch Whisky Regulations 2009 for Scotland's five types and five protected regions; Regulation (EU) 2019/787 Annex I, which requires at least three years in wooden casks; the 2021 Japanese labelling standard; and Anders Erickson's Scotch (2024) and bourbon (2025) guides. Styles the catalog does not group yet — single malt and single grain Scotch, blended malt, single pot still Irish, Tennessee whiskey, wheat whiskey and American single malt — stay where their bottles sit.",
+  "covers": ["Whiskey"],
+  "nodes": [
+    {
+      "name": "Whiskey (Bourbon)",
+      "categoryType": "spirit",
+      "description": "American whiskey distilled from a mash of at least 51% corn and aged in new charred oak, which gives it caramel, vanilla and baking-spice sweetness. It goes into the barrel at no more than 62.5% ABV and is bottled at 40% or higher. The default pour for an Old Fashioned, Mint Julep or Whiskey Sour.",
+      "parents": ["Whiskey"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "uGGDZgPHSas",
+          "channel": "anders-erickson",
+          "start": 355
+        }
+      ]
+    },
+    {
+      "name": "Whiskey (rye)",
+      "categoryType": "spirit",
+      "description": "American whiskey made from a mash of at least 51% rye grain: drier and spicier than bourbon, with black pepper, clove and rye-bread notes against less corn sweetness. It was the whiskey of the pre-prohibition era, which is why the Sazerac, Manhattan and Brooklyn taste most period-correct with it.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whiskey (straight corn)",
+      "categoryType": "spirit",
+      "description": "American whisky from a mash of at least 80% corn, laid down in used or uncharred new oak rather than a fresh charred barrel — sweeter and rawer, all corn bread and vanilla. Two years or more in cask makes it straight; Mellow Corn is the archetype.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whiskey (Irish)",
+      "categoryType": "spirit",
+      "description": "Whiskey from Ireland, typically triple-distilled and unpeated: smooth, light and gently sweet, with green apple and vanilla over the grain. Bushmills and Powers are classic bottles. The spirit of an Irish Coffee and the softer half of a Cameron's Kick.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whiskey (Japanese)",
+      "categoryType": "spirit",
+      "description": "Japan's reading of the Scotch model: Suntory and Nikka as the founding houses, mizunara oak for sandalwood and incense, and a blending craft that makes Yamazaki and Hibiki. Under the 2021 labelling standard, Japanese whisky must be mashed, distilled and aged at least three years in Japan.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whisky (peated)",
+      "categoryType": "spirit",
+      "description": "Whisky kilned over burning peat, which smokes the barley and then the bottle with phenol — iodine and bandage on Islay, campfire and bacon further afield. A flavor family rather than a region: Islay is its capital, but Skye, Campbeltown, the Highlands and peated malts from outside Scotland belong here too.",
+      "parents": ["Whiskey"]
+    },
+    {
+      "name": "Whisky (Scotch)",
+      "categoryType": "spirit",
+      "description": "Whisky distilled and aged at least three years in Scotland, from peaty, medicinal Islay malts to honeyed Speyside. The Rob Roy and Rusty Nail are its classics, and a peaty Islay split is what puts the smoke in a Penicillin.",
+      "parents": ["Whiskey"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 97
+        }
+      ]
+    },
+    {
+      "name": "Whisky (blended Scotch)",
+      "categoryType": "spirit",
+      "description": "A blend of single malt and grain Scotch whiskies: lighter, softer and more consistent than any single malt, which is exactly what a cocktail calls for. The Blood and Sand and Penicillin are its territory.",
+      "parents": ["Whisky (Scotch)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 171
+        }
+      ]
+    },
+    {
+      "name": "Whisky (Islay Scotch)",
+      "categoryType": "spirit",
+      "description": "Whisky from Islay, the southernmost of Scotland's five protected regions and its peated heartland: Caol Ila, Laphroaig, Bowmore and Port Charlotte, sea salt and iodine smoke over a long finish. The Penicillin is its cocktail.",
+      "parents": ["Whisky (Scotch)", "Whisky (peated)"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+          "channel": "anders-erickson",
+          "start": 333
+        }
+      ]
+    }
+  ]
+}
