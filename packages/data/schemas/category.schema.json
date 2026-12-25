@@ -34,16 +34,6 @@
       "type": "array",
       "items": { "type": "string" }
     },
-    "mapsTo": {
-      "description": "For a loose category sitting under a taxonomy without being one of its nodes (the island variants): which node of each taxonomy holds the same spirit, keyed by the target taxonomy's name and listing the target's node names — [] when the category maps to nothing there. A taxonomy node's category takes its mapping from the taxonomy file instead.",
-      "type": "object",
-      "propertyNames": { "type": "string", "minLength": 1 },
-      "additionalProperties": {
-        "type": "array",
-        "items": { "type": "string", "minLength": 1 },
-        "uniqueItems": true
-      }
-    },
     "refs": {
       "type": "array",
       "items": {

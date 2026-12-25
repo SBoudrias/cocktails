@@ -1,9 +1,0 @@
-{
-  "$schema": "../../schemas/category.schema.json",
-  "name": "Pot still lightly aged rum (New England)",
-  "categoryType": "spirit",
-  "parents": ["Pot still lightly aged rum"],
-  "mapsTo": {
-    "Minimalist Tiki": ["Lightly aged/filtered rum"]
-  }
-}

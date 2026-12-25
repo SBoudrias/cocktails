@@ -43,21 +43,16 @@ describe('categories defined by a taxonomy', () => {
     ]);
   });
 
-  it('keeps the catalog substitution tree around a node-defined category', async () => {
-    // The island variant is still a loose file under Aged rum; its parent
-    // list is the catalog's substitution wiring, not the taxonomy hierarchy.
+  it('takes a node-defined category parents from its taxonomy file', async () => {
+    // Blended aged rum (Jamaica) is a node of Indexotica rum classes: its
+    // parent is Jamaican rum, and its siblings are the island's other classes.
     const jamaica = await getCategory('blended-aged-rum-jamaica');
 
-    expect(jamaica.parents.map(({ slug }) => slug)).toEqual([
-      'blended-aged-rum',
-      'jamaican-rum',
-    ]);
+    expect(jamaica.parents.map(({ slug }) => slug)).toEqual(['jamaican-rum']);
     expect((await getRelatedCategories(jamaica)).map(({ slug }) => slug))
       .toMatchInlineSnapshot(`
       [
-        "blended-aged-rum",
-        "blended-aged-rum-barbados",
-        "blended-aged-rum-demerara",
+        "black-blended-rum-jamaica",
         "blended-lightly-aged-rum-jamaica",
         "jamaican-overproof-rum",
         "jamaican-rum",
@@ -105,15 +100,13 @@ describe('getCategoryTaxonomy', () => {
   });
 
   it('returns undefined for a loose category file', async () => {
-    // The island variant is a catalog category no taxonomy defines.
-    expect(
-      await getCategoryTaxonomy(await getCategory('blended-aged-rum-jamaica')),
-    ).toBeUndefined();
+    // Aged rum is a catalog category no taxonomy defines.
+    expect(await getCategoryTaxonomy(await getCategory('aged-rum'))).toBeUndefined();
   });
 });
 
 describe('getMappedCategories', () => {
-  it("lists what the other taxonomy calls a node's category", async () => {
+  it("lists what the other taxonomies call a node's category", async () => {
     const mappings = await getMappedCategories(await getCategory('blended-aged-rum'));
 
     expect(
@@ -123,6 +116,14 @@ describe('getMappedCategories', () => {
       })),
     ).toEqual([
       {
+        taxonomy: { name: 'Indexotica rum classes', slug: 'indexotica-rum-classes' },
+        categories: [
+          'blended-aged-rum-barbados',
+          'blended-aged-rum-demerara',
+          'blended-aged-rum-jamaica',
+        ],
+      },
+      {
         taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
         categories: ['aged-demerara-rum', 'aged-jamaican-rum', 'moderately-aged-rum'],
       },
@@ -130,15 +131,27 @@ describe('getMappedCategories', () => {
   });
 
   it('leaves out a taxonomy the node deliberately maps to nothing in', async () => {
-    // Black pot still rum maps to Minimalist Tiki as an empty list.
-    expect(await getMappedCategories(await getCategory('black-pot-still-rum'))).toEqual(
-      [],
-    );
+    // Aged cachaça maps to no Indexotica rum class: an empty list leaves
+    // that taxonomy out of the mapping.
+    const mappings = await getMappedCategories(await getCategory('aged-cachaca'));
+
+    expect(
+      mappings.map(({ taxonomy, categories }) => ({
+        taxonomy,
+        categories: categories.map(({ slug }) => slug),
+      })),
+    ).toEqual([
+      {
+        taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
+        categories: ['aged-cane-juice-rum'],
+      },
+    ]);
   });
 
-  it('maps a loose island variant by its own block, not its node', async () => {
-    // Blended aged rum (Jamaica) is not a node: its own mapsTo narrows the
-    // three styles of its parent node down to Minimalist Tiki's Jamaican one.
+  it('maps an Indexotica rum class into both other taxonomies', async () => {
+    // Blended aged rum (Jamaica) is a node of Indexotica rum classes: the
+    // file's own block names Minimalist Tiki's Jamaican style and the
+    // Smuggler's Cove node.
     const mappings = await getMappedCategories(
       await getCategory('blended-aged-rum-jamaica'),
     );
@@ -153,27 +166,28 @@ describe('getMappedCategories', () => {
         taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
         categories: ['aged-jamaican-rum'],
       },
+      {
+        taxonomy: { name: "Smuggler's Cove", slug: 'smugglers-cove' },
+        categories: ['blended-aged-rum'],
+      },
     ]);
   });
 
-  it('keeps a loose category mapping to an empty list out of every taxonomy', async () => {
-    // Black pot still unaged rum mirrors its node, which maps to nothing.
-    expect(
-      await getMappedCategories(await getCategory('black-pot-still-unaged-rum')),
-    ).toEqual([]);
+  it('maps a loose category into no taxonomy', async () => {
+    // Aged rum belongs to no taxonomy's nodes, so its page lists no mapping.
+    expect(await getMappedCategories(await getCategory('aged-rum'))).toEqual([]);
   });
 });
 
 describe('getClassifyingTaxonomyNodes', () => {
-  it('walks a loose category up to the taxonomy node that classifies it', async () => {
-    // Blended aged rum (Jamaica) hangs under the Smuggler's Cove node and a
-    // loose island variant: only the node classifies it, and the
-    // meta-category above the node stays out.
+  it('walks a loose category up to the taxonomy nodes that classify it', async () => {
+    // Jamaican overproof rum is no node: the Overproof rum and Jamaican rum
+    // nodes of Indexotica rum classes classify it, one per parent.
     const nodes = await getClassifyingTaxonomyNodes(
-      await getCategory('blended-aged-rum-jamaica'),
+      await getCategory('jamaican-overproof-rum'),
     );
 
-    expect(nodes.map(({ slug }) => slug)).toEqual(['blended-aged-rum']);
+    expect(nodes.map(({ slug }) => slug)).toEqual(['overproof-rum', 'jamaican-rum']);
   });
 
   it('stops at the node itself for a node-defined category', async () => {
@@ -196,17 +210,17 @@ describe('getDirectChildCategories', () => {
     );
     const slugs = children.map(({ slug }) => slug);
 
-    // The meta-category's 13 direct categories; the island variants under
-    // Blended aged rum are grandchildren and stay out.
+    // The meta-category's 13 direct categories; Rum's own children (and the
+    // classes hanging under them) are another branch and stay out.
     expect(slugs).toHaveLength(13);
-    expect(slugs).not.toContain('blended-aged-rum-jamaica');
+    expect(slugs).not.toContain('jamaican-rum');
     expect(slugs).toEqual(slugs.toSorted());
   });
 });
 
 describe('getSiblingGroups', () => {
   it('groups the siblings under each parent of a multi-parent category', async () => {
-    const groups = await getSiblingGroups(await getCategory('blended-aged-rum-jamaica'));
+    const groups = await getSiblingGroups(await getCategory('jamaican-overproof-rum'));
 
     expect(
       groups.map(({ parent, siblings }) => ({
@@ -215,14 +229,20 @@ describe('getSiblingGroups', () => {
       })),
     ).toEqual([
       {
-        parent: 'blended-aged-rum',
-        siblings: ['blended-aged-rum-barbados', 'blended-aged-rum-demerara'],
+        parent: 'overproof-rum',
+        siblings: [
+          'navy-strength-jamaican-rum',
+          'navy-style-rum',
+          'pot-still-lightly-aged-overproof-rum',
+          'pot-still-unaged-overproof-rum',
+        ],
       },
       {
         parent: 'jamaican-rum',
         siblings: [
+          'black-blended-rum-jamaica',
+          'blended-aged-rum-jamaica',
           'blended-lightly-aged-rum-jamaica',
-          'jamaican-overproof-rum',
           'navy-strength-jamaican-rum',
         ],
       },
@@ -255,19 +275,19 @@ describe('getCategoryTaxonomies', () => {
   });
 
   it('names the taxonomy classifying a loose category below a node', async () => {
-    // Blended aged rum (Jamaica) is no node: its node parent classifies it.
+    // Navy style rum is no node: its Overproof rum node parent classifies it.
     expect(
-      (await getCategoryTaxonomies(await getCategory('blended-aged-rum-jamaica'))).map(
+      (await getCategoryTaxonomies(await getCategory('navy-style-rum'))).map(
         ({ slug }) => slug,
       ),
-    ).toEqual(['smugglers-cove']);
+    ).toEqual(['indexotica-rum-classes']);
   });
 
   it('names every taxonomy covering a root category', async () => {
-    // Rum is the cover of both taxonomies: both link from its page.
+    // Rum is the cover of every rum taxonomy: all link from its page.
     expect(
       (await getCategoryTaxonomies(await getCategory('rum'))).map(({ slug }) => slug),
-    ).toEqual(['minimalist-tiki', 'smugglers-cove']);
+    ).toEqual(['indexotica-rum-classes', 'minimalist-tiki', 'smugglers-cove']);
   });
 
   it('returns nothing for a category no taxonomy covers or classifies', async () => {

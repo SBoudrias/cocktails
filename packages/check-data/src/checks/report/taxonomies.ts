@@ -38,8 +38,6 @@ export interface CategoryLike {
   parents?: readonly string[];
   substitutable?: boolean;
   refs?: readonly unknown[];
-  /** Target taxonomy name -> the target's node names holding the same spirit. */
-  mapsTo?: Readonly<Record<string, readonly string[]>>;
 }
 
 /**
@@ -226,36 +224,6 @@ export function findTaxonomyProblems(
       problems.push(
         `Node "${node.name}" in ${taxonomy.slug}.json also has a loose category file: delete the file, the taxonomy node defines the category`,
       );
-    }
-  }
-
-  // A loose category (an island variant, say) maps itself: the taxonomies it
-  // names must exist, and each one's node names must name its nodes.
-  for (const category of categories) {
-    for (const [targetName, targetNodes] of Object.entries(category.mapsTo ?? {})) {
-      const target = taxonomyByName.get(targetName);
-      if (!target) {
-        problems.push(
-          `mapsTo of category "${category.name}" names unknown taxonomy "${targetName}": use the name of one of the taxonomy files`,
-        );
-        continue;
-      }
-
-      const targetNodeNames = new Set(target.nodes.map((node) => node.name));
-      const seen = new Set<string>();
-      for (const targetNode of targetNodes) {
-        if (!targetNodeNames.has(targetNode)) {
-          problems.push(
-            `mapsTo of category "${category.name}" maps to "${targetNode}", which is not a node of ${target.slug}.json: fix the name`,
-          );
-        }
-        if (seen.has(targetNode)) {
-          problems.push(
-            `mapsTo of category "${category.name}" lists "${targetNode}" twice for ${target.name}: keep one`,
-          );
-        }
-        seen.add(targetNode);
-      }
     }
   }
 
