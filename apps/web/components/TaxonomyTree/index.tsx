@@ -31,7 +31,20 @@ type TreeRow = {
   path: string;
 };
 
-/** A subtree as rows, depth first. */
+/** Sort sibling categories so populated ones lead (most bottles first, ties alphabetical). */
+function sortByBottles(items: TaxonomyTreeItem[]): TaxonomyTreeItem[] {
+  return items.toSorted(
+    (a, b) =>
+      b.bottleCount - a.bottleCount || a.category.name.localeCompare(b.category.name),
+  );
+}
+
+/** Whether any node in the tree classifies at least one bottle. */
+function hasAnyBottles(items: TaxonomyTreeItem[]): boolean {
+  return items.some((item) => item.bottleCount > 0 || hasAnyBottles(item.children));
+}
+
+/** A subtree as rows, depth first, populated categories leading at each level. */
 function flattenRows(
   items: TaxonomyTreeItem[],
   depth: number,
@@ -39,7 +52,7 @@ function flattenRows(
   rows: TreeRow[],
   parentPath: string,
 ): TreeRow[] {
-  for (const item of items) {
+  for (const item of sortByBottles(items)) {
     // A hierarchy looping back on itself renders each category once per
     // branch instead of nesting forever.
     if (ancestors.has(item.category.slug)) continue;
@@ -88,7 +101,9 @@ function TreeSection({
       <List role="group" aria-labelledby={titleId}>
         <StickyGroupHeader id={headerId}>
           <span className="flex items-center justify-between gap-2">
-            <span id={titleId}>{title}</span>
+            <span id={titleId} className="font-semibold text-(--primary-light)">
+              {title}
+            </span>
             {right}
           </span>
         </StickyGroupHeader>
@@ -100,11 +115,12 @@ function TreeSection({
               <LinkListItem
                 key={path}
                 href={getCategoryUrl(item.category)}
+                indent={depth}
                 leading={
                   depth > 0 && (
                     <CornerDownRight
                       className={cn(
-                        'size-4',
+                        'size-3.5',
                         muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
                       )}
                       aria-hidden="true"
@@ -133,10 +149,10 @@ function MetaCategoryLink({ item }: { item: TaxonomyTreeItem }) {
   return (
     <Link
       href={getCategoryUrl(item.category)}
-      className="flex shrink-0 items-center gap-0.5 text-muted-foreground hover:text-foreground"
+      className="flex shrink-0 items-center gap-0.5 text-xs font-normal text-muted-foreground transition-colors hover:text-foreground"
     >
       {item.bottleCount} {item.bottleCount === 1 ? 'bottle' : 'bottles'}
-      <ChevronRight className="size-4" aria-hidden="true" />
+      <ChevronRight className="size-3.5" aria-hidden="true" />
     </Link>
   );
 }
@@ -157,12 +173,14 @@ export default function TaxonomyTree({
    * "Rum categories". */
   header: string;
 }) {
-  const hasPopulated = items.some((item) => item.bottleCount > 0);
+  const hasPopulated = hasAnyBottles(items);
   const metaCategories = items.filter((item) => item.children.length > 0);
   // A root with no children of its own (no taxonomy in the data mixes the
   // two shapes yet) keeps the flat section, one trailing block after the
   // meta-categories rather than a section each.
-  const standaloneRoots = items.filter((item) => item.children.length === 0);
+  const standaloneRoots = sortByBottles(
+    items.filter((item) => item.children.length === 0),
+  );
 
   return (
     <List className="mt-4">
@@ -198,8 +216,12 @@ export default function TaxonomyTree({
       ) : (
         <TreeSection
           title={header}
-          right={<span>{items.length}</span>}
-          rows={items.map((item) => ({
+          right={
+            <span className="text-xs font-normal text-muted-foreground tabular-nums">
+              {items.length}
+            </span>
+          }
+          rows={sortByBottles(items).map((item) => ({
             item,
             depth: 0,
             path: item.category.slug,

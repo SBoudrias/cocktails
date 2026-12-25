@@ -466,30 +466,66 @@ describe('CategoryPage', () => {
     }
 
     /** The link standing in for a sibling set too broad to chip: the parent's
-     * page, with the count of the siblings left out. */
+     * page, with the count of the siblings left out and its Browse cue. */
     function broadSiblingLink(
       hierarchy: HTMLElement,
       parent: Category,
       siblingCount: number,
     ) {
       return within(hierarchy).getByRole('link', {
-        name: `${siblingCount} sibling categories under ${parent.name}`,
+        name: `${siblingCount} sibling categories under ${parent.name} Browse`,
       });
     }
 
-    it('chips a small sibling set under its parent', async () => {
+    it('renders inside a dedicated glass card distinct from the surface lists below', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(hierarchyGroup()).toHaveAttribute('data-slot', 'card');
+    });
+
+    it('notes the path count when a category has multiple ancestor trails', async () => {
+      await setupApp(await getCategoryPage(MULTI_PARENT_CATEGORY.slug));
+
+      expect(within(hierarchyGroup()).getByText(/2 paths/)).toBeInTheDocument();
+    });
+
+    it('chips a single sibling under its parent with singular phrasing', async () => {
       const sibling = category('Test sibling gin');
       const hierarchy = await hierarchyWithSiblings([
         { parent: parentCategory, siblings: [sibling] },
       ]);
 
       expect(
-        within(hierarchy).getByText(`Siblings under ${parentCategory.name}`),
+        within(hierarchy).getByText(`Sibling under ${parentCategory.name}`),
       ).toBeInTheDocument();
       expect(within(hierarchy).getByRole('link', { name: sibling.name })).toHaveAttribute(
         'href',
         getCategoryUrl(sibling),
       );
+    });
+
+    it('chips multiple siblings under their parent with their bottle counts', async () => {
+      const siblingOne = category('Test sibling one');
+      const siblingTwo = category('Test sibling two');
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map([
+          [siblingOne.slug, 4],
+          [siblingTwo.slug, 0],
+        ]),
+      );
+      const hierarchy = await hierarchyWithSiblings([
+        { parent: parentCategory, siblings: [siblingOne, siblingTwo] },
+      ]);
+
+      expect(
+        within(hierarchy).getByText(`Siblings under ${parentCategory.name}`),
+      ).toBeInTheDocument();
+      expect(
+        within(hierarchy).getByRole('link', { name: `${siblingOne.name} 4` }),
+      ).toHaveAttribute('href', getCategoryUrl(siblingOne));
+      expect(
+        within(hierarchy).getByRole('link', { name: siblingTwo.name }),
+      ).toHaveAttribute('href', getCategoryUrl(siblingTwo));
     });
 
     it('links the parent instead of a broad sibling set', async () => {
@@ -505,7 +541,7 @@ describe('CategoryPage', () => {
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
 
-    it('chips the small parent group and links the broad one in the same list', async () => {
+    it('chips the small parent group and links the broad one in the same card', async () => {
       const sibling = category('Test sibling gin');
       const broadSet = Array.from({ length: 12 }, (unused, index) =>
         category(`Test broad sibling ${index + 1}`),
@@ -516,7 +552,7 @@ describe('CategoryPage', () => {
       ]);
 
       expect(
-        within(hierarchy).getByText(`Siblings under ${parentCategory.name}`),
+        within(hierarchy).getByText(`Sibling under ${parentCategory.name}`),
       ).toBeInTheDocument();
       expect(within(hierarchy).getByRole('link', { name: sibling.name })).toHaveAttribute(
         'href',
