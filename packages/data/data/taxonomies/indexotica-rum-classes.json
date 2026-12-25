@@ -79,9 +79,9 @@
       "parents": ["Overproof rum"],
       "refs": [
         {
+          "channel": "the-rum-revival",
           "type": "youtube",
-          "videoId": "cIKQlUuSjPY",
-          "channel": "the-rum-revival"
+          "videoId": "cIKQlUuSjPY"
         }
       ]
     },
@@ -96,9 +96,9 @@
       "parents": ["Overproof rum"],
       "refs": [
         {
+          "channel": "the-rum-revival",
           "type": "youtube",
-          "videoId": "cIKQlUuSjPY",
-          "channel": "the-rum-revival"
+          "videoId": "cIKQlUuSjPY"
         }
       ]
     }

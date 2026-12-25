@@ -90,9 +90,9 @@
       "parents": ["Molasses and evaporated cane rums"],
       "refs": [
         {
+          "channel": "make-and-drink",
           "type": "youtube",
-          "videoId": "sTM6xzUOxOM",
-          "channel": "make-and-drink"
+          "videoId": "sTM6xzUOxOM"
         }
       ]
     },
@@ -160,27 +160,9 @@
       "parents": ["Fresh cane juice rums"],
       "refs": [
         {
+          "channel": "the-rum-revival",
           "type": "youtube",
-          "videoId": "JpFUiuDauR0",
-          "channel": "the-rum-revival"
-        },
-        {
-          "type": "website",
-          "name": "INAO",
-          "url": "https://www.inao.gouv.fr/produit/13103"
-        }
-      ]
-    },
-    {
-      "name": "Rhum agricole vieux",
-      "categoryType": "spirit",
-      "description": "Martinique rhum agricole, distilled from fresh sugarcane juice, then aged in oak. Martinique’s protected vieux designation requires at least three years in oak.",
-      "parents": ["Fresh cane juice rums"],
-      "refs": [
-        {
-          "type": "website",
-          "name": "INAO",
-          "url": "https://www.inao.gouv.fr/produit/13103"
+          "videoId": "JpFUiuDauR0"
         }
       ]
     },

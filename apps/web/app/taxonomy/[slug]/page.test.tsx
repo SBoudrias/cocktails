@@ -82,6 +82,7 @@ const taxonomy: Taxonomy = {
   name: 'Test taxonomy',
   slug: 'test-taxonomy',
   description: taxonomyDescription,
+  refs: [],
   covers: ['Rum'],
   nodes: [
     {
@@ -131,6 +132,7 @@ const flatTaxonomy: Taxonomy = {
   name: 'Test flat taxonomy',
   slug: 'test-flat-taxonomy',
   description: 'Test flat taxonomy description',
+  refs: [],
   covers: ['Rum'],
   nodes: [
     {
@@ -156,6 +158,7 @@ const deepLeaf = category('Test deep leaf', { parents: [deepMid] });
 const deepTaxonomy: Taxonomy = {
   name: 'Test deep taxonomy',
   slug: 'test-deep-taxonomy',
+  refs: [],
   covers: ['Rum'],
   nodes: [
     {
