@@ -2,6 +2,13 @@
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Gin",
   "description": "Gin by style, following the chapters of Anders Erickson's beginner's guide to gin (2023), with the legal frame from Regulation (EU) 2019/787 Annex I — which protects gin, distilled gin and London dry gin as three separate categories and caps a 'dry' gin at 0.1 g/L sugar — and The Oxford Companion to Spirits & Cocktails. Every style sits flat under the Gin cover, as the chapter list and the catalog both walk them. Genever and sloe gin are not nodes: genever is its own EU spirit drink category and sloe gin is a liqueur.",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "6SlljhQsjDY",
+      "channel": "anders-erickson"
+    }
+  ],
   "covers": ["Gin"],
   "nodes": [
     {

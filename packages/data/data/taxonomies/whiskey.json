@@ -2,6 +2,18 @@
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Whiskey",
   "description": "Whiskey by style and origin, following the catalog's bottles: the American classes, Irish, Japanese and the Scotch family, with peated cutting across the last two. Sources: US 27 CFR 5.22 standards of identity for bourbon, rye and corn whisky; the Scotch Whisky Regulations 2009 for Scotland's five types and five protected regions; Regulation (EU) 2019/787 Annex I, which requires at least three years in wooden casks; the 2021 Japanese labelling standard; and Anders Erickson's Scotch (2024) and bourbon (2025) guides. Styles the catalog does not group yet — single malt and single grain Scotch, blended malt, single pot still Irish, Tennessee whiskey, wheat whiskey and American single malt — stay where their bottles sit.",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "yqniYWLN6PE",
+      "channel": "anders-erickson"
+    },
+    {
+      "type": "youtube",
+      "videoId": "uGGDZgPHSas",
+      "channel": "anders-erickson"
+    }
+  ],
   "covers": ["Whiskey"],
   "nodes": [
     {

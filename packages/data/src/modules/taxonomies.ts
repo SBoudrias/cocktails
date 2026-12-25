@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
+import type { Ref } from '../types/Ref.ts';
 import type { Taxonomy, TaxonomyMapping, TaxonomyNode } from '../types/Taxonomy.ts';
 import { TAXONOMY_ROOT } from './constants';
 import { readJSONFile } from './fs';
@@ -15,6 +16,7 @@ import memo from './memo';
 interface TaxonomyFile {
   name: string;
   description?: string;
+  refs?: Ref[];
   covers?: string[];
   mapsTo?: TaxonomyMapping;
   nodes: TaxonomyNode[];

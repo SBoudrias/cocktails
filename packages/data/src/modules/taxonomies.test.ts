@@ -33,6 +33,33 @@ describe('getTaxonomies', () => {
     });
   });
 
+  it('keeps the taxonomy-level refs each file declares', () => {
+    expect(taxonomy('gin').refs).toMatchInlineSnapshot(`
+      [
+        {
+          "channel": "anders-erickson",
+          "type": "youtube",
+          "videoId": "6SlljhQsjDY",
+        },
+      ]
+    `);
+    expect(taxonomy('whiskey').refs).toMatchInlineSnapshot(`
+      [
+        {
+          "channel": "anders-erickson",
+          "type": "youtube",
+          "videoId": "yqniYWLN6PE",
+        },
+        {
+          "channel": "anders-erickson",
+          "type": "youtube",
+          "videoId": "uGGDZgPHSas",
+        },
+      ]
+    `);
+    expect(taxonomy('minimalist-tiki').refs).toBeUndefined();
+  });
+
   it('nests every node under its own taxonomy, down to a cover', () => {
     for (const { slug, covers = [], nodes } of taxonomies) {
       const byName = new Map(nodes.map((node) => [node.name, node]));

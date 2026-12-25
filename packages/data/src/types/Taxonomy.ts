@@ -23,6 +23,8 @@ export type Taxonomy = {
   name: string;
   slug: string;
   description?: string;
+  /** Sources the taxonomy's node list is based on. */
+  refs?: Ref[];
   /** Top-level categories whose members this taxonomy classifies. */
   covers?: string[];
   mapsTo?: TaxonomyMapping;
