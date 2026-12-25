@@ -79,8 +79,11 @@ export default function SubstitutionLists({
   /** Passed to the LinkLists: 'flow' inside the substitution drawer's sheet. */
   headerMode?: HeaderMode;
 }) {
-  const hasTaxonomyOptions = taxonomyOptions.some(({ options }) => options.length > 0);
-  if (substitutes.length === 0 && relatedCategories.length === 0 && !hasTaxonomyOptions) {
+  if (
+    substitutes.length === 0 &&
+    relatedCategories.length === 0 &&
+    taxonomyOptions.length === 0
+  ) {
     return null;
   }
 

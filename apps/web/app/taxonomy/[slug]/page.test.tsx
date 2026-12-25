@@ -1,18 +1,14 @@
-import type { Category, RootIngredient, Taxonomy } from '@cocktails/data';
+import type { Taxonomy } from '@cocktails/data';
 import { getCategory } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
-import {
-  getIngredientRecipeCounts,
-  getIngredientsForCategory,
-  getIngredientsForTaxonomy,
-} from '@cocktails/data/ingredients';
+import { getTaxonomyNodeCounts } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getTaxonomy } from '@cocktails/data/taxonomies';
 import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
-import { byFixtureCount, category, shelf } from '#/testing/mockIngredient';
+import { getCategoryUrl } from '#/modules/url';
+import { category, shelf } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
 import TaxonomyPage from './page';
 
@@ -22,9 +18,7 @@ vi.mock('@cocktails/data/categories', async (importOriginal) => ({
 }));
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
-  getIngredientsForCategory: vi.fn(),
-  getIngredientsForTaxonomy: vi.fn(),
-  getIngredientRecipeCounts: vi.fn(),
+  getTaxonomyNodeCounts: vi.fn(),
 }));
 vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
   ...(await importOriginal<typeof TaxonomiesModule>()),
@@ -47,7 +41,7 @@ const agedBlend = category('Test aged blend', { parents: [molasses] });
 const columnStill = category('Test column still', { parents: [molasses] });
 const agricole = category('Test agricole', { parents: [freshCane] });
 
-const { substitutes: agedBlendMembers, counts: agedBlendCounts } = shelf(
+const { substitutes: agedBlendMembers } = shelf(
   [
     ['Aged Blend First', 9],
     ['Aged Blend Second', 5],
@@ -55,14 +49,14 @@ const { substitutes: agedBlendMembers, counts: agedBlendCounts } = shelf(
   ],
   [agedBlend],
 );
-const { substitutes: columnStillMembers, counts: columnStillCounts } = shelf(
+const { substitutes: columnStillMembers } = shelf(
   [
     ['Column Still First', 8],
     ['Column Still Second', 3],
   ],
   [columnStill],
 );
-const { substitutes: agricoleMembers, counts: agricoleCounts } = shelf(
+const { substitutes: agricoleMembers } = shelf(
   [
     ['Agricole First', 7],
     ['Agricole Second', 6],
@@ -148,33 +142,24 @@ const categoriesBySlug = new Map(
   ),
 );
 
-const membersByCategory = new Map<string, RootIngredient[]>([
-  // The data layer's getIngredientsForCategory adds the child categories'
-  // members: a meta-category counts its whole subtree.
-  [molasses.slug, [...agedBlendMembers, ...columnStillMembers]],
-  [freshCane.slug, [...agricoleMembers]],
-  [agedBlend.slug, agedBlendMembers],
-  [columnStill.slug, columnStillMembers],
-  [agricole.slug, agricoleMembers],
-  [flatStyleOne.slug, []],
-  [flatStyleTwo.slug, []],
+// The bottle count each node of the test taxonomy classifies, keyed by node
+// slug — what getTaxonomyNodeCounts returns. The data layer's
+// getIngredientsForCategory walks the whole subtree, so a meta-category
+// counts its children's bottles too.
+const countsByNode = new Map<string, number>([
+  [molasses.slug, agedBlendMembers.length + columnStillMembers.length],
+  [freshCane.slug, agricoleMembers.length],
+  [agedBlend.slug, agedBlendMembers.length],
+  [columnStill.slug, columnStillMembers.length],
+  [agricole.slug, agricoleMembers.length],
+  [flatStyleOne.slug, 0],
+  [flatStyleTwo.slug, 0],
 ]);
 
-const recipeCounts = new Map<string, number>([
-  ...agedBlendCounts,
-  ...columnStillCounts,
-  ...agricoleCounts,
+const nodeSlugsByTaxonomy = new Map([
+  [taxonomy.slug, taxonomy.nodes.map((node) => node.slug)],
+  [flatTaxonomy.slug, flatTaxonomy.nodes.map((node) => node.slug)],
 ]);
-
-// Every bottle the taxonomy classifies: the union of its nodes' members,
-// most-used first (the data layer's ordering, applied to the fixture counts).
-const taxonomyMembers = [
-  ...new Map(
-    [...membersByCategory.values()]
-      .flat()
-      .map((member) => [member.slug, member] as const),
-  ).values(),
-].toSorted(byFixtureCount(recipeCounts));
 
 vi.mocked(getTaxonomy).mockImplementation(async (slug) => {
   const found = taxonomies.get(slug);
@@ -188,15 +173,12 @@ vi.mocked(getCategory).mockImplementation(async (slug) => {
   return found;
 });
 
-vi.mocked(getIngredientsForCategory).mockImplementation(
-  async (entry: Category) => membersByCategory.get(entry.slug) ?? [],
-);
-
-vi.mocked(getIngredientsForTaxonomy).mockImplementation(async (entry: Taxonomy) =>
-  entry === taxonomy ? taxonomyMembers : [],
-);
-
-vi.mocked(getIngredientRecipeCounts).mockImplementation(async () => recipeCounts);
+vi.mocked(getTaxonomyNodeCounts).mockImplementation(async (entry: Taxonomy) => {
+  const nodeSlugs = nodeSlugsByTaxonomy.get(entry.slug) ?? [];
+  return new Map(
+    nodeSlugs.map((nodeSlug) => [nodeSlug, countsByNode.get(nodeSlug) ?? 0]),
+  );
+});
 
 /** The page of one of the file's taxonomies. */
 async function getTaxonomyPage(slug: string) {
@@ -263,34 +245,20 @@ describe('TaxonomyPage', () => {
     });
   });
 
-  describe('classified bottles', () => {
-    it('lists the bottles the taxonomy classifies, most-used first', async () => {
+  describe('categories only', () => {
+    it('lists no bottle: the page links categories, never ingredients', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
-      const membersGroup = screen.getByRole('group', {
-        name: `Bottles ${taxonomy.name} classifies`,
-      });
-
-      // More than five bottles: three previews and a see-all row.
-      expect(
-        within(membersGroup).getByRole('button', {
-          name: `See all ${taxonomyMembers.length} bottles`,
-        }),
-      ).toBeInTheDocument();
-
-      const previewLinks = within(membersGroup).getAllByRole('link');
-      expect(previewLinks).toHaveLength(3);
-      expect(previewLinks.map((link) => link.getAttribute('href'))).toEqual(
-        taxonomyMembers.slice(0, 3).map((member) => getIngredientUrl(member)),
-      );
-    });
-
-    it('renders no bottles list when the taxonomy classifies none', async () => {
-      await setupApp(await getTaxonomyPage(flatTaxonomy.slug));
-
-      expect(
-        screen.queryByRole('group', { name: `Bottles ${flatTaxonomy.name} classifies` }),
-      ).not.toBeInTheDocument();
+      // Every link in the page body is a category link (the app bar's
+      // search link is the one exception).
+      const hrefs = screen
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href') ?? '')
+        .filter((href) => href !== '/list/recipes');
+      expect(hrefs.length).toBeGreaterThan(0);
+      for (const href of hrefs) {
+        expect(href).toMatch(/^\/category\//);
+      }
     });
   });
 });

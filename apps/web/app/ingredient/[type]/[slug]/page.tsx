@@ -70,9 +70,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       getIngredientRecipeCounts(),
     ],
   );
-  const hasSubstitutes =
-    substitution !== undefined ||
-    taxonomyOptions.some(({ options }) => options.length > 0);
+  const hasSubstitutes = substitution !== undefined || taxonomyOptions.length > 0;
 
   const topCategory = ingredient.categories[0];
   const [firstVideo, ...additionalVideos] = uniqBy(

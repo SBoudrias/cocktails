@@ -13,8 +13,8 @@ import type { Recipe } from '../types/Recipe.ts';
 import type { Ref } from '../types/Ref.ts';
 import type { Taxonomy, TaxonomyRef } from '../types/Taxonomy.ts';
 import {
-  getCategoriesPerParent,
   getCategory,
+  getChildCategories,
   getClassifyingTaxonomyNodes,
   getMappedCategories,
   getRelatedCategories,
@@ -120,25 +120,21 @@ export const getIngredientPerCategories = memo(
 
 /**
  * Every bottle that belongs to a category: the ones declaring it directly
- * plus the ones from its child categories, each once. Ordered by how many
- * recipes reference each bottle (most-used first — the common bottles lead
- * as recommendations), ties broken alphabetically.
+ * plus the ones from its child categories — every descendant, like the
+ * category page's "Subcategories of ..." list — each once. Ordered by how
+ * many recipes reference each bottle (most-used first — the common bottles
+ * lead as recommendations), ties broken alphabetically.
  */
 export const getIngredientsForCategory = async (
   category: Category,
 ): Promise<RootIngredient[]> => {
   const ingredientsByCategories = await getIngredientPerCategories();
-  const categoriesByParent = await getCategoriesPerParent();
+  const childCategories = await getChildCategories(category);
   const recipeCounts = await getIngredientRecipeCounts();
   const bottleSlugs = new Set<string>();
 
-  return [
-    // Main category
-    category,
-    // Child categories
-    ...(categoriesByParent[category.slug] ?? []),
-  ]
-    .flatMap((category) => ingredientsByCategories[category.slug] ?? [])
+  return [category, ...childCategories]
+    .flatMap((entry) => ingredientsByCategories[entry.slug] ?? [])
     .filter(({ slug }) => {
       const isUnique = !bottleSlugs.has(slug);
       bottleSlugs.add(slug);
@@ -148,26 +144,100 @@ export const getIngredientsForCategory = async (
 };
 
 /**
+ * The member bottles of each node of a taxonomy, keyed by node slug: what
+ * getIngredientsForCategory gives its category, so a meta-category carries
+ * its whole subtree. Shared by the tree's counts and the taxonomy's bottle
+ * list.
+ */
+const getTaxonomyNodeMembers = memo(
+  async (taxonomy: Taxonomy): Promise<Map<string, RootIngredient[]>> =>
+    new Map(
+      await Promise.all(
+        taxonomy.nodes.map(
+          async (node) =>
+            [
+              node.slug,
+              await getIngredientsForCategory(await getCategory(node.slug)),
+            ] as const,
+        ),
+      ),
+    ),
+  (taxonomy) => taxonomy.slug,
+);
+
+/**
+ * How many bottles each of these categories classifies, keyed by category
+ * slug — getIngredientsForCategory sized, its whole subtree included, the
+ * number the category lists show next to a category.
+ */
+export async function getCategoryBottleCounts(
+  categories: readonly Category[],
+): Promise<Map<string, number>> {
+  const counts = await Promise.all(
+    categories.map(
+      async (category) =>
+        [category.slug, (await getIngredientsForCategory(category)).length] as const,
+    ),
+  );
+
+  return new Map(counts);
+}
+
+/**
+ * The bottle count each node of a taxonomy classifies, keyed by node slug —
+ * the size of getIngredientsForCategory(node), so a meta-category counts its
+ * whole subtree and the number matches its category page's "Examples of".
+ */
+export async function getTaxonomyNodeCounts(
+  taxonomy: Taxonomy,
+): Promise<Map<string, number>> {
+  const members = await getTaxonomyNodeMembers(taxonomy);
+  return new Map([...members].map(([slug, list]) => [slug, list.length]));
+}
+
+/**
  * Every bottle a taxonomy classifies: the union of its nodes' members
- * (getIngredientsForCategory, so a meta-category brings its children's
- * bottles along), each bottle once, most-used first.
+ * (getIngredientsForCategory, so a meta-category brings its whole subtree),
+ * each bottle once however many nodes hold it, most-used first.
  */
 export async function getIngredientsForTaxonomy(
   taxonomy: Taxonomy,
 ): Promise<RootIngredient[]> {
   const bottles = new Map<string, RootIngredient>();
-
-  for (const node of taxonomy.nodes) {
-    const category = await getCategory(node.slug);
-    for (const member of await getIngredientsForCategory(category)) {
-      bottles.set(member.slug, member);
-    }
+  for (const members of (await getTaxonomyNodeMembers(taxonomy)).values()) {
+    for (const member of members) bottles.set(member.slug, member);
   }
 
   return [...bottles.values()].toSorted(
     byRecipeCountThenName(await getIngredientRecipeCounts()),
   );
 }
+
+/**
+ * What the other taxonomies call a category, as substitution option groups:
+ * each mapped node as a category option carrying the bottle count it
+ * classifies (getIngredientsForCategory, its whole subtree included) — the
+ * count the category page shows next to the mapped category.
+ */
+export const getMappedCategoryOptions = memo(
+  async (category: Category): Promise<TaxonomySubstitutionOptions[]> => {
+    const mappings = await getMappedCategories(category);
+
+    return Promise.all(
+      mappings.map(async ({ taxonomy, categories }) => ({
+        taxonomy,
+        options: await Promise.all(
+          categories.map(async (mapped): Promise<TaxonomySubstitutionOption> => ({
+            type: 'category',
+            category: mapped,
+            bottleCount: (await getIngredientsForCategory(mapped)).length,
+          })),
+        ),
+      })),
+    );
+  },
+  (category) => category.slug,
+);
 
 type IngredientSubstitutions = {
   /**
@@ -196,10 +266,16 @@ async function findTaxonomySubstitutions(
 ): Promise<TaxonomySubstitutionOptions[]> {
   const declaredSlugs = new Set(ingredient.categories.map(({ slug }) => slug));
 
-  const classifyingNodes = new Map<string, Category>();
+  // A category's own mapsTo replaces the mapping it would inherit from the
+  // taxonomy nodes classifying it.
+  const mappingSources = new Map<string, Category>();
   for (const category of ingredient.categories) {
+    if (category.mapsTo) {
+      mappingSources.set(category.slug, category);
+      continue;
+    }
     for (const node of await getClassifyingTaxonomyNodes(category)) {
-      classifyingNodes.set(node.slug, node);
+      mappingSources.set(node.slug, node);
     }
   }
 
@@ -207,18 +283,20 @@ async function findTaxonomySubstitutions(
     string,
     {
       taxonomy: TaxonomyRef;
-      options: TaxonomySubstitutionOption[];
+      categories: Category[];
+      bottles: RootIngredient[];
       seen: { bottles: Set<string>; categories: Set<string> };
     }
   >();
 
-  for (const node of classifyingNodes.values()) {
-    for (const { taxonomy, categories } of await getMappedCategories(node)) {
+  for (const source of mappingSources.values()) {
+    for (const { taxonomy, categories } of await getMappedCategories(source)) {
       let group = groups.get(taxonomy.slug);
       if (!group) {
         group = {
           taxonomy,
-          options: [],
+          categories: [],
+          bottles: [],
           seen: { bottles: new Set(), categories: new Set() },
         };
         groups.set(taxonomy.slug, group);
@@ -230,27 +308,40 @@ async function findTaxonomySubstitutions(
         const members = await getIngredientsForCategory(mappedCategory);
         if (members.length > 0) {
           for (const bottle of members) {
-            if (
-              bottle.slug === ingredient.slug ||
-              declaredSlugs.has(bottle.slug) ||
-              group.seen.bottles.has(bottle.slug)
-            ) {
+            if (bottle.slug === ingredient.slug || group.seen.bottles.has(bottle.slug)) {
               continue;
             }
             group.seen.bottles.add(bottle.slug);
-            group.options.push({ type: 'bottle', bottle });
+            group.bottles.push(bottle);
           }
           continue;
         }
 
         if (group.seen.categories.has(mappedCategory.slug)) continue;
         group.seen.categories.add(mappedCategory.slug);
-        group.options.push({ type: 'category', category: mappedCategory });
+        group.categories.push(mappedCategory);
       }
     }
   }
 
-  return [...groups.values()].map(({ taxonomy, options }) => ({ taxonomy, options }));
+  const recipeCounts = await getIngredientRecipeCounts();
+
+  return [...groups.values()]
+    .filter(({ categories, bottles }) => categories.length + bottles.length > 0)
+    .map(({ taxonomy, categories, bottles }) => ({
+      taxonomy,
+      options: [
+        // A mapped node holding no bottle: the category itself, its count 0.
+        ...categories.map((category): TaxonomySubstitutionOption => ({
+          type: 'category',
+          category,
+          bottleCount: 0,
+        })),
+        ...bottles
+          .toSorted(byRecipeCountThenName(recipeCounts))
+          .map((bottle): TaxonomySubstitutionOption => ({ type: 'bottle', bottle })),
+      ],
+    }));
 }
 
 /**

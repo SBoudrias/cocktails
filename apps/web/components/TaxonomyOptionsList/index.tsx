@@ -7,16 +7,21 @@ import { type HeaderMode, LinkList, LinkListItem } from '#/components/list/LinkL
 import { ingredientHasData } from '#/modules/hasData';
 import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
 
-function renderOption(
+/**
+ * One taxonomy option's row — the rows `TaxonomyOptionsList` renders, and the
+ * rows a bottle's substitution preview pads with.
+ */
+export function renderTaxonomyOption(
   option: TaxonomySubstitutionOption,
-  recipeCounts: Map<string, number> | undefined,
+  recipeCounts?: Map<string, number>,
 ) {
   return match(option)
-    .with({ type: 'category' }, ({ category }) => (
+    .with({ type: 'category' }, ({ category, bottleCount }) => (
       <LinkListItem
         key={`category/${category.slug}`}
         href={getCategoryUrl(category)}
         primary={category.name}
+        count={bottleCount}
       />
     ))
     .with({ type: 'bottle' }, ({ bottle }) => (
@@ -47,15 +52,13 @@ export default function TaxonomyOptionsList({
   /** Passed to the LinkLists: 'flow' inside the substitution drawer's sheet. */
   headerMode?: HeaderMode;
 }) {
-  return groups
-    .filter(({ options }) => options.length > 0)
-    .map((group) => (
-      <LinkList
-        key={group.taxonomy.slug}
-        header={`${group.taxonomy.name} substitution options`}
-        items={group.options}
-        headerMode={headerMode}
-        renderItem={(option) => renderOption(option, recipeCounts)}
-      />
-    ));
+  return groups.map((group) => (
+    <LinkList
+      key={group.taxonomy.slug}
+      header={`${group.taxonomy.name} substitution options`}
+      items={group.options}
+      headerMode={headerMode}
+      renderItem={(option) => renderTaxonomyOption(option, recipeCounts)}
+    />
+  ));
 }

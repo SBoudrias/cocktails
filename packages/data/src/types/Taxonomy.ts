@@ -22,6 +22,14 @@ export type TaxonomyNode = {
 /** A taxonomy as a chip or a link names it: its name and page slug. */
 export type TaxonomyRef = { name: string; slug: string };
 
+/**
+ * A loose category file's own mapping into the taxonomies covering the same
+ * spirit: the target taxonomy's name, then the target's node names holding
+ * the same spirit. An empty list says the category deliberately maps to
+ * nothing there.
+ */
+export type CategoryMapsTo = Record<string, string[]>;
+
 export type Taxonomy = {
   name: string;
   slug: string;
