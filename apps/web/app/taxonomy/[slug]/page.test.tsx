@@ -520,11 +520,13 @@ describe('TaxonomyPage', () => {
         within(coveredGroup).getByText(`${leafCount} categories`),
       ).toBeInTheDocument();
 
-      // The other system the taxonomy maps into, one chip per target.
+      // The other system the taxonomy maps into, one chip per target under a
+      // shared "Maps to" prefix.
       const mappedGroup = screen.getByRole('group', { name: 'Mapped taxonomies' });
+      expect(within(mappedGroup).getByText('Maps to')).toBeInTheDocument();
       expect(
         within(mappedGroup).getByRole('link', {
-          name: `Maps to ${flatTaxonomy.name}`,
+          name: flatTaxonomy.name,
         }),
       ).toHaveAttribute('href', getTaxonomyUrl(flatTaxonomy));
     });
@@ -622,8 +624,15 @@ describe('TaxonomyPage', () => {
       }
     });
 
-    it('steps a deeper node in inside the same surface block', async () => {
+    it('steps a deeper node in inside the same surface block and counts non-root parents as categories', async () => {
       await setupApp(await getTaxonomyPage(deepTaxonomy.slug));
+
+      // deepMeta is the promoted meta-category header (excluded from the
+      // count), while deepMid — a 0-direct-bottle non-root parent that renders
+      // as a category row, like Whisky (single malt Scotch) — counts alongside
+      // deepLeaf.
+      const coveredGroup = screen.getByRole('group', { name: 'Covered categories' });
+      expect(within(coveredGroup).getByText('2 categories')).toBeInTheDocument();
 
       const group = screen.getByRole('group', { name: deepMeta.name });
       const midLink = rowLink(group, deepMid, 0);

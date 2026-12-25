@@ -66,9 +66,10 @@ export async function getCategoryHierarchy(
   ]);
 
   const chains = ancestorChains(category);
-  const siblingGroups = rawSiblingGroups
-    .filter(({ siblings }) => siblings.length > 0)
-    .map(({ parent, siblings }) => ({ parent, siblingCount: siblings.length }));
+  const siblingGroups = rawSiblingGroups.map(({ parent, siblings }) => ({
+    parent,
+    siblingCount: siblings.length,
+  }));
 
   if (
     chains.length === 0 &&

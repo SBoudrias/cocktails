@@ -21,7 +21,8 @@ export type TaxonomyTreeItem = {
  * One section of the taxonomy tree: a sticky header over a single `.surface`
  * block of rows. When `category` is set (a 0-direct-bottle meta-category or a
  * cover in a multi-cover taxonomy), the header's right edge links to that
- * category page with its bottle count; otherwise it shows the row count.
+ * category page with its bottle count; otherwise the right edge stays empty
+ * (the category count already lives in the header chips).
  */
 export type TaxonomyTreeSection = {
   title: string;

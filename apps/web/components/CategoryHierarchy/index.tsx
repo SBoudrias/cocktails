@@ -53,26 +53,15 @@ function AncestorTrail({
 }
 
 /** A row of category pills under a small section label inside the card. */
-function PillSection({
-  label,
-  items,
-}: {
-  label: string;
-  items: { category: Category; bottleCount?: number }[];
-}) {
+function PillSection({ label, categories }: { label: string; categories: Category[] }) {
   return (
     <div className="mx-4 border-t py-2.5">
       <div className="mb-1.5 text-xs text-muted-foreground">{label}</div>
       <ul className="flex flex-wrap items-center gap-1.5">
-        {items.map(({ category: item, bottleCount }) => (
+        {categories.map((item) => (
           <li key={item.slug}>
             <Link href={getCategoryUrl(item)} className={pillClass}>
-              <span>{item.name}</span>
-              {bottleCount !== undefined && bottleCount > 0 && (
-                <span className="font-medium text-(--primary-light) tabular-nums">
-                  {bottleCount}
-                </span>
-              )}
+              {item.name}
             </Link>
           </li>
         ))}
@@ -270,7 +259,7 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
         <PillSection
           key={taxonomy.slug}
           label={`Also called in ${taxonomy.name}`}
-          items={categories.map((mapped) => ({ category: mapped }))}
+          categories={categories}
         />
       ))}
     </Card>
