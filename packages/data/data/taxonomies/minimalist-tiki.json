@@ -62,10 +62,7 @@
         "Cane coffey still aged rum",
         "Rhum agricole vieux"
       ],
-      "Lightly aged/filtered rum": [
-        "Blended lightly aged rum",
-        "Pot still lightly aged rum"
-      ],
+      "Lightly aged/filtered rum": ["Blended lightly aged rum"],
       "Moderately aged rum": ["Blended aged rum", "Column still aged rum"],
       "Overproof Demerara rum": ["Black blended overproof rum"],
       "Unaged Jamaican overproof rum": ["Pot still unaged rum"],
