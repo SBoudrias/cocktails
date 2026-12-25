@@ -201,7 +201,7 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
     coverCounts,
     fallbackHeader: coverLabel ? `${coverLabel} categories` : 'Categories',
   });
-  const videos = (taxonomy.refs ?? []).filter((ref) => ref.type === 'youtube');
+  const videos = taxonomy.refs.filter((ref) => ref.type === 'youtube');
   const [firstVideo, ...additionalVideos] = videos;
 
   return (
