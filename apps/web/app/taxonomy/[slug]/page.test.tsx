@@ -3,7 +3,6 @@ import { getCategory, getCoveredCategories } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import {
   getCategoryBottleCounts,
-  getIngredientPerCategories,
   getTaxonomyNodeCounts,
 } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
@@ -24,7 +23,6 @@ vi.mock('@cocktails/data/categories', async (importOriginal) => ({
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
   getCategoryBottleCounts: vi.fn(),
-  getIngredientPerCategories: vi.fn(),
   getTaxonomyNodeCounts: vi.fn(),
 }));
 vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
@@ -375,24 +373,12 @@ const categoriesBySlug = new Map(
   ].map((entry) => [entry.slug, entry] as const),
 );
 
-// Direct bottles filed under each category slug (excluding descendants):
-// meta-categories like molasses and freshCane have none, while bottle-holding
-// parents like tequilaBlanco and tequilaAnejo carry their own bottles.
-const directMembersBySlug = {
-  [agedBlend.slug]: agedBlendMembers,
-  [columnStill.slug]: columnStillMembers,
-  [agricole.slug]: agricoleMembers,
-  [tequilaBlanco.slug]: tequilaBlancoMembers,
-  [tequilaAncestral.slug]: tequilaAncestralMembers,
-  [tequilaAnejo.slug]: tequilaAnejoMembers,
-  [tequilaReposado.slug]: tequilaReposadoMembers,
-  [mezcalEspadin.slug]: mezcalEspadinMembers,
-};
-
 // The bottle count each node of the test taxonomy classifies, keyed by node
 // slug — what getTaxonomyNodeCounts returns. The data layer's
 // getIngredientsForCategory walks the whole subtree, so a meta-category
 // counts its children's bottles too.
+const rumCoverCount =
+  agedBlendMembers.length + columnStillMembers.length + agricoleMembers.length;
 const tequilaBlancoSubtreeCount =
   tequilaBlancoMembers.length + tequilaAncestralMembers.length;
 const tequilaCoverCount =
@@ -422,6 +408,7 @@ const countsByNode = new Map<string, number>([
 ]);
 
 const coverCountsBySlug = new Map<string, number>([
+  [cover.slug, rumCoverCount],
   [tequilaCover.slug, tequilaCoverCount],
   [mezcalCover.slug, mezcalCoverCount],
 ]);
@@ -447,8 +434,6 @@ vi.mocked(getCoveredCategories).mockImplementation(
   async (entry) => coveredBySlug.get(entry.slug) ?? [cover],
 );
 
-vi.mocked(getIngredientPerCategories).mockResolvedValue(directMembersBySlug);
-
 vi.mocked(getCategoryBottleCounts).mockImplementation(
   async (categories) =>
     new Map(
@@ -473,11 +458,6 @@ vi.mocked(getTaxonomyNodeCounts).mockImplementation(async (entry: Taxonomy) => {
 async function getTaxonomyPage(slug: string) {
   return TaxonomyPage({ params: Promise.resolve({ slug }) });
 }
-
-/** The taxonomy's own categories: the nodes no other node hangs under. */
-const leafCount = taxonomy.nodes.filter(
-  (node) => !taxonomy.nodes.some((other) => other.parents?.includes(node.name)),
-).length;
 
 /** The accessible name of a tree row: its name, description and count. */
 function rowName(node: Category, bottleCount: number) {
@@ -514,10 +494,9 @@ describe('TaxonomyPage', () => {
         within(coveredGroup).getByRole('link', { name: cover.name }),
       ).toHaveAttribute('href', getCategoryUrl(cover));
 
-      // The taxonomy's own categories: its leaf nodes, the meta-categories
-      // above them only grouping them.
+      // Every taxonomy node renders as a category row in the tree.
       expect(
-        within(coveredGroup).getByText(`${leafCount} categories`),
+        within(coveredGroup).getByText(`${taxonomy.nodes.length} categories`),
       ).toBeInTheDocument();
 
       // The other system the taxonomy maps into, one chip per target under a
@@ -557,107 +536,135 @@ describe('TaxonomyPage', () => {
   });
 
   describe('hierarchy', () => {
-    it('sections each meta-category over the surface block of its categories', async () => {
+    it('sections a single-cover taxonomy by its cover and steps 3rd-level categories in under their meta-category', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
-      const molassesGroup = screen.getByRole('group', { name: molasses.name });
-
-      // The meta-category counts every bottle of the subtree under it, and
-      // its count links to its own category page.
-      const molassesCount = agedBlendMembers.length + columnStillMembers.length;
+      // The cover (Rum) heads the section with its bottle count link, never
+      // promoting meta-categories into top-level section headers that flatten
+      // the 3rd level.
+      const rumGroup = screen.getByRole('group', { name: cover.name });
       expect(
-        within(molassesGroup).getByRole('link', {
-          name: `${molassesCount} bottles`,
-        }),
-      ).toHaveAttribute('href', getCategoryUrl(molasses));
+        within(rumGroup).getByRole('link', { name: `${rumCoverCount} bottles` }),
+      ).toHaveAttribute('href', getCategoryUrl(cover));
+      expect(
+        screen.queryByRole('group', { name: molasses.name }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: freshCane.name }),
+      ).not.toBeInTheDocument();
 
-      // Its categories are the rows of its surface block: each links to its
-      // category page with its own bottle count.
-      for (const [node, count] of [
-        [agedBlend, agedBlendMembers.length],
-        [columnStill, columnStillMembers.length],
-        [columnStillOverproof, 0],
-      ] as const) {
-        expect(rowLink(molassesGroup, node, count)).toHaveAttribute(
-          'href',
-          getCategoryUrl(node),
-        );
+      // The meta-categories sit at depth 0 inside the section's surface block,
+      // and their child styles step in (pl-7) directly beneath them inside the
+      // same surface block.
+      const molassesCount = agedBlendMembers.length + columnStillMembers.length;
+      const molassesLink = rowLink(rumGroup, molasses, molassesCount);
+      const freshCaneLink = rowLink(rumGroup, freshCane, agricoleMembers.length);
+      const agedBlendLink = rowLink(rumGroup, agedBlend, agedBlendMembers.length);
+      const columnStillLink = rowLink(rumGroup, columnStill, columnStillMembers.length);
+      const columnStillOverproofLink = rowLink(rumGroup, columnStillOverproof, 0);
+      const agricoleLink = rowLink(rumGroup, agricole, agricoleMembers.length);
+
+      expect(molassesLink).toHaveAttribute('href', getCategoryUrl(molasses));
+      expect(molassesLink).not.toHaveClass('pl-7');
+      expect(molassesLink).toHaveClass('bg-primary/6');
+      expect(freshCaneLink).toHaveAttribute('href', getCategoryUrl(freshCane));
+      expect(freshCaneLink).not.toHaveClass('pl-7');
+      expect(freshCaneLink).toHaveClass('bg-primary/6');
+
+      for (const childLink of [
+        agedBlendLink,
+        columnStillLink,
+        columnStillOverproofLink,
+        agricoleLink,
+      ]) {
+        expect(childLink).toHaveClass('pl-7');
+        expect(childLink.closest('.surface')).toBe(molassesLink.closest('.surface'));
       }
 
-      // The other meta-category brings its own section, not its rows.
-      const freshCaneGroup = screen.getByRole('group', { name: freshCane.name });
+      // Depth-first order: molasses leads (more bottles), followed by its
+      // children, then freshCane followed by agricole.
       expect(
-        rowLink(freshCaneGroup, agricole, agricoleMembers.length),
-      ).toBeInTheDocument();
+        molassesLink.compareDocumentPosition(agedBlendLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       expect(
-        within(molassesGroup).queryByRole('link', {
-          name: rowName(agricole, agricoleMembers.length),
-        }),
-      ).not.toBeInTheDocument();
+        columnStillOverproofLink.compareDocumentPosition(freshCaneLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        freshCaneLink.compareDocumentPosition(agricoleLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     it('surfaces a category description as the row secondary', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
-      const molassesGroup = screen.getByRole('group', { name: molasses.name });
+      const rumGroup = screen.getByRole('group', { name: cover.name });
       expect(
-        within(rowLink(molassesGroup, agedBlend, agedBlendMembers.length)).getByText(
+        within(rowLink(rumGroup, agedBlend, agedBlendMembers.length)).getByText(
           agedBlend.description!,
         ),
       ).toBeInTheDocument();
     });
 
-    it('renders a flat taxonomy as one section of rows without a duplicate header count', async () => {
+    it('renders a flat taxonomy under its cover section with every style at depth 0', async () => {
       await setupApp(await getTaxonomyPage(flatTaxonomy.slug));
 
-      const group = screen.getByRole('group', { name: 'Rum categories' });
-
-      // The count already lives in the header chips above, so the flat section
-      // header omits a duplicate bare number on its right edge.
+      const group = screen.getByRole('group', { name: cover.name });
       expect(
-        within(group).queryByText(String(flatTaxonomy.nodes.length)),
-      ).not.toBeInTheDocument();
+        within(group).getByRole('link', { name: `${rumCoverCount} bottles` }),
+      ).toHaveAttribute('href', getCategoryUrl(cover));
 
-      // No bottles: every style counts zero, and each links to its category.
+      // No bottles: every style counts zero, links to its category, and stays
+      // unindented.
       for (const style of [flatStyleOne, flatStyleTwo]) {
-        expect(rowLink(group, style, 0)).toHaveAttribute('href', getCategoryUrl(style));
+        const link = rowLink(group, style, 0);
+        expect(link).toHaveAttribute('href', getCategoryUrl(style));
+        expect(link).not.toHaveClass('pl-7');
       }
     });
 
-    it('steps a deeper node in inside the same surface block and counts non-root parents as categories', async () => {
+    it('steps deeper generations in per level inside the same surface block', async () => {
       await setupApp(await getTaxonomyPage(deepTaxonomy.slug));
 
-      // deepMeta is the promoted meta-category header (excluded from the
-      // count), while deepMid — a 0-direct-bottle non-root parent that renders
-      // as a category row, like Whisky (single malt Scotch) — counts alongside
-      // deepLeaf.
       const coveredGroup = screen.getByRole('group', { name: 'Covered categories' });
-      expect(within(coveredGroup).getByText('2 categories')).toBeInTheDocument();
+      expect(
+        within(coveredGroup).getByText(`${deepTaxonomy.nodes.length} categories`),
+      ).toBeInTheDocument();
 
-      const group = screen.getByRole('group', { name: deepMeta.name });
+      const group = screen.getByRole('group', { name: cover.name });
+      const metaLink = rowLink(group, deepMeta, 0);
       const midLink = rowLink(group, deepMid, 0);
       const leafLink = rowLink(group, deepLeaf, 0);
 
-      // Depth first: a node's descendants follow it.
+      // Depth first: cover -> deepMeta (depth 0) -> deepMid (pl-7) -> deepLeaf (pl-10).
+      expect(metaLink).not.toHaveClass('pl-7');
+      expect(midLink).toHaveClass('pl-7');
+      expect(leafLink).toHaveClass('pl-10');
+      expect(
+        metaLink.compareDocumentPosition(midLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
       expect(
         midLink.compareDocumentPosition(leafLink) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
 
-      // Both rows live in the one surface block: the step is a leading icon,
-      // never a second surface.
-      expect(leafLink.closest('.surface')).toBe(midLink.closest('.surface'));
+      // Every generation lives in the one surface block: the step is a leading
+      // icon and padding, never a second surface.
+      expect(midLink.closest('.surface')).toBe(metaLink.closest('.surface'));
+      expect(leafLink.closest('.surface')).toBe(metaLink.closest('.surface'));
     });
 
     it('quiets the empty rows of a populated taxonomy', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
-      const molassesGroup = screen.getByRole('group', { name: molasses.name });
+      const rumGroup = screen.getByRole('group', { name: cover.name });
 
       // A category holding no bottle steps back next to the populated ones.
-      expect(within(molassesGroup).getByText(columnStillOverproof.name)).toHaveClass(
+      expect(within(rumGroup).getByText(columnStillOverproof.name)).toHaveClass(
         'text-foreground/55',
       );
-      expect(within(molassesGroup).getByText(agedBlend.name)).not.toHaveClass(
+      expect(within(rumGroup).getByText(agedBlend.name)).not.toHaveClass(
         'text-foreground/55',
       );
     });
@@ -665,7 +672,7 @@ describe('TaxonomyPage', () => {
     it('keeps every row at full weight when the taxonomy holds no bottle', async () => {
       await setupApp(await getTaxonomyPage(flatTaxonomy.slug));
 
-      const group = screen.getByRole('group', { name: 'Rum categories' });
+      const group = screen.getByRole('group', { name: cover.name });
 
       // Minimalist Tiki today: all styles are empty, so none of them leads.
       for (const style of [flatStyleOne, flatStyleTwo]) {
@@ -673,7 +680,7 @@ describe('TaxonomyPage', () => {
       }
     });
 
-    it('orders rows within a section by bottle count descending, sinking empty rows', async () => {
+    it('orders rows within each level by bottle count descending, sinking empty rows', async () => {
       // Override counts so the alphabetically-last category has the most
       // bottles and the alphabetically-first has none.
       vi.mocked(getTaxonomyNodeCounts).mockResolvedValueOnce(
@@ -689,17 +696,20 @@ describe('TaxonomyPage', () => {
 
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
-      const molassesGroup = screen.getByRole('group', { name: molasses.name });
-      const rowHrefs = within(molassesGroup)
+      const rumGroup = screen.getByRole('group', { name: cover.name });
+      const rowHrefs = within(rumGroup)
         .getAllByRole('link')
         .map((link) => link.getAttribute('href'))
-        // Drop the meta-category header link to check only its child rows.
-        .filter((href) => href !== getCategoryUrl(molasses));
+        // Drop the cover header link to check only the tree rows.
+        .filter((href) => href !== getCategoryUrl(cover));
 
       expect(rowHrefs).toEqual([
+        getCategoryUrl(molasses),
         getCategoryUrl(columnStillOverproof),
         getCategoryUrl(columnStill),
         getCategoryUrl(agedBlend),
+        getCategoryUrl(freshCane),
+        getCategoryUrl(agricole),
       ]);
     });
 
@@ -776,8 +786,8 @@ describe('TaxonomyPage', () => {
     it('keeps a bottle-holding parent as a normal row on a single-cover taxonomy', async () => {
       await setupApp(await getTaxonomyPage(singleCoverBottleParentTaxonomy.slug));
 
-      // All 3 nodes count as categories and share one section rather than
-      // turning the bottle-holding parent into a meta-category section header.
+      // All 3 nodes count as categories under the cover's own section rather
+      // than turning the bottle-holding parent into a section header.
       const coveredGroup = screen.getByRole('group', { name: 'Covered categories' });
       expect(
         within(coveredGroup).getByText(
@@ -789,8 +799,11 @@ describe('TaxonomyPage', () => {
       ).not.toBeInTheDocument();
 
       const group = screen.getByRole('group', {
-        name: `${tequilaCover.name} categories`,
+        name: tequilaCover.name,
       });
+      expect(
+        within(group).getByRole('link', { name: `${tequilaCoverCount} bottles` }),
+      ).toHaveAttribute('href', getCategoryUrl(tequilaCover));
       const blancoLink = rowLink(group, tequilaBlanco, tequilaBlancoSubtreeCount);
       const ancestralLink = rowLink(
         group,

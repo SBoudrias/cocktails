@@ -19,10 +19,10 @@ export type TaxonomyTreeItem = {
 
 /**
  * One section of the taxonomy tree: a sticky header over a single `.surface`
- * block of rows. When `category` is set (a 0-direct-bottle meta-category or a
- * cover in a multi-cover taxonomy), the header's right edge links to that
- * category page with its bottle count; otherwise the right edge stays empty
- * (the category count already lives in the header chips).
+ * block of rows. When `category` is set (a covered category like Rum, Tequila,
+ * Mezcal, or Whiskey), the header's right edge links to that category page
+ * with its bottle count; otherwise the right edge stays empty (the category
+ * count already lives in the header chips).
  */
 export type TaxonomyTreeSection = {
   title: string;
@@ -33,9 +33,9 @@ export type TaxonomyTreeSection = {
 
 /**
  * One node's row inside its section: depth 0 is the section's direct rows,
- * stepping in per generation (`indent={depth}`, `pl-7` / `pl-10`) with a
- * `CornerDownRight` marker — inside the same surface block, never as a second
- * one.
+ * stepping in per generation (`indent={depth}`, `pl-7` / `pl-10` / `pl-12`)
+ * with a `CornerDownRight` marker — inside the same surface block, never as a
+ * second one.
  */
 type TreeRow = {
   item: TaxonomyTreeItem;
@@ -125,6 +125,7 @@ function TreeSection({
         <div className="surface">
           {rows.map(({ item, depth, path }) => {
             const muted = hasPopulated && item.bottleCount === 0;
+            const isParent = item.children.length > 0;
 
             return (
               <LinkListItem
@@ -132,12 +133,13 @@ function TreeSection({
                 href={getCategoryUrl(item.category)}
                 indent={depth}
                 compact
+                highlighted={isParent}
                 leading={
                   depth > 0 && (
                     <CornerDownRight
                       className={cn(
                         'size-3.5',
-                        muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
+                        muted ? 'text-muted-foreground/50' : 'text-(--primary-light)/70',
                       )}
                       aria-hidden="true"
                     />
@@ -183,10 +185,10 @@ function SectionCategoryLink({
 /**
  * A taxonomy's own hierarchy, one category per row linking to its category
  * page with its bottle count: one StickyGroupHeader + `.surface` block per
- * section (a cover in a multi-cover taxonomy, a 0-direct-bottle meta-category,
- * or a single section for a flat/single-cover system). Nodes with children
- * inside a section stay normal rows with their descendants stepped in below
- * them inside the same `.surface`.
+ * covered category (e.g. Rum on Smuggler's Cove, Tequila & Mezcal on Agave),
+ * or a single fallback section when no cover is declared. Nodes with children
+ * inside a section stay as highlighted parent rows with their descendants
+ * stepped in below them inside the same `.surface`.
  */
 export default function TaxonomyTree({ sections }: { sections: TaxonomyTreeSection[] }) {
   const hasPopulated = sections.some((section) => hasAnyBottles(section.items));

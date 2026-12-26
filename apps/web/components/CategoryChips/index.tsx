@@ -35,7 +35,7 @@ export default function CategoryChips({
   label?: string;
   /** A quiet chip counting the page's categories, e.g. "21 categories". */
   countLabel?: string;
-  /** Taxonomies the page's system maps into, chipped "Maps to {name}". */
+  /** Taxonomies the page's system maps into, chipped under a shared "Maps to" label. */
   mappedTaxonomies?: TaxonomyRef[];
 }) {
   const hasCategories = categories.length > 0 || countLabel !== undefined;
