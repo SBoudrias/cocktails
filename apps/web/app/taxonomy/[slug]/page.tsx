@@ -175,10 +175,18 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
         title={taxonomy.name}
         underTitle={
           <CategoryChips
-            categories={coveredCategories}
-            label="Covered categories"
-            countLabel={`${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'}`}
-            mappedTaxonomies={mappedTaxonomies}
+            groups={[
+              {
+                label: 'Covered categories',
+                categories: coveredCategories,
+                countLabel: `${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'}`,
+              },
+              {
+                label: 'Mapped taxonomies',
+                caption: 'Maps to',
+                taxonomies: mappedTaxonomies,
+              },
+            ]}
           />
         }
       />
