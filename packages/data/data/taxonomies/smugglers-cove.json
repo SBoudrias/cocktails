@@ -152,6 +152,45 @@
     }
   ],
   "mapsTo": {
+    "Indexotica rum classes": {
+      "Aged cachaça": [],
+      "Black blended overproof rum": [],
+      "Black blended rum": [
+        "Black blended rum (Demerara)",
+        "Black blended rum (Jamaica)"
+      ],
+      "Black pot still rum": ["Black pot still unaged rum"],
+      "Blended aged rum": [
+        "Blended aged rum (Barbados)",
+        "Blended aged rum (Demerara)",
+        "Blended aged rum (Jamaica)"
+      ],
+      "Blended lightly aged rum": [
+        "Blended lightly aged rum (Barbados)",
+        "Blended lightly aged rum (Demerara)",
+        "Blended lightly aged rum (Jamaica)"
+      ],
+      "Blended long aged rum": [],
+      "Cane coffey still aged rum": [],
+      "Cane pot still aged rum": [],
+      "Cane pot still unaged rum": [],
+      "Column still aged rum": [],
+      "Column still lightly aged rum": [],
+      "Column still long aged rum": [],
+      "Fresh cane juice rums": [],
+      "Molasses and evaporated cane rums": [],
+      "Pot still aged rum": [],
+      "Pot still lightly aged rum": [
+        "Pot still lightly aged overproof rum",
+        "Pot still lightly aged rum (New England)"
+      ],
+      "Pot still long aged rum": [],
+      "Pot still unaged rum": ["Pot still unaged overproof rum"],
+      "Rhum agricole blanc": [],
+      "Rhum agricole long aged": [],
+      "Rhum agricole vieux": [],
+      "Unaged cachaça": []
+    },
     "Minimalist Tiki": {
       "Aged cachaça": ["Aged cane juice rum"],
       "Black blended overproof rum": ["Overproof Demerara rum"],
@@ -170,15 +209,8 @@
       "Column still aged rum": ["Moderately aged rum"],
       "Column still lightly aged rum": ["Lightly aged/filtered rum"],
       "Column still long aged rum": ["Moderately aged rum"],
-      "Fresh cane juice rums": ["Aged cane juice rum", "Unaged cane juice rum"],
-      "Molasses and evaporated cane rums": [
-        "Aged Demerara rum",
-        "Aged Jamaican rum",
-        "Lightly aged/filtered rum",
-        "Moderately aged rum",
-        "Overproof Demerara rum",
-        "Unaged Jamaican overproof rum"
-      ],
+      "Fresh cane juice rums": [],
+      "Molasses and evaporated cane rums": [],
       "Pot still aged rum": ["Aged Jamaican rum"],
       "Pot still lightly aged rum": ["Unaged Jamaican overproof rum"],
       "Pot still long aged rum": ["Aged Jamaican rum"],

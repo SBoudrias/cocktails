@@ -1,0 +1,64 @@
+import type {
+  TaxonomySubstitutionOption,
+  TaxonomySubstitutionOptions,
+} from '@cocktails/data';
+import { match } from 'ts-pattern';
+import { type HeaderMode, LinkList, LinkListItem } from '#/components/list/LinkList';
+import { ingredientHasData } from '#/modules/hasData';
+import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
+
+/**
+ * One taxonomy option's row — the rows `TaxonomyOptionsList` renders, and the
+ * rows a bottle's substitution preview pads with.
+ */
+export function renderTaxonomyOption(
+  option: TaxonomySubstitutionOption,
+  recipeCounts?: Map<string, number>,
+) {
+  return match(option)
+    .with({ type: 'category' }, ({ category, bottleCount }) => (
+      <LinkListItem
+        key={`category/${category.slug}`}
+        href={getCategoryUrl(category)}
+        primary={category.name}
+        count={bottleCount}
+      />
+    ))
+    .with({ type: 'bottle' }, ({ bottle }) => (
+      <LinkListItem
+        key={`bottle/${bottle.slug}`}
+        href={ingredientHasData(bottle) ? getIngredientUrl(bottle) : undefined}
+        primary={bottle.name}
+        count={recipeCounts?.get(bottle.slug) ?? 0}
+      />
+    ))
+    .exhaustive();
+}
+
+/**
+ * The substitution options a taxonomy mapping supplies, one list per target
+ * taxonomy, headered with its name: the taxonomy list a bottle page's
+ * substitution drawer (or inline substitution lists) adds under its
+ * categories.
+ */
+export default function TaxonomyOptionsList({
+  groups,
+  recipeCounts,
+  headerMode = 'sticky',
+}: {
+  groups: TaxonomySubstitutionOptions[];
+  /** Recipe reference counts by ingredient slug, shown next to bottle rows. */
+  recipeCounts?: Map<string, number>;
+  /** Passed to the LinkLists: 'flow' inside the substitution drawer's sheet. */
+  headerMode?: HeaderMode;
+}) {
+  return groups.map((group) => (
+    <LinkList
+      key={group.taxonomy.slug}
+      header={`${group.taxonomy.name} substitution options`}
+      items={group.options}
+      headerMode={headerMode}
+      renderItem={(option) => renderTaxonomyOption(option, recipeCounts)}
+    />
+  ));
+}

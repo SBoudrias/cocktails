@@ -33,6 +33,20 @@ function renderMember(member: RootIngredient, recipeCounts: Map<string, number>)
 }
 
 /**
+ * The member list's subheader: its title, and the unit of the numbers
+ * trailing each row — recipes the bottle is used in, where the hierarchy
+ * block above counts bottles.
+ */
+function MemberListHeader({ id, header }: { id?: string; header: string }) {
+  return (
+    <span className="flex items-baseline justify-between gap-2">
+      <span id={id}>{header}</span>
+      <span className="text-xs text-muted-foreground">recipes</span>
+    </span>
+  );
+}
+
+/**
  * A category's member bottles on its page, two shapes by size:
  *
  * - Small categories (≤5 members) keep the plain uncapped list — a drawer
@@ -65,7 +79,9 @@ export default function CategoryMembers({
       <List>
         <li>
           <List role="group" aria-labelledby={headerId}>
-            <StickyGroupHeader id={headerId}>{header}</StickyGroupHeader>
+            <StickyGroupHeader id={`${headerId}-header`}>
+              <MemberListHeader id={headerId} header={header} />
+            </StickyGroupHeader>
             <div className="surface">
               {members.map((member) => renderMember(member, recipeCounts))}
             </div>
@@ -83,7 +99,9 @@ export default function CategoryMembers({
     <List>
       <li>
         <List role="group" aria-labelledby={headerId}>
-          <StickyGroupHeader id={headerId}>{header}</StickyGroupHeader>
+          <StickyGroupHeader id={`${headerId}-header`}>
+            <MemberListHeader id={headerId} header={header} />
+          </StickyGroupHeader>
           <div className="surface">
             {preview.map((member) => renderMember(member, recipeCounts))}
             <li>
@@ -92,13 +110,15 @@ export default function CategoryMembers({
                 description={`Every bottle filed under ${category.name}, its child categories included — the most-used first.`}
                 keepContentMounted
                 trigger={`See all ${members.length} bottles`}
-                triggerClassName="flex w-full items-center justify-center gap-1 px-4 py-3 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                triggerClassName="flex w-full items-center justify-center gap-1 px-4 py-3 text-sm font-medium text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <List>
                   <li>
                     <List role="group" aria-labelledby={`${headerId}-sheet`}>
-                      <li id={`${headerId}-sheet`}>
-                        <ListSubheader>{header}</ListSubheader>
+                      <li>
+                        <ListSubheader>
+                          <MemberListHeader id={`${headerId}-sheet`} header={header} />
+                        </ListSubheader>
                       </li>
                       <div className="surface">
                         {members.map((member) => renderMember(member, recipeCounts))}

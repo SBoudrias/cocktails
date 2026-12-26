@@ -1,0 +1,142 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Indexotica rum classes",
+  "description": "Indexotica's own rum classes: the catalog's classification rather than a book's — the island and proof classes its recipes call for (Barbados, Jamaican and overproof rum), with the black, blended and pot still styles hanging under them.",
+  "covers": ["Rum"],
+  "nodes": [
+    {
+      "name": "Barbados rum",
+      "categoryType": "spirit",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Black blended rum (Demerara)",
+      "categoryType": "spirit",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Black blended rum (Jamaica)",
+      "categoryType": "spirit",
+      "description": "Dark blended rum from Jamaica: as dark as the Demerara side of the category, but with Jamaica's funky, fruity pot-still signature instead of smoky weight. Coruba and Hamilton's Jamaican Pot Still Black are the benchmarks — a Coruba Mai Tai is practically a style of its own — and a float of it deepens Jet Pilot-style drinks.",
+      "parents": ["Jamaican rum"]
+    },
+    {
+      "name": "Black pot still unaged rum",
+      "categoryType": "spirit",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Blended aged rum (Barbados)",
+      "categoryType": "spirit",
+      "parents": ["Barbados rum"]
+    },
+    {
+      "name": "Blended aged rum (Demerara)",
+      "categoryType": "spirit",
+      "description": "Aged blended rum from Guyana's Demerara region: heavy, dark-molasses character with notes of tar, smoke and burnt sugar, shaped by the country's famous wooden stills. El Dorado's aged blends and Lemon Hart are the standards. The historic backbone of the Pearl Diver family and navy-style drinks.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Blended aged rum (Jamaica)",
+      "categoryType": "spirit",
+      "description": "Aged rum blends from Jamaica that keep some of the island's pot-still funk while gaining oak polish. Appleton's aged blends are the reference point — and a blended aged Jamaican rum is what Trader Vic built the original Mai Tai on. A natural fit whenever a classic tiki recipe calls for aged Jamaican rum.",
+      "parents": ["Jamaican rum"]
+    },
+    {
+      "name": "Blended lightly aged rum (Barbados)",
+      "categoryType": "spirit",
+      "description": "Lightly-aged blended rum from Barbados, rum's historic birthplace: a balanced style with mild funk and light oak, sitting between Jamaican intensity and Trinidadian cleanness. The Real McCoy shows the style. The Royal Bermuda Yacht Club — which the drink of the same name calls for — is its flagship use.",
+      "parents": ["Barbados rum"]
+    },
+    {
+      "name": "Blended lightly aged rum (Demerara)",
+      "categoryType": "spirit",
+      "description": "A young, pale blended rum from Guyana — Demerara's dark-molasses character in a light, mixable package. Hamilton's 86 proof is the benchmark bottle. Classic in a Navy Grog, where it carries body without adding dark color.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Blended lightly aged rum (Jamaica)",
+      "categoryType": "spirit",
+      "description": "Lightly-aged blended rum from Jamaica — pot-still funk in a pale, versatile package, aged just long enough to smooth the edges. Rum-Bar Gold and Appleton Signature are typical bottles. It brings genuine Jamaican character to recipes that want funk without dark color or heavy oak.",
+      "parents": ["Jamaican rum"]
+    },
+    {
+      "name": "Jamaican rum",
+      "categoryType": "spirit",
+      "description": "Rum from Jamaica, traditionally pot-distilled from molasses and famous for its high ester count: the funky, fruity notes bartenders describe as overripe banana, pineapple and dunder. Appleton Estate and Hampden are the benchmark producers. That assertive character is why Jamaican rum anchors so many tiki classics, from the Mai Tai to the Zombie.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Overproof rum",
+      "categoryType": "spirit",
+      "description": "Rum bottled above the standard 40% ABV, typically 50–75.5%. The extra proof means the flavor survives ice, juice and a crowd of other ingredients, which is why overproof is the tiki bartender's float of choice — most famously the 151 float on a Zombie.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Pot still lightly aged overproof rum",
+      "categoryType": "spirit",
+      "description": "Young, high-proof pot-still Jamaican rum: all the funk of the island's style, barely tamed by oak, with the heat to punch through a tall drink. Rum Fire and Smith & Cross are the standards — a natural backbone where a Zombie-style build wants intensity without dark color.",
+      "parents": ["Overproof rum"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "cIKQlUuSjPY",
+          "channel": "the-rum-revival"
+        }
+      ]
+    },
+    {
+      "name": "Pot still lightly aged rum (New England)",
+      "categoryType": "spirit",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Pot still unaged overproof rum",
+      "categoryType": "spirit",
+      "parents": ["Overproof rum"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "cIKQlUuSjPY",
+          "channel": "the-rum-revival"
+        }
+      ]
+    }
+  ],
+  "mapsTo": {
+    "Minimalist Tiki": {
+      "Barbados rum": [],
+      "Black blended rum (Demerara)": ["Aged Demerara rum"],
+      "Black blended rum (Jamaica)": ["Aged Jamaican rum"],
+      "Black pot still unaged rum": [],
+      "Blended aged rum (Barbados)": ["Moderately aged rum"],
+      "Blended aged rum (Demerara)": ["Aged Demerara rum"],
+      "Blended aged rum (Jamaica)": ["Aged Jamaican rum"],
+      "Blended lightly aged rum (Barbados)": ["Lightly aged/filtered rum"],
+      "Blended lightly aged rum (Demerara)": ["Lightly aged/filtered rum"],
+      "Blended lightly aged rum (Jamaica)": ["Lightly aged/filtered rum"],
+      "Jamaican rum": [],
+      "Overproof rum": [],
+      "Pot still lightly aged overproof rum": ["Lightly aged/filtered rum"],
+      "Pot still lightly aged rum (New England)": ["Lightly aged/filtered rum"],
+      "Pot still unaged overproof rum": ["Unaged Jamaican overproof rum"]
+    },
+    "Smuggler's Cove": {
+      "Barbados rum": [],
+      "Black blended rum (Demerara)": ["Black blended rum"],
+      "Black blended rum (Jamaica)": ["Black blended rum"],
+      "Black pot still unaged rum": ["Black pot still rum"],
+      "Blended aged rum (Barbados)": ["Blended aged rum"],
+      "Blended aged rum (Demerara)": ["Blended aged rum"],
+      "Blended aged rum (Jamaica)": ["Blended aged rum"],
+      "Blended lightly aged rum (Barbados)": ["Blended lightly aged rum"],
+      "Blended lightly aged rum (Demerara)": ["Blended lightly aged rum"],
+      "Blended lightly aged rum (Jamaica)": ["Blended lightly aged rum"],
+      "Jamaican rum": [],
+      "Overproof rum": [],
+      "Pot still lightly aged overproof rum": ["Pot still lightly aged rum"],
+      "Pot still lightly aged rum (New England)": ["Pot still lightly aged rum"],
+      "Pot still unaged overproof rum": ["Pot still unaged rum"]
+    }
+  }
+}

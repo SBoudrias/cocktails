@@ -2,7 +2,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import type { Ref } from '../types/Ref.ts';
-import type { Taxonomy, TaxonomyMapping, TaxonomyNode } from '../types/Taxonomy.ts';
+import type {
+  Taxonomy,
+  TaxonomyMapping,
+  TaxonomyNode,
+  TaxonomyRef,
+} from '../types/Taxonomy.ts';
 import { TAXONOMY_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
@@ -51,6 +56,13 @@ export const getTaxonomies = memo(async (): Promise<Taxonomy[]> => {
   return taxonomies.toSorted((a, b) => a.slug.localeCompare(b.slug));
 });
 
+/** One taxonomy by its page slug (e.g. `smugglers-cove`). */
+export async function getTaxonomy(slug: string): Promise<Taxonomy> {
+  const taxonomy = (await getTaxonomies()).find((candidate) => candidate.slug === slug);
+  if (!taxonomy) throw new Error(`Taxonomy not found: ${slug}`);
+  return taxonomy;
+}
+
 /**
  * The category nodes of every taxonomy file, keyed by slug. A taxonomy node is
  * a category: the taxonomy file is where its definition lives, next to the
@@ -73,4 +85,25 @@ export const getTaxonomyNodes = memo(
 
     return nodes;
   },
+);
+
+/**
+ * The other taxonomies a taxonomy maps into, resolved to name and slug: the
+ * `mapsTo` targets holding at least one non-empty mapping, in taxonomy-file
+ * order. Empty when the taxonomy maps every node to nothing.
+ */
+export const getMappedTaxonomies = memo(
+  async (taxonomy: Taxonomy): Promise<TaxonomyRef[]> => {
+    const targetNames = Object.entries(taxonomy.mapsTo ?? {})
+      .filter(([, nodeMap]) =>
+        Object.values(nodeMap).some((targetNodes) => targetNodes.length > 0),
+      )
+      .map(([name]) => name);
+    if (targetNames.length === 0) return [];
+
+    return (await getTaxonomies())
+      .filter((target) => targetNames.includes(target.name))
+      .map(({ name, slug }) => ({ name, slug }));
+  },
+  (taxonomy) => taxonomy.slug,
 );

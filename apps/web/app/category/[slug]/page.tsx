@@ -1,4 +1,4 @@
-import { getCategory, getChildCategories } from '@cocktails/data/categories';
+import { getCategory, getCategoryTaxonomy } from '@cocktails/data/categories';
 import {
   getIngredientRecipeCounts,
   getIngredientsForCategory,
@@ -9,13 +9,13 @@ import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
-import CategoryChips from '#/components/CategoryChips';
+import CategoryHierarchy from '#/components/CategoryHierarchy';
+import { getCategoryHierarchy } from '#/components/CategoryHierarchy/load';
 import CategoryMembers from '#/components/CategoryMembers';
-import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryEditUrl } from '#/modules/url';
 
 type Params = { slug: string };
 
@@ -49,15 +49,16 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const category = await getCategory(slug);
-  const [members, relatedRecipes, childCategories, recipeCounts] = await Promise.all([
+  const [members, relatedRecipes, recipeCounts, taxonomy] = await Promise.all([
     getIngredientsForCategory(category),
     getRecipeByCategory(category),
-    getChildCategories(category),
     getIngredientRecipeCounts(),
+    getCategoryTaxonomy(category),
   ]);
 
   const videos = category.refs.filter((ref) => ref.type === 'youtube');
   const [firstVideo, ...additionalVideos] = videos;
+  const hierarchy = await getCategoryHierarchy(category, members.length);
 
   return (
     <SearchableRecipePage
@@ -65,15 +66,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
       catalogKey={relatedRecipes.length > 0 ? `category/${category.slug}` : undefined}
       recipeCount={relatedRecipes.length}
       listHeader={`Recipes using ${category.name}`}
-      underTitle={
-        <CategoryChips categories={category.parents} label="Parent categories" />
-      }
-      footer={
-        <FixBugCard
-          fixUrl={`https://github.com/SBoudrias/cocktails/edit/main/src/data/categories/${category.slug}.json`}
-          m={1}
-        />
-      }
+      footer={<FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} m={1} />}
     >
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {category.description && (
@@ -83,19 +76,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
           </CardContent>
         </Card>
       )}
-      {childCategories.length > 0 && (
-        <LinkList
-          header={`Subcategories of ${category.name}`}
-          items={childCategories}
-          renderItem={(childCategory) => (
-            <LinkListItem
-              key={childCategory.slug}
-              href={getCategoryUrl(childCategory)}
-              primary={childCategory.name}
-            />
-          )}
-        />
-      )}
+      {hierarchy && <CategoryHierarchy data={hierarchy} />}
       <CategoryMembers
         category={category}
         members={members}

@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Source } from '../types/Source.ts';
 import { isChapterFolder } from './chapters';
 import { CATEGORY_ROOT, INGREDIENT_ROOT, RECIPE_ROOT } from './constants';
-import { getTaxonomyNodes } from './taxonomies';
+import { getTaxonomies, getTaxonomyNodes } from './taxonomies';
 
 export async function getRecipePageParams(): Promise<
   {
@@ -96,4 +96,8 @@ export async function getCategoryPageParams(): Promise<{ slug: string }[]> {
   const nodeSlugs = [...(await getTaxonomyNodes()).keys()];
 
   return [...new Set([...looseSlugs, ...nodeSlugs])].map((slug) => ({ slug }));
+}
+
+export async function getTaxonomyPageParams(): Promise<{ slug: string }[]> {
+  return (await getTaxonomies()).map(({ slug }) => ({ slug }));
 }

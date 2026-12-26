@@ -54,6 +54,25 @@
     }
   ],
   "mapsTo": {
+    "Indexotica rum classes": {
+      "Aged Demerara rum": [
+        "Black blended rum (Demerara)",
+        "Blended aged rum (Demerara)"
+      ],
+      "Aged Jamaican rum": ["Black blended rum (Jamaica)", "Blended aged rum (Jamaica)"],
+      "Aged cane juice rum": [],
+      "Lightly aged/filtered rum": [
+        "Blended lightly aged rum (Barbados)",
+        "Blended lightly aged rum (Demerara)",
+        "Blended lightly aged rum (Jamaica)",
+        "Pot still lightly aged overproof rum",
+        "Pot still lightly aged rum (New England)"
+      ],
+      "Moderately aged rum": ["Blended aged rum (Barbados)"],
+      "Overproof Demerara rum": [],
+      "Unaged Jamaican overproof rum": ["Pot still unaged overproof rum"],
+      "Unaged cane juice rum": []
+    },
     "Smuggler's Cove": {
       "Aged Demerara rum": ["Blended aged rum"],
       "Aged Jamaican rum": ["Black blended rum", "Blended aged rum"],

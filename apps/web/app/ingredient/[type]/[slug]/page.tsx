@@ -3,6 +3,7 @@ import {
   getIngredientRecipeCounts,
   getRecipesForIngredient,
   getSubstitutesForIngredient,
+  getTaxonomySubstitutes,
 } from '@cocktails/data/ingredients';
 import { getIngredientPageParams } from '@cocktails/data/params';
 import uniqBy from 'lodash/uniqBy';
@@ -26,7 +27,7 @@ import {
   CardTitle,
 } from '#/components/ui/card';
 import Video from '#/components/Video';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryUrl, getIngredientEditUrl } from '#/modules/url';
 import IngredientCalculators from './IngredientCalculators';
 
 type Params = { type: string; slug: string };
@@ -61,11 +62,15 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   const { type, slug } = await params;
 
   const ingredient = await getIngredient(type, slug);
-  const [substitution, relatedRecipes, recipeCounts] = await Promise.all([
-    getSubstitutesForIngredient(ingredient),
-    getRecipesForIngredient(ingredient),
-    getIngredientRecipeCounts(),
-  ]);
+  const [substitution, taxonomyOptions, relatedRecipes, recipeCounts] = await Promise.all(
+    [
+      getSubstitutesForIngredient(ingredient),
+      getTaxonomySubstitutes(ingredient),
+      getRecipesForIngredient(ingredient),
+      getIngredientRecipeCounts(),
+    ],
+  );
+  const hasSubstitutes = substitution !== undefined || taxonomyOptions.length > 0;
 
   const topCategory = ingredient.categories[0];
   const [firstVideo, ...additionalVideos] = uniqBy(
@@ -88,22 +93,18 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       underTitle={
         <>
           <CategoryChips categories={ingredient.categories} />
-          {substitution && (
+          {hasSubstitutes && (
             <SubstitutionSection
               ingredientName={ingredient.name}
-              substitutes={substitution.substitutes}
-              relatedCategories={substitution.relatedCategories}
+              substitutes={substitution?.substitutes ?? []}
+              relatedCategories={substitution?.relatedCategories ?? []}
+              taxonomyOptions={taxonomyOptions}
               recipeCounts={recipeCounts}
             />
           )}
         </>
       }
-      footer={
-        <FixBugCard
-          fixUrl={`https://github.com/SBoudrias/cocktails/edit/main/src/data/ingredients/${ingredient.type}/${ingredient.slug}.json`}
-          m={1}
-        />
-      }
+      footer={<FixBugCard fixUrl={getIngredientEditUrl(ingredient)} m={1} />}
     >
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {!ingredient.description && topCategory?.description ? (

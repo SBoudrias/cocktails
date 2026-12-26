@@ -1,5 +1,6 @@
 import type { Category } from './Category.ts';
 import type { Ref } from './Ref.ts';
+import type { TaxonomyRef } from './Taxonomy.ts';
 
 // Note: the json-schema allows "category", it's only included in the Recipe type.
 export type IngredientType =
@@ -168,4 +169,28 @@ export type RecipeIngredient = (RootIngredient | CategoryIngredient) & {
   technique?: Technique | Technique[];
   brix?: number;
   optional?: boolean;
+};
+
+/** One substitution option a taxonomy mapping supplies. */
+export type TaxonomySubstitutionOption =
+  | {
+      type: 'category';
+      category: Category;
+      /** Bottles the mapped category classifies: its own and its child
+       * categories' (0 on a bottle's substitutions — a mapped node holding
+       * bottles offers those bottles instead of the category). */
+      bottleCount: number;
+    }
+  | { type: 'bottle'; bottle: RootIngredient };
+
+/** Substitution options from a taxonomy mapping, for one target taxonomy. */
+export type TaxonomySubstitutionOptions = {
+  /** The taxonomy the options belong to: the mapping's target. */
+  taxonomy: TaxonomyRef;
+  /**
+   * In the mapping's order: a mapped node holding no bottle is offered as the
+   * category itself — the style the other taxonomy calls this one — and a
+   * mapped node holding bottles offers those bottles instead.
+   */
+  options: TaxonomySubstitutionOption[];
 };

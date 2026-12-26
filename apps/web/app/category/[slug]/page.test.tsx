@@ -1,7 +1,15 @@
-import type { Recipe } from '@cocktails/data';
-import { getCategory, getChildCategories } from '@cocktails/data/categories';
+import type { Category, Recipe } from '@cocktails/data';
+import {
+  getCategory,
+  getCategoryTaxonomies,
+  getCategoryTaxonomy,
+  getDirectChildCategories,
+  getMappedCategories,
+  getSiblingGroups,
+} from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import {
+  getCategoryBottleCounts,
   getIngredientRecipeCounts,
   getIngredientsForCategory,
 } from '@cocktails/data/ingredients';
@@ -12,7 +20,7 @@ import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryEditUrl, getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import {
@@ -27,10 +35,15 @@ import CategoryPage from './page';
 vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   ...(await importOriginal<typeof CategoriesModule>()),
   getCategory: vi.fn(),
-  getChildCategories: vi.fn(),
+  getCategoryTaxonomies: vi.fn(),
+  getCategoryTaxonomy: vi.fn(),
+  getDirectChildCategories: vi.fn(),
+  getMappedCategories: vi.fn(),
+  getSiblingGroups: vi.fn(),
 }));
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
+  getCategoryBottleCounts: vi.fn(),
   getIngredientsForCategory: vi.fn(),
   getIngredientRecipeCounts: vi.fn(),
 }));
@@ -47,10 +60,12 @@ vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
  * tests; the corpus itself is covered by the @cocktails/data module tests.
  */
 
-// The category under test: a parent (for the chips row), a description, and
-// a small member shelf that fits on the page as the plain list.
+// The category under test: a parent chain (the hierarchy block's ancestor
+// trail), a description, and a small member shelf that fits on the page as
+// the plain list.
+const rootGin = category('Test root gin');
+const parentCategory = category('Test parent gin', { parents: [rootGin] });
 const TEST_CATEGORY = { slug: 'test-gin', name: 'Test gin' } as const;
-const parentCategory = category('Test parent gin');
 const testCategory = category(TEST_CATEGORY.name, {
   parents: [parentCategory],
   description: 'Test gin description',
@@ -83,9 +98,20 @@ const { substitutes: bigMembers, counts: bigMemberCounts } = shelf(
 // The category's own subcategories, for the nested-children list.
 const childCategories = [category('Test aged variant'), category('Test other variant')];
 
+// A category naming two parents: the hierarchy block trails both chains.
+const otherParentCategory = category('Test other parent');
+const MULTI_PARENT_CATEGORY = {
+  slug: 'test-multi-parent-gin',
+  name: 'Test multi-parent gin',
+} as const;
+const multiParentCategory = category(MULTI_PARENT_CATEGORY.name, {
+  parents: [parentCategory, otherParentCategory],
+});
+
 const categoriesBySlug = new Map([
   [testCategory.slug, testCategory],
   [bigCategory.slug, bigCategory],
+  [multiParentCategory.slug, multiParentCategory],
 ]);
 
 vi.mocked(getCategory).mockImplementation(async (slug) => {
@@ -138,9 +164,14 @@ async function getCategoryPage(slug: string) {
 }
 
 beforeEach(() => {
-  vi.mocked(getChildCategories).mockResolvedValue([]);
+  vi.mocked(getDirectChildCategories).mockResolvedValue([]);
+  vi.mocked(getSiblingGroups).mockResolvedValue([]);
+  vi.mocked(getCategoryTaxonomies).mockResolvedValue([]);
+  vi.mocked(getMappedCategories).mockResolvedValue([]);
   vi.mocked(getIngredientsForCategory).mockResolvedValue(testMembers);
   vi.mocked(getRecipeByCategory).mockResolvedValue(testRecipes);
+  vi.mocked(getCategoryTaxonomy).mockResolvedValue(undefined);
+  vi.mocked(getCategoryBottleCounts).mockResolvedValue(new Map());
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
 });
 
@@ -214,22 +245,317 @@ describe('CategoryPage', () => {
     });
   });
 
-  describe('basic rendering', () => {
-    it('renders parent category chips under the title', async () => {
+  describe('hierarchy', () => {
+    /** The hierarchy block's group: the page's lineage lives there. */
+    function hierarchyGroup() {
+      return screen.getByRole('group', { name: 'Hierarchy' });
+    }
+
+    it('trails the ancestor path from the root, each ancestor a link', async () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // Test gin sits under its parent, as pills right under the title.
-      const chipsGroup = screen.getByRole('group', { name: 'Parent categories' });
-      const parentLink = within(chipsGroup).getByRole('link', {
+      const hierarchy = hierarchyGroup();
+      for (const ancestor of [rootGin, parentCategory]) {
+        expect(
+          within(hierarchy).getByRole('link', { name: ancestor.name }),
+        ).toHaveAttribute('href', getCategoryUrl(ancestor));
+      }
+    });
+
+    it('marks the category itself, with its bottle count', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      expect(within(hierarchy).getByText(TEST_CATEGORY.name)).toBeInTheDocument();
+      expect(
+        within(hierarchy).getByText(`${testMembers.length} bottles`),
+      ).toBeInTheDocument();
+    });
+
+    it('lists the direct subcategories, with the bottles each classifies', async () => {
+      vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
+      // The counts the data layer gives each child category — its own
+      // bottles and its child categories' (getIngredientsForCategory).
+      const childBottleCounts = new Map([
+        [childCategories[0]!.slug, 7],
+        [childCategories[1]!.slug, 0],
+      ]);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(childBottleCounts);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      for (const childCategory of childCategories) {
+        const count = childBottleCounts.get(childCategory.slug) ?? 0;
+        expect(
+          within(hierarchyGroup()).getByRole('link', {
+            name: `${childCategory.name} ${count}`,
+          }),
+        ).toHaveAttribute('href', getCategoryUrl(childCategory));
+      }
+    });
+
+    it('displays every direct subcategory inline, most populated first, with no drawer', async () => {
+      const broadChildren = Array.from({ length: 7 }, (unused, index) =>
+        category(`Test broad child ${index + 1}`),
+      );
+      // Counts scrambled against the alphabetical order, so only sorting by
+      // bottle count puts them in descending bottle order.
+      const broadCounts = [1, 7, 2, 6, 3, 5, 4];
+      const countOf = (child: Category) => broadCounts[broadChildren.indexOf(child)]!;
+      vi.mocked(getDirectChildCategories).mockResolvedValue(broadChildren);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map(broadChildren.map((child) => [child.slug, countOf(child)])),
+      );
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      const sorted = broadChildren.toSorted(
+        (a, b) => countOf(b) - countOf(a) || a.name.localeCompare(b.name),
+      );
+
+      const childLinks = sorted.map((child) =>
+        within(hierarchy).getByRole('link', {
+          name: `${child.name} ${countOf(child)}`,
+        }),
+      );
+      expect(childLinks.map((link) => link.getAttribute('href'))).toEqual(
+        sorted.map((child) => getCategoryUrl(child)),
+      );
+      for (const [index, link] of childLinks.entries()) {
+        if (index === 0) continue;
+        expect(
+          childLinks[index - 1]!.compareDocumentPosition(link) &
+            Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBeTruthy();
+      }
+      expect(
+        within(hierarchy).queryByRole('button', { name: /direct subcategories/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('links every taxonomy the category belongs to', async () => {
+      const taxonomies = [
+        { name: 'Test taxonomy', slug: 'test-taxonomy' },
+        { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+      ];
+      vi.mocked(getCategoryTaxonomies).mockResolvedValue(taxonomies);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      for (const taxonomy of taxonomies) {
+        expect(
+          within(hierarchyGroup()).getByRole('link', { name: taxonomy.name }),
+        ).toHaveAttribute('href', getTaxonomyUrl(taxonomy));
+      }
+    });
+
+    it('links no taxonomy for a loose category', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const taxonomyHrefs = within(hierarchyGroup())
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href') ?? '')
+        .filter((href) => href.startsWith('/taxonomy/'));
+      expect(taxonomyHrefs).toEqual([]);
+    });
+
+    it('stacks both ancestor trails of a multi-parent category', async () => {
+      await setupApp(await getCategoryPage(MULTI_PARENT_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      const rootLink = within(hierarchy).getByRole('link', { name: rootGin.name });
+      const parentLink = within(hierarchy).getByRole('link', {
         name: parentCategory.name,
       });
-      expect(parentLink).toHaveAttribute('href', getCategoryUrl(parentCategory));
+      const otherParentLink = within(hierarchy).getByRole('link', {
+        name: otherParentCategory.name,
+      });
 
-      // The chips sit between the title and the rest of the page content.
-      const title = screen.getByRole('heading', { level: 1, name: TEST_CATEGORY.name });
+      // The first trail runs root → parent; the second parent's trail follows.
       expect(
-        title.compareDocumentPosition(chipsGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
+        rootLink.compareDocumentPosition(parentLink) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+      expect(
+        parentLink.compareDocumentPosition(otherParentLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+
+    it('quiets an empty subcategory next to populated ones', async () => {
+      vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map([
+          [childCategories[0]!.slug, 7],
+          [childCategories[1]!.slug, 0],
+        ]),
+      );
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      expect(within(hierarchy).getByText(childCategories[1]!.name)).toHaveClass(
+        'text-foreground/55',
+      );
+      expect(within(hierarchy).getByText(childCategories[0]!.name)).not.toHaveClass(
+        'text-foreground/55',
+      );
+    });
+
+    it('keeps empty subcategories at full weight when none holds a bottle', async () => {
+      vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map(childCategories.map((child) => [child.slug, 0])),
+      );
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      for (const child of childCategories) {
+        expect(within(hierarchy).getByText(child.name)).not.toHaveClass(
+          'text-foreground/55',
+        );
+      }
+    });
+
+    it('chips what the other taxonomy calls the category', async () => {
+      const mappedStyle = category('Test mapped style');
+      vi.mocked(getMappedCategories).mockResolvedValue([
+        {
+          taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+          categories: [mappedStyle],
+        },
+      ]);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      expect(
+        within(hierarchy).getByText('Also called in Test Minimalist Tiki'),
+      ).toBeInTheDocument();
+      expect(
+        within(hierarchy).getByRole('link', { name: mappedStyle.name }),
+      ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
+    });
+
+    /** The category page's hierarchy when its parents have siblings to show. */
+    async function hierarchyWithSiblings(
+      siblingGroups: Awaited<ReturnType<typeof getSiblingGroups>>,
+    ) {
+      vi.mocked(getSiblingGroups).mockResolvedValue(siblingGroups);
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+      return hierarchyGroup();
+    }
+
+    it('renders inside a dedicated glass card distinct from the surface lists below', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(hierarchyGroup()).toHaveAttribute('data-slot', 'card');
+    });
+
+    it('notes the path count when a category has multiple ancestor trails', async () => {
+      await setupApp(await getCategoryPage(MULTI_PARENT_CATEGORY.slug));
+
+      expect(within(hierarchyGroup()).getByText(/2 paths/)).toBeInTheDocument();
+    });
+
+    it('shows a sibling box at the same level for a single sibling, linking to its parent', async () => {
+      const sibling = category('Test sibling gin');
+      const hierarchy = await hierarchyWithSiblings([
+        { parent: parentCategory, siblings: [sibling] },
+      ]);
+
+      expect(
+        within(hierarchy).getByRole('link', { name: '1 sibling category' }),
+      ).toHaveAttribute('href', getCategoryUrl(parentCategory));
+    });
+
+    it('shows a sibling count box linking to the parent for multiple siblings', async () => {
+      const siblingSet = Array.from({ length: 12 }, (unused, index) =>
+        category(`Test sibling ${index + 1}`),
+      );
+      const hierarchy = await hierarchyWithSiblings([
+        { parent: parentCategory, siblings: siblingSet },
+      ]);
+
+      expect(
+        within(hierarchy).getByRole('link', {
+          name: `${siblingSet.length} sibling categories`,
+        }),
+      ).toHaveAttribute('href', getCategoryUrl(parentCategory));
+    });
+
+    it('names each parent when a multi-parent category has multiple sibling groups', async () => {
+      const sibling = category('Test sibling gin');
+      const broadSet = Array.from({ length: 12 }, (unused, index) =>
+        category(`Test broad sibling ${index + 1}`),
+      );
+      const hierarchy = await hierarchyWithSiblings([
+        { parent: parentCategory, siblings: [sibling] },
+        { parent: otherParentCategory, siblings: broadSet },
+      ]);
+
+      expect(
+        within(hierarchy).getByRole('link', {
+          name: `1 sibling category under ${parentCategory.name}`,
+        }),
+      ).toHaveAttribute('href', getCategoryUrl(parentCategory));
+      expect(
+        within(hierarchy).getByRole('link', {
+          name: `${broadSet.length} sibling categories under ${otherParentCategory.name}`,
+        }),
+      ).toHaveAttribute('href', getCategoryUrl(otherParentCategory));
+    });
+
+    it('renders no hierarchy block for a category with no lineage at all', async () => {
+      await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
+
+      expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
+    });
+
+    it('sits between the description card and the member list', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const description = screen.getByText(testCategory.description!);
+      const hierarchy = hierarchyGroup();
+      const membersGroup = screen.getByRole('group', {
+        name: `Examples of ${TEST_CATEGORY.name}`,
+      });
+      expect(
+        description.compareDocumentPosition(hierarchy) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        hierarchy.compareDocumentPosition(membersGroup) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    });
+  });
+
+  describe('basic rendering', () => {
+    it('links the fix card to the taxonomy file of a node-defined category', async () => {
+      // The node has no file of its own: its definition lives in the
+      // taxonomy file.
+      const taxonomy = { name: 'Test taxonomy', slug: 'test-taxonomy' };
+      vi.mocked(getCategoryTaxonomy).mockResolvedValue(taxonomy);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
+        'href',
+        getCategoryEditUrl(testCategory, taxonomy),
+      );
+    });
+
+    it('links the fix card to the loose category file of a loose category', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
+        'href',
+        getCategoryEditUrl(testCategory),
+      );
+      expect(getCategoryEditUrl(testCategory)).toMatch(
+        /packages\/data\/data\/categories\/test-gin\.json$/,
+      );
     });
 
     it('renders example ingredients for the category', async () => {
@@ -246,20 +572,15 @@ describe('CategoryPage', () => {
       ).toBeInTheDocument();
     });
 
-    it('renders links to nested child categories', async () => {
-      vi.mocked(getChildCategories).mockResolvedValue(childCategories);
-
+    it('labels the member list counts as recipes', async () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      expect(
-        screen.getByText(`Subcategories of ${TEST_CATEGORY.name}`),
-      ).toBeInTheDocument();
-      for (const childCategory of childCategories) {
-        expect(screen.getByRole('link', { name: childCategory.name })).toHaveAttribute(
-          'href',
-          getCategoryUrl(childCategory),
-        );
-      }
+      // The hierarchy block above counts bottles; the member list's numbers
+      // are recipes, and its subheader says so.
+      const membersGroup = screen.getByRole('group', {
+        name: `Examples of ${TEST_CATEGORY.name}`,
+      });
+      expect(within(membersGroup).getByText('recipes')).toBeInTheDocument();
     });
 
     it('renders search header with title', async () => {
@@ -343,21 +664,17 @@ describe('CategoryPage', () => {
       ).toBeInTheDocument();
     });
 
-    it('hides parent chips when searching', async () => {
+    it('hides the hierarchy block when searching', async () => {
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // Parent category chips are visible initially
-      expect(
-        screen.getByRole('group', { name: 'Parent categories' }),
-      ).toBeInTheDocument();
+      // The lineage block is visible initially
+      expect(screen.getByRole('group', { name: 'Hierarchy' })).toBeInTheDocument();
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'one');
 
-      // Parent category chips are hidden during search
-      expect(
-        screen.queryByRole('group', { name: 'Parent categories' }),
-      ).not.toBeInTheDocument();
+      // The lineage block is hidden during search
+      expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
     });
 
     it('hides ingredient members list when searching', async () => {
@@ -390,10 +707,8 @@ describe('CategoryPage', () => {
       mockRouter.setCurrentUrl('?search=one');
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // Initially filtered — chips and members are hidden
-      expect(
-        screen.queryByRole('group', { name: 'Parent categories' }),
-      ).not.toBeInTheDocument();
+      // Initially filtered — the hierarchy block and members are hidden
+      expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
       expect(screen.queryByText(/Examples of.*Test gin/)).not.toBeInTheDocument();
 
       // Clear the search
@@ -401,9 +716,7 @@ describe('CategoryPage', () => {
       await user.click(clearButton);
 
       // All content is visible again
-      expect(
-        screen.getByRole('group', { name: 'Parent categories' }),
-      ).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Hierarchy' })).toBeInTheDocument();
       expect(screen.getByText(/Examples of.*Test gin/)).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: new RegExp(testRecipeOne.name, 'i') }),

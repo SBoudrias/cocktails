@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { getTaxonomies } from './taxonomies';
+import type { Taxonomy } from '../types/Taxonomy.ts';
+import { getMappedTaxonomies, getTaxonomies, getTaxonomy } from './taxonomies';
 
 // The shipped definitions: these are the taxonomies the app and the data
 // checks read, so the tests assert the shape of the real files rather than a
@@ -27,11 +28,64 @@ const childrenByParent = (slug: string) => {
   return byParent;
 };
 
+describe('getTaxonomy', () => {
+  it('returns a taxonomy by its page slug', async () => {
+    const coves = await getTaxonomy('smugglers-cove');
+
+    expect(coves.name).toBe("Smuggler's Cove");
+    expect(coves.nodes).toHaveLength(23);
+  });
+
+  it('throws for an unknown slug', async () => {
+    await expect(getTaxonomy('no-such-taxonomy')).rejects.toThrow(
+      'Taxonomy not found: no-such-taxonomy',
+    );
+  });
+});
+
+describe('getMappedTaxonomies', () => {
+  it('resolves the taxonomies a taxonomy maps into', async () => {
+    expect(await getMappedTaxonomies(taxonomy('smugglers-cove'))).toEqual([
+      { name: 'Indexotica rum classes', slug: 'indexotica-rum-classes' },
+      { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
+    ]);
+    expect(await getMappedTaxonomies(taxonomy('minimalist-tiki'))).toEqual([
+      { name: 'Indexotica rum classes', slug: 'indexotica-rum-classes' },
+      { name: "Smuggler's Cove", slug: 'smugglers-cove' },
+    ]);
+    expect(await getMappedTaxonomies(taxonomy('indexotica-rum-classes'))).toEqual([
+      { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
+      { name: "Smuggler's Cove", slug: 'smugglers-cove' },
+    ]);
+  });
+
+  it('leaves out a target every node maps to nothing in', async () => {
+    // A taxonomy whose whole mapping into another is [] maps into nothing:
+    // the other taxonomy's chip would name a mapping that is not there.
+    const unmapped: Taxonomy = {
+      ...taxonomy('smugglers-cove'),
+      slug: 'test-unmapped-target',
+      mapsTo: { 'Minimalist Tiki': { 'Aged cachaça': [], 'Blended aged rum': [] } },
+    };
+
+    expect(await getMappedTaxonomies(unmapped)).toEqual([]);
+  });
+
+  it('returns nothing for a taxonomy with no mapping at all', async () => {
+    const { mapsTo: _mapsTo, ...unmapped } = taxonomy('smugglers-cove');
+
+    expect(await getMappedTaxonomies({ ...unmapped, slug: 'test-no-mapping' })).toEqual(
+      [],
+    );
+  });
+});
+
 describe('getTaxonomies', () => {
   it('loads one taxonomy per file, slugged, each covering its spirit', () => {
     expect(taxonomies.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
       { slug: 'agave', name: 'Agave', covers: ['Tequila', 'Mezcal'] },
       { slug: 'gin', name: 'Gin', covers: ['Gin'] },
+      { slug: 'indexotica-rum-classes', name: 'Indexotica rum classes', covers: ['Rum'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
       { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
       { slug: 'whiskey', name: 'Whiskey', covers: ['Whiskey'] },
