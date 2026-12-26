@@ -9,8 +9,9 @@ import { getIngredientUrl } from '#/modules/url';
 
 /**
  * Categories whose member list fits on the page as-is: 5 bottles or fewer
- * render the plain list, no trigger, no drawer. (The median category holds
- * 3 members; only 21 of 251 carry more than 15.)
+ * render every bottle inline with no see-all trigger row, while still mounting
+ * the shared bottle drawer for the hierarchy card's active-category trigger.
+ * (The median category holds 3 members; only 21 of 251 carry more than 15.)
  */
 const INLINE_MEMBER_LIMIT = 5;
 
@@ -49,8 +50,9 @@ function MemberListHeader({ id, header }: { id?: string; header: string }) {
 /**
  * A category's member bottles on its page, two shapes by size:
  *
- * - Small categories (≤5 members) keep the plain uncapped list — a drawer
- *   behind a trigger would be ceremony over three rows.
+ * - Small categories (≤5 members) render the full list inline with no see-all
+ *   row — a trigger under three rows would be ceremony — while mounting the
+ *   shared bottle drawer (unmounted while closed) for the hierarchy card above.
  * - Larger categories show the three most-used bottles as plain rows —
  *   real content, each a direct link — with a see-all row that opens the
  *   drawer holding the full list. The sheet's content stays mounted while
