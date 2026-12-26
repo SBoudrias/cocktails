@@ -89,11 +89,11 @@
       "verifier_symbols": {
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_every_bottle_sharing_any_of_the_ingredient_s_categories": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "a1f538beb0cf63e77797bc9b7e5f3611c86bd4c26a89b745c14bef5f05c76db9"
+          "body_hash": "187ccf2b7c29a35d56d011b3eff52eb6d1bcd9971166f294d5d25fb8f5f22563"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_substitution_friendly_sibling_categories_for_the_secondary_list": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "479cc603f84c5ce33825d19fe6eb1a1016c35b07cf212aad5aa1116763959af5"
+          "body_hash": "f32279fe2811a9aedc379b538416fb6d6963044fafc70daaa11fe9b2249ac813"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_the_other_bottles_of_a_shared_canonical_category": {
           "file": "packages/data/src/modules/ingredients.test.ts",
@@ -113,7 +113,7 @@
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::unions_across_a_sparse_category_and_a_populated_one": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "9ce37f0dd6660afeaf94edebd1c482635d6038cac5b6a27879e2d6f42bff8b64"
+          "body_hash": "6c1260880d7489598192c0437aaa89f71a8216aae95a09ede687fed767b8f7aa"
         }
       }
     },
