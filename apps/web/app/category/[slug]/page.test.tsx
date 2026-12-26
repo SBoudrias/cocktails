@@ -467,7 +467,7 @@ describe('CategoryPage', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('lists the covering taxonomy systems instead of merged subcategories on a taxonomy cover category', async () => {
+    it('renders a simple "Taxonomy systems" list card with no hierarchy furniture on a taxonomy cover category', async () => {
       const scTaxonomy = {
         name: "Test Smuggler's Cove",
         slug: 'test-smugglers-cove',
@@ -491,25 +491,27 @@ describe('CategoryPage', () => {
 
       await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
 
-      const hierarchy = hierarchyGroup();
-      const taxonomyList = within(hierarchy).getByRole('list', {
-        name: 'Taxonomy systems',
-      });
-      expect(
-        within(taxonomyList).getByRole('link', { name: mtTaxonomy.name }),
-      ).toHaveAttribute('href', getTaxonomyUrl(mtTaxonomy));
-      expect(
-        within(taxonomyList).getByRole('link', { name: scTaxonomy.name }),
-      ).toHaveAttribute('href', getTaxonomyUrl(scTaxonomy));
+      const card = screen.getByRole('group', { name: 'Taxonomy systems' });
+      expect(card).toHaveAttribute('data-slot', 'card');
+      expect(within(card).getByRole('link', { name: mtTaxonomy.name })).toHaveAttribute(
+        'href',
+        getTaxonomyUrl(mtTaxonomy),
+      );
+      expect(within(card).getByRole('link', { name: scTaxonomy.name })).toHaveAttribute(
+        'href',
+        getTaxonomyUrl(scTaxonomy),
+      );
 
-      // Merged subcategories are suppressed on a cover category, and the
-      // covering taxonomies are not duplicated in the card header.
+      // Plain list only: no Hierarchy card, no active-category button, no
+      // breadcrumbs, no subcategories, and no duplicate taxonomy links.
+      expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
+      expect(within(card).queryByRole('button')).not.toBeInTheDocument();
       expect(
-        within(hierarchy).queryByRole('list', { name: 'Direct subcategories' }),
+        within(card).queryByRole('list', { name: 'Direct subcategories' }),
       ).not.toBeInTheDocument();
-      expect(
-        within(hierarchy).getAllByRole('link', { name: scTaxonomy.name }),
-      ).toHaveLength(1);
+      expect(within(card).getAllByRole('link', { name: scTaxonomy.name })).toHaveLength(
+        1,
+      );
     });
 
     it('chips what the other taxonomy calls the category using singular/plural equivalent labels', async () => {

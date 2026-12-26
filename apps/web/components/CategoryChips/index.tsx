@@ -18,11 +18,10 @@ const taxonomyChipClass = `${chipClass} border border-border text-muted-foregrou
 const NO_GROUPS: CategoryChipGroup[] = [];
 
 /**
- * The page's categories as pill chips, in groups: a taxonomy page chips the
- * taxonomies it maps into; a bottle page chips the bottle's categories one
- * group per taxonomy that classifies any of them — the taxonomy's own chip
- * closing the group, so the reader sees whose class each one is — then the
- * loose categories no taxonomy classifies.
+ * The page's categories as pill chips, in groups: a bottle page chips the
+ * bottle's categories one group per taxonomy that classifies any of them — the
+ * taxonomy's own chip closing the group, so the reader sees whose class each
+ * one is — then the loose categories no taxonomy classifies.
  */
 export default function CategoryChips({
   groups = NO_GROUPS,
@@ -55,9 +54,6 @@ export default function CategoryChips({
               {category.name}
             </Link>
           ))}
-          {group.caption !== undefined && (group.taxonomies?.length ?? 0) > 0 && (
-            <span className="text-xs text-muted-foreground">{group.caption}</span>
-          )}
           {(group.taxonomies ?? []).map((taxonomy) => (
             <Link
               key={taxonomy.slug}
