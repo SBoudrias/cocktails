@@ -350,7 +350,8 @@ describe('getTaxonomyNodeCounts', () => {
     // Minimalist Tiki holds no bottle of its own: every number counts the
     // Smuggler's Cove classes its node maps to.
     expect(counts.size).toBe(10);
-    expect(counts.get('moderately-aged-rum')).toBe(63);
+    expect(counts.get('moderately-aged-rum')).toBe(62);
+    expect(counts.get('demerara-rum-151-proof')).toBe(9);
     expect(counts.get('jamaican-rum-moderately-aged')).toBe(9);
     expect(counts.get('jamaican-overproof-rum-unaged')).toBe(6);
   });
