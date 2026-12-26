@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { findSimilarIngredientPairs } from './ingredient-similarity.ts';
 import { areSimilarNames } from './name-similarity.ts';
@@ -83,11 +83,11 @@ describe('findSimilarIngredientPairs properties', () => {
   // Invariant: bucketing names by digit-stripped length only skips pairs that
   // cannot be similar — the result is exactly the brute-force scan of every
   // pair, compared with their digits stripped.
-  it('finds the same pairs as comparing every pair', () => {
+  it('finds the same pairs as comparing every pair', async () => {
     const stripDigits = (name: string) =>
       name.toLowerCase().replaceAll(/\d+/g, '').trim();
 
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(ingredientName, { maxLength: 20 }), (names) => {
         const expected = names.flatMap((a, i) =>
           names
