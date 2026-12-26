@@ -62,13 +62,13 @@
     {
       "name": "Lightly aged and filtered rum",
       "categoryType": "spirit",
-      "description": "Rum aged in barrels, then filtered through carbon to remove its color while keeping much of the flavor. Bacardi Superior is an example for a classic Daiquiri.",
+      "description": "Rum aged in barrels, then filtered through carbon to remove its color while keeping much of the flavor. Don Q Cristal works in a classic Daiquiri.",
       "parents": ["Rum"]
     },
     {
       "name": "Moderately aged rum",
       "categoryType": "spirit",
-      "description": "Barrel-aged rum, usually made at least partly in a column still. The flavor leans toward vanilla and oak rather than ripe fruit or grass. Bacardi Gold is one example.",
+      "description": "Barrel-aged rum, usually made at least partly in a column still. The flavor leans toward vanilla and oak rather than ripe fruit or grass. Mount Gay Eclipse is one example.",
       "parents": ["Rum"]
     }
   ],
