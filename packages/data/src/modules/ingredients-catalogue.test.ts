@@ -181,7 +181,7 @@ describe('getCategoryBottleCounts', () => {
     // meta-category included, the bottles its classes map to as well, and 0
     // for a category holding no bottle. (The meta-categories map to nothing:
     // a group heading is no other taxonomy's class.)
-    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(128);
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(127);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
     expect(counts.get('sotol')).toBe(0);
   });
@@ -341,7 +341,7 @@ describe('getTaxonomyNodeCounts', () => {
     // The meta-category counts its 8 child categories and their own
     // children — the same number its category page shows. It maps to nothing
     // in the other taxonomies: a group heading names no spirit class there.
-    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(128);
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(127);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
     expect(counts.get('blended-aged-rum')).toBe(34);
     expect(counts.get('blended-aged-rum-jamaica')).toBe(8);
@@ -356,7 +356,7 @@ describe('getTaxonomyNodeCounts', () => {
     // Smuggler's Cove classes its node maps to.
     expect(counts.size).toBe(10);
     expect(counts.get('moderately-aged-rum')).toBe(61);
-    expect(counts.get('demerara-rum-151-proof')).toBe(9);
+    expect(counts.get('demerara-rum-151-proof')).toBe(8);
     expect(counts.get('jamaican-rum-moderately-aged')).toBe(8);
     expect(counts.get('jamaican-overproof-rum-unaged')).toBe(9);
   });
@@ -369,7 +369,7 @@ describe('getIngredientsForTaxonomy', () => {
 
     // Every bottle of the taxonomy's nodes, each once.
     expect(bottleSlugs).toContain('angostura-1919-rum');
-    expect(bottleSlugs).toHaveLength(176);
+    expect(bottleSlugs).toHaveLength(175);
     // Most-used first: the recipe counts descend.
     const recipeCounts = await getIngredientRecipeCounts();
     const counts = bottleSlugs.map((slug) => recipeCounts.get(slug) ?? 0);

@@ -223,6 +223,10 @@ describe('getSiblingGroups', () => {
       })),
     ).toEqual([
       {
+        parent: 'overproof-rum',
+        siblings: ['navy-strength-jamaican-rum', 'navy-style-rum'],
+      },
+      {
         parent: 'rum',
         siblings: [
           'aged-cane-juice-rum',
@@ -241,7 +245,7 @@ describe('getSiblingGroups', () => {
           'moderately-aged-rum',
           'molasses-and-evaporated-cane-rums',
           'navy-strength-jamaican-rum',
-          'navy-style-rum',
+          'overproof-rum',
         ],
       },
     ]);
