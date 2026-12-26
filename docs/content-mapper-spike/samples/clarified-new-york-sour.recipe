@@ -1,0 +1,69 @@
+{
+  "$schema": "../../../packages/data/schemas/recipe.schema.json",
+  "name": "Clarified New York Sour",
+  "preparation": "stirred",
+  "techniques": [
+    {
+      "technique": "clarification",
+      "method": "milk",
+      "milk_type": "Whole milk",
+      "quantity": {
+        "amount": 5,
+        "unit": "oz"
+      }
+    }
+  ],
+  "served_on": "big rock",
+  "glassware": "old fashioned",
+  "servings": 5,
+  "ingredients": [
+    {
+      "name": "Simple syrup",
+      "type": "syrup",
+      "quantity": {
+        "amount": 4,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Lemon juice",
+      "type": "juice",
+      "quantity": {
+        "amount": 5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Wild Turkey 101",
+      "type": "spirit",
+      "quantity": {
+        "amount": 10,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Red wine",
+      "type": "category",
+      "technique": {
+        "technique": "application",
+        "method": "float"
+      },
+      "quantity": {
+        "amount": 5,
+        "unit": "oz"
+      }
+    }
+  ],
+  "instructions": [
+    "Mix bourbon, simple syrup, and lemon juice in one container",
+    "For immediate serving: Pour 2.5 oz of the milk punch in a mixing glass and stir over ice for 10 seconds",
+    "Pour over fresh ice and add red wine as a float"
+  ],
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "xa9eKNBde74",
+      "channel": "truffles-on-the-rocks"
+    }
+  ]
+}
