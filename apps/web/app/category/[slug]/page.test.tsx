@@ -301,14 +301,19 @@ describe('CategoryPage', () => {
       }
     });
 
-    it('displays every direct subcategory inline, most populated first, with no drawer', async () => {
-      const broadChildren = Array.from({ length: 7 }, (unused, index) =>
-        category(`Test broad child ${index + 1}`),
-      );
-      // Counts scrambled against the alphabetical order, so only sorting by
-      // bottle count puts them in descending bottle order.
-      const broadCounts = [1, 7, 2, 6, 3, 5, 4];
-      const countOf = (child: Category) => broadCounts[broadChildren.indexOf(child)]!;
+    it('displays every direct subcategory inline in alphabetical order with no drawer', async () => {
+      const broadChildren = [
+        category('Test broad child 3'),
+        category('Test broad child 7'),
+        category('Test broad child 1'),
+        category('Test broad child 6'),
+        category('Test broad child 2'),
+        category('Test broad child 5'),
+        category('Test broad child 4'),
+      ];
+      // Counts rise with the child number (so count order reverses alphabetical
+      // order), proving the list sorts alphabetically rather than by bottle count.
+      const countOf = (child: Category) => Number(child.name.slice(-1));
       vi.mocked(getDirectChildCategories).mockResolvedValue(broadChildren);
       vi.mocked(getCategoryBottleCounts).mockResolvedValue(
         new Map(broadChildren.map((child) => [child.slug, countOf(child)])),
@@ -317,9 +322,7 @@ describe('CategoryPage', () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const hierarchy = hierarchyGroup();
-      const sorted = broadChildren.toSorted(
-        (a, b) => countOf(b) - countOf(a) || a.name.localeCompare(b.name),
-      );
+      const sorted = broadChildren.toSorted((a, b) => a.name.localeCompare(b.name));
 
       const childLinks = sorted.map((child) =>
         within(hierarchy).getByRole('link', {

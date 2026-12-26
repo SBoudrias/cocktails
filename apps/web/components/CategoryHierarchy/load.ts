@@ -48,7 +48,7 @@ export type CategoryHierarchyData =
       bottleCount: number;
       /** The ancestor trails above the category, one per parent path. */
       chains: Category[][];
-      /** The direct subcategories, most populated first, with their counts. */
+      /** The direct subcategories, sorted alphabetically, with their counts. */
       children: CategoryWithCount[];
       /** Sibling counts per parent whose children substitute for each other. */
       siblingGroups: { parent: Category; siblingCount: number }[];
@@ -112,13 +112,13 @@ export async function getCategoryHierarchy(
       : new Map<string, number>();
 
   const children = childCategories
-    // The most populated subcategories lead; ties go by name.
-    .toSorted(
-      (a, b) =>
-        (counts.get(b.slug) ?? 0) - (counts.get(a.slug) ?? 0) ||
-        a.name.localeCompare(b.name),
-    )
+    .toSorted((a, b) => a.name.localeCompare(b.name))
     .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
+
+  const sortedMappings = mappings.map(({ taxonomy, categories }) => ({
+    taxonomy,
+    categories: categories.toSorted((a, b) => a.name.localeCompare(b.name)),
+  }));
 
   return {
     kind: 'tree',
@@ -128,6 +128,6 @@ export async function getCategoryHierarchy(
     children,
     siblingGroups,
     taxonomies,
-    mappings,
+    mappings: sortedMappings,
   };
 }
