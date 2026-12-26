@@ -74,12 +74,7 @@
   ],
   "mapsTo": {
     "Smuggler's Cove": {
-      "Aged cane juice rum": [
-        "Aged cachaça",
-        "Cane coffey still aged rum",
-        "Cane pot still aged rum",
-        "Rhum agricole vieux"
-      ],
+      "Aged cane juice rum": ["Aged cachaça", "Rhum agricole vieux"],
       "Blended multi-region rum (clear)": ["Blended lightly aged rum"],
       "Cane juice rum (unaged)": ["Rhum agricole blanc", "Unaged cachaça"],
       "Demerara rum (151 proof)": ["Black blended overproof rum"],
