@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Agave",
-  "description": "Tequila and mezcal, the two Mexican agave spirits, each defined by its own standard of identity: NOM-006-SCFI-2012 for tequila and NOM-070-SCFI-2016 for mezcal. A few classes the law does not set, used by bars and producers, sit under the legal class they come from.",
+  "description": "The two Mexican agave spirits classified by their standards of identity: NOM-006-SCFI-2012 for tequila and NOM-070-SCFI-2016 for mezcal.",
   "covers": ["Tequila", "Mezcal"],
   "nodes": [
     {

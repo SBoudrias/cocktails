@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Minimalist Tiki",
-  "description": "Matt Pietrek’s tiki rum styles, grouped by flavor profile rather than by production method, from the June 2023 Cocktail Wonk update to his book Minimalist Tiki, plus the aged cane juice rum the book also lists.",
+  "description": "Matt Pietrek’s rum classes for tiki drinks, grouped by flavor profile rather than by production method, from his book Minimalist Tiki and the June 2023 Cocktail Wonk update to it.",
   "refs": [
     {
       "type": "website",

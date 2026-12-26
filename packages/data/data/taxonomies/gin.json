@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Gin",
-  "description": "Gin by style, following the chapters of Anders Erickson’s beginner’s guide to gin (2023), with the legal frame from Regulation (EU) 2019/787 Annex I and The Oxford Companion to Spirits & Cocktails. The styles sit flat under Gin, the way the guide’s chapters do.",
+  "description": "Gin by style, following the chapters of Anders Erickson’s beginner’s guide to gin (2023), with the legal frame from Regulation (EU) 2019/787 Annex I and The Oxford Companion to Spirits & Cocktails.",
   "refs": [
     {
       "type": "youtube",
