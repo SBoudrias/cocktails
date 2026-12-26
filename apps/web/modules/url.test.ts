@@ -168,9 +168,17 @@ describe('getRecipeEditUrl', () => {
 });
 
 describe('getCategoryEditUrl', () => {
-  it('links the category data file', () => {
+  it('links the loose category file', () => {
     expect(getCategoryEditUrl({ slug: 'jamaican-rum' })).toBe(
       'https://github.com/SBoudrias/cocktails/edit/main/packages/data/data/categories/jamaican-rum.json',
+    );
+  });
+
+  it('links the taxonomy file of a node-defined category', () => {
+    expect(
+      getCategoryEditUrl({ slug: 'pot-still-unaged-rum' }, { slug: 'smugglers-cove' }),
+    ).toBe(
+      'https://github.com/SBoudrias/cocktails/edit/main/packages/data/data/taxonomies/smugglers-cove.json',
     );
   });
 });

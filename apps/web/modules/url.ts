@@ -218,7 +218,16 @@ export function getRecipeEditUrl(recipe: Recipe) {
   return `${basePath}/${recipe.slug}.json`;
 }
 
-export function getCategoryEditUrl(category: { slug: string }): string {
+/**
+ * Where a category is defined: its own loose file, or — when a taxonomy node
+ * defines it — the taxonomy file holding that node.
+ */
+export function getCategoryEditUrl(
+  category: { slug: string },
+  taxonomy?: { slug: string },
+): string {
+  if (taxonomy) return `${DATA_EDIT_BASE}/taxonomies/${taxonomy.slug}.json`;
+
   return `${DATA_EDIT_BASE}/categories/${category.slug}.json`;
 }
 

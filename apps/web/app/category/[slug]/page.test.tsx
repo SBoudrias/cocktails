@@ -8,11 +8,13 @@ import {
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
+import { getTaxonomyNodes } from '@cocktails/data/taxonomies';
+import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryEditUrl, getCategoryUrl } from '#/modules/url';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import {
@@ -37,6 +39,10 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipeByCategory: vi.fn(),
+}));
+vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
+  ...(await importOriginal<typeof TaxonomiesModule>()),
+  getTaxonomyNodes: vi.fn(),
 }));
 
 /**
@@ -141,6 +147,7 @@ beforeEach(() => {
   vi.mocked(getChildCategories).mockResolvedValue([]);
   vi.mocked(getIngredientsForCategory).mockResolvedValue(testMembers);
   vi.mocked(getRecipeByCategory).mockResolvedValue(testRecipes);
+  vi.mocked(getTaxonomyNodes).mockResolvedValue(new Map());
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
 });
 
@@ -269,6 +276,41 @@ describe('CategoryPage', () => {
         screen.getByRole('heading', { level: 1, name: TEST_CATEGORY.name }),
       ).toBeInTheDocument();
       expect(screen.getByRole('searchbox')).toBeInTheDocument();
+    });
+
+    it('links the fix card to the loose category file', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
+        'href',
+        getCategoryEditUrl(testCategory),
+      );
+    });
+
+    it('links the fix card to the taxonomy file holding a node-defined category', async () => {
+      // getCategory() falls back to the taxonomy nodes, so a node-defined
+      // category has no categories/<slug>.json — the file to fix is the
+      // taxonomy's own.
+      const taxonomySlug = 'test-taxonomy';
+      vi.mocked(getTaxonomyNodes).mockResolvedValue(
+        new Map([
+          [
+            testCategory.slug,
+            {
+              name: testCategory.name,
+              slug: testCategory.slug,
+              taxonomySlug,
+            },
+          ],
+        ]),
+      );
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
+        'href',
+        getCategoryEditUrl(testCategory, { slug: taxonomySlug }),
+      );
     });
   });
 
