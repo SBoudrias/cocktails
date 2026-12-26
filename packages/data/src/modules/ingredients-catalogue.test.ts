@@ -10,9 +10,9 @@ import { getIngredient, getSubstitutesForIngredient } from './ingredients';
  */
 describe('getSubstitutesForIngredient on the real catalogue', () => {
   it("lists every bottle sharing Appleton 12's categories", async () => {
-    // Appleton 12 declares Blended aged rum (Jamaica) and Jamaican rum:
-    // substitution is bottle-level, so the primary list holds the other
-    // members of both — the aged blends and the lighter cuts alike.
+    // Appleton 12 declares Blended aged rum (Jamaica) alone: substitution is
+    // bottle-level, so the primary list holds the other members of that
+    // class — the aged Jamaican blends.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'appleton-12'),
     );
@@ -27,9 +27,6 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
         'hampden-estate-46',
         'planteray-2000-jamaican-rum',
         'worthy-park-single-estate',
-        // Lighter-aged Jamaican rums share only the broader category.
-        'rum-bar-silver',
-        'smith-and-cross',
       ]),
     );
     // Each bottle appears once, and the bottle itself never does.
@@ -54,26 +51,38 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
         'blended-aged-rum-demerara',
       ]),
     );
-    // The bottle's own categories never appear as related ones — not even
-    // its broader declared category, already linked in the page header.
+    // The bottle's own categories never appear as related ones.
     expect(relatedSlugs).not.toContain('blended-aged-rum-jamaica');
-    expect(relatedSlugs).not.toContain('jamaican-rum');
     // Distant branches of the Rum tree stay out.
     expect(relatedSlugs).not.toContain('rhum-agricole-vieux');
     expect(relatedSlugs).not.toContain('black-blended-rum');
   });
 
-  it('shows the whole Jamaican rum shelf for Wray & Nephew white overproof', async () => {
-    // Wray & Nephew white overproof declares Pot still unaged overproof rum
-    // (no other member) and Jamaican rum (13 other members): every member
-    // of both supplies the primary list, so the populated shelf shows up.
+  it('shows the pot still lightly aged overproof shelf for Smith & Cross', async () => {
+    // Smith & Cross declares Pot still lightly aged overproof rum: the other
+    // members are Hampden's high-strength pot stills.
+    const substitution = await getSubstitutesForIngredient(
+      await getIngredient('spirit', 'smith-and-cross'),
+    );
+
+    expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual(
+      expect.arrayContaining(['hampden-estate-rum-fire', 'hampden-hlcf-classic']),
+    );
+    expect(substitution?.substitutes).toHaveLength(2);
+  });
+
+  it('leaves Wray & Nephew white overproof alone in its class', async () => {
+    // Pot still unaged overproof rum holds Wray & Nephew only, so the
+    // primary list is empty; the class parent is still offered as a related
+    // category.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'wray-and-nephew-white-overproof'),
     );
 
-    expect(substitution?.substitutes.map(({ slug }) => slug)).toContain('rum-bar-silver');
-    // The whole populated Jamaican rum shelf shows up, 13 bottles.
-    expect(substitution?.substitutes).toHaveLength(13);
+    expect(substitution?.substitutes).toEqual([]);
+    expect(substitution?.relatedCategories.map(({ slug }) => slug)).toEqual([
+      'pot-still-unaged-rum',
+    ]);
   });
 
   it('lists the other umeshu bottles for every umeshu bottle', async () => {

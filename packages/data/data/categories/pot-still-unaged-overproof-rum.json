@@ -2,7 +2,7 @@
   "$schema": "../../schemas/category.schema.json",
   "name": "Pot still unaged overproof rum",
   "categoryType": "spirit",
-  "parents": ["Pot still unaged rum", "Overproof rum"],
+  "parents": ["Pot still unaged rum"],
   "refs": [
     {
       "type": "youtube",

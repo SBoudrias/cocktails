@@ -38,7 +38,7 @@
       }
     },
     {
-      "name": "Jamaican rum",
+      "name": "Jamaican rum (moderately aged)",
       "type": "category",
       "quantity": {
         "amount": 0.5,
@@ -46,7 +46,7 @@
       }
     },
     {
-      "name": "Jamaican overproof rum",
+      "name": "Jamaican overproof rum (unaged)",
       "type": "category",
       "quantity": {
         "amount": 1.5,
