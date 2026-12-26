@@ -21,13 +21,23 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
 const jamaicanRum = bottle('Test Jamaican Rum');
 const demeraraRum = bottle('Test Demerara Rum');
 
-// Three taxonomies: one with two categories, one with a single category, and
-// one no bottle is filed under yet.
+// Covers both Tequila and Mezcal, so its row shows under each.
+const agave: Taxonomy = {
+  name: 'Test Agave',
+  slug: 'test-agave',
+  description: 'Styles by agave variety.',
+  covers: ['Tequila', 'Mezcal'],
+  refs: [],
+  nodes: [{ name: 'Blanco tequila', slug: 'test-blanco-tequila' }],
+};
+
+// Four taxonomies: three covering Rum, one covering both Tequila and Mezcal.
 const testTaxonomies: Taxonomy[] = [
   {
     name: 'Test Minimalist Tiki',
     slug: 'test-minimalist-tiki',
     description: 'Styles by flavor profile.',
+    covers: ['Rum'],
     refs: [],
     nodes: [
       { name: 'Funky rum', slug: 'test-funky-rum' },
@@ -38,13 +48,16 @@ const testTaxonomies: Taxonomy[] = [
     name: "Test Smuggler's Cove",
     slug: 'test-smugglers-cove',
     description: 'Styles by production.',
+    covers: ['Rum'],
     refs: [],
     nodes: [{ name: 'Aged rum', slug: 'test-aged-rum' }],
   },
+  agave,
   {
     name: 'Test Unused Taxonomy',
     slug: 'test-unused-taxonomy',
     description: 'A taxonomy no bottle is filed under yet.',
+    covers: ['Rum'],
     refs: [],
     nodes: [{ name: 'Spiced rum', slug: 'test-spiced-rum' }],
   },
@@ -56,6 +69,7 @@ const testTaxonomies: Taxonomy[] = [
 const bottlesByTaxonomy = new Map<string, RootIngredient[]>([
   ['test-minimalist-tiki', [jamaicanRum]],
   ['test-smugglers-cove', [jamaicanRum, demeraraRum]],
+  ['test-agave', [demeraraRum]],
   ['test-unused-taxonomy', []],
 ]);
 
@@ -63,6 +77,7 @@ const bottlesByTaxonomy = new Map<string, RootIngredient[]>([
 const expectedCounts = new Map([
   ['test-minimalist-tiki', '2 categories · 1 bottle'],
   ['test-smugglers-cove', '1 category · 2 bottles'],
+  ['test-agave', '1 category · 1 bottle'],
   ['test-unused-taxonomy', '1 category · 0 bottles'],
 ]);
 
@@ -73,29 +88,49 @@ beforeEach(() => {
   );
 });
 
-/** The rows' link for a taxonomy: its name is the row's primary text. */
-const rowOf = (name: string) => screen.getByRole('link', { name: new RegExp(name, 'i') });
+/** A taxonomy's row, looked up by the name its row opens with. */
+const rowOf = (scope: HTMLElement, taxonomy: Taxonomy) =>
+  within(scope).getByRole('link', { name: new RegExp(taxonomy.name, 'i') });
 
 describe('TaxonomyListPage', () => {
-  it('lists every taxonomy, each linking to its own page', async () => {
+  it('groups the rows under the spirits the taxonomies cover', async () => {
     await setupApp(await TaxonomyListPage());
 
-    // One group of rows, no subheader: the app bar already names the page.
-    const rows = screen.getByRole('group');
-    for (const taxonomy of testTaxonomies) {
-      expect(
-        within(rows).getByRole('link', { name: new RegExp(taxonomy.name, 'i') }),
-      ).toHaveAttribute('href', getTaxonomyUrl(taxonomy));
+    const rum = screen.getByRole('group', { name: 'Rum' });
+    for (const taxonomy of testTaxonomies.filter((taxonomy) => taxonomy !== agave)) {
+      expect(rowOf(rum, taxonomy)).toHaveAttribute('href', getTaxonomyUrl(taxonomy));
+    }
+    // Agave covers Tequila and Mezcal, not Rum.
+    expect(
+      within(rum).queryByRole('link', { name: /test agave/i }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('lists a taxonomy under every spirit it covers', async () => {
+    await setupApp(await TaxonomyListPage());
+
+    for (const cover of agave.covers ?? []) {
+      expect(rowOf(screen.getByRole('group', { name: cover }), agave)).toHaveAttribute(
+        'href',
+        getTaxonomyUrl(agave),
+      );
     }
   });
 
-  it('shows each taxonomy with its description and counts', async () => {
+  it('shows each row its counts, without the taxonomy description', async () => {
     await setupApp(await TaxonomyListPage());
 
     for (const taxonomy of testTaxonomies) {
-      const row = rowOf(taxonomy.name).closest('li');
-      expect(row).toHaveTextContent(taxonomy.description ?? '');
-      expect(row).toHaveTextContent(expectedCounts.get(taxonomy.slug) ?? '');
+      // Agave has a row under Tequila and one under Mezcal, both alike.
+      const rows = screen.getAllByRole('link', {
+        name: new RegExp(taxonomy.name, 'i'),
+      });
+      expect(rows).not.toHaveLength(0);
+      for (const row of rows) {
+        expect(row).toHaveTextContent(expectedCounts.get(taxonomy.slug) ?? '');
+        // The description is too long for a row: it stays on the taxonomy page.
+        expect(row).not.toHaveTextContent(taxonomy.description ?? '');
+      }
     }
   });
 
@@ -103,6 +138,9 @@ describe('TaxonomyListPage', () => {
     await setupApp(await TaxonomyListPage());
 
     // Listed all the same: a classification awaits its bottles.
-    expect(rowOf('Test Unused Taxonomy')).toHaveTextContent('1 category · 0 bottles');
+    const rum = screen.getByRole('group', { name: 'Rum' });
+    expect(
+      within(rum).getByRole('link', { name: /test unused taxonomy/i }),
+    ).toHaveTextContent('1 category · 0 bottles');
   });
 });
