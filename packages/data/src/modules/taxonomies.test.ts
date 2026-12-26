@@ -257,6 +257,24 @@ describe('getTaxonomies', () => {
     `);
   });
 
+  it("keeps the Minimalist Tiki styles in the book's order, unaged before aged cane juice", () => {
+    expect(taxonomy('minimalist-tiki').nodes.map((node) => node.name))
+      .toMatchInlineSnapshot(`
+      [
+        "Jamaican rum (moderately aged)",
+        "Jamaican rum (caramel forward)",
+        "Lightly aged and filtered rum",
+        "Moderately aged rum",
+        "Demerara rum (moderately aged)",
+        "Demerara rum (151 proof)",
+        "Jamaican overproof rum (unaged)",
+        "Cane juice rum (unaged)",
+        "Aged cane juice rum",
+        "Blended multi-region rum (clear)",
+      ]
+    `);
+  });
+
   it("maps each Minimalist Tiki style into its Smuggler's Cove node", () => {
     expect(mappingOf('minimalist-tiki', "Smuggler's Cove")).toMatchInlineSnapshot(`
       {
