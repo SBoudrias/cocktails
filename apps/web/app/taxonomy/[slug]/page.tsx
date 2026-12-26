@@ -124,40 +124,6 @@ async function collectExternalChildren(
   };
 }
 
-/**
- * Build one taxonomy node's tree item with any external subcategories nested
- * beneath it, returning any extra categories that still need bottle counts.
- */
-async function buildNodeTreeItem({
-  node,
-  category,
-  bottleCount,
-  taxonomySlugs,
-}: {
-  node: Taxonomy['nodes'][number];
-  category: Category;
-  bottleCount: number;
-  taxonomySlugs: Set<string>;
-}): Promise<{ entry: NodeTreeItem; discovered: Category[] }> {
-  const external = await collectExternalChildren(
-    category,
-    taxonomySlugs,
-    new Set([category.slug]),
-  );
-
-  return {
-    entry: {
-      node,
-      treeItem: {
-        category,
-        bottleCount,
-        children: external.items,
-      },
-    },
-    discovered: external.discovered,
-  };
-}
-
 /** Populate bottle counts across nested external tree items in place. */
 function applyBottleCounts(
   items: TaxonomyTreeItem[],
@@ -215,14 +181,24 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
 
   const taxonomySlugs = new Set(taxonomy.nodes.map((node) => node.slug));
   const builtNodes = await Promise.all(
-    nodeCategories.map(({ node, category }) =>
-      buildNodeTreeItem({
-        node,
+    nodeCategories.map(async ({ node, category }) => {
+      const external = await collectExternalChildren(
         category,
-        bottleCount: nodeCounts.get(node.slug) ?? 0,
         taxonomySlugs,
-      }),
-    ),
+        new Set([category.slug]),
+      );
+      return {
+        entry: {
+          node,
+          treeItem: {
+            category,
+            bottleCount: nodeCounts.get(node.slug) ?? 0,
+            children: external.items,
+          },
+        } satisfies NodeTreeItem,
+        discovered: external.discovered,
+      };
+    }),
   );
 
   const nodes = builtNodes.map(({ entry }) => entry);

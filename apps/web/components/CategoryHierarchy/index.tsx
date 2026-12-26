@@ -3,6 +3,7 @@ import { cn } from 'cn';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useId } from 'react';
+import { match } from 'ts-pattern';
 import { CategoryBottlesTrigger } from '#/components/CategoryBottlesDrawer';
 import { Card } from '#/components/ui/card';
 import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
@@ -133,69 +134,58 @@ function SiblingBox({
   );
 }
 
-/**
- * A category's "you-are-here" tree card: one dedicated retro-future glass
- * `<Card>` visually separating classification from the `.surface` bottle and
- * recipe lists below.
- *
- * On top-level spirit covers (like Rum, Tequila, Mezcal, Gin, Whiskey), this
- * renders as a simple "Taxonomy systems" list of the taxonomies applied to
- * that spirit (no hierarchy tree furniture). On all other categories, it shows
- * the header bar with taxonomy link(s), tappable ancestor breadcrumb trail(s),
- * the highlighted `●` current category with its bottle count (opening the
- * bottle drawer when populated), every direct subcategory inline on a hairline
- * stem with bottle-count pills, sibling box(es) linking to the parent, and
- * cross-taxonomy equivalent pills.
- */
-export default function CategoryHierarchy({ data }: { data: CategoryHierarchyData }) {
-  const {
-    category,
-    bottleCount,
-    chains,
-    children,
-    coveringTaxonomies,
-    siblingGroups,
-    taxonomies,
-    mappings,
-  } = data;
-
+/** Plain card listing the taxonomy systems covering a top-level spirit. */
+function CoverTaxonomyCard({
+  coveringTaxonomies,
+}: {
+  coveringTaxonomies: TaxonomyRef[];
+}) {
   const titleId = useId();
 
-  if (coveringTaxonomies.length > 0) {
-    return (
-      <Card m={1} role="group" aria-labelledby={titleId} className="py-3">
-        <div className="mx-4 border-b py-2.5">
-          <span
-            id={titleId}
-            className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
-          >
-            Taxonomy systems
-          </span>
-        </div>
-        <ul className="divide-y divide-border/60 px-2 pt-1">
-          {coveringTaxonomies.map((taxonomy) => (
-            <li key={taxonomy.slug}>
-              <Link
-                href={getTaxonomyUrl(taxonomy)}
-                className="flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                <BookOpen
-                  className="size-4 shrink-0 text-(--primary-light)"
-                  aria-hidden="true"
-                />
-                <span className="min-w-0 flex-1">{taxonomy.name}</span>
-                <ChevronRight
-                  className="size-4 shrink-0 text-muted-foreground"
-                  aria-hidden="true"
-                />
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </Card>
-    );
-  }
+  return (
+    <Card m={1} role="group" aria-labelledby={titleId} className="py-3">
+      <div className="mx-4 border-b py-2.5">
+        <span
+          id={titleId}
+          className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
+        >
+          Taxonomy systems
+        </span>
+      </div>
+      <ul className="mx-4 divide-y divide-border/60 pt-1">
+        {coveringTaxonomies.map((taxonomy) => (
+          <li key={taxonomy.slug}>
+            <Link
+              href={getTaxonomyUrl(taxonomy)}
+              className="-mx-2 flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <BookOpen
+                className="size-4 shrink-0 text-(--primary-light)"
+                aria-hidden="true"
+              />
+              <span className="min-w-0 flex-1">{taxonomy.name}</span>
+              <ChevronRight
+                className="size-4 shrink-0 text-muted-foreground"
+                aria-hidden="true"
+              />
+            </Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
 
+/** Hierarchy tree card for non-cover categories. */
+function TreeHierarchyCard({
+  data,
+}: {
+  data: Extract<CategoryHierarchyData, { kind: 'tree' }>;
+}) {
+  const { category, bottleCount, chains, children, siblingGroups, taxonomies, mappings } =
+    data;
+
+  const titleId = useId();
   const hasAncestors = chains.length > 0;
   const hasSiblings = siblingGroups.length > 0;
   const childrenHaveBottles = children.some((child) => child.bottleCount > 0);
@@ -336,4 +326,27 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
       ))}
     </Card>
   );
+}
+
+/**
+ * A category's "you-are-here" tree card: one dedicated retro-future glass
+ * `<Card>` visually separating classification from the `.surface` bottle and
+ * recipe lists below.
+ *
+ * On top-level spirit covers (like Rum, Tequila, Mezcal, Gin, Whiskey), this
+ * renders as a simple "Taxonomy systems" list of the taxonomies applied to
+ * that spirit (no hierarchy tree furniture). On all other categories, it shows
+ * the header bar with taxonomy link(s), tappable ancestor breadcrumb trail(s),
+ * the highlighted `●` current category with its bottle count (opening the
+ * bottle drawer when populated), every direct subcategory inline on a hairline
+ * stem with bottle-count pills, sibling box(es) linking to the parent, and
+ * cross-taxonomy equivalent pills.
+ */
+export default function CategoryHierarchy({ data }: { data: CategoryHierarchyData }) {
+  return match(data)
+    .with({ kind: 'cover' }, ({ coveringTaxonomies }) => (
+      <CoverTaxonomyCard coveringTaxonomies={coveringTaxonomies} />
+    ))
+    .with({ kind: 'tree' }, (treeData) => <TreeHierarchyCard data={treeData} />)
+    .exhaustive();
 }

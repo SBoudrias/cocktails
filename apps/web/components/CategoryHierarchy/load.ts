@@ -34,24 +34,27 @@ export type CategoryWithCount = {
 };
 
 /** Everything the hierarchy card draws. */
-export type CategoryHierarchyData = {
-  category: Category;
-  /** Bottles the category classifies, its child categories included. */
-  bottleCount: number;
-  /** The ancestor trails above the category, one per parent path. */
-  chains: Category[][];
-  /** The direct subcategories, most populated first, with their counts. */
-  children: CategoryWithCount[];
-  /** Taxonomies that cover this top-level spirit (e.g. Smuggler's Cove &
-   * Minimalist Tiki on Rum, Agave on Tequila/Mezcal). When non-empty, the
-   * card renders as a simple "Taxonomy systems" list instead of a hierarchy
-   * tree. */
-  coveringTaxonomies: TaxonomyRef[];
-  /** Sibling counts per parent whose children substitute for each other. */
-  siblingGroups: { parent: Category; siblingCount: number }[];
-  taxonomies: TaxonomyRef[];
-  mappings: Awaited<ReturnType<typeof getMappedCategories>>;
-};
+export type CategoryHierarchyData =
+  | {
+      kind: 'cover';
+      /** Taxonomies that cover this top-level spirit (e.g. Smuggler's Cove &
+       * Minimalist Tiki on Rum, Agave on Tequila/Mezcal). */
+      coveringTaxonomies: TaxonomyRef[];
+    }
+  | {
+      kind: 'tree';
+      category: Category;
+      /** Bottles the category classifies, its child categories included. */
+      bottleCount: number;
+      /** The ancestor trails above the category, one per parent path. */
+      chains: Category[][];
+      /** The direct subcategories, most populated first, with their counts. */
+      children: CategoryWithCount[];
+      /** Sibling counts per parent whose children substitute for each other. */
+      siblingGroups: { parent: Category; siblingCount: number }[];
+      taxonomies: TaxonomyRef[];
+      mappings: Awaited<ReturnType<typeof getMappedCategories>>;
+    };
 
 /**
  * What the hierarchy card needs, loaded by the page: a category's lineage in
@@ -75,14 +78,8 @@ export async function getCategoryHierarchy(
   // than a hierarchy tree, so skip the child/sibling/mapping queries.
   if (coveringTaxonomies.length > 0) {
     return {
-      category,
-      bottleCount,
-      chains: [],
-      children: [],
+      kind: 'cover',
       coveringTaxonomies,
-      siblingGroups: [],
-      taxonomies: [],
-      mappings: [],
     };
   }
 
@@ -124,11 +121,11 @@ export async function getCategoryHierarchy(
     .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
 
   return {
+    kind: 'tree',
     category,
     bottleCount,
     chains,
     children,
-    coveringTaxonomies,
     siblingGroups,
     taxonomies,
     mappings,
