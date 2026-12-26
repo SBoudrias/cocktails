@@ -25,7 +25,7 @@ export default function OfflinePage() {
           would nest (Lighthouse landmark-one-main). */}
       <div className="flex flex-col items-center gap-4 px-4 pt-16 text-center">
         <TikiMark variant="detailed" size={80} opacity={0.65} />
-        <h1 className="text-2xl leading-8 font-normal">You are offline</h1>
+        <h2 className="text-2xl leading-8 font-normal">You are offline</h2>
         <p className="max-w-[420px] text-base">
           This page is not available without a connection, and you have not visited it
           before. Pages you have opened recently still work offline.
