@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Minimalist Tiki",
-  "description": "Matt Pietrek's rum styles by flavor profile rather than production: the nine essential tiki rum styles of his June 2023 Cocktail Wonk update — six Basics (Jamaican rum moderately aged, Jamaican rum caramel forward, lightly aged and filtered rum, moderately aged rum, Demerara rum moderately aged, Demerara rum 151 proof) and three Beyond the Basics (Jamaican overproof rum unaged, cane juice rum unaged, blended multi-region rum clear) — plus the book's aged cane juice rum kept alongside them.",
+  "description": "Matt Pietrek’s tiki rum styles, grouped by flavor profile rather than by production method, from the June 2023 Cocktail Wonk update to his book Minimalist Tiki, plus the aged cane juice rum the book also lists.",
   "refs": [
     {
       "type": "website",
@@ -12,51 +12,15 @@
   "covers": ["Rum"],
   "nodes": [
     {
-      "name": "Aged cane juice rum",
+      "name": "Jamaican rum (moderately aged)",
       "categoryType": "spirit",
-      "description": "Rum made from fresh sugarcane juice and aged in wood. Barrel aging softens the grassy flavors of spirits such as rhum agricole and cachaça.",
-      "parents": ["Rum"]
-    },
-    {
-      "name": "Blended multi-region rum (clear)",
-      "categoryType": "spirit",
-      "description": "A clear blend of rums from different regions, often with a little Jamaican rum for a ripe-fruit aroma. Banks 5 Island is one example.",
-      "parents": ["Rum"]
-    },
-    {
-      "name": "Cane juice rum (unaged)",
-      "categoryType": "spirit",
-      "description": "Rum distilled from fresh sugarcane juice and bottled without barrel aging. The grassy style includes unaged rhum agricole and Brazilian cachaça.",
-      "parents": ["Rum"]
-    },
-    {
-      "name": "Demerara rum (151 proof)",
-      "categoryType": "spirit",
-      "description": "Lightly aged rum from Guyana bottled at 75.5% alcohol by volume. Caramel adds a dark color and noticeable flavor. Lemon Hart 151 is one example.",
-      "parents": ["Rum"]
-    },
-    {
-      "name": "Demerara rum (moderately aged)",
-      "categoryType": "spirit",
-      "description": "Barrel-aged rum from Guyana, usually bottled at 40–46% alcohol by volume in this style. Wooden stills help give blends such as El Dorado 5 Year their character.",
-      "parents": ["Rum"]
-    },
-    {
-      "name": "Jamaican overproof rum (unaged)",
-      "categoryType": "spirit",
-      "description": "Unaged Jamaican rum bottled at 63–65% alcohol by volume. Fermentation gives it a strong ripe-fruit aroma. Rum Fire and Wray & Nephew White Overproof are examples.",
+      "description": "Barrel-aged Jamaican rum with a noticeable but not overpowering ripe-fruit aroma. Appleton Signature is one example; Smith & Cross is a stronger option.",
       "parents": ["Rum"]
     },
     {
       "name": "Jamaican rum (caramel forward)",
       "categoryType": "spirit",
       "description": "Jamaican rum with enough caramel coloring to change the taste as well as the color. Coruba Dark is an example and works in a Hurricane.",
-      "parents": ["Rum"]
-    },
-    {
-      "name": "Jamaican rum (moderately aged)",
-      "categoryType": "spirit",
-      "description": "Barrel-aged Jamaican rum with a noticeable but not overpowering ripe-fruit aroma. Appleton Signature is one example; Smith & Cross is a stronger option.",
       "parents": ["Rum"]
     },
     {
@@ -69,6 +33,42 @@
       "name": "Moderately aged rum",
       "categoryType": "spirit",
       "description": "Barrel-aged rum, usually made at least partly in a column still. The flavor leans toward vanilla and oak rather than ripe fruit or grass. Mount Gay Eclipse is one example.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Demerara rum (moderately aged)",
+      "categoryType": "spirit",
+      "description": "Barrel-aged rum from Guyana, usually bottled at 40–46% alcohol by volume in this style. Wooden stills help give blends such as El Dorado 5 Year their character.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Demerara rum (151 proof)",
+      "categoryType": "spirit",
+      "description": "Lightly aged rum from Guyana bottled at 75.5% alcohol by volume. Caramel adds a dark color and noticeable flavor. Lemon Hart 151 is one example.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Jamaican overproof rum (unaged)",
+      "categoryType": "spirit",
+      "description": "Unaged Jamaican rum bottled at 63–65% alcohol by volume. Fermentation gives it a strong ripe-fruit aroma. Rum Fire and Wray & Nephew White Overproof are examples.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Cane juice rum (unaged)",
+      "categoryType": "spirit",
+      "description": "Rum distilled from fresh sugarcane juice and bottled without barrel aging. The grassy style includes unaged rhum agricole and Brazilian cachaça.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Blended multi-region rum (clear)",
+      "categoryType": "spirit",
+      "description": "A clear blend of rums from different regions, often with a little Jamaican rum for a ripe-fruit aroma. Banks 5 Island is one example.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Aged cane juice rum",
+      "categoryType": "spirit",
+      "description": "Rum made from fresh sugarcane juice and aged in wood. Barrel aging softens the grassy flavors of spirits such as rhum agricole and cachaça.",
       "parents": ["Rum"]
     }
   ],

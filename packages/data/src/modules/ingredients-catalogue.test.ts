@@ -176,7 +176,7 @@ describe('getCategoryBottleCounts', () => {
     const counts = await getCategoryBottleCounts([
       await getCategory('molasses-and-evaporated-cane-rums'),
       await getCategory('fresh-cane-juice-rums'),
-      await getCategory('black-pot-still-rum'),
+      await getCategory('cane-coffey-still-aged-rum'),
     ]);
 
     // The same numbers the categories' pages show: the whole subtree, the
@@ -185,7 +185,7 @@ describe('getCategoryBottleCounts', () => {
     // a group heading is no other taxonomy's class.)
     expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(126);
     expect(counts.get('fresh-cane-juice-rums')).toBe(45);
-    expect(counts.get('black-pot-still-rum')).toBe(0);
+    expect(counts.get('cane-coffey-still-aged-rum')).toBe(0);
   });
 });
 
@@ -214,16 +214,16 @@ describe('getTaxonomySubstitutes', () => {
   });
 
   it('maps a node-defined category through its taxonomy file', async () => {
-    // A bottle declaring Smuggler's Cove's Blended long aged rum takes the
-    // node's mapping from the taxonomy file — two Minimalist Tiki styles,
-    // which hold no bottle of their own.
+    // A bottle declaring Smuggler's Cove's Black blended rum takes the node's
+    // mapping from the taxonomy file — two Minimalist Tiki styles, which hold
+    // no bottle of their own.
     const ingredient = await getIngredient('spirit', 'el-dorado-15-year');
-    const longAged = await getCategory('blended-long-aged-rum');
+    const blackBlended = await getCategory('black-blended-rum');
 
     const options = await getTaxonomySubstitutes({
       ...ingredient,
-      slug: 'test-blended-long-aged-rum',
-      categories: [longAged],
+      slug: 'test-black-blended-rum',
+      categories: [blackBlended],
     });
 
     expect(options).toEqual([
@@ -240,9 +240,9 @@ describe('getTaxonomySubstitutes', () => {
           {
             type: 'category',
             category: expect.objectContaining({
-              slug: 'jamaican-rum-moderately-aged',
+              slug: 'jamaican-rum-caramel-forward',
             }),
-            bottleCount: 9,
+            bottleCount: 3,
           },
         ],
       },
@@ -333,7 +333,7 @@ describe('getTaxonomyNodeCounts', () => {
   it("counts each node's whole subtree, a meta-category included", async () => {
     const counts = await getTaxonomyNodeCounts(await getTaxonomy('smugglers-cove'));
 
-    // The meta-category counts its 13 child categories and their own
+    // The meta-category counts its 8 child categories and their own
     // children — the same number its category page shows. It maps to nothing
     // in the other taxonomies: a group heading names no spirit class there.
     expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(126);
@@ -341,7 +341,7 @@ describe('getTaxonomyNodeCounts', () => {
     expect(counts.get('blended-aged-rum')).toBe(32);
     expect(counts.get('blended-aged-rum-jamaica')).toBe(9);
     expect(counts.get('blended-aged-rum-demerara')).toBe(1);
-    expect(counts.get('black-pot-still-rum')).toBe(0);
+    expect(counts.get('cane-coffey-still-aged-rum')).toBe(0);
   });
 
   it('counts the bottles of the classes a node maps to in the other taxonomies', async () => {

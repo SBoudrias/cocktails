@@ -65,17 +65,12 @@ describe('categories defined by a taxonomy', () => {
         [
           "black-blended-overproof-rum",
           "black-blended-rum",
-          "black-pot-still-rum",
           "blended-aged-rum",
           "blended-lightly-aged-rum",
-          "blended-long-aged-rum",
           "column-still-lightly-aged-rum",
-          "column-still-long-aged-rum",
           "molasses-and-evaporated-cane-rums",
-          "pot-still-aged-rum",
           "pot-still-lightly-aged-overproof-rum",
           "pot-still-lightly-aged-rum",
-          "pot-still-long-aged-rum",
         ]
       `);
   });
@@ -209,9 +204,9 @@ describe('getDirectChildCategories', () => {
     );
     const slugs = children.map(({ slug }) => slug);
 
-    // The meta-category's 13 direct categories; Rum's own children (and the
+    // The meta-category's 8 direct categories; Rum's own children (and the
     // classes hanging under them) are another branch and stay out.
-    expect(slugs).toHaveLength(13);
+    expect(slugs).toHaveLength(8);
     expect(slugs).not.toContain('jamaican-rum');
     expect(slugs).toEqual(slugs.toSorted());
   });
