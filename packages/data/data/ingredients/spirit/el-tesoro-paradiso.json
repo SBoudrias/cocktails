@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schemas/ingredient.schema.json",
-  "name": "Montelobos Añejo",
+  "name": "El Tesoro Paradiso",
   "type": "spirit",
-  "categories": ["Mezcal añejo"]
+  "categories": ["Tequila extra añejo"]
 }

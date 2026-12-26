@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Don Julio 1942",
   "type": "spirit",
-  "categories": ["Tequila extra añejo"]
+  "categories": ["Tequila añejo"]
 }
