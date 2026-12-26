@@ -48,15 +48,7 @@
       }
     },
     {
-      "name": "Blended aged rum (Jamaica)",
-      "type": "category",
-      "quantity": {
-        "amount": 0.5,
-        "unit": "oz"
-      }
-    },
-    {
-      "name": "Black blended rum (Jamaica)",
+      "name": "Black blended rum",
       "type": "category",
       "quantity": {
         "amount": 0.5,
@@ -67,7 +59,7 @@
       "name": "Blended aged rum",
       "type": "category",
       "quantity": {
-        "amount": 1,
+        "amount": 1.5,
         "unit": "oz"
       }
     }
