@@ -132,10 +132,11 @@ const taxonomy: Taxonomy = {
 // the cover, and none of them holds a bottle.
 const flatStyleOne = category('Test flat style one', { parents: [cover] });
 const flatStyleTwo = category('Test flat style two', { parents: [cover] });
+const flatTaxonomyDescription = 'Test flat taxonomy description';
 const flatTaxonomy: Taxonomy = {
   name: 'Test flat taxonomy',
   slug: 'test-flat-taxonomy',
-  description: 'Test flat taxonomy description',
+  description: flatTaxonomyDescription,
   refs: [],
   covers: ['Rum'],
   nodes: [
@@ -530,7 +531,7 @@ describe('TaxonomyPage', () => {
     it('leaves a short description unclamped, with no More toggle', async () => {
       await setupApp(await getTaxonomyPage(flatTaxonomy.slug));
 
-      expect(screen.getByText(flatTaxonomy.description!)).not.toHaveClass('line-clamp-2');
+      expect(screen.getByText(flatTaxonomyDescription)).not.toHaveClass('line-clamp-2');
       expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
     });
   });

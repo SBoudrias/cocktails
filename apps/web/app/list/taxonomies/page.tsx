@@ -19,8 +19,7 @@ export default async function TaxonomyListPage() {
   const taxonomies = await Promise.all(
     (await getTaxonomies()).map(async (taxonomy) => ({
       taxonomy,
-      // The bottle list the taxonomy's own page leads with, so this count is
-      // the number of bottles that page holds.
+      // Every bottle the taxonomy's nodes classify, each counted once.
       bottleCount: (await getIngredientsForTaxonomy(taxonomy)).length,
     })),
   );

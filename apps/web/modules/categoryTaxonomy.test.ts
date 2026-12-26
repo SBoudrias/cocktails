@@ -21,6 +21,7 @@ const cove = { name: "Test Smuggler's Cove", slug: 'test-smugglers-cove' } as co
 const tiki = { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' } as const;
 
 const coveNode = category('Test blended aged rum');
+const coveColumnStillNode = category('Test column still rum');
 const tikiNode = category('Test aged thunder');
 
 const taxonomies: Taxonomy[] = [
@@ -28,7 +29,14 @@ const taxonomies: Taxonomy[] = [
     name: cove.name,
     slug: cove.slug,
     refs: [],
-    nodes: [{ name: coveNode.name, slug: coveNode.slug, categoryType: 'spirit' }],
+    nodes: [
+      { name: coveNode.name, slug: coveNode.slug, categoryType: 'spirit' },
+      {
+        name: coveColumnStillNode.name,
+        slug: coveColumnStillNode.slug,
+        categoryType: 'spirit',
+      },
+    ],
   },
   {
     name: tiki.name,
@@ -52,6 +60,15 @@ beforeEach(() => {
         },
       ],
       [
+        coveColumnStillNode.slug,
+        {
+          name: coveColumnStillNode.name,
+          slug: coveColumnStillNode.slug,
+          categoryType: 'spirit',
+          taxonomySlug: cove.slug,
+        },
+      ],
+      [
         tikiNode.slug,
         {
           name: tikiNode.name,
@@ -70,6 +87,22 @@ describe('getBottleCategoryGroups', () => {
       {
         label: `Categories from ${cove.name}`,
         categories: [coveNode],
+        taxonomies: [cove],
+      },
+    ]);
+  });
+
+  it('chips a category under two nodes of one taxonomy once', async () => {
+    // Both chains of the shelf's parents end at a Smuggler's Cove node: the
+    // taxonomy classifies it once, so one chip and one group.
+    const twoNodeShelf = category('Test two-node shelf', {
+      parents: [coveNode, coveColumnStillNode],
+    });
+
+    expect(await getBottleCategoryGroups([twoNodeShelf])).toEqual([
+      {
+        label: `Categories from ${cove.name}`,
+        categories: [twoNodeShelf],
         taxonomies: [cove],
       },
     ]);
