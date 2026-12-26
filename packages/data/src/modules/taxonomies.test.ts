@@ -298,34 +298,39 @@ describe('getTaxonomies', () => {
   it("maps each Minimalist Tiki style into its Smuggler's Cove node", () => {
     expect(mappingOf('minimalist-tiki', "Smuggler's Cove")).toMatchInlineSnapshot(`
       {
-        "Aged Demerara rum": [
-          "Blended aged rum (Demerara)",
-        ],
-        "Aged Jamaican rum": [
-          "Black blended rum (Jamaica)",
-          "Blended aged rum (Jamaica)",
-        ],
         "Aged cane juice rum": [
           "Aged cachaça",
           "Cane coffey still aged rum",
           "Rhum agricole vieux",
         ],
-        "Lightly aged/filtered rum": [
+        "Blended multi-region rum (clear)": [
+          "Blended lightly aged rum",
+        ],
+        "Cane juice rum (unaged)": [
+          "Rhum agricole blanc",
+          "Unaged cachaça",
+        ],
+        "Demerara rum (151 proof)": [
+          "Black blended overproof rum",
+        ],
+        "Demerara rum (moderately aged)": [
+          "Blended aged rum (Demerara)",
+        ],
+        "Jamaican overproof rum (unaged)": [
+          "Pot still unaged rum",
+        ],
+        "Jamaican rum (caramel forward)": [
+          "Black blended rum (Jamaica)",
+        ],
+        "Jamaican rum (moderately aged)": [
+          "Blended aged rum (Jamaica)",
+        ],
+        "Lightly aged and filtered rum": [
           "Blended lightly aged rum",
         ],
         "Moderately aged rum": [
           "Blended aged rum",
           "Column still aged rum",
-        ],
-        "Overproof Demerara rum": [
-          "Black blended overproof rum",
-        ],
-        "Unaged Jamaican overproof rum": [
-          "Pot still unaged rum",
-        ],
-        "Unaged cane juice rum": [
-          "Rhum agricole blanc",
-          "Unaged cachaça",
         ],
       }
     `);
