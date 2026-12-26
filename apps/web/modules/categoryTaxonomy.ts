@@ -39,14 +39,17 @@ export async function getBottleCategoryGroups(
   const classified = await Promise.all(
     categories.map(async (category) => {
       const nodes = await getClassifyingTaxonomyNodes(category);
-      const taxonomies = await Promise.all(
-        nodes.map((node) => getCategoryTaxonomy(node)),
-      );
+      const resolved = await Promise.all(nodes.map((node) => getCategoryTaxonomy(node)));
 
-      return {
-        category,
-        taxonomies: taxonomies.filter((taxonomy) => taxonomy !== undefined),
-      };
+      // Two chains of the category's parents can end at two nodes of the same
+      // taxonomy: that taxonomy classifies the category once, not once per
+      // node (a duplicate would chip the category twice).
+      const taxonomies = new Map<string, TaxonomyRef>();
+      for (const taxonomy of resolved) {
+        if (taxonomy !== undefined) taxonomies.set(taxonomy.slug, taxonomy);
+      }
+
+      return { category, taxonomies: [...taxonomies.values()] };
     }),
   );
 

@@ -50,9 +50,9 @@ const testTaxonomies: Taxonomy[] = [
   },
 ];
 
-// The bottles the taxonomy page leads with, per taxonomy: the data layer
-// hands back a taxonomy's classified bottles each once, so a fixture's length
-// is the count the row shows.
+// Every bottle the taxonomy's nodes classify, each counted once: the data
+// layer hands back a taxonomy's classified bottles each once, so a fixture's
+// length is the count the row shows.
 const bottlesByTaxonomy = new Map<string, RootIngredient[]>([
   ['test-minimalist-tiki', [jamaicanRum]],
   ['test-smugglers-cove', [jamaicanRum, demeraraRum]],

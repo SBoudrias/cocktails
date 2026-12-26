@@ -65,7 +65,7 @@ export default function CategoryChips({
           {group.countLabel !== undefined && (
             <span className={quietChipClass}>{group.countLabel}</span>
           )}
-          {group.caption !== undefined && (
+          {group.caption !== undefined && (group.taxonomies?.length ?? 0) > 0 && (
             <span className="text-xs text-muted-foreground">{group.caption}</span>
           )}
           {(group.taxonomies ?? []).map((taxonomy) => (

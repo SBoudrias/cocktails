@@ -90,9 +90,9 @@ function flattenRows(
  * One section of the tree: a native sticky group header over a single
  * full-width surface block of rows — the app's grouped-list shape.
  *
- * The header is a meta-category of the taxonomy (its own page one tap away,
- * with the bottles its subtree holds) or, for a flat taxonomy, the whole
- * list's header. Deeper nodes keep to the same surface, stepped in.
+ * The header is a covered category (its own page one tap away, with the
+ * bottles its subtree holds) or, for a flat taxonomy, the whole list's
+ * header. Deeper nodes keep to the same surface, stepped in.
  */
 function TreeSection({
   title,
@@ -101,7 +101,7 @@ function TreeSection({
   hasPopulated,
 }: {
   title: string;
-  /** What sits at the header's right edge: the meta-category's link. */
+  /** What sits at the header's right edge: the covered category's link. */
   right?: React.ReactNode;
   rows: TreeRow[];
   /** Whether any category of the taxonomy holds a bottle: only then do the
