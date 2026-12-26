@@ -23,7 +23,7 @@ export default function AppHeader({
   return (
     <>
       <AppBar>
-        <div className="grow truncate text-center text-xl/[1.6] font-medium">{title}</div>
+        <h1 className="grow truncate text-center text-xl/[1.6] font-medium">{title}</h1>
         <Link
           href={getRecipeListUrl()}
           aria-label="Search"
@@ -32,7 +32,11 @@ export default function AppHeader({
           <Search className="size-6" />
         </Link>
       </AppBar>
-      {underTitle}
+      {/* With the title in the bar there is no page heading to space the
+          under-title row off: the row's own -mt-1 is measured against the
+          heading's my-2 where there is one, so give it the same gap here
+          (mt-3 less the row's -mt-1 = 8px of breathing room). */}
+      {underTitle && <div className="mt-3">{underTitle}</div>}
     </>
   );
 }
