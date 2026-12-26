@@ -214,7 +214,7 @@ describe('getTaxonomies', () => {
     expect(childrenByParent('smugglers-cove')).toMatchInlineSnapshot(`
       {
         "Black blended rum": [
-          "Black blended rum (Jamaica)",
+          "Black pot still rum",
         ],
         "Blended aged rum": [
           "Blended aged rum (Barbados)",
@@ -246,7 +246,6 @@ describe('getTaxonomies', () => {
           "Column still lightly aged rum",
           "Column still aged rum",
           "Column still long aged rum",
-          "Black pot still rum",
           "Black blended rum",
           "Black blended overproof rum",
         ],
@@ -287,7 +286,7 @@ describe('getTaxonomies', () => {
           "Pot still unaged rum",
         ],
         "Jamaican rum (caramel forward)": [
-          "Black blended rum (Jamaica)",
+          "Black pot still rum",
         ],
         "Jamaican rum (moderately aged)": [
           "Blended aged rum (Jamaica)",
