@@ -5,7 +5,6 @@ import {
 } from '@cocktails/data/ingredients';
 import { getCategoryPageParams } from '@cocktails/data/params';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
-import { getTaxonomyNodes } from '@cocktails/data/taxonomies';
 import uniqBy from 'lodash/uniqBy';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
