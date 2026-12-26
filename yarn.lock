@@ -287,7 +287,7 @@ __metadata:
     happy-dom: "npm:^21.0.4"
     lite-youtube-embed: "npm:^0.4.0"
     lodash: "npm:^4.18.1"
-    lucide-react: "npm:1.93.0"
+    lucide-react: "npm:1.96.0"
     next: "npm:16.5.3"
     next-router-mock: "npm:^1.0.5"
     next-sitemap: "npm:^4.2.3"
@@ -3463,16 +3463,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lucide-react@npm:1.93.0":
-  version: 1.93.0
-  resolution: "lucide-react@npm:1.93.0"
+"lucide-react@npm:1.96.0":
+  version: 1.96.0
+  resolution: "lucide-react@npm:1.96.0"
   peerDependencies:
     "@types/react": "*"
     react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/e072455dca992455b08094887aa849d547b9cd2cf12a042fce38a69e2cda9d05a13fb212cb55580a56cc4974adc32617bf22ed5fc6f83f470e42b080450f7c70
+  checksum: 10c0/91c6a502faab2f5c74516feab32cbc6caecb6bafb2b9a53d0366dfb0b8ed02170d9c237c8270f136eaf7ccfe56754c6354c115b7ede9a22e6b0e76d0ebb30374
   languageName: node
   linkType: hard
 
