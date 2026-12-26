@@ -19,7 +19,7 @@
   },
   "scripts": {
     "check-data": "check-data",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit --runExternalCode"
   },
   "dependencies": {
     "@cocktails/conversion": "workspace:*",
@@ -30,5 +30,16 @@
   "devDependencies": {
     "@cocktails/check-data": "workspace:*",
     "ajv": "^8.20.0"
+  },
+  "typescript": {
+    "contentMapper": {
+      "exec": [
+        "node",
+        "mapper/main.ts"
+      ],
+      "extensions": [
+        ".podcast"
+      ]
+    }
   }
 }

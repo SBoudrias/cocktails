@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { logger } from '../../cli-util.ts';
+import { dataFileGlob } from '../../infra/data-files.ts';
 import { readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import { report } from '../../infra/report.ts';
@@ -22,7 +23,7 @@ import { checkServings } from './servings.ts';
  */
 export async function validateFiles(): Promise<void> {
   logger.header('🔍 Validating data files...');
-  const dataGlob = path.join(PACKAGE_ROOT, 'data/**/*.json');
+  const dataGlob = dataFileGlob(path.join(PACKAGE_ROOT, 'data/**/*.json'));
   const sourceFiles = await Array.fromAsync(fs.glob(dataGlob));
   const rawContents = await Promise.all(
     sourceFiles.map((sourceFile) =>

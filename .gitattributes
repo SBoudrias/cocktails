@@ -1,4 +1,7 @@
 * text=auto
+# Content-mapper data files: one extension per schema (`.podcast` is
+# podcast.schema.json), JSON like the rest of packages/data/data.
+*.podcast            linguist-language=JSON
 /.yarn/**            linguist-vendored
 /.yarn/releases/*    binary
 /.yarn/plugins/**/*  binary

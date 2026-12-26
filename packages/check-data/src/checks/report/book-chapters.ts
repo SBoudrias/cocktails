@@ -1,6 +1,11 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { logger } from '../../cli-util.ts';
+import {
+  dataFileStem,
+  isDataFileName,
+  isSourceFileName,
+} from '../../infra/data-files.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import { report } from '../../infra/report.ts';
 
@@ -25,7 +30,7 @@ export async function reportBookChapters(): Promise<void> {
     const recipeSlugs = new Map<string, string>(); // slug -> location for duplicate detection
 
     for (const entry of entries) {
-      if (entry === '_source.json') continue;
+      if (isSourceFileName(entry)) continue;
 
       const entryPath = path.join(bookPath, entry);
       const stat = await fs.stat(entryPath);
@@ -43,7 +48,7 @@ export async function reportBookChapters(): Promise<void> {
 
         // Check for recipes in chapter
         const chapterEntries = await fs.readdir(entryPath);
-        const chapterRecipes = chapterEntries.filter((f) => f.endsWith('.json'));
+        const chapterRecipes = chapterEntries.filter(isDataFileName);
 
         if (chapterRecipes.length === 0) {
           report.fail(`Book "${bookSlug}": Chapter "${entry}" is empty`);
@@ -51,7 +56,7 @@ export async function reportBookChapters(): Promise<void> {
 
         // Check for duplicate recipe slugs
         for (const recipeFile of chapterRecipes) {
-          const recipeSlug = path.basename(recipeFile, '.json');
+          const recipeSlug = dataFileStem(recipeFile);
           const existingLocation = recipeSlugs.get(recipeSlug);
           if (existingLocation) {
             report.fail(
@@ -62,11 +67,11 @@ export async function reportBookChapters(): Promise<void> {
             recipeSlugs.set(recipeSlug, entry);
           }
         }
-      } else if (entry.endsWith('.json')) {
+      } else if (isDataFileName(entry)) {
         flatRecipes.push(entry);
 
         // Check for duplicate recipe slugs
-        const recipeSlug = path.basename(entry, '.json');
+        const recipeSlug = dataFileStem(entry);
         const existingLocation = recipeSlugs.get(recipeSlug);
         if (existingLocation) {
           report.fail(
