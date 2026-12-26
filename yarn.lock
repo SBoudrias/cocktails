@@ -294,7 +294,7 @@ __metadata:
     nuqs: "npm:^2.10.3"
     react: "npm:19.3.1"
     react-dom: "npm:19.3.1"
-    react-virtuoso: "npm:^4.18.26"
+    react-virtuoso: "npm:^4.18.27"
     sharp: "npm:^0.35.6"
     simple-icons: "npm:16.40.0"
     tailwindcss: "npm:4.3.5"
@@ -4238,13 +4238,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-virtuoso@npm:^4.18.26":
-  version: 4.18.26
-  resolution: "react-virtuoso@npm:4.18.26"
+"react-virtuoso@npm:^4.18.27":
+  version: 4.18.27
+  resolution: "react-virtuoso@npm:4.18.27"
   peerDependencies:
     react: ">=16 || >=17 || >= 18 || >= 19"
     react-dom: ">=16 || >=17 || >= 18 || >=19"
-  checksum: 10c0/dfad68093497054104b6929f84ab9d919c007050be55f9c1f4b9b7778f90fc0b2923411afdbe413ea33961e74b07a3259793121cee318af060e623bdf30bc149
+  checksum: 10c0/13bc2f54a8b7dff884d6bfaba0827e278db88f0dde41c9f985bbecb8e91c71a2b73db9800e7c7e76b05ea6ee19f95c6932bb80db85c0676e3c9944aa4cc3e48d
   languageName: node
   linkType: hard
 
