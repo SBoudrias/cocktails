@@ -107,12 +107,6 @@
       "parents": ["Molasses and evaporated cane rums"]
     },
     {
-      "name": "Black pot still rum",
-      "categoryType": "spirit",
-      "description": "Rum distilled in batches in a pot still and darkened with caramel or molasses. It can be nearly black without spending any time in wood.",
-      "parents": ["Molasses and evaporated cane rums"]
-    },
-    {
       "name": "Black blended rum",
       "categoryType": "spirit",
       "description": "A blend of rums darkened with caramel or molasses. A nearly black color doesn’t mean the rum spent a long time in a barrel. Goslings Black Seal is one example.",
@@ -126,9 +120,9 @@
       ]
     },
     {
-      "name": "Black blended rum (Jamaica)",
+      "name": "Black pot still rum",
       "categoryType": "spirit",
-      "description": "A blend of Jamaican rums darkened with enough caramel to affect its flavor as well as its color. Coruba Dark is one example.",
+      "description": "Rum distilled in batches in a pot still and darkened with caramel or molasses. Hamilton Jamaican Pot Still Black and Coruba Dark are examples.",
       "parents": ["Black blended rum"]
     },
     {
@@ -240,8 +234,7 @@
         "Demerara rum (moderately aged)",
         "Jamaican rum (caramel forward)"
       ],
-      "Black blended rum (Jamaica)": ["Jamaican rum (caramel forward)"],
-      "Black pot still rum": [],
+      "Black pot still rum": ["Jamaican rum (caramel forward)"],
       "Blended aged rum": [
         "Demerara rum (moderately aged)",
         "Jamaican rum (moderately aged)",
