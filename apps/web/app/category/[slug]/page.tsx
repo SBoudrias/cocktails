@@ -6,10 +6,12 @@ import {
 import { getCategoryPageParams } from '@cocktails/data/params';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
 import { getTaxonomyNodes } from '@cocktails/data/taxonomies';
+import uniqBy from 'lodash/uniqBy';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
+import WebsiteListCard from '#/components/card/WebsiteListCard';
 import { CategoryBottlesDrawerProvider } from '#/components/CategoryBottlesDrawer';
 import CategoryHierarchy from '#/components/CategoryHierarchy';
 import { getCategoryHierarchy } from '#/components/CategoryHierarchy/load';
@@ -58,8 +60,15 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
     getCategoryTaxonomy(category),
   ]);
 
-  const videos = category.refs.filter((ref) => ref.type === 'youtube');
+  const videos = uniqBy(
+    category.refs.filter((ref) => ref.type === 'youtube'),
+    'videoId',
+  );
   const [firstVideo, ...additionalVideos] = videos;
+  const websites = uniqBy(
+    category.refs.filter((ref) => ref.type === 'website'),
+    'url',
+  );
   const hierarchy = await getCategoryHierarchy(category, members.length);
 
   return (
@@ -89,6 +98,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
       {additionalVideos.length > 0 && (
         <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
       )}
+      {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
     </SearchableRecipePage>
   );
 }

@@ -13,6 +13,7 @@ import Link from 'next/link';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
+import WebsiteListCard from '#/components/card/WebsiteListCard';
 import CategoryChips from '#/components/CategoryChips';
 import IngredientList from '#/components/IngredientList';
 import InstructionList from '#/components/InstructionList';
@@ -74,11 +75,17 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   const hasSubstitutes = substitution !== undefined || taxonomyOptions.length > 0;
 
   const topCategory = ingredient.categories[0];
+  const allRefs = [
+    ...ingredient.refs,
+    ...ingredient.categories.flatMap((c) => c.refs ?? []),
+  ];
   const [firstVideo, ...additionalVideos] = uniqBy(
-    [...ingredient.refs, ...ingredient.categories.flatMap((c) => c.refs ?? [])].filter(
-      (ref) => ref.type === 'youtube',
-    ),
+    allRefs.filter((ref) => ref.type === 'youtube'),
     'videoId',
+  );
+  const websites = uniqBy(
+    allRefs.filter((ref) => ref.type === 'website'),
+    'url',
   );
 
   return (
@@ -146,6 +153,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       {additionalVideos.length > 0 && (
         <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
       )}
+      {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
     </SearchableRecipePage>
   );
 }

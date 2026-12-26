@@ -1529,4 +1529,40 @@ describe('IngredientPage', () => {
       ).toBeInTheDocument();
     });
   });
+
+  describe('websites', () => {
+    it('renders deduplicated website refs from both the ingredient and its categories with no empty video block', async () => {
+      const sharedUrl = 'https://example.com/sc-rum-list';
+      const bottleUrl = 'https://example.com/bottle-review';
+      const categoryWithRef = category('Test documented category', {
+        refs: [{ type: 'website', name: "Smuggler's Cove Rum List", url: sharedUrl }],
+      });
+      vi.mocked(getIngredient).mockResolvedValueOnce({
+        ...pages[TEST_SPIRIT.slug]!,
+        categories: [categoryWithRef],
+        refs: [
+          { type: 'website', name: 'Bottle Review', url: bottleUrl },
+          { type: 'website', name: 'Duplicate Rum List', url: sharedUrl },
+        ],
+      });
+
+      const { container } = await setupApp(
+        await IngredientPage({
+          params: Promise.resolve({ type: TEST_SPIRIT.type, slug: TEST_SPIRIT.slug }),
+        }),
+      );
+
+      expect(screen.getByText('Also documented at')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: bottleUrl })).toHaveAttribute(
+        'href',
+        bottleUrl,
+      );
+      const sharedLinks = screen.getAllByRole('link', { name: sharedUrl });
+      expect(sharedLinks).toHaveLength(1);
+      expect(sharedLinks[0]).toHaveAttribute('href', sharedUrl);
+
+      expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
+      expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
+    });
+  });
 });

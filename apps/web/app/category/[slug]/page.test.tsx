@@ -996,4 +996,57 @@ describe('CategoryPage', () => {
       expect(screen.queryByText('Alpha Yeti')).not.toBeInTheDocument();
     });
   });
+
+  describe('websites', () => {
+    it('renders deduplicated website refs after videos', async () => {
+      const firstUrl = 'https://example.com/sc-rum-list';
+      const secondUrl = 'https://example.com/inao-rhum-agricole';
+      vi.mocked(getCategory).mockResolvedValueOnce({
+        ...testCategory,
+        refs: [
+          { type: 'youtube', videoId: 'leadVideoId', channel: 'test-channel' },
+          { type: 'youtube', videoId: 'extraVideoId', channel: 'test-channel' },
+          { type: 'website', name: "Smuggler's Cove Rum List", url: firstUrl },
+          { type: 'website', name: "Smuggler's Cove Rum List duplicate", url: firstUrl },
+          { type: 'website', name: 'INAO Rhum Agricole', url: secondUrl },
+        ],
+      });
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const otherVideos = screen.getByText('Other videos');
+      const websiteHeading = screen.getByText('Also documented at');
+      expect(
+        otherVideos.compareDocumentPosition(websiteHeading) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      const firstLinks = screen.getAllByRole('link', { name: firstUrl });
+      expect(firstLinks).toHaveLength(1);
+      expect(firstLinks[0]).toHaveAttribute('href', firstUrl);
+      expect(firstLinks[0]).toHaveTextContent("Smuggler's Cove Rum List");
+
+      const secondLink = screen.getByRole('link', { name: secondUrl });
+      expect(secondLink).toHaveAttribute('href', secondUrl);
+      expect(secondLink).toHaveTextContent('INAO Rhum Agricole');
+    });
+
+    it('renders only WebsiteListCard with no empty video block when a category carries only website refs', async () => {
+      const websiteUrl = 'https://example.com/cane-pot-still-notes';
+      vi.mocked(getCategory).mockResolvedValueOnce({
+        ...testCategory,
+        refs: [{ type: 'website', name: 'Thacher Rum List', url: websiteUrl }],
+      });
+
+      const { container } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(screen.getByText('Also documented at')).toBeInTheDocument();
+      const link = screen.getByRole('link', { name: websiteUrl });
+      expect(link).toHaveAttribute('href', websiteUrl);
+      expect(link).toHaveTextContent('Thacher Rum List');
+
+      expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
+      expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
+    });
+  });
 });
