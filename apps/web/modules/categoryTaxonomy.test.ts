@@ -87,7 +87,7 @@ describe('getBottleCategoryGroups', () => {
       {
         label: `Categories from ${cove.name}`,
         categories: [coveNode],
-        taxonomies: [cove],
+        taxonomy: cove,
       },
     ]);
   });
@@ -103,14 +103,14 @@ describe('getBottleCategoryGroups', () => {
       {
         label: `Categories from ${cove.name}`,
         categories: [twoNodeShelf],
-        taxonomies: [cove],
+        taxonomy: cove,
       },
     ]);
   });
 
   it('groups the categories of one taxonomy once, in the bottle order', async () => {
     // Two shelves hanging under the same node: one group holds both, in the
-    // order the bottle files them, and the taxonomy closes it.
+    // order the bottle files them, with the taxonomy attached for its label.
     const firstShelf = category('Test first cove shelf', { parents: [coveNode] });
     const secondShelf = category('Test second cove shelf', { parents: [coveNode] });
 
@@ -118,7 +118,7 @@ describe('getBottleCategoryGroups', () => {
       {
         label: `Categories from ${cove.name}`,
         categories: [firstShelf, secondShelf],
-        taxonomies: [cove],
+        taxonomy: cove,
       },
     ]);
   });
@@ -135,12 +135,12 @@ describe('getBottleCategoryGroups', () => {
       {
         label: `Categories from ${tiki.name}`,
         categories: [tikiShelf],
-        taxonomies: [tiki],
+        taxonomy: tiki,
       },
       {
         label: `Categories from ${cove.name}`,
         categories: [coveShelf],
-        taxonomies: [cove],
+        taxonomy: cove,
       },
       { label: 'Categories', categories: [looseFirst, looseLast] },
     ]);

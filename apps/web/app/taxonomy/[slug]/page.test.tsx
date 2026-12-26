@@ -542,18 +542,18 @@ describe('TaxonomyPage', () => {
         expect(childLink.closest('.surface')).toBe(molassesLink.closest('.surface'));
       }
 
-      // Depth-first alphabetical order: freshCane precedes molasses, followed
-      // by each branch's own children in alphabetical order.
-      expect(
-        freshCaneLink.compareDocumentPosition(agricoleLink) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      expect(
-        agricoleLink.compareDocumentPosition(molassesLink) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      // Depth-first JSON node order: molasses precedes freshCane as declared
+      // in taxonomy.nodes, followed by each branch's children in node order.
       expect(
         molassesLink.compareDocumentPosition(agedBlendLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        agedBlendLink.compareDocumentPosition(freshCaneLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        freshCaneLink.compareDocumentPosition(agricoleLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
@@ -703,18 +703,61 @@ describe('TaxonomyPage', () => {
       }
     });
 
-    it('orders rows within each level alphabetically rather than by bottle count', async () => {
-      // Override counts so the alphabetically-last category has the most
-      // bottles and the alphabetically-first has none: alphabetical order
-      // still wins so similar style names sit together.
+    it('orders rows within each level in the taxonomy JSON node order rather than alphabetically or by bottle count', async () => {
+      // Arrange nodes in an explicit non-alphabetical author order (molasses
+      // before freshCane; columnStillOverproof before agedBlend before
+      // columnStill) and invert bottle counts against that order: the JSON
+      // nodes order still wins.
+      const authoredTaxonomy: Taxonomy = {
+        ...taxonomy,
+        nodes: [
+          {
+            name: molasses.name,
+            categoryType: 'spirit',
+            parents: ['Rum'],
+            slug: molasses.slug,
+          },
+          {
+            name: freshCane.name,
+            categoryType: 'spirit',
+            parents: ['Rum'],
+            slug: freshCane.slug,
+          },
+          {
+            name: columnStillOverproof.name,
+            categoryType: 'spirit',
+            parents: [molasses.name],
+            slug: columnStillOverproof.slug,
+          },
+          {
+            name: agedBlend.name,
+            categoryType: 'spirit',
+            parents: [molasses.name],
+            slug: agedBlend.slug,
+          },
+          {
+            name: columnStill.name,
+            categoryType: 'spirit',
+            parents: [molasses.name],
+            slug: columnStill.slug,
+          },
+          {
+            name: agricole.name,
+            categoryType: 'spirit',
+            parents: [freshCane.name],
+            slug: agricole.slug,
+          },
+        ],
+      };
+      vi.mocked(getTaxonomy).mockResolvedValueOnce(authoredTaxonomy);
       vi.mocked(getTaxonomyNodeCounts).mockResolvedValueOnce(
         new Map([
           [molasses.slug, 15],
-          [freshCane.slug, 0],
-          [agedBlend.slug, 0],
-          [columnStill.slug, 5],
-          [columnStillOverproof.slug, 10],
-          [agricole.slug, 0],
+          [freshCane.slug, 99],
+          [columnStillOverproof.slug, 0],
+          [agedBlend.slug, 5],
+          [columnStill.slug, 10],
+          [agricole.slug, 99],
         ]),
       );
 
@@ -728,12 +771,12 @@ describe('TaxonomyPage', () => {
         .filter((href) => href !== getCategoryUrl(cover));
 
       expect(rowHrefs).toEqual([
-        getCategoryUrl(freshCane),
-        getCategoryUrl(agricole),
         getCategoryUrl(molasses),
+        getCategoryUrl(columnStillOverproof),
         getCategoryUrl(agedBlend),
         getCategoryUrl(columnStill),
-        getCategoryUrl(columnStillOverproof),
+        getCategoryUrl(freshCane),
+        getCategoryUrl(agricole),
       ]);
     });
 
@@ -756,7 +799,7 @@ describe('TaxonomyPage', () => {
 
       // Inside Tequila: Tequila blanco renders as a depth-0 row and its two
       // bar-side sub-classes step in (pl-7) right below it inside the same
-      // surface block in alphabetical order.
+      // surface block in the taxonomy JSON node order.
       const blancoLink = rowLink(tequilaGroup, tequilaBlanco, tequilaBlancoSubtreeCount);
       const ancestralLink = rowLink(
         tequilaGroup,
@@ -777,11 +820,11 @@ describe('TaxonomyPage', () => {
       expect(highProofLink).toHaveClass('pl-7');
       expect(ancestralLink.closest('.surface')).toBe(blancoLink.closest('.surface'));
       expect(
-        blancoLink.compareDocumentPosition(highProofLink) &
+        blancoLink.compareDocumentPosition(ancestralLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(
-        highProofLink.compareDocumentPosition(ancestralLink) &
+        ancestralLink.compareDocumentPosition(highProofLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
 

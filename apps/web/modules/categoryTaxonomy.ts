@@ -5,18 +5,18 @@ import {
 } from '@cocktails/data/categories';
 
 /**
- * A chips group as pages hand it to CategoryChips: the categories chipped in
- * order, each linking to its category page, and the taxonomies chipped beside
- * them — on a bottle page, the taxonomy classifying the group's categories
- * closes it, so the reader sees whose class they are.
+ * A chips group as the ingredient page hands it to CategoryChips: the
+ * categories chipped in order, each linking to its category page, and the
+ * taxonomy classifying them (if any) so the group's label can name and link
+ * to the taxonomy without rendering a taxonomy chip.
  */
 export type CategoryChipGroup = {
   /** Accessible name of the group. */
   label: string;
   /** The categories chipped, in page order. */
-  categories?: Category[];
-  /** Taxonomies chipped as links to their pages. */
-  taxonomies?: TaxonomyRef[];
+  categories: Category[];
+  /** Taxonomy classifying this group's categories, linked in the group label. */
+  taxonomy?: TaxonomyRef;
 };
 
 /**
@@ -73,7 +73,7 @@ export async function getBottleCategoryGroups(
     ({ taxonomy, categories: groupCategories }) => ({
       label: `Categories from ${taxonomy.name}`,
       categories: groupCategories,
-      taxonomies: [taxonomy],
+      taxonomy,
     }),
   );
   if (loose.length > 0) groups.push({ label: 'Categories', categories: loose });

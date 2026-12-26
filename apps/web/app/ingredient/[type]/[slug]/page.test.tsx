@@ -707,22 +707,31 @@ describe('IngredientPage', () => {
       );
     });
 
-    it('chips the taxonomy a category is classified by, linking to its page', async () => {
+    it('refers to the classifying taxonomy in the group label rather than rendering a taxonomy chip', async () => {
       await setupApp(getPage(TEST_CLASSIFIED.slug));
 
       // The shelf hangs under a taxonomy node: it sits in that taxonomy's
-      // group, the taxonomy's own chip closing it.
+      // group, with the taxonomy named and linked in the label line instead
+      // of as a chip pill.
       const taxonomyGroup = screen.getByRole('group', {
         name: `Categories from ${classifiedTaxonomy.name}`,
       });
-      expect(
-        within(taxonomyGroup).getByRole('link', { name: classifiedShelf.name }),
-      ).toHaveAttribute('href', getCategoryUrl(classifiedShelf));
-      expect(
-        within(taxonomyGroup).getByRole('link', { name: classifiedTaxonomy.name }),
-      ).toHaveAttribute('href', getTaxonomyUrl(classifiedTaxonomy));
+      expect(taxonomyGroup).toHaveTextContent(
+        `Categories from ${classifiedTaxonomy.name}`,
+      );
+      const shelfLink = within(taxonomyGroup).getByRole('link', {
+        name: classifiedShelf.name,
+      });
+      expect(shelfLink).toHaveAttribute('href', getCategoryUrl(classifiedShelf));
+      expect(shelfLink).toHaveClass('rounded-full');
 
-      // The loose category keeps the plain group, with no taxonomy chip.
+      const taxonomyLink = within(taxonomyGroup).getByRole('link', {
+        name: classifiedTaxonomy.name,
+      });
+      expect(taxonomyLink).toHaveAttribute('href', getTaxonomyUrl(classifiedTaxonomy));
+      expect(taxonomyLink).not.toHaveClass('rounded-full');
+
+      // The loose category keeps the plain group, with no taxonomy label.
       const looseGroup = screen.getByRole('group', { name: 'Categories' });
       expect(
         within(looseGroup).getByRole('link', { name: classifiedLoose.name }),

@@ -45,17 +45,12 @@ type TreeRow = {
   path: string;
 };
 
-/** Sort sibling categories alphabetically so related styles sit next to each other. */
-function sortByName(items: TaxonomyTreeItem[]): TaxonomyTreeItem[] {
-  return items.toSorted((a, b) => a.category.name.localeCompare(b.category.name));
-}
-
 /** Whether any node in the tree classifies at least one bottle. */
 function hasAnyBottles(items: TaxonomyTreeItem[]): boolean {
   return items.some((item) => item.bottleCount > 0 || hasAnyBottles(item.children));
 }
 
-/** A subtree as rows, depth first, alphabetical at each level. */
+/** A subtree as rows, depth first, preserving the order supplied by the caller. */
 function flattenRows(
   items: TaxonomyTreeItem[],
   depth: number,
@@ -63,7 +58,7 @@ function flattenRows(
   rows: TreeRow[],
   parentPath: string,
 ): TreeRow[] {
-  for (const item of sortByName(items)) {
+  for (const item of items) {
     // A hierarchy looping back on itself renders each category once per
     // branch instead of nesting forever.
     if (ancestors.has(item.category.slug)) continue;

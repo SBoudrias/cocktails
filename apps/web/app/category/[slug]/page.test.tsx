@@ -344,6 +344,60 @@ describe('CategoryPage', () => {
       ).not.toBeInTheDocument();
     });
 
+    it('orders taxonomy-node direct subcategories in their taxonomy JSON node order with loose children trailing alphabetically', async () => {
+      const nodeZeta = category('Test zeta style');
+      const nodeAlpha = category('Test alpha style');
+      const nodeMid = category('Test mid style');
+      const looseBeta = category('Test loose beta');
+      const looseAlpha = category('Test loose alpha');
+
+      vi.mocked(getTaxonomies).mockResolvedValue([
+        {
+          name: 'Test authored taxonomy',
+          slug: 'test-authored-taxonomy',
+          refs: [],
+          nodes: [
+            { name: nodeZeta.name, slug: nodeZeta.slug, categoryType: 'spirit' },
+            { name: nodeMid.name, slug: nodeMid.slug, categoryType: 'spirit' },
+            { name: nodeAlpha.name, slug: nodeAlpha.slug, categoryType: 'spirit' },
+          ],
+        },
+      ]);
+      vi.mocked(getDirectChildCategories).mockResolvedValue([
+        nodeAlpha,
+        looseBeta,
+        nodeMid,
+        looseAlpha,
+        nodeZeta,
+      ]);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map([
+          [nodeZeta.slug, 1],
+          [nodeMid.slug, 2],
+          [nodeAlpha.slug, 9],
+          [looseAlpha.slug, 20],
+          [looseBeta.slug, 5],
+        ]),
+      );
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const childList = within(hierarchyGroup()).getByRole('list', {
+        name: 'Direct subcategories',
+      });
+      const hrefs = within(childList)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+
+      expect(hrefs).toEqual([
+        getCategoryUrl(nodeZeta),
+        getCategoryUrl(nodeMid),
+        getCategoryUrl(nodeAlpha),
+        getCategoryUrl(looseAlpha),
+        getCategoryUrl(looseBeta),
+      ]);
+    });
+
     it('links every taxonomy the category belongs to', async () => {
       const taxonomies = [
         { name: 'Test taxonomy', slug: 'test-taxonomy' },

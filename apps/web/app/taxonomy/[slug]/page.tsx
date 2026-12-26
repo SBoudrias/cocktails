@@ -99,9 +99,9 @@ async function collectExternalChildren(
   ancestors: Set<string>,
 ): Promise<{ items: TaxonomyTreeItem[]; discovered: Category[] }> {
   const directChildren = await getDirectChildCategories(category);
-  const external = directChildren.filter(
-    (child) => !taxonomySlugs.has(child.slug) && !ancestors.has(child.slug),
-  );
+  const external = directChildren
+    .filter((child) => !taxonomySlugs.has(child.slug) && !ancestors.has(child.slug))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
 
   const subtrees = await Promise.all(
     external.map(async (child) => {
@@ -187,15 +187,17 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
         taxonomySlugs,
         new Set([category.slug]),
       );
+      const entry: NodeTreeItem = {
+        node,
+        treeItem: {
+          category,
+          bottleCount: nodeCounts.get(node.slug) ?? 0,
+          children: [],
+        },
+      };
       return {
-        entry: {
-          node,
-          treeItem: {
-            category,
-            bottleCount: nodeCounts.get(node.slug) ?? 0,
-            children: external.items,
-          },
-        } satisfies NodeTreeItem,
+        entry,
+        externalItems: external.items,
         discovered: external.discovered,
       };
     }),
@@ -214,16 +216,11 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
       ? await getCategoryBottleCounts(categoriesToCount)
       : new Map<string, number>();
 
-  applyBottleCounts(
-    nodes.map(({ treeItem }) => treeItem),
-    extraCounts,
-    taxonomySlugs,
-  );
-
   // The taxonomy's own hierarchy: each node hangs under every taxonomy node
-  // its parents name (a node naming two nodes appears under both), and the
-  // nodes whose parents name no node of the taxonomy — a cover — are the
-  // roots.
+  // its parents name (a node naming two nodes appears under both), in the
+  // order declared by taxonomy.nodes. Nodes whose parents name no node of the
+  // taxonomy — a cover — are the roots. Any external subcategories trail the
+  // taxonomy's own children in alphabetical order.
   const itemsByName = new Map<string, TaxonomyTreeItem>();
   for (const { node, treeItem } of nodes) itemsByName.set(node.name, treeItem);
 
@@ -236,6 +233,15 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
     if (parents.length === 0) rootNodes.push(entry);
     for (const parent of parents) parent.children.push(entry.treeItem);
   }
+  for (const { entry, externalItems } of builtNodes) {
+    entry.treeItem.children.push(...externalItems);
+  }
+
+  applyBottleCounts(
+    nodes.map(({ treeItem }) => treeItem),
+    extraCounts,
+    taxonomySlugs,
+  );
 
   const coverLabel = taxonomy.covers?.join(', ');
   const sections = buildSections({

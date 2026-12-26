@@ -48,7 +48,7 @@ export type CategoryHierarchyData =
       bottleCount: number;
       /** The ancestor trails above the category, one per parent path. */
       chains: Category[][];
-      /** The direct subcategories, sorted alphabetically, with their counts. */
+      /** The direct subcategories, in taxonomy node order (alpha fallback), with their counts. */
       children: CategoryWithCount[];
       /** Sibling counts per parent whose children substitute for each other. */
       siblingGroups: { parent: Category; siblingCount: number }[];
@@ -111,14 +111,27 @@ export async function getCategoryHierarchy(
       ? await getCategoryBottleCounts(childCategories)
       : new Map<string, number>();
 
-  const children = childCategories
-    .toSorted((a, b) => a.name.localeCompare(b.name))
-    .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
+  // Preserve the taxonomy JSON's author-declared node order for children that
+  // belong to a taxonomy; loose subcategories fall back to alphabetical order
+  // after any taxonomy nodes.
+  const nodeOrder = new Map<string, number>();
+  let order = 0;
+  for (const taxonomy of allTaxonomies) {
+    for (const node of taxonomy.nodes) {
+      if (!nodeOrder.has(node.slug)) nodeOrder.set(node.slug, order++);
+    }
+  }
 
-  const sortedMappings = mappings.map(({ taxonomy, categories }) => ({
-    taxonomy,
-    categories: categories.toSorted((a, b) => a.name.localeCompare(b.name)),
-  }));
+  const children = childCategories
+    .toSorted((a, b) => {
+      const orderA = nodeOrder.get(a.slug);
+      const orderB = nodeOrder.get(b.slug);
+      if (orderA !== undefined && orderB !== undefined) return orderA - orderB;
+      if (orderA !== undefined) return -1;
+      if (orderB !== undefined) return 1;
+      return a.name.localeCompare(b.name);
+    })
+    .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
 
   return {
     kind: 'tree',
@@ -128,6 +141,6 @@ export async function getCategoryHierarchy(
     children,
     siblingGroups,
     taxonomies,
-    mappings: sortedMappings,
+    mappings,
   };
 }
