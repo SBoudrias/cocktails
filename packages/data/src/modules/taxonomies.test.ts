@@ -116,7 +116,15 @@ describe('getTaxonomies', () => {
         },
       ]
     `);
-    expect(taxonomy('minimalist-tiki').refs).toEqual([]);
+    expect(taxonomy('minimalist-tiki').refs).toMatchInlineSnapshot(`
+      [
+        {
+          "name": "Cocktail Wonk",
+          "type": "website",
+          "url": "https://cocktailwonk.com/2023/06/nine-essential-tiki-rum-styles.html",
+        },
+      ]
+    `);
   });
 
   it('nests every node under its own taxonomy, down to a cover', () => {
@@ -285,8 +293,8 @@ describe('getTaxonomies', () => {
           "Column still long aged rum",
           "Pot still aged rum",
           "Pot still lightly aged rum",
+          "Pot still lightly aged overproof rum",
           "Pot still long aged rum",
-          "Pot still unaged rum",
         ],
         "Rum": [
           "Fresh cane juice rums",
@@ -318,7 +326,8 @@ describe('getTaxonomies', () => {
           "Blended aged rum (Demerara)",
         ],
         "Jamaican overproof rum (unaged)": [
-          "Pot still unaged rum",
+          "Pot still lightly aged rum",
+          "Pot still lightly aged overproof rum",
         ],
         "Jamaican rum (caramel forward)": [
           "Black blended rum (Jamaica)",

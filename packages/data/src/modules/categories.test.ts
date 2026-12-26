@@ -54,22 +54,22 @@ describe('categories defined by a taxonomy', () => {
     ]);
     expect((await getRelatedCategories(columnStill)).map(({ slug }) => slug))
       .toMatchInlineSnapshot(`
-      [
-        "black-blended-overproof-rum",
-        "black-blended-rum",
-        "black-pot-still-rum",
-        "blended-aged-rum",
-        "blended-lightly-aged-rum",
-        "blended-long-aged-rum",
-        "column-still-lightly-aged-rum",
-        "column-still-long-aged-rum",
-        "molasses-and-evaporated-cane-rums",
-        "pot-still-aged-rum",
-        "pot-still-lightly-aged-rum",
-        "pot-still-long-aged-rum",
-        "pot-still-unaged-rum",
-      ]
-    `);
+        [
+          "black-blended-overproof-rum",
+          "black-blended-rum",
+          "black-pot-still-rum",
+          "blended-aged-rum",
+          "blended-lightly-aged-rum",
+          "blended-long-aged-rum",
+          "column-still-lightly-aged-rum",
+          "column-still-long-aged-rum",
+          "molasses-and-evaporated-cane-rums",
+          "pot-still-aged-rum",
+          "pot-still-lightly-aged-overproof-rum",
+          "pot-still-lightly-aged-rum",
+          "pot-still-long-aged-rum",
+        ]
+      `);
   });
 });
 

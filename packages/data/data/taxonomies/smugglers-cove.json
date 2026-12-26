@@ -148,17 +148,26 @@
     {
       "name": "Pot still lightly aged rum",
       "categoryType": "spirit",
+      "description": "Unaged or lightly aged pot still rum — funky and ester-forward, with little or no oak: the book's first essential category, spanning the unaged Jamaican whites (Wray & Nephew, Rum Fire) and the lightly aged pot stills (Maggie's Farm Queen's Share).",
       "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Pot still lightly aged overproof rum",
+      "categoryType": "spirit",
+      "description": "Young, high-proof pot-still Jamaican rum: all the funk of the island's style, barely tamed by oak, with the heat to punch through a tall drink. Rum Fire and Smith & Cross are the standards — a natural backbone where a Zombie-style build wants intensity without dark color.",
+      "parents": ["Molasses and evaporated cane rums"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "cIKQlUuSjPY",
+          "channel": "the-rum-revival"
+        }
+      ]
     },
     {
       "name": "Pot still long aged rum",
       "categoryType": "spirit",
       "description": "Pot still rum aged until the oak leads: the long-aged end of the pot still column.",
-      "parents": ["Molasses and evaporated cane rums"]
-    },
-    {
-      "name": "Pot still unaged rum",
-      "categoryType": "spirit",
       "parents": ["Molasses and evaporated cane rums"]
     },
     {
@@ -230,9 +239,9 @@
       "Fresh cane juice rums": [],
       "Molasses and evaporated cane rums": [],
       "Pot still aged rum": ["Jamaican rum (moderately aged)"],
+      "Pot still lightly aged overproof rum": ["Jamaican overproof rum (unaged)"],
       "Pot still lightly aged rum": ["Jamaican overproof rum (unaged)"],
       "Pot still long aged rum": ["Jamaican rum (moderately aged)"],
-      "Pot still unaged rum": ["Jamaican overproof rum (unaged)"],
       "Rhum agricole blanc": ["Cane juice rum (unaged)"],
       "Rhum agricole long aged": ["Aged cane juice rum"],
       "Rhum agricole vieux": ["Aged cane juice rum"],
