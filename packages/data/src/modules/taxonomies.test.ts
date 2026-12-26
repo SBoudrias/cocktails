@@ -33,7 +33,7 @@ describe('getTaxonomy', () => {
     const coves = await getTaxonomy('smugglers-cove');
 
     expect(coves.name).toBe("Smuggler's Cove");
-    expect(coves.nodes).toHaveLength(29);
+    expect(coves.nodes).toHaveLength(30);
   });
 
   it('throws for an unknown slug', async () => {
@@ -255,6 +255,7 @@ describe('getTaxonomies', () => {
           "Black blended rum (Jamaica)",
         ],
         "Blended aged rum": [
+          "Blended aged rum (Barbados)",
           "Blended aged rum (Demerara)",
           "Blended aged rum (Jamaica)",
         ],
@@ -330,6 +331,7 @@ describe('getTaxonomies', () => {
         ],
         "Moderately aged rum": [
           "Blended aged rum",
+          "Blended aged rum (Barbados)",
           "Column still aged rum",
         ],
       }

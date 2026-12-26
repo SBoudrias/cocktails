@@ -51,6 +51,12 @@
       "parents": ["Molasses and evaporated cane rums"]
     },
     {
+      "name": "Blended aged rum (Barbados)",
+      "categoryType": "spirit",
+      "description": "Aged blended rum from Barbados, rum's historic birthplace: a balanced style between Jamaican funk and Trinidadian cleanness, with soft oak and light molasses. R.L. Seale and The Real McCoy are the standards, and it is the natural pour for a Barbados Rum Punch.",
+      "parents": ["Blended aged rum"]
+    },
+    {
       "name": "Blended aged rum (Demerara)",
       "categoryType": "spirit",
       "description": "Aged blended rum from Guyana's Demerara region: heavy, dark-molasses character with notes of tar, smoke and burnt sugar, shaped by the country's famous wooden stills. El Dorado's aged blends and Lemon Hart are the standards. The historic backbone of the Pearl Diver family and navy-style drinks.",
@@ -202,6 +208,7 @@
         "Jamaican rum (moderately aged)",
         "Moderately aged rum"
       ],
+      "Blended aged rum (Barbados)": ["Moderately aged rum"],
       "Blended aged rum (Demerara)": ["Demerara rum (moderately aged)"],
       "Blended aged rum (Jamaica)": ["Jamaican rum (moderately aged)"],
       "Blended lightly aged rum": [
