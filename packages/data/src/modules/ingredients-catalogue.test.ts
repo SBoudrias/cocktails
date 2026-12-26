@@ -353,7 +353,7 @@ describe('getTaxonomyNodeCounts', () => {
     expect(counts.get('moderately-aged-rum')).toBe(62);
     expect(counts.get('demerara-rum-151-proof')).toBe(9);
     expect(counts.get('jamaican-rum-moderately-aged')).toBe(9);
-    expect(counts.get('jamaican-overproof-rum-unaged')).toBe(6);
+    expect(counts.get('jamaican-overproof-rum-unaged')).toBe(8);
   });
 });
 
@@ -376,12 +376,13 @@ describe('getIngredientsForTaxonomy', () => {
     const bottles = await getIngredientsForTaxonomy(taxonomy);
 
     // Hampden Estate Rum Fire declares two Smuggler's Cove classes: Pot still
-    // unaged rum and Pot still lightly aged rum.
+    // lightly aged rum and Pot still lightly aged overproof rum.
     const nodesHoldingIt = await Promise.all(
-      ['pot-still-unaged-rum', 'pot-still-lightly-aged-rum'].map(async (slug) =>
-        (await getIngredientsForCategory(await getCategory(slug))).some(
-          ({ slug: bottleSlug }) => bottleSlug === 'hampden-estate-rum-fire',
-        ),
+      ['pot-still-lightly-aged-rum', 'pot-still-lightly-aged-overproof-rum'].map(
+        async (slug) =>
+          (await getIngredientsForCategory(await getCategory(slug))).some(
+            ({ slug: bottleSlug }) => bottleSlug === 'hampden-estate-rum-fire',
+          ),
       ),
     );
     expect(nodesHoldingIt).toEqual([true, true]);

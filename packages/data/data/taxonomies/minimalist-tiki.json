@@ -2,6 +2,13 @@
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Minimalist Tiki",
   "description": "Matt Pietrek's rum styles by flavor profile rather than production: the nine essential tiki rum styles of his June 2023 Cocktail Wonk update — six Basics (Jamaican rum moderately aged, Jamaican rum caramel forward, lightly aged and filtered rum, moderately aged rum, Demerara rum moderately aged, Demerara rum 151 proof) and three Beyond the Basics (Jamaican overproof rum unaged, cane juice rum unaged, blended multi-region rum clear) — plus the book's aged cane juice rum kept alongside them.",
+  "refs": [
+    {
+      "type": "website",
+      "name": "Cocktail Wonk",
+      "url": "https://cocktailwonk.com/2023/06/nine-essential-tiki-rum-styles.html"
+    }
+  ],
   "covers": ["Rum"],
   "nodes": [
     {
@@ -77,7 +84,10 @@
       "Cane juice rum (unaged)": ["Rhum agricole blanc", "Unaged cachaça"],
       "Demerara rum (151 proof)": ["Black blended overproof rum"],
       "Demerara rum (moderately aged)": ["Blended aged rum (Demerara)"],
-      "Jamaican overproof rum (unaged)": ["Pot still unaged rum"],
+      "Jamaican overproof rum (unaged)": [
+        "Pot still lightly aged rum",
+        "Pot still lightly aged overproof rum"
+      ],
       "Jamaican rum (caramel forward)": ["Black blended rum (Jamaica)"],
       "Jamaican rum (moderately aged)": ["Blended aged rum (Jamaica)"],
       "Lightly aged and filtered rum": ["Blended lightly aged rum"],
