@@ -5,7 +5,7 @@
   "categories": ["Blended aged rum", "Moderately aged rum"],
   "ingredients": [
     {
-      "name": "Blended aged rum (Demerara)",
+      "name": "Blended aged rum",
       "type": "category",
       "quantity": {
         "amount": 5,

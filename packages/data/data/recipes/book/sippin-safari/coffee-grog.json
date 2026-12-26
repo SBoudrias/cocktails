@@ -38,18 +38,10 @@
       }
     },
     {
-      "name": "Blended aged rum (Jamaica)",
+      "name": "Blended aged rum",
       "type": "category",
       "quantity": {
-        "amount": 0.5,
-        "unit": "oz"
-      }
-    },
-    {
-      "name": "Blended aged rum (Demerara)",
-      "type": "category",
-      "quantity": {
-        "amount": 0.5,
+        "amount": 1,
         "unit": "oz"
       }
     },
