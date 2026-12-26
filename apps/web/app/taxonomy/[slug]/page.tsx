@@ -3,19 +3,18 @@ import {
   getCategory,
   getCoveredCategories,
   getDirectChildCategories,
-  getMappedCategories,
 } from '@cocktails/data/categories';
 import {
   getCategoryBottleCounts,
   getTaxonomyNodeCounts,
 } from '@cocktails/data/ingredients';
 import { getTaxonomyPageParams } from '@cocktails/data/params';
-import { getMappedTaxonomies, getTaxonomy } from '@cocktails/data/taxonomies';
+import { getTaxonomy } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import AppHeader from '#/components/AppHeader';
 import VideoListCard from '#/components/card/VideoListCard';
-import CategoryChips from '#/components/CategoryChips';
+import WebsiteListCard from '#/components/card/WebsiteListCard';
 import TaxonomyTree, {
   type TaxonomyTreeItem,
   type TaxonomyTreeSection,
@@ -126,9 +125,8 @@ async function collectExternalChildren(
 }
 
 /**
- * Build one taxonomy node's tree item with its external subcategories and
- * cross-taxonomy mapped equivalents attached, returning any extra categories
- * that still need bottle counts.
+ * Build one taxonomy node's tree item with any external subcategories nested
+ * beneath it, returning any extra categories that still need bottle counts.
  */
 async function buildNodeTreeItem({
   node,
@@ -141,30 +139,11 @@ async function buildNodeTreeItem({
   bottleCount: number;
   taxonomySlugs: Set<string>;
 }): Promise<{ entry: NodeTreeItem; discovered: Category[] }> {
-  const [external, mappings] = await Promise.all([
-    collectExternalChildren(category, taxonomySlugs, new Set([category.slug])),
-    getMappedCategories(category),
-  ]);
-
-  const seenChildSlugs = new Set(external.items.map((child) => child.category.slug));
-  const mappedChildren: TaxonomyTreeItem[] = [];
-  const mappedDiscovered: Category[] = [];
-
-  for (const { taxonomy: sourceTaxonomy, categories: mappedCategories } of mappings) {
-    for (const mapped of mappedCategories) {
-      if (taxonomySlugs.has(mapped.slug) || seenChildSlugs.has(mapped.slug)) {
-        continue;
-      }
-      seenChildSlugs.add(mapped.slug);
-      mappedDiscovered.push(mapped);
-      mappedChildren.push({
-        category: mapped,
-        bottleCount: 0,
-        children: [],
-        sourceTaxonomy,
-      });
-    }
-  }
+  const external = await collectExternalChildren(
+    category,
+    taxonomySlugs,
+    new Set([category.slug]),
+  );
 
   return {
     entry: {
@@ -172,14 +151,14 @@ async function buildNodeTreeItem({
       treeItem: {
         category,
         bottleCount,
-        children: [...external.items, ...mappedChildren],
+        children: external.items,
       },
     },
-    discovered: [...external.discovered, ...mappedDiscovered],
+    discovered: external.discovered,
   };
 }
 
-/** Populate bottle counts across nested external/mapped tree items in place. */
+/** Populate bottle counts across nested external tree items in place. */
 function applyBottleCounts(
   items: TaxonomyTreeItem[],
   counts: Map<string, number>,
@@ -223,18 +202,16 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const taxonomy = await getTaxonomy(slug);
-  const [nodeCategories, nodeCounts, coveredCategories, mappedTaxonomies] =
-    await Promise.all([
-      Promise.all(
-        taxonomy.nodes.map(async (node) => ({
-          node,
-          category: await getCategory(node.slug),
-        })),
-      ),
-      getTaxonomyNodeCounts(taxonomy),
-      getCoveredCategories(taxonomy),
-      getMappedTaxonomies(taxonomy),
-    ]);
+  const [nodeCategories, nodeCounts, coveredCategories] = await Promise.all([
+    Promise.all(
+      taxonomy.nodes.map(async (node) => ({
+        node,
+        category: await getCategory(node.slug),
+      })),
+    ),
+    getTaxonomyNodeCounts(taxonomy),
+    getCoveredCategories(taxonomy),
+  ]);
 
   const taxonomySlugs = new Set(taxonomy.nodes.map((node) => node.slug));
   const builtNodes = await Promise.all(
@@ -292,26 +269,12 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
     fallbackHeader: coverLabel ? `${coverLabel} categories` : 'Categories',
   });
   const videos = taxonomy.refs.filter((ref) => ref.type === 'youtube');
+  const websites = taxonomy.refs.filter((ref) => ref.type === 'website');
   const [firstVideo, ...additionalVideos] = videos;
 
   return (
     <>
-      <AppHeader
-        title={taxonomy.name}
-        underTitle={
-          mappedTaxonomies.length > 0 ? (
-            <CategoryChips
-              groups={[
-                {
-                  label: 'Mapped taxonomies',
-                  caption: 'Maps to',
-                  taxonomies: mappedTaxonomies,
-                },
-              ]}
-            />
-          ) : undefined
-        }
-      />
+      <AppHeader title={taxonomy.name} />
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {taxonomy.description && (
         <Card m={1}>
@@ -324,6 +287,7 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
       {additionalVideos.length > 0 && (
         <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
       )}
+      {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
     </>
   );
 }

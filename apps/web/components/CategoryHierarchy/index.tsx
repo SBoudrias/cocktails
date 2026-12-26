@@ -138,13 +138,14 @@ function SiblingBox({
  * `<Card>` visually separating classification from the `.surface` bottle and
  * recipe lists below.
  *
- * Inside: the header bar with the taxonomy link(s), tappable ancestor
- * breadcrumb trail(s) from the root, the highlighted `●` current category with
- * its bottle count (opening the bottle drawer when populated), either the
- * taxonomy systems covering this spirit (on top-level covers like Rum) or
- * every direct subcategory inline on a hairline stem with bottle-count pills,
- * sibling box(es) at the same level as the current category linking to the
- * parent, and cross-taxonomy equivalent pills.
+ * On top-level spirit covers (like Rum, Tequila, Mezcal, Gin, Whiskey), this
+ * renders as a simple "Taxonomy systems" list of the taxonomies applied to
+ * that spirit (no hierarchy tree furniture). On all other categories, it shows
+ * the header bar with taxonomy link(s), tappable ancestor breadcrumb trail(s),
+ * the highlighted `●` current category with its bottle count (opening the
+ * bottle drawer when populated), every direct subcategory inline on a hairline
+ * stem with bottle-count pills, sibling box(es) linking to the parent, and
+ * cross-taxonomy equivalent pills.
  */
 export default function CategoryHierarchy({ data }: { data: CategoryHierarchyData }) {
   const {
@@ -158,12 +159,46 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
     mappings,
   } = data;
 
+  const titleId = useId();
+
+  if (coveringTaxonomies.length > 0) {
+    return (
+      <Card m={1} role="group" aria-labelledby={titleId} className="py-3">
+        <div className="mx-4 border-b py-2.5">
+          <span
+            id={titleId}
+            className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
+          >
+            Taxonomy systems
+          </span>
+        </div>
+        <ul className="divide-y divide-border/60 px-2 pt-1">
+          {coveringTaxonomies.map((taxonomy) => (
+            <li key={taxonomy.slug}>
+              <Link
+                href={getTaxonomyUrl(taxonomy)}
+                className="flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                <BookOpen
+                  className="size-4 shrink-0 text-(--primary-light)"
+                  aria-hidden="true"
+                />
+                <span className="min-w-0 flex-1">{taxonomy.name}</span>
+                <ChevronRight
+                  className="size-4 shrink-0 text-muted-foreground"
+                  aria-hidden="true"
+                />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </Card>
+    );
+  }
+
   const hasAncestors = chains.length > 0;
   const hasSiblings = siblingGroups.length > 0;
-  const coveringSlugs = new Set(coveringTaxonomies.map(({ slug }) => slug));
-  const headerTaxonomies = taxonomies.filter(({ slug }) => !coveringSlugs.has(slug));
   const childrenHaveBottles = children.some((child) => child.bottleCount > 0);
-  const titleId = useId();
 
   const sublistClass = cn(
     'border-l border-primary/35 pt-1',
@@ -221,7 +256,7 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
             <span className="text-muted-foreground/75"> · {chains.length} paths</span>
           )}
         </span>
-        <TaxonomyLinks taxonomies={headerTaxonomies} />
+        <TaxonomyLinks taxonomies={taxonomies} />
       </div>
 
       <div className="px-4 py-3">
@@ -274,31 +309,7 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
             />
           </div>
 
-          {coveringTaxonomies.length > 0 && (
-            <ul aria-label="Taxonomy systems" className={sublistClass}>
-              {coveringTaxonomies.map((taxonomy) => (
-                <li key={taxonomy.slug} className="relative flex items-center">
-                  <span aria-hidden="true" className={hairlineArmClass} />
-                  <Link
-                    href={getTaxonomyUrl(taxonomy)}
-                    className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-2 text-sm text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    <BookOpen
-                      className="size-3.5 shrink-0 text-(--primary-light)"
-                      aria-hidden="true"
-                    />
-                    <span className="min-w-0 flex-1">{taxonomy.name}</span>
-                    <ChevronRight
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                      aria-hidden="true"
-                    />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-
-          {coveringTaxonomies.length === 0 && children.length > 0 && (
+          {children.length > 0 && (
             <ul aria-label="Direct subcategories" className={sublistClass}>
               {children.map(renderTreeChild)}
             </ul>

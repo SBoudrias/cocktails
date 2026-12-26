@@ -1,6 +1,6 @@
-import type { Category, TaxonomyRef } from '@cocktails/data';
+import type { Category } from '@cocktails/data';
 import { cn } from 'cn';
-import { BookOpen, ChevronRight, CornerDownRight } from 'lucide-react';
+import { ChevronRight, CornerDownRight } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 import { LinkListItem } from '#/components/list/LinkList';
@@ -15,9 +15,6 @@ export type TaxonomyTreeItem = {
    * categories' (getIngredientsForCategory). */
   bottleCount: number;
   children: TaxonomyTreeItem[];
-  /** Present when this child row is a mapped equivalent from another taxonomy
-   * (e.g. a Minimalist Tiki class nested under a Smuggler's Cove node). */
-  sourceTaxonomy?: TaxonomyRef;
 };
 
 /**
@@ -48,17 +45,9 @@ type TreeRow = {
   path: string;
 };
 
-/**
- * Sort sibling categories alphabetically so related styles sit next to each
- * other. Native children lead any cross-taxonomy mapped equivalents nested
- * under the same node.
- */
+/** Sort sibling categories alphabetically so related styles sit next to each other. */
 function sortByName(items: TaxonomyTreeItem[]): TaxonomyTreeItem[] {
-  return items.toSorted(
-    (a, b) =>
-      Number(a.sourceTaxonomy !== undefined) - Number(b.sourceTaxonomy !== undefined) ||
-      a.category.name.localeCompare(b.category.name),
-  );
+  return items.toSorted((a, b) => a.category.name.localeCompare(b.category.name));
 }
 
 /** Whether any node in the tree classifies at least one bottle. */
@@ -132,12 +121,7 @@ function TreeSection({
         <div className="surface">
           {rows.map(({ item, depth, path }) => {
             const muted = hasPopulated && item.bottleCount === 0;
-            // Highlight native parent rows (meta-categories and parents with
-            // own/subcategory children), keeping leaf nodes whose only nested
-            // rows are cross-taxonomy equivalents at normal surface weight.
-            const isNativeParent = item.children.some(
-              (child) => child.sourceTaxonomy === undefined,
-            );
+            const isParent = item.children.length > 0;
 
             return (
               <LinkListItem
@@ -145,7 +129,7 @@ function TreeSection({
                 href={getCategoryUrl(item.category)}
                 indent={depth}
                 compact
-                highlighted={isNativeParent}
+                highlighted={isParent}
                 leading={
                   depth > 0 && (
                     <CornerDownRight
@@ -159,21 +143,9 @@ function TreeSection({
                 }
                 primary={item.category.name}
                 secondary={
-                  item.sourceTaxonomy ? (
-                    <span
-                      className={cn(
-                        'inline-flex items-center gap-1',
-                        muted ? 'text-muted-foreground/50' : 'text-(--primary-light)/80',
-                      )}
-                    >
-                      <BookOpen className="size-3 shrink-0" aria-hidden="true" />
-                      {item.sourceTaxonomy.name}
-                    </span>
-                  ) : (
-                    !muted &&
-                    item.category.description && (
-                      <span className="line-clamp-1">{item.category.description}</span>
-                    )
+                  !muted &&
+                  item.category.description && (
+                    <span className="line-clamp-1">{item.category.description}</span>
                   )
                 }
                 count={item.bottleCount}

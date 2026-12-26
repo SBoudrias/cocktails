@@ -1,9 +1,8 @@
-import type { Category, Taxonomy, TaxonomyRef } from '@cocktails/data';
+import type { Category, Taxonomy } from '@cocktails/data';
 import {
   getCategory,
   getCoveredCategories,
   getDirectChildCategories,
-  getMappedCategories,
 } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import {
@@ -11,11 +10,11 @@ import {
   getTaxonomyNodeCounts,
 } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
-import { getMappedTaxonomies, getTaxonomy } from '@cocktails/data/taxonomies';
+import { getTaxonomy } from '@cocktails/data/taxonomies';
 import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
+import { getCategoryUrl } from '#/modules/url';
 import { category, shelf } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
 import TaxonomyPage from './page';
@@ -25,7 +24,6 @@ vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   getCategory: vi.fn(),
   getCoveredCategories: vi.fn(),
   getDirectChildCategories: vi.fn(),
-  getMappedCategories: vi.fn(),
 }));
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
@@ -35,7 +33,6 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
 vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
   ...(await importOriginal<typeof TaxonomiesModule>()),
   getTaxonomy: vi.fn(),
-  getMappedTaxonomies: vi.fn(),
 }));
 
 /**
@@ -339,16 +336,6 @@ const taxonomies = new Map([
   [singleCoverBottleParentTaxonomy.slug, singleCoverBottleParentTaxonomy],
 ]);
 
-// What each taxonomy maps into: the two systems call each other's categories
-// the same spirit.
-const mappedTaxonomiesBySlug = new Map<string, TaxonomyRef[]>([
-  [taxonomy.slug, [{ name: flatTaxonomy.name, slug: flatTaxonomy.slug }]],
-  [flatTaxonomy.slug, [{ name: taxonomy.name, slug: taxonomy.slug }]],
-  [deepTaxonomy.slug, []],
-  [multiCoverTaxonomy.slug, []],
-  [singleCoverBottleParentTaxonomy.slug, []],
-]);
-
 const coveredBySlug = new Map<string, Category[]>([
   [taxonomy.slug, [cover]],
   [flatTaxonomy.slug, [cover]],
@@ -434,10 +421,6 @@ vi.mocked(getTaxonomy).mockImplementation(async (slug) => {
   return found;
 });
 
-vi.mocked(getMappedTaxonomies).mockImplementation(
-  async (entry) => mappedTaxonomiesBySlug.get(entry.slug) ?? [],
-);
-
 vi.mocked(getCoveredCategories).mockImplementation(
   async (entry) => coveredBySlug.get(entry.slug) ?? [cover],
 );
@@ -464,7 +447,6 @@ vi.mocked(getTaxonomyNodeCounts).mockImplementation(async (entry: Taxonomy) => {
 
 beforeEach(() => {
   vi.mocked(getDirectChildCategories).mockResolvedValue([]);
-  vi.mocked(getMappedCategories).mockResolvedValue([]);
 });
 
 /** The page of one of the file's taxonomies. */
@@ -485,7 +467,7 @@ function rowLink(group: HTMLElement, node: Category, bottleCount: number) {
 }
 
 describe('TaxonomyPage', () => {
-  describe('header, chips and description', () => {
+  describe('header and description', () => {
     it('renders the taxonomy name as an h1 landmark and full unclamped description without a More toggle', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
@@ -498,35 +480,18 @@ describe('TaxonomyPage', () => {
       expect(screen.queryByRole('button', { name: 'More' })).not.toBeInTheDocument();
     });
 
-    it('chips only mapped taxonomies at the top, omitting redundant cover and category-count chips', async () => {
+    it('omits top chips (no covered-category, count, or Maps to chips)', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
       expect(
         screen.queryByRole('group', { name: 'Covered categories' }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByText(`${taxonomy.nodes.length} categories`),
-      ).not.toBeInTheDocument();
-
-      // The other system the taxonomy maps into, one chip per target under a
-      // shared "Maps to" prefix.
-      const mappedGroup = screen.getByRole('group', { name: 'Mapped taxonomies' });
-      expect(within(mappedGroup).getByText('Maps to')).toBeInTheDocument();
-      expect(
-        within(mappedGroup).getByRole('link', {
-          name: flatTaxonomy.name,
-        }),
-      ).toHaveAttribute('href', getTaxonomyUrl(flatTaxonomy));
-    });
-
-    it('renders no chips under the title when the taxonomy maps into no other system', async () => {
-      await setupApp(await getTaxonomyPage(multiCoverTaxonomy.slug));
-
-      expect(
         screen.queryByRole('group', { name: 'Mapped taxonomies' }),
       ).not.toBeInTheDocument();
+      expect(screen.queryByText('Maps to')).not.toBeInTheDocument();
       expect(
-        screen.queryByRole('group', { name: 'Covered categories' }),
+        screen.queryByText(`${taxonomy.nodes.length} categories`),
       ).not.toBeInTheDocument();
     });
   });
@@ -646,7 +611,7 @@ describe('TaxonomyPage', () => {
       expect(leafLink.closest('.surface')).toBe(metaLink.closest('.surface'));
     });
 
-    it('nests subcategories outside the taxonomy recursively and mapped classes from other taxonomies under each node', async () => {
+    it('nests subcategories outside the taxonomy recursively under each node', async () => {
       const barbadosVariant = category('Test aged blend (Barbados)', {
         parents: [agedBlend],
       });
@@ -656,31 +621,10 @@ describe('TaxonomyPage', () => {
       const jamaicaOverproof = category('Test aged blend (Jamaica overproof)', {
         parents: [jamaicaVariant],
       });
-      const mappedEquivalent = category('Test aged Demerara style');
-      const columnMappedEquivalent = category('Test column mapped style');
 
       vi.mocked(getDirectChildCategories).mockImplementation(async (parent) => {
         if (parent.slug === agedBlend.slug) return [jamaicaVariant, barbadosVariant];
         if (parent.slug === jamaicaVariant.slug) return [jamaicaOverproof];
-        return [];
-      });
-      vi.mocked(getMappedCategories).mockImplementation(async (node) => {
-        if (node.slug === agedBlend.slug) {
-          return [
-            {
-              taxonomy: { name: flatTaxonomy.name, slug: flatTaxonomy.slug },
-              categories: [mappedEquivalent],
-            },
-          ];
-        }
-        if (node.slug === columnStill.slug) {
-          return [
-            {
-              taxonomy: { name: flatTaxonomy.name, slug: flatTaxonomy.slug },
-              categories: [columnMappedEquivalent],
-            },
-          ];
-        }
         return [];
       });
       vi.mocked(getCategoryBottleCounts).mockImplementation(
@@ -690,8 +634,6 @@ describe('TaxonomyPage', () => {
               if (entry.slug === barbadosVariant.slug) return [entry.slug, 4];
               if (entry.slug === jamaicaVariant.slug) return [entry.slug, 7];
               if (entry.slug === jamaicaOverproof.slug) return [entry.slug, 2];
-              if (entry.slug === mappedEquivalent.slug) return [entry.slug, 12];
-              if (entry.slug === columnMappedEquivalent.slug) return [entry.slug, 6];
               return [entry.slug, coverCountsBySlug.get(entry.slug) ?? 0];
             }),
           ),
@@ -705,16 +647,10 @@ describe('TaxonomyPage', () => {
       const barbadosLink = rowLink(rumGroup, barbadosVariant, 4);
       const jamaicaLink = rowLink(rumGroup, jamaicaVariant, 7);
       const jamaicaOverproofLink = rowLink(rumGroup, jamaicaOverproof, 2);
-      const mappedLink = within(rumGroup).getByRole('link', {
-        name: `${mappedEquivalent.name} ${flatTaxonomy.name} 12`,
-      });
-      const columnMappedLink = within(rumGroup).getByRole('link', {
-        name: `${columnMappedEquivalent.name} ${flatTaxonomy.name} 6`,
-      });
 
-      // Depth-2 external variants and mapped equivalents step in to pl-10, and
-      // a depth-3 recursive grandchild steps in to pl-12 inside the same surface.
-      for (const link of [barbadosLink, jamaicaLink, mappedLink, columnMappedLink]) {
+      // Depth-2 external variants step in to pl-10, and a depth-3 recursive
+      // grandchild steps in to pl-12 inside the same surface.
+      for (const link of [barbadosLink, jamaicaLink]) {
         expect(link).toHaveClass('pl-10');
         expect(link.closest('.surface')).toBe(agedBlendLink.closest('.surface'));
       }
@@ -722,11 +658,8 @@ describe('TaxonomyPage', () => {
       expect(jamaicaOverproofLink.closest('.surface')).toBe(
         agedBlendLink.closest('.surface'),
       );
-      expect(mappedLink).toHaveAttribute('href', getCategoryUrl(mappedEquivalent));
 
-      // Native/external parent rows get the subtle parent highlight, while a
-      // leaf node whose only nested rows are cross-taxonomy equivalents stays
-      // unhighlighted.
+      // Parent rows get the subtle parent highlight while leaf nodes stay plain.
       expect(agedBlendLink).toHaveClass('bg-primary/6');
       expect(jamaicaLink).toHaveClass('bg-primary/6');
       expect(columnStillLink).not.toHaveClass('bg-primary/6');
@@ -741,10 +674,6 @@ describe('TaxonomyPage', () => {
       ).toBeTruthy();
       expect(
         jamaicaLink.compareDocumentPosition(jamaicaOverproofLink) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
-      expect(
-        jamaicaOverproofLink.compareDocumentPosition(mappedLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
@@ -940,19 +869,43 @@ describe('TaxonomyPage', () => {
     });
   });
 
-  describe('categories only', () => {
-    it('links categories and taxonomies, never a bottle', async () => {
+  describe('websites', () => {
+    it('renders website refs in a WebsiteListCard', async () => {
+      const websiteUrl = 'https://example.com/nine-essential-tiki-rum-styles';
+      const websiteTaxonomy: Taxonomy = {
+        ...flatTaxonomy,
+        refs: [{ type: 'website', name: 'Cocktail Wonk', url: websiteUrl }],
+      };
+      vi.mocked(getTaxonomy).mockResolvedValueOnce(websiteTaxonomy);
+
+      await setupApp(await getTaxonomyPage(websiteTaxonomy.slug));
+
+      expect(screen.getByText('Also documented at')).toBeInTheDocument();
+      const link = screen.getByRole('link', { name: websiteUrl });
+      expect(link).toHaveAttribute('href', websiteUrl);
+      expect(link).toHaveTextContent('Cocktail Wonk');
+    });
+
+    it('renders no website card when the taxonomy carries no website refs', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
-      // Every link in the page body is a category or taxonomy link (the app
-      // bar's search link is the one exception).
+      expect(screen.queryByText('Also documented at')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('categories only', () => {
+    it('links categories only, never a bottle or another taxonomy', async () => {
+      await setupApp(await getTaxonomyPage(taxonomy.slug));
+
+      // Every link in the page body is a category link (the app bar's search
+      // link is the one exception).
       const hrefs = screen
         .getAllByRole('link')
         .map((link) => link.getAttribute('href') ?? '')
         .filter((href) => href !== '/list/recipes');
       expect(hrefs.length).toBeGreaterThan(0);
       for (const href of hrefs) {
-        expect(href).toMatch(/^\/(category|taxonomy)\//);
+        expect(href).toMatch(/^\/category\//);
       }
     });
   });
