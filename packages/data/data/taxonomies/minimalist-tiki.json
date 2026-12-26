@@ -81,15 +81,15 @@
       ]
     },
     {
-      "name": "Blended multi-region rum (clear)",
-      "categoryType": "spirit",
-      "description": "A clear blend of rums from different regions, often with a little Jamaican rum for a ripe-fruit aroma. Banks 5 Island is one example.",
-      "parents": ["Rum"]
-    },
-    {
       "name": "Aged cane juice rum",
       "categoryType": "spirit",
       "description": "Rum made from fresh sugarcane juice and aged in wood. Barrel aging softens the grassy flavors of spirits such as rhum agricole and cachaça.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Blended multi-region rum (clear)",
+      "categoryType": "spirit",
+      "description": "A clear blend of rums from different regions, often with a little Jamaican rum for a ripe-fruit aroma. Banks 5 Island is one example.",
       "parents": ["Rum"]
     }
   ],
