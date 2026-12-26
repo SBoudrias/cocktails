@@ -27,6 +27,7 @@ import {
   CardTitle,
 } from '#/components/ui/card';
 import Video from '#/components/Video';
+import { getBottleCategoryGroups } from '#/modules/categoryTaxonomy';
 import { getCategoryUrl, getIngredientEditUrl } from '#/modules/url';
 import IngredientCalculators from './IngredientCalculators';
 
@@ -62,14 +63,14 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   const { type, slug } = await params;
 
   const ingredient = await getIngredient(type, slug);
-  const [substitution, taxonomyOptions, relatedRecipes, recipeCounts] = await Promise.all(
-    [
+  const [substitution, taxonomyOptions, relatedRecipes, recipeCounts, categoryGroups] =
+    await Promise.all([
       getSubstitutesForIngredient(ingredient),
       getTaxonomySubstitutes(ingredient),
       getRecipesForIngredient(ingredient),
       getIngredientRecipeCounts(),
-    ],
-  );
+      getBottleCategoryGroups(ingredient.categories),
+    ]);
   const hasSubstitutes = substitution !== undefined || taxonomyOptions.length > 0;
 
   const topCategory = ingredient.categories[0];
@@ -92,7 +93,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       listHeader={`Recipes using ${ingredient.name}`}
       underTitle={
         <>
-          <CategoryChips categories={ingredient.categories} />
+          <CategoryChips groups={categoryGroups} />
           {hasSubstitutes && (
             <SubstitutionSection
               ingredientName={ingredient.name}
