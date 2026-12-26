@@ -14,61 +14,61 @@
     {
       "name": "Aged cane juice rum",
       "categoryType": "spirit",
-      "description": "Aged cane-juice rum: rhum agricole vieux and aged cachaça, the grassy-then-oaky cane-juice style. Pietrek's caveat: Golden Era 'Martinique rum' was molasses rum, so the style is a modern reading.",
+      "description": "Rum made from fresh sugarcane juice and aged in wood. Barrel aging softens the grassy flavors of spirits such as rhum agricole and cachaça.",
       "parents": ["Rum"]
     },
     {
       "name": "Blended multi-region rum (clear)",
       "categoryType": "spirit",
-      "description": "Clear blends of rums from several regions, usually with a little Jamaican for hogo — the modern white rum of daiquiris, distinct from lightly aged and filtered rum. Banks 5 Island, Planteray 3 Stars, Denizen Aged White, Probitas, Ten To One White.",
+      "description": "A clear blend of rums from different regions, often with a little Jamaican rum for a ripe-fruit aroma. Banks 5 Island is one example.",
       "parents": ["Rum"]
     },
     {
       "name": "Cane juice rum (unaged)",
       "categoryType": "spirit",
-      "description": "Unaged cane-juice rum — blanc rhum agricole from Martinique and Guadeloupe (Saint-James, Clément, J.M, Damoiseau), unaged cachaça (Avua Prata, Novo Fogo Silver), Haitian clairin: grassy and vegetal, the Ti' Punch pour.",
+      "description": "Rum distilled from fresh sugarcane juice and bottled without barrel aging. The grassy style includes unaged rhum agricole and Brazilian cachaça.",
       "parents": ["Rum"]
     },
     {
       "name": "Demerara rum (151 proof)",
       "categoryType": "spirit",
-      "description": "The 151 Demeraras: lightly aged, rougher around the edges and darker with caramel than the moderately aged style, bottled at 75.5% ABV — the 151 Swizzle and the Zombie's flame. Lemon Hart 151, Hamilton Guyana 151, Pusser's Select Aged 151.",
+      "description": "Lightly aged rum from Guyana bottled at 75.5% alcohol by volume. Caramel adds a dark color and noticeable flavor. Lemon Hart 151 is one example.",
       "parents": ["Rum"]
     },
     {
       "name": "Demerara rum (moderately aged)",
       "categoryType": "spirit",
-      "description": "Guyana's Demerara rum, its character from wooden pot stills, the country's mineral water and caramel coloring — the Demerara of the golden-era Planter's Punch and Queen's Park Swizzle. El Dorado 5, Lemon Hart 1804, Hamilton Guyana 86, Pusser's Blue Label.",
+      "description": "Barrel-aged rum from Guyana, usually bottled at 40–46% alcohol by volume in this style. Wooden stills help give blends such as El Dorado 5 Year their character.",
       "parents": ["Rum"]
     },
     {
       "name": "Jamaican overproof rum (unaged)",
       "categoryType": "spirit",
-      "description": "High-ester, unaged Jamaican overproof at 63-65% ABV: as subtle as an air-raid siren, so recipes call for half an ounce or less. Wray & Nephew White Overproof, Rum Fire, Rum-Bar White Overproof, Monymusk Overproof White.",
+      "description": "Unaged Jamaican rum bottled at 63–65% alcohol by volume. Fermentation gives it a strong ripe-fruit aroma. Rum Fire and Wray & Nephew White Overproof are examples.",
       "parents": ["Rum"]
     },
     {
       "name": "Jamaican rum (caramel forward)",
       "categoryType": "spirit",
-      "description": "Dark Jamaican rum whose caramel coloring is heavy enough to taste — the 'dark Jamaican' of the Hurricane and a float on a Mai Tai. Coruba Dark, Myers's Original Dark, Hamilton Jamaican Black, Worthy Park 109.",
+      "description": "Jamaican rum with enough caramel coloring to change the taste as well as the color. Coruba Dark is an example and works in a Hurricane.",
       "parents": ["Rum"]
     },
     {
       "name": "Jamaican rum (moderately aged)",
       "categoryType": "spirit",
-      "description": "Moderately aged Jamaican rum with a moderate dose of funk, not a high-ester bomb: the Mai Tai and Zombie backbone, 40-46% ABV. Appleton Signature, Planteray Xaymaca, Rum-Bar Gold, Monymusk Classic Gold; Smith & Cross sits here at higher strength.",
+      "description": "Barrel-aged Jamaican rum with a noticeable but not overpowering ripe-fruit aroma. Appleton Signature is one example; Smith & Cross is a stronger option.",
       "parents": ["Rum"]
     },
     {
       "name": "Lightly aged and filtered rum",
       "categoryType": "spirit",
-      "description": "Aged at least a year then carbon-filtered to clarity with the aging flavors kept — the Spanish-heritage white rum of the Daiquiri and Mojito. Bacardi Superior, Havana Club 3, Don Q Cristal, El Dorado 3, Angostura White Oak.",
+      "description": "Rum aged in barrels, then filtered through carbon to remove its color while keeping much of the flavor. Don Q Cristal works in a classic Daiquiri.",
       "parents": ["Rum"]
     },
     {
       "name": "Moderately aged rum",
       "categoryType": "spirit",
-      "description": "The rhythm track: enough age to mellow but not to lead, vanilla and oak rather than ester and grass, typically column-distilled or blended with an aguardiente. Bacardi Gold, Havana Club Especial, Angostura 5, Mount Gay Eclipse.",
+      "description": "Barrel-aged rum, usually made at least partly in a column still. The flavor leans toward vanilla and oak rather than ripe fruit or grass. Mount Gay Eclipse is one example.",
       "parents": ["Rum"]
     }
   ],

@@ -5,9 +5,69 @@
   "covers": ["Tequila", "Mezcal"],
   "nodes": [
     {
+      "name": "High-proof tequila (blanco)",
+      "categoryType": "spirit",
+      "description": "Clear tequila bottled here at 50–55% alcohol by volume, with no added mellowing ingredients and less than two months in oak.",
+      "parents": ["Tequila (blanco)"]
+    },
+    {
+      "name": "Mezcal abocado",
+      "categoryType": "spirit",
+      "description": "Mezcal flavored by adding ingredients directly to the spirit after distillation. Mexico’s mezcal standard lists examples such as agave worms, citrus, mango and honey.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal añejo",
+      "categoryType": "spirit",
+      "description": "Mezcal aged for more than 12 months in wooden vessels that hold less than 1,000 liters.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal ancestral",
+      "categoryType": "spirit",
+      "description": "Mezcal made by roasting agave hearts in an earthen pit and distilling over a direct fire in clay pots. The label describes how it’s made, not how long it ages.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal artesanal",
+      "categoryType": "spirit",
+      "description": "Mezcal made from agave hearts cooked in a pit or raised masonry oven, then distilled over a direct fire in copper or clay. Artesanal describes production, not age.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal destilado con",
+      "categoryType": "spirit",
+      "description": "Mezcal distilled with ingredients such as turkey breast or plums to add flavor. The ingredients go into the still rather than into the finished spirit.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal joven (blanco)",
+      "categoryType": "spirit",
+      "description": "Clear mezcal that undergoes no further processing after distillation. Joven describes the finish, so a mezcal can be both joven and artesanal.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal madurado en vidrio",
+      "categoryType": "spirit",
+      "description": "Mezcal matured for more than 12 months in glass. It rests underground or in a place with little change in light, temperature or humidity.",
+      "parents": ["Mezcal"]
+    },
+    {
+      "name": "Mezcal reposado",
+      "categoryType": "spirit",
+      "description": "Mezcal rested in wooden vessels for two to 12 months. Mexico’s mezcal standard sets no limit on the size of the vessel for this class.",
+      "parents": ["Mezcal"]
+    },
+    {
       "name": "Tequila (blanco)",
       "categoryType": "spirit",
       "description": "Clear tequila with no added mellowing ingredients like caramel or oak extract. It can go straight to the bottle or spend less than two months in oak.",
+      "parents": ["Tequila"]
+    },
+    {
+      "name": "Tequila añejo",
+      "categoryType": "spirit",
+      "description": "Tequila aged at least one year in oak vessels of up to 600 liters. A blend of añejo and extra añejo also counts as añejo.",
       "parents": ["Tequila"]
     },
     {
@@ -19,8 +79,14 @@
     {
       "name": "High-proof tequila (blanco)",
       "categoryType": "spirit",
-      "description": "Clear tequila bottled here at 50–55% alcohol by volume, with no added mellowing ingredients and less than two months in oak.",
-      "parents": ["Tequila (blanco)"]
+      "description": "Aged tequila filtered to remove its color, often with charcoal. Cristalino describes the treatment, not an age class under Mexico’s tequila standard.",
+      "parents": ["Tequila añejo"]
+    },
+    {
+      "name": "Tequila extra añejo",
+      "categoryType": "spirit",
+      "description": "Tequila aged for at least three years in oak vessels of up to 600 liters.",
+      "parents": ["Tequila"]
     },
     {
       "name": "Tequila joven (oro)",
