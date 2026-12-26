@@ -136,7 +136,11 @@ describe('getMappedCategories', () => {
     ).toEqual([
       {
         taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
-        categories: ['aged-demerara-rum', 'aged-jamaican-rum', 'moderately-aged-rum'],
+        categories: [
+          'demerara-rum-moderately-aged',
+          'jamaican-rum-moderately-aged',
+          'moderately-aged-rum',
+        ],
       },
     ]);
   });
@@ -227,20 +231,22 @@ describe('getSiblingGroups', () => {
         parent: 'rum',
         siblings: [
           'aged-cane-juice-rum',
-          'aged-demerara-rum',
-          'aged-jamaican-rum',
           'aged-rum',
+          'blended-multi-region-rum-clear',
+          'cane-juice-rum-unaged',
           'charanda',
+          'demerara-rum-151-proof',
+          'demerara-rum-moderately-aged',
           'flavored-rum',
           'fresh-cane-juice-rums',
-          'lightly-aged-filtered-rum',
+          'jamaican-overproof-rum-unaged',
+          'jamaican-rum-caramel-forward',
+          'jamaican-rum-moderately-aged',
+          'lightly-aged-and-filtered-rum',
           'moderately-aged-rum',
           'molasses-and-evaporated-cane-rums',
           'navy-strength-jamaican-rum',
           'navy-style-rum',
-          'overproof-demerara-rum',
-          'unaged-cane-juice-rum',
-          'unaged-jamaican-overproof-rum',
         ],
       },
     ]);
