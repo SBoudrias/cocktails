@@ -1,10 +1,11 @@
-import { getCategory, getCategoryTaxonomy } from '@cocktails/data/categories';
+import { getCategory } from '@cocktails/data/categories';
 import {
   getIngredientRecipeCounts,
   getIngredientsForCategory,
 } from '@cocktails/data/ingredients';
 import { getCategoryPageParams } from '@cocktails/data/params';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
+import { getTaxonomyNodes } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import FixBugCard from '#/components/card/FixBugCard';
@@ -50,12 +51,16 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const category = await getCategory(slug);
-  const [members, relatedRecipes, recipeCounts, taxonomy] = await Promise.all([
+  const [members, relatedRecipes, recipeCounts, taxonomyNodes] = await Promise.all([
     getIngredientsForCategory(category),
     getRecipeByCategory(category),
     getIngredientRecipeCounts(),
-    getCategoryTaxonomy(category),
+    getTaxonomyNodes(),
   ]);
+  // A category a taxonomy node defines has no file of its own: its definition
+  // lives in that taxonomy's file, where the fix-it card has to point.
+  const taxonomyNode = taxonomyNodes.get(category.slug);
+  const taxonomy = taxonomyNode ? { slug: taxonomyNode.taxonomySlug } : undefined;
 
   const videos = category.refs.filter((ref) => ref.type === 'youtube');
   const [firstVideo, ...additionalVideos] = videos;

@@ -223,7 +223,7 @@ impl.Bind(ref.component("data").operation("ingredient_substitution")) {
         impl.symbol("getsubstitutesforingredient::returns_undefined_for_a_solitary_bottle_of_a_parentless_category", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the solitary-bottle edge case."),
         impl.symbol("getsubstitutesforingredient::returns_undefined_for_an_ingredient_without_categories", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the no-category edge case."),
         impl.symbol("getsubstitutesforingredient::unions_across_a_sparse_category_and_a_populated_one", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards the category-union behavior."),
-        impl.symbol("getsubstitutesforingredient::lists_the_other_umeshu_bottles_for_every_umeshu_bottle", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards sibling grouping on a real category family.")
+        impl.symbol("getsubstitutesforingredient::lists_the_other_bottles_of_a_shared_canonical_category", file = "packages/data/src/modules/ingredients.test.ts", purpose = "Guards grouping several bottles under one shared canonical category.")
     ]
 }
 

@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { areSimilarNames, levenshtein } from './name-similarity';
 
@@ -110,8 +110,8 @@ describe('areSimilarNames properties', () => {
   // documented rule on the plain Levenshtein distance — distinct names at
   // least 4 long, at most 2 edits apart and at most a quarter of the longer
   // name changed. The band is an optimization; it must never change a verdict.
-  it('agrees with the plain Levenshtein rule', () => {
-    fc.assert(
+  it('agrees with the plain Levenshtein rule', async () => {
+    await fc.assert(
       fc.property(namePair, ([a, b]) => {
         const la = a.toLowerCase();
         const lb = b.toLowerCase();
@@ -129,8 +129,8 @@ describe('areSimilarNames properties', () => {
 
   // Invariant: similarity is symmetric, so the check-data scans that only
   // visit each pair once (i < j) never miss a pair in the other order.
-  it('is symmetric', () => {
-    fc.assert(
+  it('is symmetric', async () => {
+    await fc.assert(
       fc.property(namePair, ([a, b]) => {
         expect(areSimilarNames(a, b)).toBe(areSimilarNames(b, a));
       }),

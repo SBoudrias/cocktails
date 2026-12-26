@@ -46,7 +46,7 @@
       "name": "Whiskey (double oaked)",
       "categoryType": "spirit",
       "description": "Whiskey given a second rest in a fresh toasted and charred barrel, which lays maple, caramel and toasted-marshmallow oak over the spirit — Woodford Reserve Double Oaked is the archetype. The style crosses classes: bourbon, Tennessee and Irish whiskey all take the double treatment.",
-      "parents": ["Whiskey"],
+      "parents": ["Whiskey (Bourbon)"],
       "refs": [
         {
           "type": "youtube",

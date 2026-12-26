@@ -43,7 +43,7 @@
         },
         "packages::check-data::src::checks::report::approved-overlaps.test::normalizename::is_stable_under_casing_whitespace_and_trailing_punctuation_noise": {
           "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
-          "body_hash": "abe260dd44328dbbb9d1ba2c9367890ce69d9590d3b91f69b2c7163bd08c3e2d"
+          "body_hash": "2e12b7691861ecc8e1802ae568b75d507be3b3858b4a76001591d5b62ab8ee4a"
         }
       }
     },
@@ -89,23 +89,23 @@
       "verifier_symbols": {
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_every_bottle_sharing_any_of_the_ingredient_s_categories": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "a1f538beb0cf63e77797bc9b7e5f3611c86bd4c26a89b745c14bef5f05c76db9"
+          "body_hash": "187ccf2b7c29a35d56d011b3eff52eb6d1bcd9971166f294d5d25fb8f5f22563"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_substitution_friendly_sibling_categories_for_the_secondary_list": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "479cc603f84c5ce33825d19fe6eb1a1016c35b07cf212aad5aa1116763959af5"
+          "body_hash": "f32279fe2811a9aedc379b538416fb6d6963044fafc70daaa11fe9b2249ac813"
         },
-        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_the_other_umeshu_bottles_for_every_umeshu_bottle": {
+        "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_the_other_bottles_of_a_shared_canonical_category": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "ca61d8b8e2e28562c3447943b6ca94cc60603735c92b210e3d452ca6ee5163ce"
+          "body_hash": "cd597fb5c3aad13c65c9811ed53c703e8aee7d9062399d32315c98f8b596dd6f"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::orders_substitutes_by_recipe_count_most_used_first": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "a89e508bff1a9090b3bbf3bbfae968b24fece5d89884248aabce43301ed5e97f"
+          "body_hash": "f186c0c9c206549664df15eb7602c8aded6d401fe94122b0355e604fe537fdea"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::returns_undefined_for_a_solitary_bottle_of_a_parentless_category": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "5889e7da599af33b801ab98ac1b5c0260b815b48b4f70c7d6a74240281d294b1"
+          "body_hash": "bd5c7dda2dda76731627cd96858fba67ded34dce94accef8670124bc87debbee"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::returns_undefined_for_an_ingredient_without_categories": {
           "file": "packages/data/src/modules/ingredients.test.ts",
@@ -113,7 +113,7 @@
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::unions_across_a_sparse_category_and_a_populated_one": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "9ce37f0dd6660afeaf94edebd1c482635d6038cac5b6a27879e2d6f42bff8b64"
+          "body_hash": "6c1260880d7489598192c0437aaa89f71a8216aae95a09ede687fed767b8f7aa"
         }
       }
     },

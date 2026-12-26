@@ -224,11 +224,13 @@ describe('getTaxonomies', () => {
           "Whiskey (Bourbon)",
           "Whiskey (rye)",
           "Whiskey (straight corn)",
-          "Whiskey (double oaked)",
           "Whiskey (Irish)",
           "Whiskey (Japanese)",
           "Whisky (peated)",
           "Scotch",
+        ],
+        "Whiskey (Bourbon)": [
+          "Whiskey (double oaked)",
         ],
         "Whisky (peated)": [
           "Scotch (Islay)",

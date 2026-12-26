@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, it, expect } from 'vitest';
 import {
   APPLICATION_PRIORITIES,
@@ -300,8 +300,8 @@ describe('compareIngredients properties', () => {
   // Invariant: the comparator is antisymmetric — a sorts before b exactly
   // when b sorts after a — so no two lines can each claim to go first.
   // (Compared as booleans: a tie is 0 one way and -0 the other.)
-  it('is antisymmetric', () => {
-    fc.assert(
+  it('is antisymmetric', async () => {
+    await fc.assert(
       fc.property(ingredient, ingredient, (a, b) => {
         expect(compareIngredients(a, b) < 0).toBe(compareIngredients(b, a) > 0);
         expect(compareIngredients(a, b) > 0).toBe(compareIngredients(b, a) < 0);
@@ -311,13 +311,15 @@ describe('compareIngredients properties', () => {
 
   // Invariant: the comparator is transitive — if a goes no later than b and
   // b no later than c, a goes no later than c — so sorting has one answer.
-  it('is transitive', () => {
-    fc.assert(
-      fc.property(ingredient, ingredient, ingredient, (...lines) => {
-        const [a, b, c] = lines.toSorted(compareIngredients);
-        expect(compareIngredients(a!, b!)).toBeLessThanOrEqual(0);
-        expect(compareIngredients(b!, c!)).toBeLessThanOrEqual(0);
-        expect(compareIngredients(a!, c!)).toBeLessThanOrEqual(0);
+  it('is transitive', async () => {
+    await fc.assert(
+      // fast-check 5 hands the predicate an execution context after the
+      // generated values, so the lines are named rather than a rest tuple.
+      fc.property(ingredient, ingredient, ingredient, (a, b, c) => {
+        const [first, second, third] = [a, b, c].toSorted(compareIngredients);
+        expect(compareIngredients(first!, second!)).toBeLessThanOrEqual(0);
+        expect(compareIngredients(second!, third!)).toBeLessThanOrEqual(0);
+        expect(compareIngredients(first!, third!)).toBeLessThanOrEqual(0);
       }),
     );
   });
@@ -325,8 +327,8 @@ describe('compareIngredients properties', () => {
   // Invariant: the canonical order doesn't depend on the order a recipe file
   // lists its lines in (up to lines that tie), so check-data's auto-sort
   // settles in one pass instead of rewriting files back and forth.
-  it('sorts any shuffle of the same lines into the same order', () => {
-    fc.assert(
+  it('sorts any shuffle of the same lines into the same order', async () => {
+    await fc.assert(
       fc.property(
         fc
           .array(ingredient, { maxLength: 10 })
