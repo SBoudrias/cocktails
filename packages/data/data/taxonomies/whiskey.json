@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Whiskey",
-  "description": "Whiskey by style and origin, following the catalog's bottles: the American classes, double-oak finishing as a class of its own, Irish, Japanese and the Scotch family — Scotland's five types and five protected regions under Scotch, with peated cutting across them. Sources: US 27 CFR 5.22 standards of identity for bourbon, rye and corn whisky; the Scotch Whisky Regulations 2009 for the five types and five protected regions; Regulation (EU) 2019/787 Annex I, which requires at least three years in wooden casks; the 2021 Japanese labelling standard; and Anders Erickson's Scotch (2024) and bourbon (2025) guides. Classes the catalog does not group yet — single pot still Irish, Tennessee whiskey, wheat whiskey and American single malt — stay where their bottles sit.",
+  "description": "Whiskey styles by grain, aging and place of production. The definitions draw on 27 CFR § 5.143, the Scotch Whisky Regulations 2009, EU Regulation 2019/787, Japan’s 2021 industry standard and Anders Erickson’s whiskey guides.",
   "refs": [
     {
       "type": "youtube",
@@ -19,7 +19,7 @@
     {
       "name": "Whiskey (Bourbon)",
       "categoryType": "spirit",
-      "description": "American whiskey distilled from a mash of at least 51% corn and aged in new charred oak, which gives it caramel, vanilla and baking-spice sweetness. It goes into the barrel at no more than 62.5% ABV and is bottled at 40% or higher. The default pour for an Old Fashioned, Mint Julep or Whiskey Sour.",
+      "description": "American whiskey made from a grain mix that’s at least 51% corn and aged in new charred oak barrels. It doesn’t have to come from Kentucky.",
       "parents": ["Whiskey"],
       "refs": [
         {
@@ -33,19 +33,19 @@
     {
       "name": "Whiskey (rye)",
       "categoryType": "spirit",
-      "description": "American whiskey made from a mash of at least 51% rye grain: drier and spicier than bourbon, with black pepper, clove and rye-bread notes against less corn sweetness. It was the whiskey of the pre-prohibition era, which is why the Sazerac, Manhattan and Brooklyn taste most period-correct with it.",
+      "description": "American-style whiskey made from a grain mix that’s at least 51% rye and aged in new charred oak barrels. Rye can give it a peppery taste.",
       "parents": ["Whiskey"]
     },
     {
       "name": "Whiskey (straight corn)",
       "categoryType": "spirit",
-      "description": "American whisky from a mash of at least 80% corn, laid down in used or uncharred new oak rather than a fresh charred barrel — sweeter and rawer, all corn bread and vanilla. Two years or more in cask makes it straight; Mellow Corn is the archetype.",
+      "description": "Whiskey made from a grain mix that’s at least 80% corn, then aged for at least two years in used or uncharred new oak barrels.",
       "parents": ["Whiskey"]
     },
     {
       "name": "Whiskey (double oaked)",
       "categoryType": "spirit",
-      "description": "Whiskey given a second rest in a fresh toasted and charred barrel, which lays maple, caramel and toasted-marshmallow oak over the spirit — Woodford Reserve Double Oaked is the archetype. The style crosses classes: bourbon, Tennessee and Irish whiskey all take the double treatment.",
+      "description": "Whiskey aged in a second oak barrel after its initial aging. Woodford Reserve Double Oaked bourbon uses a deeply toasted, lightly charred second barrel.",
       "parents": ["Whiskey (Bourbon)"],
       "refs": [
         {
@@ -59,25 +59,25 @@
     {
       "name": "Whiskey (Irish)",
       "categoryType": "spirit",
-      "description": "Whiskey from Ireland, typically triple-distilled and unpeated: smooth, light and gently sweet, with green apple and vanilla over the grain. Bushmills and Powers are classic bottles. The spirit of an Irish Coffee and the softer half of a Cameron's Kick.",
+      "description": "Whiskey distilled on the island of Ireland and aged there in wooden casks for at least three years. Irish whiskey can be made from malted barley alone or with other grains.",
       "parents": ["Whiskey"]
     },
     {
       "name": "Whiskey (Japanese)",
       "categoryType": "spirit",
-      "description": "Japan's reading of the Scotch model: Suntory and Nikka as the founding houses, mizunara oak for sandalwood and incense, and a blending craft that makes Yamazaki and Hibiki. Under the 2021 labelling standard, Japanese whisky must be mashed, distilled and aged at least three years in Japan.",
+      "description": "Under Japan’s industry standard, this whisky is made and bottled in Japan. It must age there in wooden casks for at least three years.",
       "parents": ["Whiskey"]
     },
     {
       "name": "Whisky (peated)",
       "categoryType": "spirit",
-      "description": "Whisky kilned over burning peat, which smokes the barley and then the bottle with phenol — iodine and bandage on Islay, campfire and bacon further afield. A flavor family rather than a region: Islay is its capital, but Skye, Campbeltown, the Highlands and peated malts from outside Scotland belong here too.",
+      "description": "Whisky made with malt dried over burning peat, which gives the grain a smoky flavor. Distillers make peated whisky in Scotland and elsewhere.",
       "parents": ["Whiskey"]
     },
     {
       "name": "Scotch",
       "categoryType": "spirit",
-      "description": "Whisky distilled and aged at least three years in Scotland, from peaty, medicinal Islay malts to honeyed Speyside. The Rob Roy and Rusty Nail are its classics, and a peaty Islay split is what puts the smoke in a Penicillin.",
+      "description": "Whisky distilled in Scotland from malted barley, with other grains allowed. It ages in oak in Scotland for at least three years.",
       "parents": ["Whiskey"],
       "refs": [
         {
@@ -91,7 +91,7 @@
     {
       "name": "Scotch (single malt)",
       "categoryType": "spirit",
-      "description": "Scotch from one distillery, made only of malted barley in pot stills: the archetype of the drink, and the only Scotch that may name one of the five protected regions. Springbank, Macallan and Lagavulin are the shapes to know.",
+      "description": "Scotch whisky distilled in pot stills at one distillery, using malted barley as the only grain. It can come from several barrels or batches.",
       "parents": ["Scotch"],
       "refs": [
         {
@@ -105,7 +105,7 @@
     {
       "name": "Scotch (Islay)",
       "categoryType": "spirit",
-      "description": "Whisky from Islay, the southernmost of Scotland's five protected regions and its peated heartland: Caol Ila, Laphroaig, Bowmore and Port Charlotte, sea salt and iodine smoke over a long finish. The Penicillin is its cocktail.",
+      "description": "Single malt Scotch distilled on the island of Islay. Laphroaig is known for its peat smoke, but the protected name indicates place, not flavor.",
       "parents": ["Scotch (single malt)", "Whisky (peated)"],
       "refs": [
         {
@@ -119,7 +119,7 @@
     {
       "name": "Scotch (Speyside)",
       "categoryType": "spirit",
-      "description": "Scotland's densest cluster of distilleries, along the Spey and its tributaries: honeyed, orchard-fruit malts, rarely peated — Macallan, Glenfiddich and Glen Grant.",
+      "description": "Single malt Scotch distilled in Scotland’s protected Speyside region, around the River Spey. Glenfiddich is one example of the region’s fruitier whiskies.",
       "parents": ["Scotch (single malt)"],
       "refs": [
         {
@@ -133,7 +133,7 @@
     {
       "name": "Scotch (Highland)",
       "categoryType": "spirit",
-      "description": "The largest protected region, the north and west of the mainland: Scotland's widest range of styles, from heathery and honeyed to coastal and faintly smoky — Oban, Clynelish and Glenmorangie.",
+      "description": "Single malt Scotch distilled in the protected Highland region of Scotland. The name covers a wide range of flavors and identifies where the whisky was distilled.",
       "parents": ["Scotch (single malt)"],
       "refs": [
         {
@@ -147,7 +147,7 @@
     {
       "name": "Scotch (Lowland)",
       "categoryType": "spirit",
-      "description": "The south of Scotland, Glasgow and Edinburgh included: light, grassy and gentle malts, often triple-distilled — Auchentoshan and Glenkinchie are the archetypes.",
+      "description": "Single malt Scotch distilled in the protected Lowland region in southern Scotland. Auchentoshan, near Glasgow, is one example.",
       "parents": ["Scotch (single malt)"],
       "refs": [
         {
@@ -161,7 +161,7 @@
     {
       "name": "Scotch (Campbeltown)",
       "categoryType": "spirit",
-      "description": "The Kintyre peninsula that was Scotland's whisky capital before Prohibition: a handful of distilleries left, with oily, briny, faintly smoky malts — Springbank, Kilkerran and Glen Scotia.",
+      "description": "Single malt Scotch distilled in the protected Campbeltown area on Scotland’s Kintyre peninsula. Springbank is one example.",
       "parents": ["Scotch (single malt)"],
       "refs": [
         {
@@ -175,7 +175,7 @@
     {
       "name": "Scotch (single grain)",
       "categoryType": "spirit",
-      "description": "Scotch from one distillery, from grain other than malted barley — wheat or corn, usually in a column still. Lighter and softer than any single malt, and rarely bottled on its own: most grain whisky goes into blends.",
+      "description": "Scotch whisky from one distillery that doesn’t qualify as single malt. It can contain several grains, such as wheat or corn alongside malted barley.",
       "parents": ["Scotch"],
       "refs": [
         {
@@ -189,7 +189,7 @@
     {
       "name": "Scotch (blended malt)",
       "categoryType": "spirit",
-      "description": "A marriage of single malt whiskies from two or more distilleries, with no grain whisky in the bottle — the old name was vatted malt. Monkey Shoulder and Naked Grouse are the archetypes.",
+      "description": "A blend of single malt Scotch whiskies from two or more distilleries, with no single grain whisky added. Monkey Shoulder is one example.",
       "parents": ["Scotch"],
       "refs": [
         {
@@ -203,7 +203,7 @@
     {
       "name": "Scotch (blended grain)",
       "categoryType": "spirit",
-      "description": "A blend of grain whiskies from two or more distilleries, with no malt in the bottle: soft, sweet and rarely bottled — grain whisky is usually the quiet backbone of a blended Scotch instead.",
+      "description": "A blend of single grain Scotch whiskies from two or more distilleries, with no single malt whisky added.",
       "parents": ["Scotch"],
       "refs": [
         {
@@ -217,7 +217,7 @@
     {
       "name": "Scotch (blended)",
       "categoryType": "spirit",
-      "description": "A blend of single malt and grain Scotch whiskies: lighter, softer and more consistent than any single malt, which is exactly what a cocktail calls for. The Blood and Sand and Penicillin are its territory.",
+      "description": "A blend that combines single malt Scotch with single grain Scotch. The Famous Grouse is one example.",
       "parents": ["Scotch"],
       "refs": [
         {

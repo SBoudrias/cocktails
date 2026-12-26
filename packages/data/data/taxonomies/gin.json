@@ -14,7 +14,7 @@
     {
       "name": "Old Tom gin",
       "categoryType": "spirit",
-      "description": "The 19th-century gin that sits between genever and London dry — lightly sweetened, softer and rounder than a dry gin, recovered from old bartender's manuals. Hayman's Old Tom and Ransom are the archetypes, and the Martinez is its drink.",
+      "description": "A historical style of gin, usually softer and sometimes sweetened. Scofflaw Old Tom is one example; the style appears in classic recipes such as the Martinez.",
       "parents": ["Gin"],
       "refs": [
         {
@@ -28,7 +28,7 @@
     {
       "name": "London dry gin",
       "categoryType": "spirit",
-      "description": "The benchmark gin style: unsweetened, juniper-forward and built on a charge of citrus peel and coriander, produced anywhere in the world despite the name. Beefeater and Tanqueray are the archetypes. The gin of a classic Martini, Negroni, Gimlet and Tom Collins.",
+      "description": "Juniper-led gin that gets all its flavor from distilling with plants and spices. It has no added coloring, and the name doesn’t require it to be made in London.",
       "parents": ["Gin"],
       "refs": [
         {
@@ -42,7 +42,7 @@
     {
       "name": "Dry gin",
       "categoryType": "spirit",
-      "description": "Unsweetened, juniper-led gin outside the London dry family — typically modern botanical showcase styles like The Botanist Islay or Japan's Roku, built around regional botanicals rather than the classic juniper-citrus spine.",
+      "description": "Gin with no more than 0.1 grams of added sweetener per liter, expressed as sugar. This group covers dry styles outside London dry, such as The Botanist.",
       "parents": ["Gin"],
       "refs": [
         {
@@ -56,7 +56,7 @@
     {
       "name": "Gin (Plymouth)",
       "categoryType": "spirit",
-      "description": "A style of gin historically made only in Plymouth, England — softer and slightly sweeter than London dry, with less juniper bite and an earthy, rooty background. One distillery still holds the name. The original spec of many Victorian classics, and a distinctly smooth Martini.",
+      "description": "Gin made in Plymouth, England. The classic bottling has a softer juniper taste and an earthy note from roots in the recipe.",
       "parents": ["Gin"],
       "refs": [
         {
@@ -70,7 +70,7 @@
     {
       "name": "Gin (navy strength)",
       "categoryType": "spirit",
-      "description": "Gin bottled at 57.15% ABV or more — naval proof, the strength at which gunpowder wet with the spirit still ignites. Assertive, spicy and strong enough to carry a Gimlet or Negroni on its own; Plymouth Navy Strength, Hayman's Royal Dock and Perry's Tot are the archetypes.",
+      "description": "Gin bottled stronger than standard gin, traditionally around 57% alcohol by volume or higher. Plymouth Navy Strength is one example.",
       "parents": ["Gin"],
       "refs": [
         {
@@ -84,7 +84,7 @@
     {
       "name": "Gin (New American)",
       "categoryType": "spirit",
-      "description": "The American craft gin wave: juniper pulled back behind a regional botanical bill — grapefruit peel, fennel, sage, lavender — in a softer, fuller-bodied frame. Aviation, St. George Terroir and Dorothy Parker are the archetypes.",
+      "description": "A modern gin style that gives other plants and spices room to stand alongside juniper. St. George Terroir, for example, uses Douglas fir and sage.",
       "parents": ["Gin"],
       "refs": [
         {
@@ -98,7 +98,7 @@
     {
       "name": "Gin (barrel aged)",
       "categoryType": "spirit",
-      "description": "Gin rested weeks to months in wood — usually ex-bourbon or refill casks — picking up vanilla, caramel and oak tannin that round off the juniper and color the spirit gold. Bourbon-barreled Big Gin and St. George Dry Rye Reposado are the archetypes.",
+      "description": "Gin rested in a wooden barrel after distillation. The wood can add color and flavors such as vanilla or toasted oak, alongside the gin’s juniper.",
       "parents": ["Gin"],
       "refs": [
         {
