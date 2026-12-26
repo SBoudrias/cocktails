@@ -1,5 +1,10 @@
 import type { Category, Taxonomy } from '@cocktails/data';
-import { getCategory, getCoveredCategories } from '@cocktails/data/categories';
+import {
+  getCategory,
+  getCoveredCategories,
+  getDirectChildCategories,
+  getMappedCategories,
+} from '@cocktails/data/categories';
 import {
   getCategoryBottleCounts,
   getTaxonomyNodeCounts,
@@ -17,7 +22,6 @@ import TaxonomyTree, {
 } from '#/components/TaxonomyTree';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
-import TaxonomyDescription from './TaxonomyDescription';
 
 type Params = { slug: string };
 
@@ -84,6 +88,55 @@ function buildSections({
   return sections;
 }
 
+/**
+ * Walk every subcategory below a taxonomy node that lives outside this
+ * taxonomy's own node list (e.g. regional/proof variants filed under a node
+ * via `parents`), returning the nested tree along with every discovered
+ * category so their bottle counts can be fetched in one batch.
+ */
+async function collectExternalChildren(
+  category: Category,
+  taxonomySlugs: Set<string>,
+  ancestors: Set<string>,
+  discovered: Map<string, Category>,
+): Promise<TaxonomyTreeItem[]> {
+  const directChildren = await getDirectChildCategories(category);
+  const external = directChildren.filter(
+    (child) => !taxonomySlugs.has(child.slug) && !ancestors.has(child.slug),
+  );
+
+  return Promise.all(
+    external.map(async (child) => {
+      discovered.set(child.slug, child);
+      const nextAncestors = new Set(ancestors).add(child.slug);
+      return {
+        category: child,
+        bottleCount: 0,
+        children: await collectExternalChildren(
+          child,
+          taxonomySlugs,
+          nextAncestors,
+          discovered,
+        ),
+      };
+    }),
+  );
+}
+
+/** Populate bottle counts across nested external/mapped tree items in place. */
+function applyBottleCounts(
+  items: TaxonomyTreeItem[],
+  counts: Map<string, number>,
+  taxonomySlugs: Set<string>,
+) {
+  for (const item of items) {
+    if (!taxonomySlugs.has(item.category.slug)) {
+      item.bottleCount = counts.get(item.category.slug) ?? 0;
+    }
+    applyBottleCounts(item.children, counts, taxonomySlugs);
+  }
+}
+
 export async function generateStaticParams(): Promise<Params[]> {
   return getTaxonomyPageParams();
 }
@@ -127,19 +180,69 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
       getMappedTaxonomies(taxonomy),
     ]);
 
-  const coverCounts =
-    coveredCategories.length > 0
-      ? await getCategoryBottleCounts(coveredCategories)
+  const taxonomySlugs = new Set(taxonomy.nodes.map((node) => node.slug));
+  const extraCategories = new Map<string, Category>();
+
+  const nodes: NodeTreeItem[] = await Promise.all(
+    nodeCategories.map(async ({ node, category }) => {
+      const [externalChildren, mappings] = await Promise.all([
+        collectExternalChildren(
+          category,
+          taxonomySlugs,
+          new Set([category.slug]),
+          extraCategories,
+        ),
+        getMappedCategories(category),
+      ]);
+
+      const seenChildSlugs = new Set(
+        externalChildren.map((child) => child.category.slug),
+      );
+      const mappedChildren: TaxonomyTreeItem[] = [];
+      for (const { taxonomy: sourceTaxonomy, categories: mappedCategories } of mappings) {
+        for (const mapped of mappedCategories) {
+          if (taxonomySlugs.has(mapped.slug) || seenChildSlugs.has(mapped.slug)) {
+            continue;
+          }
+          seenChildSlugs.add(mapped.slug);
+          extraCategories.set(mapped.slug, mapped);
+          mappedChildren.push({
+            category: mapped,
+            bottleCount: 0,
+            children: [],
+            sourceTaxonomy,
+          });
+        }
+      }
+
+      return {
+        node,
+        treeItem: {
+          category,
+          bottleCount: nodeCounts.get(node.slug) ?? 0,
+          children: [...externalChildren, ...mappedChildren],
+        },
+      };
+    }),
+  );
+
+  const categoriesToCount = [
+    ...new Map(
+      [...coveredCategories, ...extraCategories.values()].map(
+        (category) => [category.slug, category] as const,
+      ),
+    ).values(),
+  ];
+  const extraCounts =
+    categoriesToCount.length > 0
+      ? await getCategoryBottleCounts(categoriesToCount)
       : new Map<string, number>();
 
-  const nodes: NodeTreeItem[] = nodeCategories.map(({ node, category }) => ({
-    node,
-    treeItem: {
-      category,
-      bottleCount: nodeCounts.get(node.slug) ?? 0,
-      children: [],
-    },
-  }));
+  applyBottleCounts(
+    nodes.map(({ treeItem }) => treeItem),
+    extraCounts,
+    taxonomySlugs,
+  );
 
   // The taxonomy's own hierarchy: each node hangs under every taxonomy node
   // its parents name (a node naming two nodes appears under both), and the
@@ -162,10 +265,9 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
   const sections = buildSections({
     rootNodes,
     coveredCategories,
-    coverCounts,
+    coverCounts: extraCounts,
     fallbackHeader: coverLabel ? `${coverLabel} categories` : 'Categories',
   });
-  const categoryCount = nodes.length;
   const videos = taxonomy.refs.filter((ref) => ref.type === 'youtube');
   const [firstVideo, ...additionalVideos] = videos;
 
@@ -174,27 +276,24 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
       <AppHeader
         title={taxonomy.name}
         underTitle={
-          <CategoryChips
-            groups={[
-              {
-                label: 'Covered categories',
-                categories: coveredCategories,
-                countLabel: `${categoryCount} ${categoryCount === 1 ? 'category' : 'categories'}`,
-              },
-              {
-                label: 'Mapped taxonomies',
-                caption: 'Maps to',
-                taxonomies: mappedTaxonomies,
-              },
-            ]}
-          />
+          mappedTaxonomies.length > 0 ? (
+            <CategoryChips
+              groups={[
+                {
+                  label: 'Mapped taxonomies',
+                  caption: 'Maps to',
+                  taxonomies: mappedTaxonomies,
+                },
+              ]}
+            />
+          ) : undefined
         }
       />
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {taxonomy.description && (
         <Card m={1}>
           <CardContent className="py-3">
-            <TaxonomyDescription text={taxonomy.description} />
+            <p className="leading-snug text-foreground/80">{taxonomy.description}</p>
           </CardContent>
         </Card>
       )}

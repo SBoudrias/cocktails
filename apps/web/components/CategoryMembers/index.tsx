@@ -1,8 +1,8 @@
 import type { Category, RootIngredient } from '@cocktails/data';
 import { useId } from 'react';
+import { CategoryBottlesSheet } from '#/components/CategoryBottlesDrawer';
 import { LinkListItem } from '#/components/list/LinkList';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
-import ListDrawer from '#/components/ListDrawer';
 import { List, ListSubheader } from '#/components/ui/list';
 import { ingredientHasData } from '#/modules/hasData';
 import { getIngredientUrl } from '#/modules/url';
@@ -73,21 +73,47 @@ export default function CategoryMembers({
 
   if (members.length === 0) return null;
 
-  // The small-category shape: today's plain list, unchanged.
+  const sheetTitle = `${category.name} bottles`;
+  const sheetDescription = `Every bottle filed under ${category.name}, its child categories included — the most-used first.`;
+  const sheetBody = (
+    <List>
+      <li>
+        <List role="group" aria-labelledby={`${headerId}-sheet`}>
+          <li>
+            <ListSubheader>
+              <MemberListHeader id={`${headerId}-sheet`} header={header} />
+            </ListSubheader>
+          </li>
+          <div className="surface">
+            {members.map((member) => renderMember(member, recipeCounts))}
+          </div>
+        </List>
+      </li>
+    </List>
+  );
+
+  // The small-category shape: today's plain list, plus the shared bottle
+  // drawer mounted without a duplicate trigger so tapping the active category
+  // in the hierarchy card still pulls up the bottle sheet.
   if (members.length <= INLINE_MEMBER_LIMIT) {
     return (
-      <List>
-        <li>
-          <List role="group" aria-labelledby={headerId}>
-            <StickyGroupHeader id={`${headerId}-header`}>
-              <MemberListHeader id={headerId} header={header} />
-            </StickyGroupHeader>
-            <div className="surface">
-              {members.map((member) => renderMember(member, recipeCounts))}
-            </div>
-          </List>
-        </li>
-      </List>
+      <>
+        <List>
+          <li>
+            <List role="group" aria-labelledby={headerId}>
+              <StickyGroupHeader id={`${headerId}-header`}>
+                <MemberListHeader id={headerId} header={header} />
+              </StickyGroupHeader>
+              <div className="surface">
+                {members.map((member) => renderMember(member, recipeCounts))}
+              </div>
+            </List>
+          </li>
+        </List>
+        <CategoryBottlesSheet title={sheetTitle} description={sheetDescription}>
+          {sheetBody}
+        </CategoryBottlesSheet>
+      </>
     );
   }
 
@@ -105,28 +131,15 @@ export default function CategoryMembers({
           <div className="surface">
             {preview.map((member) => renderMember(member, recipeCounts))}
             <li>
-              <ListDrawer
-                title={`${category.name} bottles`}
-                description={`Every bottle filed under ${category.name}, its child categories included — the most-used first.`}
+              <CategoryBottlesSheet
+                title={sheetTitle}
+                description={sheetDescription}
                 keepContentMounted
                 trigger={`See all ${members.length} bottles`}
                 triggerClassName="flex w-full items-center justify-center gap-1 px-4 py-3 text-sm font-medium text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
               >
-                <List>
-                  <li>
-                    <List role="group" aria-labelledby={`${headerId}-sheet`}>
-                      <li>
-                        <ListSubheader>
-                          <MemberListHeader id={`${headerId}-sheet`} header={header} />
-                        </ListSubheader>
-                      </li>
-                      <div className="surface">
-                        {members.map((member) => renderMember(member, recipeCounts))}
-                      </div>
-                    </List>
-                  </li>
-                </List>
-              </ListDrawer>
+                {sheetBody}
+              </CategoryBottlesSheet>
             </li>
           </div>
         </List>

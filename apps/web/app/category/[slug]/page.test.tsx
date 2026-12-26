@@ -16,6 +16,8 @@ import {
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
+import { getTaxonomies } from '@cocktails/data/taxonomies';
+import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -50,6 +52,10 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipeByCategory: vi.fn(),
+}));
+vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
+  ...(await importOriginal<typeof TaxonomiesModule>()),
+  getTaxonomies: vi.fn(),
 }));
 
 /**
@@ -172,6 +178,7 @@ beforeEach(() => {
   vi.mocked(getRecipeByCategory).mockResolvedValue(testRecipes);
   vi.mocked(getCategoryTaxonomy).mockResolvedValue(undefined);
   vi.mocked(getCategoryBottleCounts).mockResolvedValue(new Map());
+  vi.mocked(getTaxonomies).mockResolvedValue([]);
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
 });
 
@@ -418,12 +425,106 @@ describe('CategoryPage', () => {
       }
     });
 
-    it('chips what the other taxonomy calls the category', async () => {
+    it('opens the bottle drawer when clicking the active category row in the hierarchy card', async () => {
+      vi.mocked(getIngredientsForCategory).mockResolvedValue(bigMembers);
+      vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
+      const { user } = await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      const activeButton = within(hierarchy).getByRole('button', {
+        name: `${TEST_BIG_CATEGORY.name} ${bigMembers.length} bottles`,
+      });
+      await user.click(activeButton);
+
+      const dialog = await screen.findByRole('dialog', {
+        name: `${TEST_BIG_CATEGORY.name} bottles`,
+      });
+      expect(within(dialog).getAllByRole('link')).toHaveLength(bigMembers.length);
+    });
+
+    it('opens the bottle drawer from the active category row even on a small category', async () => {
+      const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const activeButton = within(hierarchyGroup()).getByRole('button', {
+        name: `${TEST_CATEGORY.name} ${testMembers.length} bottles`,
+      });
+      await user.click(activeButton);
+
+      const dialog = await screen.findByRole('dialog', {
+        name: `${TEST_CATEGORY.name} bottles`,
+      });
+      expect(within(dialog).getAllByRole('link')).toHaveLength(testMembers.length);
+    });
+
+    it('renders the active category as non-interactive text when it holds zero bottles', async () => {
+      vi.mocked(getIngredientsForCategory).mockResolvedValue([]);
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      expect(within(hierarchy).getByText(TEST_CATEGORY.name)).toBeInTheDocument();
+      expect(within(hierarchy).getByText('0 bottles')).toBeInTheDocument();
+      expect(
+        within(hierarchy).queryByRole('button', { name: new RegExp(TEST_CATEGORY.name) }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('lists the covering taxonomy systems instead of merged subcategories on a taxonomy cover category', async () => {
+      const scTaxonomy = {
+        name: "Test Smuggler's Cove",
+        slug: 'test-smugglers-cove',
+        covers: [bigCategory.name],
+        nodes: [],
+        refs: [],
+      };
+      const mtTaxonomy = {
+        name: 'Test Minimalist Tiki',
+        slug: 'test-minimalist-tiki',
+        covers: [bigCategory.name],
+        nodes: [],
+        refs: [],
+      };
+      vi.mocked(getTaxonomies).mockResolvedValue([scTaxonomy, mtTaxonomy]);
+      vi.mocked(getCategoryTaxonomies).mockResolvedValue([
+        { name: mtTaxonomy.name, slug: mtTaxonomy.slug },
+        { name: scTaxonomy.name, slug: scTaxonomy.slug },
+      ]);
+      vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
+
+      await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      const taxonomyList = within(hierarchy).getByRole('list', {
+        name: 'Taxonomy systems',
+      });
+      expect(
+        within(taxonomyList).getByRole('link', { name: mtTaxonomy.name }),
+      ).toHaveAttribute('href', getTaxonomyUrl(mtTaxonomy));
+      expect(
+        within(taxonomyList).getByRole('link', { name: scTaxonomy.name }),
+      ).toHaveAttribute('href', getTaxonomyUrl(scTaxonomy));
+
+      // Merged subcategories are suppressed on a cover category, and the
+      // covering taxonomies are not duplicated in the card header.
+      expect(
+        within(hierarchy).queryByRole('list', { name: 'Direct subcategories' }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(hierarchy).getAllByRole('link', { name: scTaxonomy.name }),
+      ).toHaveLength(1);
+    });
+
+    it('chips what the other taxonomy calls the category using singular/plural equivalent labels', async () => {
       const mappedStyle = category('Test mapped style');
+      const otherMappedOne = category('Test other mapped one');
+      const otherMappedTwo = category('Test other mapped two');
       vi.mocked(getMappedCategories).mockResolvedValue([
         {
           taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
           categories: [mappedStyle],
+        },
+        {
+          taxonomy: { name: "Test Smuggler's Cove", slug: 'test-smugglers-cove' },
+          categories: [otherMappedOne, otherMappedTwo],
         },
       ]);
 
@@ -431,11 +532,20 @@ describe('CategoryPage', () => {
 
       const hierarchy = hierarchyGroup();
       expect(
-        within(hierarchy).getByText('Also called in Test Minimalist Tiki'),
+        within(hierarchy).getByText('Test Minimalist Tiki equivalent'),
       ).toBeInTheDocument();
       expect(
         within(hierarchy).getByRole('link', { name: mappedStyle.name }),
       ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
+      expect(
+        within(hierarchy).getByText("Test Smuggler's Cove equivalents"),
+      ).toBeInTheDocument();
+      expect(
+        within(hierarchy).getByRole('link', { name: otherMappedOne.name }),
+      ).toHaveAttribute('href', getCategoryUrl(otherMappedOne));
+      expect(
+        within(hierarchy).getByRole('link', { name: otherMappedTwo.name }),
+      ).toHaveAttribute('href', getCategoryUrl(otherMappedTwo));
     });
 
     /** The category page's hierarchy when its parents have siblings to show. */

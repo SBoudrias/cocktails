@@ -9,6 +9,7 @@ import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
+import { CategoryBottlesDrawerProvider } from '#/components/CategoryBottlesDrawer';
 import CategoryHierarchy from '#/components/CategoryHierarchy';
 import { getCategoryHierarchy } from '#/components/CategoryHierarchy/load';
 import CategoryMembers from '#/components/CategoryMembers';
@@ -76,12 +77,14 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
           </CardContent>
         </Card>
       )}
-      {hierarchy && <CategoryHierarchy data={hierarchy} />}
-      <CategoryMembers
-        category={category}
-        members={members}
-        recipeCounts={recipeCounts}
-      />
+      <CategoryBottlesDrawerProvider>
+        {hierarchy && <CategoryHierarchy data={hierarchy} />}
+        <CategoryMembers
+          category={category}
+          members={members}
+          recipeCounts={recipeCounts}
+        />
+      </CategoryBottlesDrawerProvider>
       {additionalVideos.length > 0 && (
         <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
       )}

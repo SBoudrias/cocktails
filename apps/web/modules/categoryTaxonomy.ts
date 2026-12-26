@@ -15,8 +15,6 @@ export type CategoryChipGroup = {
   label: string;
   /** The categories chipped, in page order. */
   categories?: Category[];
-  /** A quiet chip stating a fact about the group, e.g. "21 categories". */
-  countLabel?: string;
   /** Words before the taxonomy chips, e.g. "Maps to". */
   caption?: string;
   /** Taxonomies chipped as links to their pages. */
