@@ -6,6 +6,7 @@ import {
   getSiblingGroups,
 } from '@cocktails/data/categories';
 import { getCategoryBottleCounts } from '@cocktails/data/ingredients';
+import { getTaxonomies } from '@cocktails/data/taxonomies';
 
 /**
  * A category's ancestor paths: the chain from a root down to each parent, so
@@ -39,8 +40,15 @@ export type CategoryHierarchyData = {
   bottleCount: number;
   /** The ancestor trails above the category, one per parent path. */
   chains: Category[][];
-  /** The direct subcategories, most populated first, with their counts. */
+  /** The direct subcategories, most populated first, with their counts.
+   * Left empty on taxonomy-cover categories, which list their covering
+   * taxonomy systems instead of merging every system's classes together. */
   children: CategoryWithCount[];
+  /** Taxonomies that cover this top-level spirit (e.g. Smuggler's Cove &
+   * Minimalist Tiki on Rum, Agave on Tequila/Mezcal). When non-empty, the
+   * card lists these taxonomy systems under the active category instead of
+   * flattening all their child classes into one list. */
+  coveringTaxonomies: TaxonomyRef[];
   /** Sibling counts per parent whose children substitute for each other. */
   siblingGroups: { parent: Category; siblingCount: number }[];
   taxonomies: TaxonomyRef[];
@@ -58,12 +66,22 @@ export async function getCategoryHierarchy(
   category: Category,
   bottleCount: number,
 ): Promise<CategoryHierarchyData | undefined> {
-  const [childCategories, rawSiblingGroups, taxonomies, mappings] = await Promise.all([
-    getDirectChildCategories(category),
+  const [allTaxonomies, rawSiblingGroups, taxonomies, mappings] = await Promise.all([
+    getTaxonomies(),
     getSiblingGroups(category),
     getCategoryTaxonomies(category),
     getMappedCategories(category),
   ]);
+
+  const coveringTaxonomies: TaxonomyRef[] = allTaxonomies
+    .filter((taxonomy) => taxonomy.covers?.includes(category.name))
+    .map(({ name, slug }) => ({ name, slug }))
+    .toSorted((a, b) => a.name.localeCompare(b.name));
+
+  // A cover category (like Rum, Tequila, Gin, Whiskey) lists the taxonomy
+  // systems applied to it instead of merging every system's children together.
+  const childCategories =
+    coveringTaxonomies.length > 0 ? [] : await getDirectChildCategories(category);
 
   const chains = ancestorChains(category);
   const siblingGroups = rawSiblingGroups.map(({ parent, siblings }) => ({
@@ -74,6 +92,7 @@ export async function getCategoryHierarchy(
   if (
     chains.length === 0 &&
     childCategories.length === 0 &&
+    coveringTaxonomies.length === 0 &&
     siblingGroups.length === 0 &&
     taxonomies.length === 0 &&
     mappings.length === 0
@@ -100,6 +119,7 @@ export async function getCategoryHierarchy(
     bottleCount,
     chains,
     children,
+    coveringTaxonomies,
     siblingGroups,
     taxonomies,
     mappings,
