@@ -128,11 +128,10 @@ export function LinkList<const T>({
   headerMode?: HeaderMode;
 }) {
   const groups = useMemo(() => {
-    const {
-      groupBy = () => header,
-      sortItemBy = () => 0,
-      sortHeaderBy = (a: string, b: string) => a.localeCompare(b),
-    } = config ?? {};
+    const groupBy = config?.groupBy ?? (() => header);
+    const sortItemBy = config?.sortItemBy ?? (() => 0);
+    const sortHeaderBy =
+      config?.sortHeaderBy ?? ((a: string, b: string) => a.localeCompare(b));
 
     const groupedItems = Object.groupBy(items, groupBy);
 
