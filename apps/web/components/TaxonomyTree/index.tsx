@@ -24,8 +24,7 @@ export type TaxonomyTreeItem = {
  * One section of the taxonomy tree: a sticky header over a single `.surface`
  * block of rows. When `category` is set (a covered category like Rum, Tequila,
  * Mezcal, or Whiskey), the header's right edge links to that category page
- * with its bottle count; otherwise the right edge stays empty (the category
- * count already lives in the header chips).
+ * with its bottle count; otherwise the right edge stays empty.
  */
 export type TaxonomyTreeSection = {
   title: string;

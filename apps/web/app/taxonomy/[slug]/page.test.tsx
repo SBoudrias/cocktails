@@ -646,35 +646,52 @@ describe('TaxonomyPage', () => {
       expect(leafLink.closest('.surface')).toBe(metaLink.closest('.surface'));
     });
 
-    it('nests subcategories outside the taxonomy and mapped classes from other taxonomies under each node', async () => {
+    it('nests subcategories outside the taxonomy recursively and mapped classes from other taxonomies under each node', async () => {
       const barbadosVariant = category('Test aged blend (Barbados)', {
         parents: [agedBlend],
       });
       const jamaicaVariant = category('Test aged blend (Jamaica)', {
         parents: [agedBlend],
       });
+      const jamaicaOverproof = category('Test aged blend (Jamaica overproof)', {
+        parents: [jamaicaVariant],
+      });
       const mappedEquivalent = category('Test aged Demerara style');
+      const columnMappedEquivalent = category('Test column mapped style');
 
-      vi.mocked(getDirectChildCategories).mockImplementation(async (parent) =>
-        parent.slug === agedBlend.slug ? [jamaicaVariant, barbadosVariant] : [],
-      );
-      vi.mocked(getMappedCategories).mockImplementation(async (node) =>
-        node.slug === agedBlend.slug
-          ? [
-              {
-                taxonomy: { name: flatTaxonomy.name, slug: flatTaxonomy.slug },
-                categories: [mappedEquivalent],
-              },
-            ]
-          : [],
-      );
+      vi.mocked(getDirectChildCategories).mockImplementation(async (parent) => {
+        if (parent.slug === agedBlend.slug) return [jamaicaVariant, barbadosVariant];
+        if (parent.slug === jamaicaVariant.slug) return [jamaicaOverproof];
+        return [];
+      });
+      vi.mocked(getMappedCategories).mockImplementation(async (node) => {
+        if (node.slug === agedBlend.slug) {
+          return [
+            {
+              taxonomy: { name: flatTaxonomy.name, slug: flatTaxonomy.slug },
+              categories: [mappedEquivalent],
+            },
+          ];
+        }
+        if (node.slug === columnStill.slug) {
+          return [
+            {
+              taxonomy: { name: flatTaxonomy.name, slug: flatTaxonomy.slug },
+              categories: [columnMappedEquivalent],
+            },
+          ];
+        }
+        return [];
+      });
       vi.mocked(getCategoryBottleCounts).mockImplementation(
         async (categories) =>
           new Map(
             categories.map((entry) => {
               if (entry.slug === barbadosVariant.slug) return [entry.slug, 4];
               if (entry.slug === jamaicaVariant.slug) return [entry.slug, 7];
+              if (entry.slug === jamaicaOverproof.slug) return [entry.slug, 2];
               if (entry.slug === mappedEquivalent.slug) return [entry.slug, 12];
+              if (entry.slug === columnMappedEquivalent.slug) return [entry.slug, 6];
               return [entry.slug, coverCountsBySlug.get(entry.slug) ?? 0];
             }),
           ),
@@ -684,20 +701,36 @@ describe('TaxonomyPage', () => {
 
       const rumGroup = screen.getByRole('group', { name: cover.name });
       const agedBlendLink = rowLink(rumGroup, agedBlend, agedBlendMembers.length);
+      const columnStillLink = rowLink(rumGroup, columnStill, columnStillMembers.length);
       const barbadosLink = rowLink(rumGroup, barbadosVariant, 4);
       const jamaicaLink = rowLink(rumGroup, jamaicaVariant, 7);
+      const jamaicaOverproofLink = rowLink(rumGroup, jamaicaOverproof, 2);
       const mappedLink = within(rumGroup).getByRole('link', {
         name: `${mappedEquivalent.name} ${flatTaxonomy.name} 12`,
       });
+      const columnMappedLink = within(rumGroup).getByRole('link', {
+        name: `${columnMappedEquivalent.name} ${flatTaxonomy.name} 6`,
+      });
 
-      // All three nested rows step in to depth 2 (pl-10) inside the same
-      // surface block: native variants lead alphabetically, then mapped
-      // equivalents labelled with their source taxonomy.
-      for (const link of [barbadosLink, jamaicaLink, mappedLink]) {
+      // Depth-2 external variants and mapped equivalents step in to pl-10, and
+      // a depth-3 recursive grandchild steps in to pl-12 inside the same surface.
+      for (const link of [barbadosLink, jamaicaLink, mappedLink, columnMappedLink]) {
         expect(link).toHaveClass('pl-10');
         expect(link.closest('.surface')).toBe(agedBlendLink.closest('.surface'));
       }
+      expect(jamaicaOverproofLink).toHaveClass('pl-12');
+      expect(jamaicaOverproofLink.closest('.surface')).toBe(
+        agedBlendLink.closest('.surface'),
+      );
       expect(mappedLink).toHaveAttribute('href', getCategoryUrl(mappedEquivalent));
+
+      // Native/external parent rows get the subtle parent highlight, while a
+      // leaf node whose only nested rows are cross-taxonomy equivalents stays
+      // unhighlighted.
+      expect(agedBlendLink).toHaveClass('bg-primary/6');
+      expect(jamaicaLink).toHaveClass('bg-primary/6');
+      expect(columnStillLink).not.toHaveClass('bg-primary/6');
+
       expect(
         agedBlendLink.compareDocumentPosition(barbadosLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
@@ -707,7 +740,11 @@ describe('TaxonomyPage', () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
       expect(
-        jamaicaLink.compareDocumentPosition(mappedLink) &
+        jamaicaLink.compareDocumentPosition(jamaicaOverproofLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        jamaicaOverproofLink.compareDocumentPosition(mappedLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });

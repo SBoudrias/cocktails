@@ -5,7 +5,9 @@ import {
   type DrawerController,
   DrawerTrigger,
 } from '@ui-sdk/react/drawer';
-import { createContext, type ReactNode, use, useState } from 'react';
+import { cn } from 'cn';
+import { ChevronDown } from 'lucide-react';
+import { type ComponentProps, createContext, type ReactNode, use, useState } from 'react';
 import ListDrawer from '#/components/ListDrawer';
 
 const CategoryBottlesDrawerContext = createContext<DrawerController | undefined>(
@@ -27,24 +29,52 @@ export function CategoryBottlesDrawerProvider({ children }: { children: ReactNod
 }
 
 /**
- * External trigger wired to the category's bottle drawer controller. Falls
- * back to a plain container when rendered outside the provider.
+ * Active category box wired to the category's bottle drawer controller. Falls
+ * back to a non-interactive container (no hover chrome, no chevron) when
+ * rendered outside the provider or when the category holds zero bottles.
  */
 export function CategoryBottlesTrigger({
+  name,
+  countLabel,
+  interactive,
   className,
-  children,
+  interactiveClassName,
 }: {
+  name: string;
+  countLabel: string;
+  interactive: boolean;
   className: string;
-  children: ReactNode;
+  interactiveClassName: string;
 }) {
   const controller = use(CategoryBottlesDrawerContext);
-  if (controller === undefined) {
-    return <div className={className}>{children}</div>;
+  const canOpen = interactive && controller !== undefined;
+
+  const content = (
+    <>
+      <span className="flex min-w-0 items-center gap-2">
+        <span
+          aria-hidden="true"
+          className="size-2 shrink-0 rounded-full bg-(--primary-light)"
+        />
+        <span className="min-w-0 text-sm font-semibold text-foreground">{name}</span>
+      </span>
+      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-(--primary-light) tabular-nums">
+        {countLabel}
+        {canOpen && <ChevronDown className="size-3.5 opacity-80" aria-hidden="true" />}
+      </span>
+    </>
+  );
+
+  if (!canOpen) {
+    return <div className={className}>{content}</div>;
   }
 
   return (
-    <DrawerTrigger controller={controller} className={className}>
-      {children}
+    <DrawerTrigger
+      controller={controller}
+      className={cn(className, interactiveClassName)}
+    >
+      {content}
     </DrawerTrigger>
   );
 }
@@ -53,32 +83,9 @@ export function CategoryBottlesTrigger({
  * Connects `ListDrawer` to the shared category bottle drawer controller when
  * mounted inside `CategoryBottlesDrawerProvider`.
  */
-export function CategoryBottlesSheet({
-  title,
-  description,
-  trigger,
-  triggerClassName,
-  keepContentMounted = false,
-  children,
-}: {
-  title: string;
-  description: string;
-  trigger?: ReactNode;
-  triggerClassName?: string;
-  keepContentMounted?: boolean;
-  children: ReactNode;
-}) {
+export function CategoryBottlesSheet(
+  props: Omit<ComponentProps<typeof ListDrawer>, 'controller'>,
+) {
   const controller = use(CategoryBottlesDrawerContext);
-  return (
-    <ListDrawer
-      controller={controller}
-      title={title}
-      description={description}
-      trigger={trigger}
-      triggerClassName={triggerClassName}
-      keepContentMounted={keepContentMounted}
-    >
-      {children}
-    </ListDrawer>
-  );
+  return <ListDrawer {...props} controller={controller} />;
 }

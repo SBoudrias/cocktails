@@ -1,6 +1,6 @@
 import type { Category, TaxonomyRef } from '@cocktails/data';
 import { cn } from 'cn';
-import { BookOpen, ChevronDown, ChevronRight } from 'lucide-react';
+import { BookOpen, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { Fragment, useId } from 'react';
 import { CategoryBottlesTrigger } from '#/components/CategoryBottlesDrawer';
@@ -13,6 +13,8 @@ const pillClass =
 
 const breadcrumbLinkClass =
   'inline-flex min-h-9 min-w-11 items-center justify-center rounded-md border border-border bg-primary/8 px-3 py-1.5 text-[0.8125rem] leading-tight text-muted-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/18 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
+
+const hairlineArmClass = 'h-px w-2.5 shrink-0 bg-primary/35';
 
 /** "1 bottle", "3 bottles": a bottle count with its unit. */
 function bottlesLabel(count: number): string {
@@ -111,9 +113,7 @@ function SiblingBox({
 }) {
   return (
     <div className="mt-2 flex items-center">
-      {showConnector && (
-        <span aria-hidden="true" className="h-px w-2.5 shrink-0 bg-primary/35" />
-      )}
+      {showConnector && <span aria-hidden="true" className={hairlineArmClass} />}
       <Link
         href={getCategoryUrl(parent)}
         className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -159,32 +159,15 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
   } = data;
 
   const hasAncestors = chains.length > 0;
+  const hasSiblings = siblingGroups.length > 0;
   const coveringSlugs = new Set(coveringTaxonomies.map(({ slug }) => slug));
   const headerTaxonomies = taxonomies.filter(({ slug }) => !coveringSlugs.has(slug));
   const childrenHaveBottles = children.some((child) => child.bottleCount > 0);
   const titleId = useId();
 
-  const activeBoxClass =
-    'flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-primary/70 bg-primary/14 px-3 py-2 text-left';
-
-  const activeBoxContent = (
-    <>
-      <span className="flex min-w-0 items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="size-2 shrink-0 rounded-full bg-(--primary-light)"
-        />
-        <span className="min-w-0 text-sm font-semibold text-foreground">
-          {category.name}
-        </span>
-      </span>
-      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-(--primary-light) tabular-nums">
-        {bottlesLabel(bottleCount)}
-        {bottleCount > 0 && (
-          <ChevronDown className="size-3.5 opacity-80" aria-hidden="true" />
-        )}
-      </span>
-    </>
+  const sublistClass = cn(
+    'border-l border-primary/35 pt-1',
+    hasAncestors ? 'ml-5' : 'ml-3',
   );
 
   const renderTreeChild = ({
@@ -194,7 +177,7 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
     const muted = childrenHaveBottles && childCount === 0;
     return (
       <li key={child.slug} className="relative flex items-center">
-        <span aria-hidden="true" className="h-px w-2.5 shrink-0 bg-primary/35" />
+        <span aria-hidden="true" className={hairlineArmClass} />
         <Link
           href={getCategoryUrl(child)}
           className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-2 text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -260,41 +243,42 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
         <div
           className={cn(
             'flex flex-col',
-            hasAncestors && 'ml-2 border-l border-primary/35 pt-2.5',
+            hasAncestors && 'ml-2 pt-2.5',
+            // Keep the outer vertical rail running past the active box and its
+            // children only when sibling boxes sit below it; otherwise terminate
+            // the ancestor connector in an L-elbow at the active box.
+            hasAncestors && hasSiblings && 'border-l border-primary/35',
           )}
         >
-          <div className="flex items-center">
-            {hasAncestors && (
-              <span aria-hidden="true" className="h-px w-2.5 shrink-0 bg-primary/45" />
+          <div
+            className={cn(
+              'relative flex items-center',
+              hasAncestors && !hasSiblings && 'pl-2.5',
             )}
-            {bottleCount > 0 ? (
-              <CategoryBottlesTrigger
-                className={cn(
-                  activeBoxClass,
-                  'cursor-pointer transition-colors outline-none hover:border-primary/90 hover:bg-primary/22 focus-visible:ring-3 focus-visible:ring-ring/50',
-                )}
-              >
-                {activeBoxContent}
-              </CategoryBottlesTrigger>
-            ) : (
-              <div className={activeBoxClass}>{activeBoxContent}</div>
-            )}
+          >
+            {hasAncestors &&
+              (hasSiblings ? (
+                <span aria-hidden="true" className="h-px w-2.5 shrink-0 bg-primary/45" />
+              ) : (
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-2.5 bottom-1/2 left-0 w-2.5 border-b border-l border-primary/45"
+                />
+              ))}
+            <CategoryBottlesTrigger
+              name={category.name}
+              countLabel={bottlesLabel(bottleCount)}
+              interactive={bottleCount > 0}
+              className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-primary/70 bg-primary/14 px-3 py-2 text-left"
+              interactiveClassName="cursor-pointer transition-colors outline-none hover:border-primary/90 hover:bg-primary/22 focus-visible:ring-3 focus-visible:ring-ring/50"
+            />
           </div>
 
           {coveringTaxonomies.length > 0 && (
-            <ul
-              aria-label="Taxonomy systems"
-              className={cn(
-                'border-l border-primary/35 pt-1',
-                hasAncestors ? 'ml-5' : 'ml-3',
-              )}
-            >
+            <ul aria-label="Taxonomy systems" className={sublistClass}>
               {coveringTaxonomies.map((taxonomy) => (
                 <li key={taxonomy.slug} className="relative flex items-center">
-                  <span
-                    aria-hidden="true"
-                    className="h-px w-2.5 shrink-0 bg-primary/35"
-                  />
+                  <span aria-hidden="true" className={hairlineArmClass} />
                   <Link
                     href={getTaxonomyUrl(taxonomy)}
                     className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-2 text-sm text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
@@ -315,13 +299,7 @@ export default function CategoryHierarchy({ data }: { data: CategoryHierarchyDat
           )}
 
           {coveringTaxonomies.length === 0 && children.length > 0 && (
-            <ul
-              aria-label="Direct subcategories"
-              className={cn(
-                'border-l border-primary/35 pt-1',
-                hasAncestors ? 'ml-5' : 'ml-3',
-              )}
-            >
+            <ul aria-label="Direct subcategories" className={sublistClass}>
               {children.map(renderTreeChild)}
             </ul>
           )}
