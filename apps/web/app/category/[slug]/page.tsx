@@ -15,7 +15,7 @@ import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryEditUrl, getCategoryUrl } from '#/modules/url';
 
 type Params = { slug: string };
 
@@ -68,12 +68,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
       underTitle={
         <CategoryChips categories={category.parents} label="Parent categories" />
       }
-      footer={
-        <FixBugCard
-          fixUrl={`https://github.com/SBoudrias/cocktails/edit/main/src/data/categories/${category.slug}.json`}
-          m={1}
-        />
-      }
+      footer={<FixBugCard fixUrl={getCategoryEditUrl(category)} m={1} />}
     >
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {category.description && (

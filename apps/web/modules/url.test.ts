@@ -1,7 +1,9 @@
 import type { Recipe, RecipeIngredient } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
 import {
+  getCategoryEditUrl,
   getFatWashCalculatorUrl,
+  getIngredientEditUrl,
   getMilkClarificationCalculatorUrl,
   getRecipeEditUrl,
   getRecipeIngredientUrl,
@@ -162,6 +164,22 @@ describe('getRecipeEditUrl', () => {
     );
 
     expect(getRecipeEditUrl(recipe)).toContain(encodeURIComponent('01_Chapter & More'));
+  });
+});
+
+describe('getCategoryEditUrl', () => {
+  it('links the category data file', () => {
+    expect(getCategoryEditUrl({ slug: 'jamaican-rum' })).toBe(
+      'https://github.com/SBoudrias/cocktails/edit/main/packages/data/data/categories/jamaican-rum.json',
+    );
+  });
+});
+
+describe('getIngredientEditUrl', () => {
+  it('links the ingredient data file of its type', () => {
+    expect(getIngredientEditUrl({ type: 'spirit', slug: 'appleton-signature' })).toBe(
+      'https://github.com/SBoudrias/cocktails/edit/main/packages/data/data/ingredients/spirit/appleton-signature.json',
+    );
   });
 });
 

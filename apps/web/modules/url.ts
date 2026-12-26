@@ -203,8 +203,12 @@ export function getBarRecipesUrl(bar: {
   return `/list/bars/${slugify(`${bar.name} ${bar.location ?? ''}`)}`;
 }
 
+/** Where the data files live on GitHub, for the "Fix it over here!" links. */
+const DATA_EDIT_BASE =
+  'https://github.com/SBoudrias/cocktails/edit/main/packages/data/data';
+
 export function getRecipeEditUrl(recipe: Recipe) {
-  const basePath = `https://github.com/SBoudrias/cocktails/edit/main/packages/data/data/recipes/${recipe.source.type}/${recipe.source.slug}`;
+  const basePath = `${DATA_EDIT_BASE}/recipes/${recipe.source.type}/${recipe.source.slug}`;
 
   if (recipe.chapter) {
     const chapterFolder = `${String(recipe.chapter.order).padStart(2, '0')}_${recipe.chapter.name}`;
@@ -212,4 +216,12 @@ export function getRecipeEditUrl(recipe: Recipe) {
   }
 
   return `${basePath}/${recipe.slug}.json`;
+}
+
+export function getCategoryEditUrl(category: { slug: string }): string {
+  return `${DATA_EDIT_BASE}/categories/${category.slug}.json`;
+}
+
+export function getIngredientEditUrl(ingredient: { type: string; slug: string }): string {
+  return `${DATA_EDIT_BASE}/ingredients/${ingredient.type}/${ingredient.slug}.json`;
 }
