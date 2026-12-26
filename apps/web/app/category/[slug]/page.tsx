@@ -66,7 +66,12 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
       recipeCount={relatedRecipes.length}
       listHeader={`Recipes using ${category.name}`}
       underTitle={
-        <CategoryChips categories={category.parents} label="Parent categories" />
+        <CategoryChips
+          groups={[
+            { label: 'Parent categories', categories: category.parents },
+            ...(taxonomy ? [{ label: 'Taxonomy', categories: [], taxonomy }] : []),
+          ]}
+        />
       }
       footer={
         <FixBugCard

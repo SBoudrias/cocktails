@@ -6,11 +6,13 @@ import {
   getSubstitutesForIngredient,
 } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
+import { getTaxonomies, getTaxonomyNodes } from '@cocktails/data/taxonomies';
+import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
+import { getCategoryUrl, getIngredientUrl, getTaxonomyUrl } from '#/modules/url';
 import { byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
@@ -23,6 +25,11 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   getRecipesForIngredient: vi.fn(),
   getSubstitutesForIngredient: vi.fn(),
   getIngredientRecipeCounts: vi.fn(),
+}));
+vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
+  ...(await importOriginal<typeof TaxonomiesModule>()),
+  getTaxonomies: vi.fn(),
+  getTaxonomyNodes: vi.fn(),
 }));
 
 /**
@@ -85,6 +92,14 @@ const TEST_SMALL_SHELF_BOTTLE = {
   type: 'spirit',
   slug: 'test-small-shelf-bottle',
   name: 'Test Small Shelf Bottle',
+} as const;
+
+// The classified bottle: one category a taxonomy node classifies through its
+// parents, one loose category beside it — the two chip groups.
+const TEST_CLASSIFIED = {
+  type: 'spirit',
+  slug: 'test-classified-bottle',
+  name: 'Test Classified Bottle',
 } as const;
 
 // The spirit page's single category and its other members. The preview
@@ -171,6 +186,19 @@ const { substitutes: smallShelfSubstitutes } = shelf(
   [smallShelfCategory],
 );
 
+// The classified page: a shelf hanging under a taxonomy node, and a loose
+// category beside it. The bottle files the shelf, not the node — the walk up
+// its parents is what finds the taxonomy.
+const classifiedTaxonomy = {
+  name: 'Test Smuggler Taxonomy',
+  slug: 'test-smuggler-taxonomy',
+} as const;
+const taxonomyNodeCategory = category('Test taxonomy node');
+const classifiedShelf = category('Test classified shelf', {
+  parents: [taxonomyNodeCategory],
+});
+const classifiedLoose = category('Test loose rum');
+
 // Every ingredient page the file renders, keyed by slug.
 const pages: Record<string, RootIngredient> = {
   [TEST_JUICE.slug]: {
@@ -230,6 +258,14 @@ const pages: Record<string, RootIngredient> = {
     refs: [],
     ingredients: [],
   },
+  [TEST_CLASSIFIED.slug]: {
+    name: TEST_CLASSIFIED.name,
+    slug: TEST_CLASSIFIED.slug,
+    type: 'spirit',
+    categories: [classifiedShelf, classifiedLoose],
+    refs: [],
+    ingredients: [],
+  },
 };
 
 vi.mocked(getIngredient).mockImplementation(async (type, slug) => {
@@ -239,6 +275,35 @@ vi.mocked(getIngredient).mockImplementation(async (type, slug) => {
   }
   return ingredient;
 });
+
+// One taxonomy, classifying the one node the classified page's shelf hangs
+// under: every other category in the file is loose.
+vi.mocked(getTaxonomies).mockResolvedValue([
+  {
+    name: classifiedTaxonomy.name,
+    slug: classifiedTaxonomy.slug,
+    nodes: [
+      {
+        name: taxonomyNodeCategory.name,
+        slug: taxonomyNodeCategory.slug,
+        categoryType: 'spirit',
+      },
+    ],
+  },
+]);
+vi.mocked(getTaxonomyNodes).mockResolvedValue(
+  new Map([
+    [
+      taxonomyNodeCategory.slug,
+      {
+        name: taxonomyNodeCategory.name,
+        slug: taxonomyNodeCategory.slug,
+        categoryType: 'spirit',
+        taxonomySlug: classifiedTaxonomy.slug,
+      },
+    ],
+  ]),
+);
 
 /** The substitution content each bottle page gets, keyed by slug. */
 const substitutionBySlug = new Map<
@@ -521,6 +586,46 @@ describe('IngredientPage', () => {
           }),
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    it('chips the taxonomy a category is classified by, linking to its page', async () => {
+      await setupApp(getPage(TEST_CLASSIFIED.slug));
+
+      // The shelf hangs under a taxonomy node: it sits in that taxonomy's
+      // group, the taxonomy's own chip closing it.
+      const taxonomyGroup = screen.getByRole('group', {
+        name: `Categories from ${classifiedTaxonomy.name}`,
+      });
+      expect(
+        within(taxonomyGroup).getByRole('link', { name: classifiedShelf.name }),
+      ).toHaveAttribute('href', getCategoryUrl(classifiedShelf));
+      expect(
+        within(taxonomyGroup).getByRole('link', { name: classifiedTaxonomy.name }),
+      ).toHaveAttribute('href', getTaxonomyUrl(classifiedTaxonomy));
+
+      // The loose category keeps the plain group, with no taxonomy chip.
+      const looseGroup = screen.getByRole('group', { name: 'Categories' });
+      expect(
+        within(looseGroup).getByRole('link', { name: classifiedLoose.name }),
+      ).toHaveAttribute('href', getCategoryUrl(classifiedLoose));
+      expect(
+        within(looseGroup).queryByRole('link', { name: classifiedShelf.name }),
+      ).not.toBeInTheDocument();
+      expect(
+        within(looseGroup).queryByRole('link', { name: classifiedTaxonomy.name }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('chips no taxonomy group for a bottle no taxonomy classifies', async () => {
+      await setupApp(getPage(TEST_SPIRIT.slug));
+
+      // Every category is loose: one group, as before taxonomies existed.
+      expect(
+        screen.queryByRole('group', { name: /^Categories from/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'Categories' })).toHaveTextContent(
+        spiritCategory.name,
+      );
     });
 
     it("navigates in-app to the top category from its card's Learn more", async () => {
