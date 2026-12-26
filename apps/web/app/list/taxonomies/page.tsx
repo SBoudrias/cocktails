@@ -16,32 +16,41 @@ const countOf = (count: number, [one, many]: [one: string, many: string]) =>
   `${count} ${count === 1 ? one : many}`;
 
 export default async function TaxonomyListPage() {
-  const taxonomies = await Promise.all(
-    (await getTaxonomies()).map(async (taxonomy) => ({
-      taxonomy,
-      // Every bottle the taxonomy's nodes classify, each counted once.
-      bottleCount: (await getIngredientsForTaxonomy(taxonomy)).length,
-    })),
-  );
+  const rows = (
+    await Promise.all(
+      (await getTaxonomies()).map(async (taxonomy) => ({
+        taxonomy,
+        // Every bottle the taxonomy's nodes classify, each counted once.
+        bottleCount: (await getIngredientsForTaxonomy(taxonomy)).length,
+      })),
+    )
+  )
+    // A taxonomy covering several spirits (Agave: Tequila and Mezcal) rows
+    // under each of them.
+    .flatMap(({ taxonomy, bottleCount }) =>
+      (taxonomy.covers ?? []).map((cover) => ({ cover, taxonomy, bottleCount })),
+    );
 
   return (
     <>
       <AppHeader title="Taxonomies" />
       <div className="mt-4">
         <LinkList
-          items={taxonomies}
-          renderItem={({ taxonomy, bottleCount }) => (
+          items={rows}
+          config={{
+            groupBy: ({ cover }) => cover,
+            sortItemBy: (a, b) => a.taxonomy.name.localeCompare(b.taxonomy.name),
+            sortHeaderBy: (a, b) => a.localeCompare(b),
+          }}
+          renderItem={({ cover, taxonomy, bottleCount }) => (
             <LinkListItem
-              key={taxonomy.slug}
+              key={`${cover}/${taxonomy.slug}`}
               href={getTaxonomyUrl(taxonomy)}
               primary={taxonomy.name}
               secondary={
                 <>
-                  <span className="block">
-                    {countOf(taxonomy.nodes.length, ['category', 'categories'])} ·{' '}
-                    {countOf(bottleCount, ['bottle', 'bottles'])}
-                  </span>
-                  {taxonomy.description}
+                  {countOf(taxonomy.nodes.length, ['category', 'categories'])} ·{' '}
+                  {countOf(bottleCount, ['bottle', 'bottles'])}
                 </>
               }
             />
