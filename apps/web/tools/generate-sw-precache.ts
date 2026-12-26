@@ -47,25 +47,13 @@ const swPath = path.join(outDir, 'sw.js');
 /** A route's file form in the export: /list/recipes is emitted as recipes.html. */
 const toHtmlFile = (route: string) => `${route}.html`;
 
-// App pages served at the site root of the export. The home page is the
-// precached app shell; offline.html is the offline fallback for uncached
-// navigations. The /list/ hub pages are precached so the offline fallback's
-// "Go to all recipes" link (and every nav destination) is a real page offline
-// even on a fresh install that never visited it — each is tens of KB.
-const LIST_ENTRIES = [
-  'list/recipes',
-  'list/ingredients',
-  'list/bottles',
-  'list/recently-added',
-  'list/authors',
-  'list/bars',
-  'list/style/non-alcoholic',
-  'list/style',
-  'list/style/tiki',
-  'list/taxonomies',
-] as const;
-
-const PAGE_ENTRIES = ['index.html', 'offline.html', ...LIST_ENTRIES.map(toHtmlFile)];
+// The app shell pages of the export: the home page and the offline fallback
+// for uncached navigations. The /list/ hub pages join them at runtime, from
+// the app router and the export (see list-hub-routes.ts) — the offline
+// fallback's "Go to all recipes" link (and every nav destination) is a real
+// page offline even on a fresh install that never visited it, each is tens
+// of KB.
+const SHELL_ENTRIES = ['index.html', 'offline.html'];
 
 // Shared data files served from /data/: precached in full so the lists that
 // render from them work offline on a fresh install. catalog.json is ~3 MB

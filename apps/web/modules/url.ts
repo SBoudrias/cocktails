@@ -4,7 +4,6 @@ import type {
   Recipe,
   RecipeIngredient,
   Source,
-  TaxonomyRef,
   Technique,
   TechniqueFatWash,
 } from '@cocktails/data';
@@ -233,7 +232,7 @@ export function getRecipeEditUrl(recipe: Recipe) {
  */
 export function getCategoryEditUrl(
   category: { slug: string },
-  taxonomy?: TaxonomyRef,
+  taxonomy?: { slug: string },
 ): string {
   if (taxonomy) return `${DATA_EDIT_BASE}/taxonomies/${taxonomy.slug}.json`;
 
