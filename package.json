@@ -22,7 +22,7 @@
     "@types/json-schema": "^7.0.15",
     "@types/lodash": "^4.17.28",
     "@types/node": "^26.6.12",
-    "@vitejs/plugin-react": "^6.3.1",
+    "@vitejs/plugin-react": "^6.4.0",
     "@vitest/browser": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "fast-check": "^4.11.0",
