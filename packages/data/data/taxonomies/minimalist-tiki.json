@@ -1,72 +1,127 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Minimalist Tiki",
-  "description": "Matt Pietrek's rum styles by flavor profile rather than production: the six Golden Era styles from Minimalist Tiki (2019) plus the two unaged styles from his nine-essential-styles update — unaged cane juice (agricole, cachaça, clairin) and unaged Jamaican overproof.",
+  "description": "Matt Pietrek’s rum classes for tiki drinks, grouped by flavor profile rather than by production method, from his book Minimalist Tiki and the June 2023 Cocktail Wonk update to it.",
+  "refs": [
+    {
+      "type": "website",
+      "name": "Cocktail Wonk",
+      "url": "https://cocktailwonk.com/2023/06/nine-essential-tiki-rum-styles.html"
+    }
+  ],
   "covers": ["Rum"],
   "nodes": [
     {
-      "name": "Aged Demerara rum",
+      "name": "Jamaican rum (moderately aged)",
       "categoryType": "spirit",
-      "description": "Rich, molasses-dark aged rum in the Guyana Demerara style that anchors classics like the Planter's Punch and Queen's Park Swizzle.",
+      "description": "Barrel-aged Jamaican rum with a noticeable but not overpowering ripe-fruit aroma. Appleton Signature is one example; Smith & Cross is a stronger option.",
       "parents": ["Rum"]
     },
     {
-      "name": "Aged Jamaican rum",
+      "name": "Jamaican rum (caramel forward)",
       "categoryType": "spirit",
-      "description": "Funky, ester-forward aged rum in the Golden Era Jamaican style — the Mai Tai and Zombie backbone. Named for Jamaica because 'funky' and 'hogo' rarely appear on labels.",
-      "parents": ["Rum"]
+      "description": "Jamaican rum with enough caramel coloring to change the taste as well as the color. Coruba Dark is an example and works in a Hurricane.",
+      "parents": ["Rum"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "sTM6xzUOxOM",
+          "channel": "make-and-drink"
+        }
+      ]
     },
     {
-      "name": "Aged cane juice rum",
+      "name": "Lightly aged and filtered rum",
       "categoryType": "spirit",
-      "description": "Aged cane-juice rum: rhum agricole vieux and aged cachaça, the grassy-then-oaky cane-juice style. Pietrek's caveat: Golden Era 'Martinique rum' was molasses rum, so the style is a modern reading.",
-      "parents": ["Rum"]
-    },
-    {
-      "name": "Lightly aged/filtered rum",
-      "categoryType": "spirit",
-      "description": "A white or lightly colored mixing rum aged briefly then filtered to clarity — the workhorse of Golden Era swizzles and punches.",
+      "description": "Rum aged in barrels, then filtered through carbon to remove its color while keeping much of the flavor. Don Q Cristal works in a classic Daiquiri.",
       "parents": ["Rum"]
     },
     {
       "name": "Moderately aged rum",
       "categoryType": "spirit",
-      "description": "A mid-aged gold rum in the Spanish-heritage style — rounded, low funk, the everyday aged mixing rum.",
+      "description": "Barrel-aged rum, usually made at least partly in a column still. The flavor leans toward vanilla and oak rather than ripe fruit or grass. Mount Gay Eclipse is one example.",
       "parents": ["Rum"]
     },
     {
-      "name": "Overproof Demerara rum",
+      "name": "Demerara rum (moderately aged)",
       "categoryType": "spirit",
-      "description": "High-proof Demerara rum — Lemon Hart 151 and its kin, the float-and-flame rum of the Zombie family.",
+      "description": "Barrel-aged rum from Guyana, usually bottled at 40–46% alcohol by volume in this style. Wooden stills help give blends such as El Dorado 5 Year their character.",
       "parents": ["Rum"]
     },
     {
-      "name": "Unaged Jamaican overproof rum",
+      "name": "Demerara rum (151 proof)",
       "categoryType": "spirit",
-      "description": "High-ester, unaged Jamaican overproof — Wray & Nephew and its kin: as subtle as an air-raid siren, used in half-ounce dashes.",
+      "description": "Lightly aged rum from Guyana bottled at 75.5% alcohol by volume. Caramel adds a dark color and noticeable flavor. Lemon Hart 151 is one example.",
       "parents": ["Rum"]
     },
     {
-      "name": "Unaged cane juice rum",
+      "name": "Jamaican overproof rum (unaged)",
       "categoryType": "spirit",
-      "description": "Unaged cane-juice rum — blanc rhum agricole, unaged cachaça, Haitian clairin: grassy and vegetal, the Ti Punch pour. Pietrek's article lists cachaça and blanc agricoles together in this style.",
+      "description": "Unaged Jamaican rum bottled at 63–65% alcohol by volume. Fermentation gives it a strong ripe-fruit aroma. Rum Fire and Wray & Nephew White Overproof are examples.",
+      "parents": ["Rum"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "cIKQlUuSjPY",
+          "channel": "the-rum-revival"
+        }
+      ]
+    },
+    {
+      "name": "Cane juice rum (unaged)",
+      "categoryType": "spirit",
+      "description": "Rum distilled from fresh sugarcane juice and bottled without barrel aging. The grassy style includes unaged rhum agricole and Brazilian cachaça.",
+      "parents": ["Rum"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "JpFUiuDauR0",
+          "channel": "the-rum-revival"
+        }
+      ]
+    },
+    {
+      "name": "Blended multi-region rum (clear)",
+      "categoryType": "spirit",
+      "description": "A clear blend of rums from different regions, often with a little Jamaican rum for a ripe-fruit aroma. Banks 5 Island is one example.",
+      "parents": ["Rum"]
+    },
+    {
+      "name": "Aged cane juice rum",
+      "categoryType": "spirit",
+      "description": "Rum made from fresh sugarcane juice and aged in wood. Barrel aging softens the grassy flavors of spirits such as rhum agricole and cachaça.",
       "parents": ["Rum"]
     }
   ],
   "mapsTo": {
     "Smuggler's Cove": {
-      "Aged Demerara rum": ["Blended aged rum"],
-      "Aged Jamaican rum": ["Black blended rum", "Blended aged rum"],
       "Aged cane juice rum": [
         "Aged cachaça",
         "Cane coffey still aged rum",
+        "Cane pot still aged rum",
         "Rhum agricole vieux"
       ],
-      "Lightly aged/filtered rum": ["Blended lightly aged rum"],
-      "Moderately aged rum": ["Blended aged rum", "Column still aged rum"],
-      "Overproof Demerara rum": ["Black blended overproof rum"],
-      "Unaged Jamaican overproof rum": ["Pot still unaged rum"],
-      "Unaged cane juice rum": ["Rhum agricole blanc", "Unaged cachaça"]
+      "Blended multi-region rum (clear)": ["Blended lightly aged rum"],
+      "Cane juice rum (unaged)": [
+        "Cane pot still unaged rum",
+        "Rhum agricole blanc",
+        "Unaged cachaça"
+      ],
+      "Demerara rum (151 proof)": ["Black blended overproof rum"],
+      "Demerara rum (moderately aged)": ["Blended aged rum (Demerara)"],
+      "Jamaican overproof rum (unaged)": [
+        "Pot still lightly aged rum",
+        "Pot still lightly aged overproof rum",
+        "Pot still unaged rum"
+      ],
+      "Jamaican rum (caramel forward)": ["Black blended rum (Jamaica)"],
+      "Jamaican rum (moderately aged)": ["Blended aged rum (Jamaica)"],
+      "Lightly aged and filtered rum": ["Blended lightly aged rum"],
+      "Moderately aged rum": [
+        "Blended aged rum",
+        "Blended aged rum (Barbados)",
+        "Column still aged rum"
+      ]
     }
   }
 }

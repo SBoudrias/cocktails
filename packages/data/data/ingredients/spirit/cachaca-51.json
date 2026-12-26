@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Cachaça 51",
+  "type": "spirit",
+  "categories": ["Unaged cachaça"]
+}

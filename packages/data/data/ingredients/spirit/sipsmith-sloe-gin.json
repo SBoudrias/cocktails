@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Sipsmith Sloe Gin",
+  "type": "spirit",
+  "categories": ["Sloe gin"]
+}

@@ -40,8 +40,8 @@ describe('getTaxonomies', () => {
 
   it('gives every node a slug of its name', () => {
     expect(taxonomy('smugglers-cove').nodes[0]).toMatchObject({
-      name: 'Aged cachaça',
-      slug: 'aged-cachaca',
+      name: 'Molasses and evaporated cane rums',
+      slug: 'molasses-and-evaporated-cane-rums',
     });
   });
 
@@ -69,7 +69,15 @@ describe('getTaxonomies', () => {
         },
       ]
     `);
-    expect(taxonomy('minimalist-tiki').refs).toEqual([]);
+    expect(taxonomy('minimalist-tiki').refs).toMatchInlineSnapshot(`
+      [
+        {
+          "name": "Cocktail Wonk",
+          "type": "website",
+          "url": "https://cocktailwonk.com/2023/06/nine-essential-tiki-rum-styles.html",
+        },
+      ]
+    `);
   });
 
   it('nests every node under its own taxonomy, down to a cover', () => {
@@ -144,6 +152,8 @@ describe('getTaxonomies', () => {
     expect(childrenByParent('gin')).toMatchInlineSnapshot(`
       {
         "Gin": [
+          "Genever",
+          "Sloe gin",
           "Old Tom gin",
           "London dry gin",
           "Dry gin",
@@ -200,37 +210,49 @@ describe('getTaxonomies', () => {
     expect(islay?.parents).toEqual(['Scotch (single malt)', 'Whisky (peated)']);
   });
 
-  it("holds the book's 21 categories under its two meta-categories", () => {
+  it("holds the book's categories and regional splits under its two meta-categories", () => {
     expect(childrenByParent('smugglers-cove')).toMatchInlineSnapshot(`
       {
+        "Black blended rum": [
+          "Black blended rum (Jamaica)",
+        ],
+        "Blended aged rum": [
+          "Blended aged rum (Barbados)",
+          "Blended aged rum (Demerara)",
+          "Blended aged rum (Jamaica)",
+        ],
+        "Blended lightly aged rum": [
+          "Blended lightly aged rum (Jamaica)",
+        ],
         "Fresh cane juice rums": [
-          "Aged cachaça",
           "Cane coffey still aged rum",
-          "Cane pot still aged rum",
           "Cane pot still unaged rum",
+          "Cane pot still aged rum",
           "Rhum agricole blanc",
-          "Rhum agricole long aged",
           "Rhum agricole vieux",
+          "Rhum agricole long aged",
           "Unaged cachaça",
+          "Aged cachaça",
         ],
         "Molasses and evaporated cane rums": [
-          "Black blended overproof rum",
-          "Black blended rum",
-          "Black pot still rum",
-          "Blended aged rum",
-          "Blended lightly aged rum",
-          "Blended long aged rum",
-          "Column still aged rum",
-          "Column still lightly aged rum",
-          "Column still long aged rum",
-          "Pot still aged rum",
-          "Pot still lightly aged rum",
-          "Pot still long aged rum",
           "Pot still unaged rum",
+          "Pot still lightly aged rum",
+          "Pot still lightly aged overproof rum",
+          "Pot still aged rum",
+          "Pot still long aged rum",
+          "Blended lightly aged rum",
+          "Blended aged rum",
+          "Blended long aged rum",
+          "Column still lightly aged rum",
+          "Column still aged rum",
+          "Column still long aged rum",
+          "Black pot still rum",
+          "Black blended rum",
+          "Black blended overproof rum",
         ],
         "Rum": [
-          "Fresh cane juice rums",
           "Molasses and evaporated cane rums",
+          "Fresh cane juice rums",
         ],
       }
     `);
@@ -239,34 +261,44 @@ describe('getTaxonomies', () => {
   it("maps each Minimalist Tiki style into its Smuggler's Cove node", () => {
     expect(mappingOf('minimalist-tiki', "Smuggler's Cove")).toMatchInlineSnapshot(`
       {
-        "Aged Demerara rum": [
-          "Blended aged rum",
-        ],
-        "Aged Jamaican rum": [
-          "Black blended rum",
-          "Blended aged rum",
-        ],
         "Aged cane juice rum": [
           "Aged cachaça",
           "Cane coffey still aged rum",
+          "Cane pot still aged rum",
           "Rhum agricole vieux",
         ],
-        "Lightly aged/filtered rum": [
+        "Blended multi-region rum (clear)": [
+          "Blended lightly aged rum",
+        ],
+        "Cane juice rum (unaged)": [
+          "Cane pot still unaged rum",
+          "Rhum agricole blanc",
+          "Unaged cachaça",
+        ],
+        "Demerara rum (151 proof)": [
+          "Black blended overproof rum",
+        ],
+        "Demerara rum (moderately aged)": [
+          "Blended aged rum (Demerara)",
+        ],
+        "Jamaican overproof rum (unaged)": [
+          "Pot still lightly aged rum",
+          "Pot still lightly aged overproof rum",
+          "Pot still unaged rum",
+        ],
+        "Jamaican rum (caramel forward)": [
+          "Black blended rum (Jamaica)",
+        ],
+        "Jamaican rum (moderately aged)": [
+          "Blended aged rum (Jamaica)",
+        ],
+        "Lightly aged and filtered rum": [
           "Blended lightly aged rum",
         ],
         "Moderately aged rum": [
           "Blended aged rum",
+          "Blended aged rum (Barbados)",
           "Column still aged rum",
-        ],
-        "Overproof Demerara rum": [
-          "Black blended overproof rum",
-        ],
-        "Unaged Jamaican overproof rum": [
-          "Pot still unaged rum",
-        ],
-        "Unaged cane juice rum": [
-          "Rhum agricole blanc",
-          "Unaged cachaça",
         ],
       }
     `);

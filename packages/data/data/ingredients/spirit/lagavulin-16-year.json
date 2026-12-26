@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Lagavulin 16 Year",
+  "type": "spirit",
+  "categories": ["Scotch (Islay)"]
+}

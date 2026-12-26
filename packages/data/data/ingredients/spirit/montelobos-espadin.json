@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Montelobos Espadín",
+  "type": "spirit",
+  "categories": ["Mezcal joven (blanco)", "Mezcal artesanal"]
+}

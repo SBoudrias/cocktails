@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Ojo de Tigre Reposado",
+  "type": "spirit",
+  "categories": ["Mezcal reposado"]
+}

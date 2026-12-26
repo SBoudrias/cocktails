@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Montelobos Añejo",
+  "type": "spirit",
+  "categories": ["Mezcal añejo"]
+}

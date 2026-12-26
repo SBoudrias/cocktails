@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Old Forester 1910 Old Fine Whisky",
+  "type": "spirit",
+  "categories": ["Whiskey (double oaked)"]
+}
