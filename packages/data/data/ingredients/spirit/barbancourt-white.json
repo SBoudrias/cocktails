@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Barbancourt White",
   "type": "spirit",
-  "categories": ["Rhum agricole blanc"]
+  "categories": ["Cane pot still unaged rum"]
 }
