@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Smuggler's Cove",
-  "description": "Martin and Rebecca Cate group rum by the form of sugarcane, the type of still and the time spent aging in Smuggler’s Cove (2016).",
+  "description": "Martin and Rebecca Cate's Smuggler's Cove rum classification: the book's 21 categories under the two meta-categories its chart divides them into — 'Molasses & Evaporated Cane Rums' (pot still unaged, lightly aged, aged and long aged; blended lightly aged, aged and long aged; column still lightly aged, aged and long aged; black pot still, black blended and black blended overproof) and 'Fresh Cane Juice Rums' (cane Coffey still aged, cane pot still unaged and aged, AOC Martinique rhum agricole blanc, vieux and long aged, pot still cachaça unaged and aged). The catalog narrows and extends that list: Pot still unaged rum merged into Pot still lightly aged rum, Pot still lightly aged overproof rum added, and each country class hung under its style. Both meta-category names are the book's own, as listed by Wikipedia's Smuggler's Cove classification (citing Cate & Cate, 2016) and Dan's Rum Guide.",
   "covers": ["Rum"],
   "nodes": [
     {
