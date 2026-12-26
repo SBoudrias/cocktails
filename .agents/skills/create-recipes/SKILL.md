@@ -55,5 +55,6 @@ Create recipe files in the right `packages/data/data/recipes/[type]/[source]/[sl
 - Watch for renamed products and search before creating new bottles. Examples:
   - `Appleton Estate Reserve` is now `Appleton 8`
   - `Appleton Estate V/X` is now `Appleton Signature`
+- When a recipe calls for a rum by its class, naming no bottle, reference a Minimalist Tiki taxonomy class with `"type": "category"` — e.g. `{ "name": "Jamaican rum (moderately aged)", "type": "category" }`. A source that has its own classification keeps it: a Smuggler's Cove book recipe stays on the book's class, e.g. `{ "name": "Blended aged rum (Jamaica)", "type": "category" }`.
 - Prefer existing project conventions from similar recipe files over inventing new shapes.
 - If required details are missing, use `FIXME` rather than guessing.
