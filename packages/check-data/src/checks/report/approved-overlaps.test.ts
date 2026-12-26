@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import {
   isApprovedOverlap,
@@ -50,8 +50,8 @@ describe('normalizeName', () => {
   // Invariant: normalizing is idempotent. The registry check flags an entry
   // whose normalized form differs from itself, so a normalized name must be
   // a fixed point or a correct entry would be flagged forever.
-  it('is idempotent', () => {
-    fc.assert(
+  it('is idempotent', async () => {
+    await fc.assert(
       fc.property(messyName, (name) => {
         expect(normalizeName(normalizeName(name))).toBe(normalizeName(name));
       }),
@@ -61,7 +61,7 @@ describe('normalizeName', () => {
   // Invariant: casing, surrounding or repeated whitespace and trailing
   // punctuation never change what an ASCII name normalizes to, so the noisy
   // spellings found in recipe files still match their registry entry.
-  it('is stable under casing, whitespace and trailing punctuation noise', () => {
+  it('is stable under casing, whitespace and trailing punctuation noise', async () => {
     const word = fc.stringMatching(/^[a-z&]{1,8}$/);
     const noisyName = fc.record({
       words: fc.array(fc.record({ word, uppercase: fc.boolean() }), {
@@ -73,7 +73,7 @@ describe('normalizeName', () => {
       trailing: fc.constantFrom('', '.', ' !', '?!', ' ,. '),
     });
 
-    fc.assert(
+    await fc.assert(
       fc.property(noisyName, ({ words, separator, padding, trailing }) => {
         const clean = words.map(({ word }) => word).join(' ');
         const noisy = words

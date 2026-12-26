@@ -43,7 +43,7 @@
         },
         "packages::check-data::src::checks::report::approved-overlaps.test::normalizename::is_stable_under_casing_whitespace_and_trailing_punctuation_noise": {
           "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
-          "body_hash": "abe260dd44328dbbb9d1ba2c9367890ce69d9590d3b91f69b2c7163bd08c3e2d"
+          "body_hash": "2e12b7691861ecc8e1802ae568b75d507be3b3858b4a76001591d5b62ab8ee4a"
         }
       }
     },

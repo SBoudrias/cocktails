@@ -1,4 +1,4 @@
-import fc from 'fast-check';
+import * as fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
 import { type Quantity, tryConvertVolume } from './conversion';
 
@@ -90,8 +90,8 @@ describe('tryConvertVolume properties', () => {
   // Invariant: converting is path-independent — going through oz on the way
   // to ml lands on the direct ml amount (and the reverse), so the oz and ml
   // views of a quantity never disagree.
-  it('gives the same amount directly or through the other unit', () => {
-    fc.assert(
+  it('gives the same amount directly or through the other unit', async () => {
+    await fc.assert(
       fc.property(volume, (quantity) => {
         const ml = tryConvertVolume(quantity, 'ml');
         const oz = tryConvertVolume(quantity, 'oz');
@@ -107,8 +107,8 @@ describe('tryConvertVolume properties', () => {
 
   // Invariant: a range stays a range — the maximum never drops below the
   // amount after converting, and the modifier rides along untouched.
-  it('keeps a range ordered and its modifier', () => {
-    fc.assert(
+  it('keeps a range ordered and its modifier', async () => {
+    await fc.assert(
       fc.property(volume, fc.constantFrom('ml', 'oz'), (quantity, target) => {
         const converted = tryConvertVolume({ ...quantity, modifier: 'scant' }, target);
         expect(converted?.modifier).toBe('scant');

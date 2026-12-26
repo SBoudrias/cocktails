@@ -25,7 +25,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "@vitest/browser": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
-    "fast-check": "^4.11.0",
+    "fast-check": "^5.0.1",
     "jscpd": "5.4.3",
     "knip": "^6.48.0",
     "msw": "^3.0.10",
