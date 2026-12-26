@@ -21,7 +21,14 @@
       "name": "Jamaican rum (caramel forward)",
       "categoryType": "spirit",
       "description": "Jamaican rum with enough caramel coloring to change the taste as well as the color. Coruba Dark is an example and works in a Hurricane.",
-      "parents": ["Rum"]
+      "parents": ["Rum"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "sTM6xzUOxOM",
+          "channel": "make-and-drink"
+        }
+      ]
     },
     {
       "name": "Lightly aged and filtered rum",
@@ -51,13 +58,27 @@
       "name": "Jamaican overproof rum (unaged)",
       "categoryType": "spirit",
       "description": "Unaged Jamaican rum bottled at 63–65% alcohol by volume. Fermentation gives it a strong ripe-fruit aroma. Rum Fire and Wray & Nephew White Overproof are examples.",
-      "parents": ["Rum"]
+      "parents": ["Rum"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "cIKQlUuSjPY",
+          "channel": "the-rum-revival"
+        }
+      ]
     },
     {
       "name": "Cane juice rum (unaged)",
       "categoryType": "spirit",
       "description": "Rum distilled from fresh sugarcane juice and bottled without barrel aging. The grassy style includes unaged rhum agricole and Brazilian cachaça.",
-      "parents": ["Rum"]
+      "parents": ["Rum"],
+      "refs": [
+        {
+          "type": "youtube",
+          "videoId": "JpFUiuDauR0",
+          "channel": "the-rum-revival"
+        }
+      ]
     },
     {
       "name": "Blended multi-region rum (clear)",
