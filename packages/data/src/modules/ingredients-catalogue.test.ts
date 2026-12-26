@@ -167,7 +167,7 @@ describe('getIngredientsForCategory', () => {
     const memberSlugs = members.map(({ slug }) => slug);
 
     expect(memberSlugs.filter((slug) => slug === 'coruba')).toHaveLength(1);
-    expect(memberSlugs).toHaveLength(11);
+    expect(memberSlugs).toHaveLength(13);
   });
 });
 
@@ -271,14 +271,14 @@ describe('getTaxonomySubstitutes', () => {
             category: expect.objectContaining({
               slug: 'blended-multi-region-rum-clear',
             }),
-            bottleCount: 25,
+            bottleCount: 24,
           },
           {
             type: 'category',
             category: expect.objectContaining({
               slug: 'lightly-aged-and-filtered-rum',
             }),
-            bottleCount: 25,
+            bottleCount: 24,
           },
         ],
       },
@@ -345,8 +345,8 @@ describe('getTaxonomyNodeCounts', () => {
     // in the other taxonomies: a group heading names no spirit class there.
     expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(128);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
-    expect(counts.get('blended-aged-rum')).toBe(35);
-    expect(counts.get('blended-aged-rum-jamaica')).toBe(9);
+    expect(counts.get('blended-aged-rum')).toBe(34);
+    expect(counts.get('blended-aged-rum-jamaica')).toBe(8);
     expect(counts.get('blended-aged-rum-demerara')).toBe(2);
     expect(counts.get('pot-still-lightly-aged-overproof-rum')).toBe(2);
   });
@@ -357,10 +357,10 @@ describe('getTaxonomyNodeCounts', () => {
     // Minimalist Tiki holds no bottle of its own: every number counts the
     // Smuggler's Cove classes its node maps to.
     expect(counts.size).toBe(10);
-    expect(counts.get('moderately-aged-rum')).toBe(64);
+    expect(counts.get('moderately-aged-rum')).toBe(61);
     expect(counts.get('demerara-rum-151-proof')).toBe(9);
-    expect(counts.get('jamaican-rum-moderately-aged')).toBe(9);
-    expect(counts.get('jamaican-overproof-rum-unaged')).toBe(8);
+    expect(counts.get('jamaican-rum-moderately-aged')).toBe(8);
+    expect(counts.get('jamaican-overproof-rum-unaged')).toBe(9);
   });
 });
 

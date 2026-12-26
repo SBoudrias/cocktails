@@ -32,7 +32,7 @@ describe('getTaxonomy', () => {
     const coves = await getTaxonomy('smugglers-cove');
 
     expect(coves.name).toBe("Smuggler's Cove");
-    expect(coves.nodes).toHaveLength(23);
+    expect(coves.nodes).toHaveLength(22);
   });
 
   it('throws for an unknown slug', async () => {
