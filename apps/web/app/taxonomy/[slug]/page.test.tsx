@@ -611,7 +611,8 @@ describe('TaxonomyPage', () => {
       expect(leafLink.closest('.surface')).toBe(metaLink.closest('.surface'));
     });
 
-    it('nests subcategories outside the taxonomy recursively under each node', async () => {
+    it('nests subcategories outside the taxonomy recursively after native taxonomy children', async () => {
+      const earlyExternal = category('Test aaa external', { parents: [molasses] });
       const barbadosVariant = category('Test aged blend (Barbados)', {
         parents: [agedBlend],
       });
@@ -623,6 +624,7 @@ describe('TaxonomyPage', () => {
       });
 
       vi.mocked(getDirectChildCategories).mockImplementation(async (parent) => {
+        if (parent.slug === molasses.slug) return [earlyExternal];
         if (parent.slug === agedBlend.slug) return [jamaicaVariant, barbadosVariant];
         if (parent.slug === jamaicaVariant.slug) return [jamaicaOverproof];
         return [];
@@ -631,6 +633,7 @@ describe('TaxonomyPage', () => {
         async (categories) =>
           new Map(
             categories.map((entry) => {
+              if (entry.slug === earlyExternal.slug) return [entry.slug, 3];
               if (entry.slug === barbadosVariant.slug) return [entry.slug, 4];
               if (entry.slug === jamaicaVariant.slug) return [entry.slug, 7];
               if (entry.slug === jamaicaOverproof.slug) return [entry.slug, 2];
@@ -644,9 +647,19 @@ describe('TaxonomyPage', () => {
       const rumGroup = screen.getByRole('group', { name: cover.name });
       const agedBlendLink = rowLink(rumGroup, agedBlend, agedBlendMembers.length);
       const columnStillLink = rowLink(rumGroup, columnStill, columnStillMembers.length);
+      const columnStillOverproofLink = rowLink(rumGroup, columnStillOverproof, 0);
+      const earlyExternalLink = rowLink(rumGroup, earlyExternal, 3);
       const barbadosLink = rowLink(rumGroup, barbadosVariant, 4);
       const jamaicaLink = rowLink(rumGroup, jamaicaVariant, 7);
       const jamaicaOverproofLink = rowLink(rumGroup, jamaicaOverproof, 2);
+
+      // An alphabetically-early external subcategory under a parent that also
+      // has native taxonomy children still trails every native child.
+      expect(earlyExternalLink).toHaveClass('pl-7');
+      expect(
+        columnStillOverproofLink.compareDocumentPosition(earlyExternalLink) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
 
       // Depth-2 external variants step in to pl-10, and a depth-3 recursive
       // grandchild steps in to pl-12 inside the same surface.

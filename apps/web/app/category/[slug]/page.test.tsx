@@ -572,10 +572,10 @@ describe('CategoryPage', () => {
       );
     });
 
-    it('chips what the other taxonomy calls the category using singular/plural equivalent labels', async () => {
+    it('chips what the other taxonomy calls the category using singular/plural equivalent labels in source order', async () => {
       const mappedStyle = category('Test mapped style');
-      const otherMappedOne = category('Test other mapped one');
-      const otherMappedTwo = category('Test other mapped two');
+      const otherMappedZebra = category('Test zebra mapped');
+      const otherMappedAlpha = category('Test alpha mapped');
       vi.mocked(getMappedCategories).mockResolvedValue([
         {
           taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
@@ -583,7 +583,7 @@ describe('CategoryPage', () => {
         },
         {
           taxonomy: { name: "Test Smuggler's Cove", slug: 'test-smugglers-cove' },
-          categories: [otherMappedOne, otherMappedTwo],
+          categories: [otherMappedZebra, otherMappedAlpha],
         },
       ]);
 
@@ -599,12 +599,17 @@ describe('CategoryPage', () => {
       expect(
         within(hierarchy).getByText("Test Smuggler's Cove equivalents"),
       ).toBeInTheDocument();
+      const zebraLink = within(hierarchy).getByRole('link', {
+        name: otherMappedZebra.name,
+      });
+      const alphaLink = within(hierarchy).getByRole('link', {
+        name: otherMappedAlpha.name,
+      });
+      expect(zebraLink).toHaveAttribute('href', getCategoryUrl(otherMappedZebra));
+      expect(alphaLink).toHaveAttribute('href', getCategoryUrl(otherMappedAlpha));
       expect(
-        within(hierarchy).getByRole('link', { name: otherMappedOne.name }),
-      ).toHaveAttribute('href', getCategoryUrl(otherMappedOne));
-      expect(
-        within(hierarchy).getByRole('link', { name: otherMappedTwo.name }),
-      ).toHaveAttribute('href', getCategoryUrl(otherMappedTwo));
+        zebraLink.compareDocumentPosition(alphaLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
     });
 
     /** The category page's hierarchy when its parents have siblings to show. */

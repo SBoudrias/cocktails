@@ -115,21 +115,20 @@ export async function getCategoryHierarchy(
   // belong to a taxonomy; loose subcategories fall back to alphabetical order
   // after any taxonomy nodes.
   const nodeOrder = new Map<string, number>();
-  let order = 0;
-  for (const taxonomy of allTaxonomies) {
-    for (const node of taxonomy.nodes) {
-      if (!nodeOrder.has(node.slug)) nodeOrder.set(node.slug, order++);
+  if (childCategories.length > 1) {
+    let order = 0;
+    for (const taxonomy of allTaxonomies) {
+      for (const node of taxonomy.nodes) {
+        if (!nodeOrder.has(node.slug)) nodeOrder.set(node.slug, order++);
+      }
     }
   }
 
   const children = childCategories
     .toSorted((a, b) => {
-      const orderA = nodeOrder.get(a.slug);
-      const orderB = nodeOrder.get(b.slug);
-      if (orderA !== undefined && orderB !== undefined) return orderA - orderB;
-      if (orderA !== undefined) return -1;
-      if (orderB !== undefined) return 1;
-      return a.name.localeCompare(b.name);
+      const orderA = nodeOrder.get(a.slug) ?? Number.POSITIVE_INFINITY;
+      const orderB = nodeOrder.get(b.slug) ?? Number.POSITIVE_INFINITY;
+      return orderA === orderB ? a.name.localeCompare(b.name) : orderA - orderB;
     })
     .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
 

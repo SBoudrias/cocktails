@@ -39,7 +39,7 @@ export default function CategoryChips({
               Categories from{' '}
               <Link
                 href={getTaxonomyUrl(group.taxonomy)}
-                className="text-foreground/85 underline decoration-border underline-offset-2 transition-colors outline-none hover:text-foreground hover:decoration-foreground/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="rounded-sm text-foreground/85 underline decoration-border underline-offset-2 transition-colors outline-none hover:text-foreground hover:decoration-foreground/50 focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 {group.taxonomy.name}
               </Link>

@@ -125,16 +125,10 @@ async function collectExternalChildren(
 }
 
 /** Populate bottle counts across nested external tree items in place. */
-function applyBottleCounts(
-  items: TaxonomyTreeItem[],
-  counts: Map<string, number>,
-  taxonomySlugs: Set<string>,
-) {
+function applyBottleCounts(items: TaxonomyTreeItem[], counts: Map<string, number>) {
   for (const item of items) {
-    if (!taxonomySlugs.has(item.category.slug)) {
-      item.bottleCount = counts.get(item.category.slug) ?? 0;
-    }
-    applyBottleCounts(item.children, counts, taxonomySlugs);
+    item.bottleCount = counts.get(item.category.slug) ?? 0;
+    applyBottleCounts(item.children, counts);
   }
 }
 
@@ -238,9 +232,8 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
   }
 
   applyBottleCounts(
-    nodes.map(({ treeItem }) => treeItem),
+    builtNodes.flatMap(({ externalItems }) => externalItems),
     extraCounts,
-    taxonomySlugs,
   );
 
   const coverLabel = taxonomy.covers?.join(', ');
