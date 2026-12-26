@@ -101,7 +101,11 @@
         "Rhum agricole vieux"
       ],
       "Blended multi-region rum (clear)": ["Blended lightly aged rum"],
-      "Cane juice rum (unaged)": ["Rhum agricole blanc", "Unaged cachaça"],
+      "Cane juice rum (unaged)": [
+        "Cane pot still unaged rum",
+        "Rhum agricole blanc",
+        "Unaged cachaça"
+      ],
       "Demerara rum (151 proof)": ["Black blended overproof rum"],
       "Demerara rum (moderately aged)": ["Blended aged rum (Demerara)"],
       "Jamaican overproof rum (unaged)": [

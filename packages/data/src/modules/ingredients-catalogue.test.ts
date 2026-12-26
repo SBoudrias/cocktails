@@ -285,15 +285,17 @@ describe('getTaxonomySubstitutes', () => {
     ]);
   });
 
-  it('merges the bottles of two mapped nodes, most-used first, each once', async () => {
+  it('merges the bottles of the mapped nodes, most-used first, each once', async () => {
     // A bottle declaring Minimalist Tiki's Cane juice rum (unaged) maps into
-    // two Smuggler's Cove nodes (Rhum agricole blanc and Unaged cachaça): the
-    // options are both nodes' own bottles, merged by recipe count, each once.
+    // three Smuggler's Cove nodes (Cane pot still unaged rum, Rhum agricole
+    // blanc and Unaged cachaça): the options are all three nodes' own
+    // bottles, merged by recipe count, each once.
     const ingredient = await getIngredient('spirit', 'appleton-12');
     const caneJuiceRum = await getCategory('cane-juice-rum-unaged');
-    // Both Smuggler's Cove classes are leaf nodes: the bottles declaring
+    // All three Smuggler's Cove classes are leaf nodes: the bottles declaring
     // them are the members they hold themselves.
     const ingredientsByCategory = await getIngredientPerCategories();
+    const canePotStillUnaged = ingredientsByCategory['cane-pot-still-unaged-rum'] ?? [];
     const rhumAgricoleBlanc = ingredientsByCategory['rhum-agricole-blanc'] ?? [];
     const unagedCachaca = ingredientsByCategory['unaged-cachaca'] ?? [];
 
@@ -309,9 +311,11 @@ describe('getTaxonomySubstitutes', () => {
     );
     expect(bottleSlugs.every((slug) => !slug.startsWith('category/'))).toBe(true);
 
-    // Both mapped nodes' bottles, no bottle twice.
+    // Every mapped node's bottles, no bottle twice.
     const union = new Set(
-      [...rhumAgricoleBlanc, ...unagedCachaca].map(({ slug }) => slug),
+      [...canePotStillUnaged, ...rhumAgricoleBlanc, ...unagedCachaca].map(
+        ({ slug }) => slug,
+      ),
     );
     expect(new Set(bottleSlugs)).toEqual(union);
     expect(bottleSlugs).toHaveLength(union.size);
