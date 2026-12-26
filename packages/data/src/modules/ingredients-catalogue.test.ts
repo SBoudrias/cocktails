@@ -60,28 +60,38 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
 
   it('shows the pot still lightly aged overproof shelf for Smith & Cross', async () => {
     // Smith & Cross declares Pot still lightly aged overproof rum: the other
-    // members are Hampden's high-strength pot stills.
+    // members are the high-strength pot still rums, Hampden's and the
+    // Jamaican white overproofs.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'smith-and-cross'),
     );
 
+    const otherMembers = [
+      'hampden-estate-rum-fire',
+      'hampden-hlcf-classic',
+      'maggies-farm-queens-share-rum',
+      'monymusk-overproof-white-rum',
+      'rum-bar-overproof',
+      'worthy-park-overproof',
+      'wray-and-nephew-white-overproof',
+    ];
     expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual(
-      expect.arrayContaining(['hampden-estate-rum-fire', 'hampden-hlcf-classic']),
+      expect.arrayContaining(otherMembers),
     );
-    expect(substitution?.substitutes).toHaveLength(2);
+    expect(substitution?.substitutes).toHaveLength(otherMembers.length);
   });
 
-  it('leaves Wray & Nephew white overproof alone in its class', async () => {
-    // Pot still unaged overproof rum holds Wray & Nephew only, so the
-    // primary list is empty; the class parent is still offered as a related
-    // category.
+  it('keeps the overproof bottles off the plain pot still lightly aged shelf', async () => {
+    // The Funk shares Pot still lightly aged rum with the other light pot
+    // still rums; the high-strength ones sit one class over, in Pot still
+    // lightly aged overproof rum.
     const substitution = await getSubstitutesForIngredient(
-      await getIngredient('spirit', 'wray-and-nephew-white-overproof'),
+      await getIngredient('spirit', 'the-funk-jamaican-rum'),
     );
 
-    expect(substitution?.substitutes).toEqual([]);
-    expect(substitution?.relatedCategories.map(({ slug }) => slug)).toEqual([
-      'pot-still-unaged-rum',
+    expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual([
+      'two-james-doctor-bird-rum',
+      'maggies-farm-white-rum',
     ]);
   });
 

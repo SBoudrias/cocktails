@@ -1,5 +1,6 @@
 {
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Lost Spirits Navy Style",
-  "type": "spirit"
+  "type": "spirit",
+  "categories": ["Pot still aged rum"]
 }

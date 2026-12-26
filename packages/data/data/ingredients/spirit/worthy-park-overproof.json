@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Worthy Park Overproof",
   "type": "spirit",
-  "categories": ["Pot still unaged rum"]
+  "categories": ["Pot still lightly aged overproof rum"]
 }

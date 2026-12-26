@@ -173,7 +173,7 @@ function getCategoryDepth(category: Category, ancestors = new Set<string>()): nu
  *
  * - The primary list holds every bottle sharing any of the bottle's
  *   declared categories, each once (e.g. for a bottle declaring both
- *   Blended aged rum (Jamaica) and Pot still unaged rum, the other bottles
+ *   Blended aged rum (Jamaica) and Pot still lightly aged rum, the other bottles
  *   of both). Substitution is bottle-level: however a bottle is categorized,
  *   its close neighbors are the members of all of them.
  * - The secondary list holds the related categories: the

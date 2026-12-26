@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Planteray Mister Fogg Navy Rum",
   "type": "spirit",
-  "categories": ["Black blended overproof rum"]
+  "categories": ["Blended aged rum"]
 }
