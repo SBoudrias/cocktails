@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Gin Mare",
+  "type": "spirit",
+  "categories": ["Dry gin"]
+}

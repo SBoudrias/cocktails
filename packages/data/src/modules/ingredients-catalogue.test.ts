@@ -38,9 +38,9 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
   });
 
   it("lists Appleton 12's related categories", async () => {
-    // Blended aged rum (Jamaica) sits under Blended aged rum and Jamaican
-    // rum: its neighbors are the parents themselves and their other
-    // children, minus the bottle's own categories.
+    // Blended aged rum (Jamaica) sits under Blended aged rum in Smuggler's
+    // Cove: its neighbors are its parent and the other island splits under it,
+    // minus the bottle's own categories.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'appleton-12'),
     );
@@ -52,9 +52,6 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
         'blended-aged-rum',
         'blended-aged-rum-barbados',
         'blended-aged-rum-demerara',
-        'blended-lightly-aged-rum-jamaica',
-        'jamaican-overproof-rum',
-        'navy-strength-jamaican-rum',
       ]),
     );
     // The bottle's own categories never appear as related ones — not even

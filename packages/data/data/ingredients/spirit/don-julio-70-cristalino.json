@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Don Julio 70 Cristalino",
+  "type": "spirit",
+  "categories": ["Tequila cristalino"]
+}

@@ -32,24 +32,18 @@ describe('categories defined by a taxonomy', () => {
   });
 
   it('keeps the catalog substitution tree around a node-defined category', async () => {
-    // The island variant is still a loose file under Aged rum; its parent
-    // list is the catalog's substitution wiring, not the taxonomy hierarchy.
+    // The island variant is a child node of Blended aged rum in Smuggler's
+    // Cove: its parent is Blended aged rum and its siblings are the other
+    // island splits under that style.
     const jamaica = await getCategory('blended-aged-rum-jamaica');
 
-    expect(jamaica.parents.map(({ slug }) => slug)).toEqual([
-      'blended-aged-rum',
-      'jamaican-rum',
-    ]);
+    expect(jamaica.parents.map(({ slug }) => slug)).toEqual(['blended-aged-rum']);
     expect((await getRelatedCategories(jamaica)).map(({ slug }) => slug))
       .toMatchInlineSnapshot(`
       [
         "blended-aged-rum",
         "blended-aged-rum-barbados",
         "blended-aged-rum-demerara",
-        "blended-lightly-aged-rum-jamaica",
-        "jamaican-overproof-rum",
-        "jamaican-rum",
-        "navy-strength-jamaican-rum",
       ]
     `);
   });

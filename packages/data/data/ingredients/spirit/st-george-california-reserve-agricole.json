@@ -1,0 +1,13 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "St. George California Reserve Agricole",
+  "type": "spirit",
+  "categories": ["Cane pot still aged rum"],
+  "refs": [
+    {
+      "type": "website",
+      "name": "Smuggler’s Cove rum list",
+      "url": "https://thacher.me/posts/smugglers-cove-rum-list"
+    }
+  ]
+}

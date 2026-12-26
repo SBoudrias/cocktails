@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Jose Cuervo Especial Gold",
+  "type": "spirit",
+  "categories": ["Tequila joven (oro)"]
+}
