@@ -33,7 +33,7 @@ describe('getTaxonomy', () => {
     const coves = await getTaxonomy('smugglers-cove');
 
     expect(coves.name).toBe("Smuggler's Cove");
-    expect(coves.nodes).toHaveLength(23);
+    expect(coves.nodes).toHaveLength(29);
   });
 
   it('throws for an unknown slug', async () => {
@@ -248,6 +248,18 @@ describe('getTaxonomies', () => {
   it("holds the book's 21 categories under its two meta-categories", () => {
     expect(childrenByParent('smugglers-cove')).toMatchInlineSnapshot(`
       {
+        "Black blended rum": [
+          "Black blended rum (Demerara)",
+          "Black blended rum (Jamaica)",
+        ],
+        "Blended aged rum": [
+          "Blended aged rum (Demerara)",
+          "Blended aged rum (Jamaica)",
+        ],
+        "Blended lightly aged rum": [
+          "Blended lightly aged rum (Demerara)",
+          "Blended lightly aged rum (Jamaica)",
+        ],
         "Fresh cane juice rums": [
           "Aged cachaça",
           "Cane coffey still aged rum",
@@ -285,11 +297,11 @@ describe('getTaxonomies', () => {
     expect(mappingOf('minimalist-tiki', "Smuggler's Cove")).toMatchInlineSnapshot(`
       {
         "Aged Demerara rum": [
-          "Blended aged rum",
+          "Blended aged rum (Demerara)",
         ],
         "Aged Jamaican rum": [
-          "Black blended rum",
-          "Blended aged rum",
+          "Black blended rum (Jamaica)",
+          "Blended aged rum (Jamaica)",
         ],
         "Aged cane juice rum": [
           "Aged cachaça",

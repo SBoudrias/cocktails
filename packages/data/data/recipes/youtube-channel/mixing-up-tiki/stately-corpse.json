@@ -62,7 +62,7 @@
       }
     },
     {
-      "name": "Blended aged rum",
+      "name": "Blended aged rum (Jamaica)",
       "type": "category",
       "quantity": {
         "amount": 0.75,
@@ -70,7 +70,7 @@
       }
     },
     {
-      "name": "Black blended rum",
+      "name": "Black blended rum (Jamaica)",
       "type": "category",
       "quantity": {
         "amount": 1,

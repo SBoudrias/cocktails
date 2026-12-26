@@ -48,7 +48,7 @@
       }
     },
     {
-      "name": "Blended aged rum",
+      "name": "Blended aged rum (Jamaica)",
       "type": "category",
       "quantity": {
         "amount": 1,
@@ -56,7 +56,7 @@
       }
     },
     {
-      "name": "Blended lightly aged rum",
+      "name": "Blended lightly aged rum (Demerara)",
       "type": "category",
       "quantity": {
         "amount": 1,

@@ -29,6 +29,17 @@
       ]
     },
     {
+      "name": "Black blended rum (Demerara)",
+      "categoryType": "spirit",
+      "parents": ["Black blended rum"]
+    },
+    {
+      "name": "Black blended rum (Jamaica)",
+      "categoryType": "spirit",
+      "description": "Dark blended rum from Jamaica: as dark as the Demerara side of the category, but with Jamaica's funky, fruity pot-still signature instead of smoky weight. Coruba and Hamilton's Jamaican Pot Still Black are the benchmarks — a Coruba Mai Tai is practically a style of its own — and a float of it deepens Jet Pilot-style drinks.",
+      "parents": ["Black blended rum"]
+    },
+    {
       "name": "Black pot still rum",
       "categoryType": "spirit",
       "parents": ["Molasses and evaporated cane rums"]
@@ -40,10 +51,34 @@
       "parents": ["Molasses and evaporated cane rums"]
     },
     {
+      "name": "Blended aged rum (Demerara)",
+      "categoryType": "spirit",
+      "description": "Aged blended rum from Guyana's Demerara region: heavy, dark-molasses character with notes of tar, smoke and burnt sugar, shaped by the country's famous wooden stills. El Dorado's aged blends and Lemon Hart are the standards. The historic backbone of the Pearl Diver family and navy-style drinks.",
+      "parents": ["Blended aged rum"]
+    },
+    {
+      "name": "Blended aged rum (Jamaica)",
+      "categoryType": "spirit",
+      "description": "Aged rum blends from Jamaica that keep some of the island's pot-still funk while gaining oak polish. Appleton's aged blends are the reference point — and a blended aged Jamaican rum is what Trader Vic built the original Mai Tai on. A natural fit whenever a classic tiki recipe calls for aged Jamaican rum.",
+      "parents": ["Blended aged rum"]
+    },
+    {
       "name": "Blended lightly aged rum",
       "categoryType": "spirit",
       "description": "A blended rum given only a short rest in oak — long enough to soften the spirit and pick up a pale gold tint, not long enough to take on heavy wood. Usually filtered light so it mixes like a white rum with more body. The workhorse base of mid-weight tiki drinks like the Test Pilot and Fog Cutter; Banks 5 Island and Denizen Aged White are go-to bottles.",
       "parents": ["Molasses and evaporated cane rums"]
+    },
+    {
+      "name": "Blended lightly aged rum (Demerara)",
+      "categoryType": "spirit",
+      "description": "A young, pale blended rum from Guyana — Demerara's dark-molasses character in a light, mixable package. Hamilton's 86 proof is the benchmark bottle. Classic in a Navy Grog, where it carries body without adding dark color.",
+      "parents": ["Blended lightly aged rum"]
+    },
+    {
+      "name": "Blended lightly aged rum (Jamaica)",
+      "categoryType": "spirit",
+      "description": "Lightly-aged blended rum from Jamaica — pot-still funk in a pale, versatile package, aged just long enough to smooth the edges. Rum-Bar Gold and Appleton Signature are typical bottles. It brings genuine Jamaican character to recipes that want funk without dark color or heavy oak.",
+      "parents": ["Blended lightly aged rum"]
     },
     {
       "name": "Blended long aged rum",
@@ -156,13 +191,19 @@
       "Aged cachaça": ["Aged cane juice rum"],
       "Black blended overproof rum": ["Overproof Demerara rum"],
       "Black blended rum": ["Aged Demerara rum", "Aged Jamaican rum"],
+      "Black blended rum (Demerara)": ["Aged Demerara rum"],
+      "Black blended rum (Jamaica)": ["Aged Jamaican rum"],
       "Black pot still rum": [],
       "Blended aged rum": [
         "Aged Demerara rum",
         "Aged Jamaican rum",
         "Moderately aged rum"
       ],
+      "Blended aged rum (Demerara)": ["Aged Demerara rum"],
+      "Blended aged rum (Jamaica)": ["Aged Jamaican rum"],
       "Blended lightly aged rum": ["Lightly aged/filtered rum"],
+      "Blended lightly aged rum (Demerara)": ["Lightly aged/filtered rum"],
+      "Blended lightly aged rum (Jamaica)": ["Lightly aged/filtered rum"],
       "Blended long aged rum": ["Aged Demerara rum", "Aged Jamaican rum"],
       "Cane coffey still aged rum": ["Aged cane juice rum"],
       "Cane pot still aged rum": ["Aged cane juice rum"],

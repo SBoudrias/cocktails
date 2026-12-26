@@ -57,7 +57,15 @@
       "name": "Blended aged rum",
       "type": "category",
       "quantity": {
-        "amount": 2.5,
+        "amount": 1,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Blended aged rum (Jamaica)",
+      "type": "category",
+      "quantity": {
+        "amount": 1.5,
         "unit": "oz"
       }
     }

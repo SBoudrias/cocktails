@@ -62,10 +62,10 @@
       }
     },
     {
-      "name": "Worthy Park Estate 109 Dark Rum",
-      "type": "spirit",
+      "name": "Blended aged rum (Jamaica)",
+      "type": "category",
       "quantity": {
-        "amount": 1.5,
+        "amount": 1,
         "unit": "oz"
       }
     },
@@ -73,7 +73,15 @@
       "name": "Blended aged rum",
       "type": "category",
       "quantity": {
-        "amount": 2,
+        "amount": 1,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Worthy Park Estate 109 Dark Rum",
+      "type": "spirit",
+      "quantity": {
+        "amount": 1.5,
         "unit": "oz"
       }
     }
