@@ -51,14 +51,16 @@ export function CategoryBottlesTrigger({
 
   const content = (
     <>
-      <span className="flex min-w-0 items-center gap-2">
+      <span className="flex min-w-0 flex-1 items-center gap-2">
         <span
           aria-hidden="true"
           className="size-2 shrink-0 rounded-full bg-(--primary-light)"
         />
-        <span className="min-w-0 text-sm font-semibold text-foreground">{name}</span>
+        <span className="min-w-0 flex-1 text-sm font-semibold whitespace-normal text-foreground">
+          {name}
+        </span>
       </span>
-      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium text-(--primary-light) tabular-nums">
+      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium whitespace-nowrap text-(--primary-light) tabular-nums">
         {countLabel}
         {canOpen && <ChevronDown className="size-3.5 opacity-80" aria-hidden="true" />}
       </span>
@@ -72,7 +74,7 @@ export function CategoryBottlesTrigger({
   return (
     <DrawerTrigger
       controller={controller}
-      className={cn(className, interactiveClassName)}
+      className={cn(className, 'whitespace-normal', interactiveClassName)}
     >
       {content}
     </DrawerTrigger>
