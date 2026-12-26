@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { access, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { Script } from 'node:vm';
+import { listHubRoutes } from './list-hub-routes.ts';
 
 /**
  * Bake the service worker's precache manifest and build version into the
@@ -17,6 +18,8 @@ import { Script } from 'node:vm';
  *
  * Precache is deliberately conservative — the app shell, not the site:
  * - the home page and the offline fallback HTML
+ * - the /list/ hub pages (derived from the app router and this export — see
+ *   list-hub-routes.ts, so a new hub page is precached with no edit here)
  * - all _next/ static assets (JS/CSS chunks, fonts, media), hashed and safe
  * - the shared catalog (data/catalog.json) and search index
  *   (data/search-index.json): the two files every catalog-rendered list and
@@ -44,25 +47,13 @@ const swPath = path.join(outDir, 'sw.js');
 /** A route's file form in the export: /list/recipes is emitted as recipes.html. */
 const toHtmlFile = (route: string) => `${route}.html`;
 
-// App pages served at the site root of the export. The home page is the
-// precached app shell; offline.html is the offline fallback for uncached
-// navigations. The /list/ hub pages are precached so the offline fallback's
-// "Go to all recipes" link (and every nav destination) is a real page offline
-// even on a fresh install that never visited it — each is tens of KB.
-const LIST_ENTRIES = [
-  'list/recipes',
-  'list/ingredients',
-  'list/bottles',
-  'list/recently-added',
-  'list/authors',
-  'list/bars',
-  'list/style/non-alcoholic',
-  'list/style',
-  'list/style/tiki',
-  'list/taxonomies',
-] as const;
-
-const PAGE_ENTRIES = ['index.html', 'offline.html', ...LIST_ENTRIES.map(toHtmlFile)];
+// The app shell pages of the export: the home page and the offline fallback
+// for uncached navigations. The /list/ hub pages join them at runtime, from
+// the app router and the export (see list-hub-routes.ts) — the offline
+// fallback's "Go to all recipes" link (and every nav destination) is a real
+// page offline even on a fresh install that never visited it, each is tens
+// of KB.
+const SHELL_ENTRIES = ['index.html', 'offline.html'];
 
 // Shared data files served from /data/: precached in full so the lists that
 // render from them work offline on a fresh install. catalog.json is ~3 MB
@@ -73,12 +64,9 @@ const DATA_FILES = [
   path.join('data', 'search-index.json'),
 ];
 
-// Files the offline experience depends on: if any is missing from the
-// export, the deploy would silently ship a broken PWA, so their absence is
-// fatal here.
-const REQUIRED_FILES = [
-  ...PAGE_ENTRIES,
-  ...DATA_FILES,
+// PWA icons referenced by the manifest: without them the installed app has
+// no icon, so their absence is fatal here.
+const ICON_FILES = [
   path.join('icons', 'icon-192.png'),
   path.join('icons', 'icon-512.png'),
   path.join('icons', 'maskable-512.png'),
@@ -118,8 +106,21 @@ async function main(): Promise<void> {
   const outFiles = await listFiles(outDir);
   const relative = outFiles.map((file) => path.relative(outDir, file));
 
+  // The /list/ hub pages, derived from the app router and this export — a new
+  // hub page is precached with no edit to a list here.
+  const listEntries = await listHubRoutes();
+
+  // App pages the offline shell precaches: the home page, the offline
+  // fallback, and the /list/ hub pages.
+  const pageEntries = [...SHELL_ENTRIES, ...listEntries.map(toHtmlFile)];
+
+  // Files the offline experience depends on: if any is missing from the
+  // export, the deploy would silently ship a broken PWA, so their absence is
+  // fatal here.
+  const requiredFiles = [...pageEntries, ...DATA_FILES, ...ICON_FILES];
+
   // Every file the offline experience needs must be present in the export.
-  const missing = REQUIRED_FILES.filter((file) => !relative.includes(file));
+  const missing = requiredFiles.filter((file) => !relative.includes(file));
   if (missing.length > 0) {
     throw new Error(
       `required export files missing from out/: ${missing.join(', ')} — the build output is incomplete; refusing to bake a service worker that would ship a broken offline experience`,
@@ -142,7 +143,7 @@ async function main(): Promise<void> {
   // so two builds of identical content bake byte-identical SWs.
   const precache = relative
     .filter((file) => {
-      if (PAGE_ENTRIES.includes(file)) return true;
+      if (pageEntries.includes(file)) return true;
       // Hashed build assets: JS chunks, extracted CSS, fonts, bundled media.
       if (file.startsWith(`_next${path.sep}`)) return true;
       // Shared data already served as static files.

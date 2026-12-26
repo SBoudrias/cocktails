@@ -44,6 +44,7 @@ import { access, mkdir, mkdtemp, readFile, rm, stat, writeFile } from 'node:fs/p
 import http from 'node:http';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { listHubRoutes } from './list-hub-routes.ts';
 
 const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
 const outDir = path.join(repoRoot, 'apps', 'web', 'out');
@@ -78,18 +79,10 @@ await assertFile('data/catalog.json');
 await assertFile('data/search-index.json');
 await assertFile('index.html');
 await assertFile('offline.html');
-const LIST_HUBS = [
-  'list/recipes',
-  'list/ingredients',
-  'list/bottles',
-  'list/recently-added',
-  'list/authors',
-  'list/bars',
-  'list/style/non-alcoholic',
-  'list/style',
-  'list/style/tiki',
-  'list/taxonomies',
-] as const;
+// The /list/ hub pages the shell precaches, from the same derivation the
+// precache baker uses (list-hub-routes.ts) — a new hub page is verified with
+// no edit here, and the two can never drift apart.
+const LIST_HUBS = await listHubRoutes();
 await Promise.all(LIST_HUBS.map((hub) => assertFile(`${hub}.html`)));
 
 const swSource = await readFile(path.join(outDir, 'sw.js'), 'utf8');
