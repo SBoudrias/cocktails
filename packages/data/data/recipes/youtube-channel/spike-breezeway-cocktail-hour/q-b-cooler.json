@@ -54,7 +54,15 @@
       }
     },
     {
-      "name": "Column still aged rum",
+      "name": "Blended aged rum (Demerara)",
+      "type": "category",
+      "quantity": {
+        "amount": 0.5,
+        "unit": "oz"
+      }
+    },
+    {
+      "name": "Blended aged rum (Jamaica)",
       "type": "category",
       "quantity": {
         "amount": 1,
@@ -62,10 +70,10 @@
       }
     },
     {
-      "name": "Blended aged rum",
+      "name": "Column still aged rum",
       "type": "category",
       "quantity": {
-        "amount": 1.5,
+        "amount": 1,
         "unit": "oz"
       }
     },

@@ -414,20 +414,13 @@ describe('getSubstitutesForIngredient', () => {
     const relatedSlugs = substitution?.relatedCategories.map(({ slug }) => slug);
 
     expect(relatedSlugs).toEqual(
-      expect.arrayContaining([
-        'black-blended-rum',
-        'blended-lightly-aged-rum',
-        'column-still-aged-rum',
-        'pot-still-lightly-aged-rum',
-      ]),
+      expect.arrayContaining(['blended-aged-rum', 'blended-aged-rum-demerara']),
     );
-    // The bottle's own categories never appear as related ones — not even
-    // the broader Jamaican rum it also declares, linked in the page header.
-    expect(relatedSlugs).not.toContain('blended-aged-rum');
-    expect(relatedSlugs).not.toContain('jamaican-rum');
+    // The bottle's own category never appears as a related one.
+    expect(relatedSlugs).not.toContain('blended-aged-rum-jamaica');
     // Distant branches of the Rum tree stay out.
     expect(relatedSlugs).not.toContain('rhum-agricole-vieux');
-    expect(relatedSlugs).not.toContain('barbados-rum');
+    expect(relatedSlugs).not.toContain('column-still-aged-rum');
   });
 
   it('unions across a sparse category and a populated one', async () => {
@@ -520,12 +513,15 @@ describe('getIngredientsForCategory', () => {
     // bottles its page therefore lists.
     const category = await getCategory('lightly-aged-filtered-rum');
     const members = await getIngredientsForCategory(category);
-    const ingredientsByCategory = await getIngredientPerCategories();
-    const mappedSlugs = (await getMappedCategories(category)).flatMap(({ categories }) =>
-      categories.flatMap(({ slug }) =>
-        (ingredientsByCategory[slug] ?? []).map(({ slug: bottleSlug }) => bottleSlug),
-      ),
-    );
+    const mappedSlugs = (
+      await Promise.all(
+        (await getMappedCategories(category)).flatMap(({ categories }) =>
+          categories.map((mapped) => getIngredientsForCategory(mapped)),
+        ),
+      )
+    )
+      .flat()
+      .map(({ slug: bottleSlug }) => bottleSlug);
     const memberSlugs = members.map(({ slug }) => slug);
 
     // Blended lightly aged rum's bottles, each once.
@@ -615,12 +611,12 @@ describe('getTaxonomySubstitutes', () => {
           {
             type: 'category',
             category: expect.objectContaining({ slug: 'aged-demerara-rum' }),
-            bottleCount: 31,
+            bottleCount: 1,
           },
           {
             type: 'category',
             category: expect.objectContaining({ slug: 'aged-jamaican-rum' }),
-            bottleCount: 42,
+            bottleCount: 12,
           },
         ],
       },
@@ -662,15 +658,16 @@ describe('getTaxonomySubstitutes', () => {
 
   it('merges the bottles of two mapped nodes, most-used first, each once', async () => {
     // A bottle declaring Minimalist Tiki's Aged Jamaican rum maps into two
-    // Smuggler's Cove nodes (Black blended rum and Blended aged rum): the
-    // options are both nodes' own bottles, merged by recipe count, each once.
+    // Smuggler's Cove nodes (Black blended rum (Jamaica) and Blended aged rum
+    // (Jamaica)): the options are both nodes' own bottles, merged by recipe
+    // count, each once.
     const ingredient = await getIngredient('spirit', 'appleton-12');
     const agedJamaicanRum = await getCategory('aged-jamaican-rum');
     // Both Smuggler's Cove classes are leaf nodes: the bottles declaring
     // them are the members they hold themselves.
     const ingredientsByCategory = await getIngredientPerCategories();
-    const blackBlendedRum = ingredientsByCategory['black-blended-rum'] ?? [];
-    const blendedAgedRum = ingredientsByCategory['blended-aged-rum'] ?? [];
+    const blackBlendedRum = ingredientsByCategory['black-blended-rum-jamaica'] ?? [];
+    const blendedAgedRum = ingredientsByCategory['blended-aged-rum-jamaica'] ?? [];
 
     const options = await getTaxonomySubstitutes({
       ...ingredient,
@@ -716,7 +713,9 @@ describe('getTaxonomyNodeCounts', () => {
     // in the other taxonomies: a group heading names no spirit class there.
     expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(126);
     expect(counts.get('fresh-cane-juice-rums')).toBe(45);
-    expect(counts.get('blended-aged-rum')).toBe(31);
+    expect(counts.get('blended-aged-rum')).toBe(32);
+    expect(counts.get('blended-aged-rum-jamaica')).toBe(9);
+    expect(counts.get('blended-aged-rum-demerara')).toBe(1);
     expect(counts.get('black-pot-still-rum')).toBe(0);
   });
 
@@ -726,8 +725,8 @@ describe('getTaxonomyNodeCounts', () => {
     // Minimalist Tiki holds no bottle of its own: every number counts the
     // Smuggler's Cove classes its node maps to.
     expect(counts.size).toBe(8);
-    expect(counts.get('moderately-aged-rum')).toBe(62);
-    expect(counts.get('aged-jamaican-rum')).toBe(42);
+    expect(counts.get('moderately-aged-rum')).toBe(63);
+    expect(counts.get('aged-jamaican-rum')).toBe(12);
     expect(counts.get('unaged-jamaican-overproof-rum')).toBe(6);
   });
 });
