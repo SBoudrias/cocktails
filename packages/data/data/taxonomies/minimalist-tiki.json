@@ -81,7 +81,11 @@
       "Jamaican rum (caramel forward)": ["Black blended rum (Jamaica)"],
       "Jamaican rum (moderately aged)": ["Blended aged rum (Jamaica)"],
       "Lightly aged and filtered rum": ["Blended lightly aged rum"],
-      "Moderately aged rum": ["Blended aged rum", "Column still aged rum"]
+      "Moderately aged rum": [
+        "Blended aged rum",
+        "Blended aged rum (Barbados)",
+        "Column still aged rum"
+      ]
     }
   }
 }
