@@ -56,8 +56,9 @@ function CategoryCard({ category }: { category: Category }) {
  */
 export default function CategoryCards({ categories }: { categories: Category[] }) {
   const described = categories.filter((category) => category.description);
-  if (described.length === 0) return null;
-  if (described.length === 1) return <CategoryCard category={described[0]!} />;
+  const [first] = described;
+  if (first === undefined) return null;
+  if (described.length === 1) return <CategoryCard category={first} />;
 
   return (
     <Carousel

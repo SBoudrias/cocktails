@@ -17,12 +17,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import {
-  getCategoryUrl,
-  getIngredientEditUrl,
-  getIngredientUrl,
-  getTaxonomyUrl,
-} from '#/modules/url';
+import { getCategoryUrl, getIngredientEditUrl, getIngredientUrl } from '#/modules/url';
 import { byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
@@ -782,7 +777,7 @@ describe('IngredientPage', () => {
     });
 
     it('pages one description card per described category in a named carousel', async () => {
-      const { user } = await setupApp(getPage(TEST_TWO_CATEGORIES.slug));
+      await setupApp(getPage(TEST_TWO_CATEGORIES.slug));
 
       const carousel = screen.getByRole('region', { name: 'Category descriptions' });
       expect(carousel).toHaveAttribute('aria-roledescription', 'carousel');
