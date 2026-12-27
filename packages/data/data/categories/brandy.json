@@ -2,7 +2,7 @@
   "$schema": "../../schemas/category.schema.json",
   "name": "Brandy",
   "categoryType": "spirit",
-  "description": "Spirit distilled from fermented fruit — wine first of all, then apple, pear, plum and the rest. The base of the Sidecar, Brandy Alexander and Vieux Carré. Classes here group bottles by what one will stand in for.",
+  "description": "A spirit distilled from fermented fruit or the grape skins and seeds left after winemaking, bottled with or without barrel aging. The classes show what can replace what in a drink, including a separate branch for spirits made with herbs, vegetables or nuts.",
   "substitutable": false,
   "refs": [
     {

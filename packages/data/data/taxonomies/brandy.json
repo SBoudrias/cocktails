@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Brandy",
-  "description": "Brandy by fruit base and the swap a bartender makes: grape brandy aged, unaged or from the marc, apple brandy, the other fruit eau-de-vie and the botanical ones. The definitions draw on Regulation (EU) 2019/787 Annex I, the appellation rules for cognac, armagnac, calvados and pisco, and Anders Erickson’s brandy guide.",
+  "description": "Brandy is a spirit distilled from wine, fermented fruit, or the grape skins and seeds left after winemaking. This guide groups it by fruit and barrel aging, with a branch for related spirits made with herbs, vegetables or nuts.",
   "refs": [
     {
       "type": "youtube",
@@ -14,202 +14,202 @@
     {
       "name": "Grape brandy",
       "categoryType": "spirit",
-      "description": "Brandy distilled from grapes. Aged and unaged grape brandy do different jobs in a drink, so they split here — and one does not stand in for the other.",
+      "description": "Spirit distilled from wine, either aged in oak barrels or bottled without barrel aging. The barrel-aged and unaged styles taste different and should not replace each other in a recipe.",
       "parents": ["Brandy"],
       "substitutable": false
     },
     {
       "name": "Aged grape brandy",
       "categoryType": "spirit",
-      "description": "Grape brandy given years in oak: dried fruit, vanilla and spice. What a recipe means when it just says brandy. Cognac, armagnac, Spanish brandy and the unappellationed bottles all swap here.",
+      "description": "Grape brandy aged in oak barrels, which add vanilla, spice and dried-fruit flavors. This is usually what a cocktail recipe means when it simply calls for brandy.",
       "parents": ["Grape brandy"]
     },
     {
       "name": "Cognac",
       "categoryType": "spirit",
-      "description": "Grape brandy from the Cognac region, double-distilled in copper pot stills (mostly Ugni Blanc) and aged in French oak, then blended across vintages. Age statements follow the VS / VSOP / XO ladder.",
+      "description": "Grape brandy from the Cognac region of France, distilled twice and aged in oak barrels. It brings fruit, vanilla and gentle spice to cocktails that call for aged brandy.",
       "parents": ["Aged grape brandy"]
     },
     {
       "name": "Armagnac",
       "categoryType": "spirit",
-      "description": "Grape brandy from Gascony, distilled once in a column still and aged in Gascon oak. Rounder and more floral than cognac, and a straight swap for it in a Sidecar. Blanche armagnac sits under the unaged branch, not here.",
+      "description": "Grape brandy from Gascony in southwestern France, usually distilled once and aged in oak barrels. Its rich fruit and spice flavors work in place of cognac in cocktails.",
       "parents": ["Aged grape brandy"]
     },
     {
       "name": "Spanish brandy",
       "categoryType": "spirit",
-      "description": "Grape brandy from Spain aged in ex-sherry casks by the solera system — brandy de Jerez above all. Sweeter and nuttier than cognac; Lustau’s two bottlings and Torres 15 here.",
+      "description": "Grape brandy from Spain, often aged in barrels that previously held sherry wine, with younger brandy gradually blended into older brandy. These methods can give it nutty, dried-fruit flavors for cocktails that call for aged brandy.",
       "parents": ["Aged grape brandy"]
     },
     {
       "name": "Brandy (grapes)",
       "categoryType": "spirit",
-      "description": "The unappellationed aged grape brandy a recipe means when it just says brandy: Korbel and Christian Brothers for the Wisconsin Old Fashioned, Bertoux, Glasshouse Trade Winds, Monteru.",
+      "description": "Aged grape brandy without a more specific regional name, such as cognac or armagnac. Oak adds vanilla and spice to the fruit, making this a general-purpose brandy for cocktails.",
       "parents": ["Aged grape brandy"]
     },
     {
       "name": "Unaged grape brandy",
       "categoryType": "spirit",
-      "description": "Grape brandy bottled without time in oak: clear, floral and bright. Pisco is the cocktail one. It will not stand in for the aged brandy a Sidecar wants.",
+      "description": "Grape brandy usually bottled without barrel aging, keeping fresh grape and floral aromas rather than adding oak flavors. It does not replace aged brandy in recipes; this group also includes pisco’s wood-aged Chilean styles.",
       "parents": ["Grape brandy"]
     },
     {
       "name": "Pisco",
       "categoryType": "spirit",
-      "description": "Grape brandy from Peru and Chile, distilled from fresh grape must. Peruvian pisco is bottled at strength and stays bright; Chilean is rounder. The Pisco Sour is the reason to keep it.",
+      "description": "Grape brandy from Peru or Chile, distilled from freshly fermented grape juice, usually clear and fruity or floral. It is the base of a Pisco Sour; some Chilean styles are aged in wood for a softer flavor.",
       "parents": ["Unaged grape brandy"]
     },
     {
       "name": "Peruvian pisco",
       "categoryType": "spirit",
-      "description": "Grape brandy from Peru’s coastal valleys, pot-distilled from fresh must and bottled at distillation strength with no water added. Acholado — a blend of grape varieties — and single-variety Quebranta both show here: bright, floral, and the classic base for a Pisco Sour.",
+      "description": "Grape brandy from Peru’s coastal valleys, distilled from freshly fermented grape juice and bottled without added water or barrel aging. Made from one grape variety or a blend, it brings fresh fruit and sometimes floral aromas to a Pisco Sour.",
       "parents": ["Pisco"]
     },
     {
       "name": "Chilean pisco",
       "categoryType": "spirit",
-      "description": "Grape brandy from Chile’s Atacama and Coquimbo valleys, muscat-led and rounder than the Peruvian style, with softer, sweeter fruit. El Gobernador, Kappa and Waqar here.",
+      "description": "Grape brandy from Chile’s Atacama and Coquimbo regions, made mainly from fragrant Muscat grapes. It often has soft fruit and floral flavors, suited to a Pisco Sour or a simple mixed drink.",
       "parents": ["Pisco"]
     },
     {
       "name": "Aged pisco",
       "categoryType": "spirit",
-      "description": "Pisco given time in wood, which turns it amber and adds a vanilla-soft roundness. Alto del Carmen’s Pisco Reservado here: a sipper, not the clear pisco a Pisco Sour wants.",
+      "description": "Chilean pisco aged in wood, which adds color and soft vanilla and spice flavors to the grape spirit. It can be sipped on its own or used in cocktails, though it tastes different from clear pisco.",
       "parents": ["Pisco"]
     },
     {
       "name": "Blanche Armagnac",
       "categoryType": "spirit",
-      "description": "Unaged armagnac, bottled clear straight after distillation. Floral and white-fruit led: a swap for pisco or a fruit eau-de-vie, never for aged armagnac.",
+      "description": "Unaged grape brandy from the Armagnac region of southwestern France, kept clear by resting without oak barrels. Its fresh fruit and floral flavors suit drinks made with pisco, rather than those calling for oak-aged armagnac.",
       "parents": ["Unaged grape brandy"]
     },
     {
       "name": "Grape marc brandy",
       "categoryType": "spirit",
-      "description": "Spirit distilled from the skins, seeds and stems left after pressing. Pungent and grapey, a digestif more than a mixer.",
+      "description": "Spirit distilled from the grape skins, seeds and any stems left after winemaking, rather than from the wine itself. It often has a strong grape aroma and is commonly sipped after a meal.",
       "parents": ["Brandy"]
     },
     {
       "name": "Grappa",
       "categoryType": "spirit",
-      "description": "Italian grape marc brandy, usually clear and unaged, from one grape or several. Clear Creek’s muscat and Ransom’s gewürztraminer here. It does not stand in for an unaged grape brandy in a drink.",
+      "description": "An Italian-style spirit distilled from the grape skins and seeds left after winemaking, usually bottled clear without barrel aging. Its bold grape flavor is different from wine-based brandy, so it is not a direct replacement in cocktails.",
       "parents": ["Grape marc brandy"]
     },
     {
       "name": "Fruit brandy",
       "categoryType": "spirit",
-      "description": "Brandy distilled from fruit other than grapes, one node per fruit. Each fruit is its own flavor, so they keep apart: a pear brandy is no stand-in for a raspberry one.",
+      "description": "Spirits distilled from fruit other than grapes, with the fruit’s aroma but usually little sweetness. Choose the fruit a recipe names: pear, for example, tastes very different from raspberry.",
       "parents": ["Brandy"],
       "substitutable": false
     },
     {
       "name": "Apple brandy",
       "categoryType": "spirit",
-      "description": "Brandy distilled from fermented apples: drier and more tannic than grape brandy, with baked-apple depth. The American side lives on the node itself — Laird’s Bonded, Clear Creek’s two, Copper & Kings, Rhine Hall — alongside Cyril Zangs’ cider eau-de-vie, which is Norman and made outside the Calvados AOC.",
+      "description": "Spirit distilled from fermented apple juice, ranging from fresh apple flavors when unaged to baked apple and spice after time in oak. It includes calvados and applejack, which can replace other apple brandies in cocktails.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Calvados",
       "categoryType": "spirit",
-      "description": "Apple brandy from Normandy under one of three AOCs, aged in oak. Busnel VSOP, Dupont Hors d’Age and Fine Reserve, Lemorton Domfrontais.",
+      "description": "Oak-aged apple brandy from Normandy in northern France, sometimes made with pears as well as apples under local production rules. It brings baked-fruit and spice flavors to drinks that call for apple brandy.",
       "parents": ["Apple brandy"]
     },
     {
       "name": "Applejack",
       "categoryType": "spirit",
-      "description": "The oldest American apple spirit: cider distilled and, in the farmhouse way, freeze-concentrated outdoors in winter. Laird’s Straight Applejack 86 here — lighter and drier than the bonded apple brandy, and the pour a Jack Rose took in its day.",
+      "description": "An American spirit distilled from fermented apple juice, sometimes blended with a lighter, nearly flavorless spirit. Its apple flavor works in a Jack Rose and other apple-brandy cocktails.",
       "parents": ["Apple brandy"]
     },
     {
       "name": "Pear brandy",
       "categoryType": "spirit",
-      "description": "Pear eau-de-vie; Poire Williams is the Alsace classic, folded in here. Clear Creek’s two bottlings.",
+      "description": "Spirit distilled from pears, usually clear and unsweetened, with the aroma of ripe fruit. It includes Poire Williams, made from Williams pears, and adds pear flavor to a drink without the sweetness of a liqueur.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Plum brandy",
       "categoryType": "spirit",
-      "description": "Plum eau-de-vie: mirabelle and quetsche in France, slivovitz in the Balkans. Clear Creek, Trimbach, Louis Roque, Empirical.",
+      "description": "Spirit distilled from plums, ranging from clear and fruity to oak-aged and spicy. It includes slivovitz, a plum spirit from central and southeastern Europe, and adds plum flavor to cocktails without much sweetness.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Cherry brandy",
       "categoryType": "spirit",
-      "description": "Cherry eau-de-vie — kirsch and kirschwasser. Massenez’s two, Rhine Hall.",
+      "description": "Unsweetened spirit distilled from cherries, often called kirsch or kirschwasser, with cherry and sometimes almond-like aromas. This is not sweet cherry liqueur, which would add sugar as well as fruit flavor to a drink.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Raspberry brandy",
       "categoryType": "spirit",
-      "description": "Raspberry eau-de-vie — framboise. Clear Creek, Massenez, St. George.",
+      "description": "An unsweetened raspberry spirit with bright berry aromas, often sold under the French name framboise. It adds raspberry flavor to cocktails without the sweetness of a raspberry liqueur.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Apricot brandy",
       "categoryType": "spirit",
-      "description": "Apricot eau-de-vie — marille, as Blume Marillen bottles it.",
+      "description": "Unsweetened spirit distilled from apricots, with ripe fruit and sometimes almond-like aromas. Unlike sweet apricot liqueur, it adds fruit flavor without much sweetness, so the two are not direct substitutes.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Peach brandy",
       "categoryType": "spirit",
-      "description": "Peach eau-de-vie, the American colonial staple the Peach Brandy Cobbler was built on. Peach Street’s bottling here.",
+      "description": "Spirit distilled from peaches, bottled clear or aged in wood for added vanilla and spice. It gives drinks such as a Peach Brandy Cobbler peach flavor without the sweetness of a peach liqueur.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Mango brandy",
       "categoryType": "spirit",
-      "description": "Mango eau-de-vie from Rhine Hall: ripe, resinous and tropical, used in small measure where a drink wants mango without the sugar of a liqueur.",
+      "description": "Spirit distilled from mangoes, with ripe tropical fruit aromas and little sweetness. It adds mango flavor to cocktails without the sugar of a mango liqueur.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Guava brandy",
       "categoryType": "spirit",
-      "description": "Guava eau-de-vie from Rhine Hall: floral and pink-fruited, a drop-in where a drink wants tropical fruit without sweetness.",
+      "description": "Spirit distilled from guavas, with fragrant tropical fruit and floral aromas. It adds guava flavor to cocktails without the sweetness of a fruit liqueur.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Botanical brandy",
       "categoryType": "spirit",
-      "description": "Eau-de-vie of herbs, vegetables and nuts rather than fruit: St. George basil, Clear Creek Douglas fir, Reisetbauer carrot and hazelnut, Glasshouse shiso — and a sweet tomato brandy from Cazottes beneath them. One class per plant: no swap between them, and none with a fruit eau-de-vie.",
+      "description": "Mostly unsweetened spirits, often called eau-de-vie, made with herbs, vegetables or nuts; this group also includes a sweet tomato liqueur. Each plant tastes different, so use the one a recipe names rather than swapping between plants or with fruit brandy.",
       "parents": ["Brandy"],
       "substitutable": false
     },
     {
       "name": "Basil eau-de-vie",
       "categoryType": "spirit",
-      "description": "St. George Aqua Perfecta basil: green, anise-edged and savory. A dash or two where a drink wants fresh herb.",
+      "description": "An unsweetened spirit flavored with basil through distillation, with fresh herbal and light licorice-like aromas. A small amount adds a savory herb flavor to a cocktail.",
       "parents": ["Botanical brandy"]
     },
     {
       "name": "Douglas fir eau-de-vie",
       "categoryType": "spirit",
-      "description": "Clear Creek Douglas fir: resinous evergreen needles, bright and faintly citrus. A drop or two gives a drink a forest note.",
+      "description": "An unsweetened spirit made with Douglas fir needles, with fresh evergreen and light citrus aromas. A small amount gives a cocktail a pine-like flavor.",
       "parents": ["Botanical brandy"]
     },
     {
       "name": "Carrot eau-de-vie",
       "categoryType": "spirit",
-      "description": "Reisetbauer carrot: sweet, earthy and faintly green — a vegetable eau-de-vie used in drops rather than poured.",
+      "description": "Spirit distilled from fermented carrots, with earthy, fresh carrot aromas and a suggestion of sweetness. It adds a vegetable flavor to cocktails without the texture of carrot juice.",
       "parents": ["Botanical brandy"]
     },
     {
       "name": "Hazelnut eau-de-vie",
       "categoryType": "spirit",
-      "description": "Reisetbauer hazelnut: toasted nut, dry and fragrant — an eau-de-vie for the end of a meal as much as for a drink.",
+      "description": "An unsweetened spirit made by soaking hazelnuts in alcohol and distilling the mixture to capture their nutty aroma. It gives cocktails toasted-nut flavor without the sweetness of a hazelnut liqueur.",
       "parents": ["Botanical brandy"]
     },
     {
       "name": "Shiso eau-de-vie",
       "categoryType": "spirit",
-      "description": "Glasshouse Shiso: green shiso leaf distilled — herbaceous, a little mint and clove. A dash where a drink wants the leaf.",
+      "description": "An unsweetened spirit made with shiso, an aromatic leaf used in Japanese cooking with flavors reminiscent of mint and clove. A small amount gives cocktails a fresh herbal flavor.",
       "parents": ["Botanical brandy"]
     },
     {
       "name": "Tomato brandy",
       "categoryType": "liqueur",
-      "description": "Tomato brandy from Laurent Cazottes in Gaillac: a savory, faintly sweet vegetable note, used in small measure where a drink wants umami rather than fruit. Its own flavor, no swap with the fruit eau-de-vie.",
+      "description": "A sweet tomato liqueur, combining ripe tomato flavor with a savory edge. Use a small amount in cocktails for tomato flavor and sweetness, rather than as a substitute for unsweetened fruit brandy.",
       "parents": ["Botanical brandy"]
     }
   ]
