@@ -22,16 +22,8 @@ describe('getChildCategories', () => {
       expect.arrayContaining([
         'aged-rum',
         'blended-aged-rum',
-<<<<<<< HEAD
         'blended-aged-rum-jamaica',
         'black-blended-overproof-rum',
-||||||| parent of 5957cbc7 (feat(data): delete the Indexotica rum classes taxonomy)
-        'blended-aged-rum-jamaica',
-        'navy-strength-jamaican-rum',
-=======
-        'column-still-aged-rum',
-        'navy-strength-jamaican-rum',
->>>>>>> 5957cbc7 (feat(data): delete the Indexotica rum classes taxonomy)
       ]),
     );
     expect(slugs).not.toContain('rum');
@@ -69,6 +61,7 @@ describe('categories defined by a taxonomy', () => {
           "blended-lightly-aged-rum",
           "column-still-lightly-aged-rum",
           "molasses-and-evaporated-cane-rums",
+          "pot-still-aged-rum",
           "pot-still-lightly-aged-overproof-rum",
           "pot-still-lightly-aged-rum",
         ]
@@ -166,22 +159,20 @@ describe('getMappedCategories', () => {
 
 describe('getClassifyingTaxonomyNodes', () => {
   it('walks a loose category up to the taxonomy nodes that classify it', async () => {
-    // No loose category sits below a taxonomy node in the shipped data, so
-    // the walk is exercised on a loose category handed a node as its parent.
-    const loose = { ...(await getCategory('navy-style-rum')), slug: 'test-under-node' };
-    const node = await getCategory('black-blended-rum');
+    // Blended lightly aged rum (Barbados) is a loose category hanging under
+    // the Smuggler's Cove node Blended lightly aged rum: the walk finds the
+    // node that classifies it.
+    const nodes = await getClassifyingTaxonomyNodes(
+      await getCategory('blended-lightly-aged-rum-barbados'),
+    );
 
-    const nodes = await getClassifyingTaxonomyNodes({ ...loose, parents: [node] });
-
-    expect(nodes.map(({ slug }) => slug)).toEqual(['black-blended-rum']);
+    expect(nodes.map(({ slug }) => slug)).toEqual(['blended-lightly-aged-rum']);
   });
 
   it('returns nothing for a loose category hanging under the cover only', async () => {
-    // Jamaican overproof rum is no node and its only parent is Rum, the
-    // cover: no taxonomy classifies it.
-    expect(
-      await getClassifyingTaxonomyNodes(await getCategory('jamaican-overproof-rum')),
-    ).toEqual([]);
+    // Charanda is no node and its only parent is Rum, the cover: no taxonomy
+    // classifies it.
+    expect(await getClassifyingTaxonomyNodes(await getCategory('charanda'))).toEqual([]);
   });
 
   it('stops at the node itself for a node-defined category', async () => {
@@ -204,9 +195,9 @@ describe('getDirectChildCategories', () => {
     );
     const slugs = children.map(({ slug }) => slug);
 
-    // The meta-category's 8 direct categories; Rum's own children (and the
+    // The meta-category's 9 direct categories; Rum's own children (and the
     // classes hanging under them) are another branch and stay out.
-    expect(slugs).toHaveLength(8);
+    expect(slugs).toHaveLength(9);
     expect(slugs).not.toContain('jamaican-rum');
     expect(slugs).toEqual(slugs.toSorted());
   });
@@ -214,7 +205,7 @@ describe('getDirectChildCategories', () => {
 
 describe('getSiblingGroups', () => {
   it('groups the siblings under the parent of a category', async () => {
-    const groups = await getSiblingGroups(await getCategory('jamaican-overproof-rum'));
+    const groups = await getSiblingGroups(await getCategory('blended-aged-rum-jamaica'));
 
     expect(
       groups.map(({ parent, siblings }) => ({
@@ -223,30 +214,8 @@ describe('getSiblingGroups', () => {
       })),
     ).toEqual([
       {
-        parent: 'overproof-rum',
-        siblings: ['navy-strength-jamaican-rum', 'navy-style-rum'],
-      },
-      {
-        parent: 'rum',
-        siblings: [
-          'aged-cane-juice-rum',
-          'aged-rum',
-          'blended-multi-region-rum-clear',
-          'cane-juice-rum-unaged',
-          'charanda',
-          'demerara-rum-151-proof',
-          'demerara-rum-moderately-aged',
-          'flavored-rum',
-          'fresh-cane-juice-rums',
-          'jamaican-overproof-rum-unaged',
-          'jamaican-rum-caramel-forward',
-          'jamaican-rum-moderately-aged',
-          'lightly-aged-and-filtered-rum',
-          'moderately-aged-rum',
-          'molasses-and-evaporated-cane-rums',
-          'navy-strength-jamaican-rum',
-          'overproof-rum',
-        ],
+        parent: 'blended-aged-rum',
+        siblings: ['blended-aged-rum-barbados', 'blended-aged-rum-demerara'],
       },
     ]);
   });
@@ -300,15 +269,14 @@ describe('getCategoryTaxonomies', () => {
   });
 
   it('names the taxonomy classifying a loose category below a node', async () => {
-    // No loose category hangs below a taxonomy node in the shipped data, so
-    // a loose category is handed a Smuggler's Cove node as its parent.
-    const loose = { ...(await getCategory('navy-style-rum')), slug: 'test-under-node' };
-    const node = await getCategory('pot-still-lightly-aged-rum');
-
+    // Blended lightly aged rum (Barbados) keeps a loose file under the
+    // Smuggler's Cove node Blended lightly aged rum: that taxonomy classifies it.
     expect(
-      (await getCategoryTaxonomies({ ...loose, parents: [node] })).map(
-        ({ slug }) => slug,
-      ),
+      (
+        await getCategoryTaxonomies(
+          await getCategory('blended-lightly-aged-rum-barbados'),
+        )
+      ).map(({ slug }) => slug),
     ).toEqual(['smugglers-cove']);
   });
 
