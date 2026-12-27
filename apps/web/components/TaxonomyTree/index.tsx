@@ -96,7 +96,7 @@ function TaxonomyNode({
         <span
           className={cn(
             treeCountClass(muted),
-            isParent && 'font-medium text-(--primary-light)',
+            isParent && !muted && 'font-medium text-(--primary-light)',
           )}
         >
           {item.bottleCount}

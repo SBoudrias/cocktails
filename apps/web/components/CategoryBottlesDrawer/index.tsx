@@ -42,9 +42,10 @@ export function CategoryBottlesTrigger({
   interactiveClassName,
 }: {
   name: string;
-  /** The count's label ("3 bottles"), drawn as the hierarchy's count pill. */
+  /** The count's label ("3 bottles"). */
   countLabel: string;
-  /** The pill recipe the hierarchy draws its counts in. */
+  /** The hierarchy's count text recipe, so the active box's count matches the
+   * count every other hierarchy box draws. */
   countClassName: string;
   interactive: boolean;
   className: string;
@@ -64,7 +65,12 @@ export function CategoryBottlesTrigger({
           {name}
         </span>
       </span>
-      <span className={cn(countClassName, 'whitespace-nowrap')}>
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 text-xs whitespace-nowrap',
+          countClassName,
+        )}
+      >
         {countLabel}
         {canOpen && <ChevronDown className="size-3.5 opacity-80" aria-hidden="true" />}
       </span>
