@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Smuggler's Cove",
-  "description": "Martin and Rebecca Cate's Smuggler's Cove rum classification: the book's 21 categories under the two meta-categories its chart divides them into — 'Molasses & Evaporated Cane Rums' (pot still unaged, lightly aged, aged and long aged; blended lightly aged, aged and long aged; column still lightly aged, aged and long aged; black pot still, black blended and black blended overproof) and 'Fresh Cane Juice Rums' (cane Coffey still aged, cane pot still unaged and aged, AOC Martinique rhum agricole blanc, vieux and long aged, pot still cachaça unaged and aged). The catalog narrows and extends that list: Pot still unaged rum merged into Pot still lightly aged rum, Pot still lightly aged overproof rum added, and each country class hung under its style. Both meta-category names are the book's own, as listed by Wikipedia's Smuggler's Cove classification (citing Cate & Cate, 2016) and Dan's Rum Guide.",
+  "description": "Martin and Rebecca Cate group rum by the form of sugarcane, the type of still and the time spent aging in Smuggler’s Cove (2016).",
   "covers": ["Rum"],
   "nodes": [
     {
@@ -163,6 +163,24 @@
           "type": "youtube",
           "videoId": "JpFUiuDauR0",
           "channel": "the-rum-revival"
+        },
+        {
+          "type": "website",
+          "name": "INAO",
+          "url": "https://www.inao.gouv.fr/produit/13103"
+        }
+      ]
+    },
+    {
+      "name": "Rhum agricole vieux",
+      "categoryType": "spirit",
+      "description": "Martinique rhum agricole, distilled from fresh sugarcane juice, then aged in oak. Martinique’s protected vieux designation requires at least three years in oak.",
+      "parents": ["Fresh cane juice rums"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "INAO",
+          "url": "https://www.inao.gouv.fr/produit/13103"
         }
       ]
     },
@@ -180,58 +198,6 @@
     }
   ],
   "mapsTo": {
-    "Indexotica rum classes": {
-      "Aged cachaça": [],
-      "Black blended overproof rum": [],
-      "Black blended rum": [
-        "Black blended rum (Demerara)",
-        "Black blended rum (Jamaica)"
-      ],
-      "Black pot still rum": ["Black pot still unaged rum"],
-      "Blended aged rum": [
-        "Blended aged rum (Barbados)",
-        "Blended aged rum (Demerara)",
-        "Blended aged rum (Jamaica)"
-      ],
-      "Blended lightly aged rum": [
-        "Blended lightly aged rum (Barbados)",
-        "Blended lightly aged rum (Demerara)",
-        "Blended lightly aged rum (Jamaica)"
-      ],
-      "Blended long aged rum": [],
-      "Cane coffey still aged rum": [],
-      "Cane pot still aged rum": [],
-      "Cane pot still unaged rum": [],
-      "Column still aged rum": [],
-      "Column still lightly aged rum": [],
-      "Column still long aged rum": [],
-      "Fresh cane juice rums": [],
-      "Molasses and evaporated cane rums": [
-        "Black blended rum (Demerara)",
-        "Black blended rum (Jamaica)",
-        "Black pot still unaged rum",
-        "Blended aged rum (Barbados)",
-        "Blended aged rum (Demerara)",
-        "Blended aged rum (Jamaica)",
-        "Blended lightly aged rum (Barbados)",
-        "Blended lightly aged rum (Demerara)",
-        "Blended lightly aged rum (Jamaica)",
-        "Pot still lightly aged overproof rum",
-        "Pot still lightly aged rum (New England)",
-        "Pot still unaged overproof rum"
-      ],
-      "Pot still aged rum": [],
-      "Pot still lightly aged rum": [
-        "Pot still lightly aged overproof rum",
-        "Pot still lightly aged rum (New England)"
-      ],
-      "Pot still long aged rum": [],
-      "Pot still unaged rum": ["Pot still unaged overproof rum"],
-      "Rhum agricole blanc": [],
-      "Rhum agricole long aged": [],
-      "Rhum agricole vieux": [],
-      "Unaged cachaça": []
-    },
     "Minimalist Tiki": {
       "Aged cachaça": ["Aged cane juice rum"],
       "Black blended overproof rum": ["Demerara rum (151 proof)"],

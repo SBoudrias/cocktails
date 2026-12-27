@@ -159,12 +159,16 @@ describe('getMappedCategories', () => {
 
 describe('getClassifyingTaxonomyNodes', () => {
   it('walks a loose category up to the taxonomy nodes that classify it', async () => {
-    // Blended lightly aged rum (Barbados) is a loose category hanging under
-    // the Smuggler's Cove node Blended lightly aged rum: the walk finds the
-    // node that classifies it.
-    const nodes = await getClassifyingTaxonomyNodes(
-      await getCategory('blended-lightly-aged-rum-barbados'),
-    );
+    // A loose category hanging under the Smuggler's Cove node Blended lightly
+    // aged rum: the walk finds the node that classifies it. (No shipped loose
+    // category hangs under a node today — the rum splits were promoted into
+    // the taxonomies — so the test builds one.)
+    const node = await getCategory('blended-lightly-aged-rum');
+    const nodes = await getClassifyingTaxonomyNodes({
+      ...(await getCategory('charanda')),
+      slug: 'test-charanda-under-node',
+      parents: [node],
+    });
 
     expect(nodes.map(({ slug }) => slug)).toEqual(['blended-lightly-aged-rum']);
   });
@@ -269,13 +273,17 @@ describe('getCategoryTaxonomies', () => {
   });
 
   it('names the taxonomy classifying a loose category below a node', async () => {
-    // Blended lightly aged rum (Barbados) keeps a loose file under the
-    // Smuggler's Cove node Blended lightly aged rum: that taxonomy classifies it.
+    // A loose category hanging under the Smuggler's Cove node Blended lightly
+    // aged rum: that taxonomy classifies it.
+    const node = await getCategory('blended-lightly-aged-rum');
+
     expect(
       (
-        await getCategoryTaxonomies(
-          await getCategory('blended-lightly-aged-rum-barbados'),
-        )
+        await getCategoryTaxonomies({
+          ...(await getCategory('charanda')),
+          slug: 'test-charanda-under-node-taxonomies',
+          parents: [node],
+        })
       ).map(({ slug }) => slug),
     ).toEqual(['smugglers-cove']);
   });
