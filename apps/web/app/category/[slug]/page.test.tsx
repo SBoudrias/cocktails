@@ -129,12 +129,20 @@ const longNamedChildCategory = category('Supercalifragilisticexpialidocious', {
   parents: [longNamedCategory],
 });
 
+// A long name trailing a parenthesised qualifier, the shape that wrapped a
+// bottle-holding active category out of its box on a phone.
+const longParenthesisedCategory = category(
+  'Slowly macerated wild botanical eau-de-vie (alpine meadows)',
+  { parents: [parentCategory] },
+);
+
 const categoriesBySlug = new Map([
   [testCategory.slug, testCategory],
   [bigCategory.slug, bigCategory],
   [multiParentCategory.slug, multiParentCategory],
   [deepLeafGin.slug, deepLeafGin],
   [longNamedCategory.slug, longNamedCategory],
+  [longParenthesisedCategory.slug, longParenthesisedCategory],
 ]);
 
 vi.mocked(getCategory).mockImplementation(async (slug) => {
@@ -317,6 +325,22 @@ describe('CategoryPage', () => {
         'wrap-anywhere',
       );
       expect(activeButton).toHaveClass('min-w-0');
+    });
+
+    it('grows the interactive active row to fit a long parenthesised name instead of spilling out of its box', async () => {
+      await setupApp(await getCategoryPage(longParenthesisedCategory.slug));
+
+      const activeButton = within(hierarchyGroup()).getByRole('button', {
+        name: `${longParenthesisedCategory.name} ${testMembers.length} bottles`,
+      });
+
+      // ui-sdk's drawer trigger defaults to a fixed 32px height and nowrap;
+      // the wrapped name needs height auto and normal wrapping to stay inside.
+      expect(activeButton).toHaveClass('h-auto');
+      expect(activeButton).toHaveClass('whitespace-normal');
+      expect(within(activeButton).getByText(longParenthesisedCategory.name)).toHaveClass(
+        'wrap-anywhere',
+      );
     });
 
     it('wraps a long subcategory name inside its tree row without pushing the count pill or chevron out', async () => {
