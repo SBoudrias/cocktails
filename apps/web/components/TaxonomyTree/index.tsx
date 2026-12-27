@@ -159,7 +159,7 @@ function TreeSection({
 
   return (
     <li className="mt-2 first:mt-0">
-      <List role="group" aria-labelledby={titleId} className="my-0">
+      <div role="group" aria-labelledby={titleId}>
         <StickyGroupHeader id={headerId}>
           <span className="flex items-center justify-between gap-2">
             <span id={titleId} className="font-semibold text-(--primary-light)">
@@ -181,7 +181,7 @@ function TreeSection({
             />
           ))}
         </div>
-      </List>
+      </div>
     </li>
   );
 }

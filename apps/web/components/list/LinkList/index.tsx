@@ -90,6 +90,11 @@ export type HeaderMode = 'sticky' | 'flow';
 /**
  * One group: its header and its rows on the surface block. A component so
  * each group's header id is its own useId.
+ *
+ * The list content model, as Lighthouse's list / listitem audits check it:
+ * the outer <ul> holds <li> groups only, a group holds its header and its
+ * own <ul> of rows, and the rows are <li>s of that list — never an <li> in
+ * a div, which no screen reader reports as a list.
  */
 function LinkListGroup<const T>({
   header,
@@ -111,22 +116,22 @@ function LinkListGroup<const T>({
     // bar
     <li
       data-header={header || undefined}
-      className="scroll-mt-[calc(var(--app-bar-height)+0.5rem)]"
+      className="my-2 scroll-mt-[calc(var(--app-bar-height)+0.5rem)]"
     >
-      <List role="group" aria-labelledby={header ? headerId : undefined}>
+      <div role="group" aria-labelledby={header ? headerId : undefined}>
         {header &&
           match(headerMode)
             .with('sticky', () => (
               <StickyGroupHeader id={headerId}>{header}</StickyGroupHeader>
             ))
             .with('flow', () => (
-              <li id={headerId}>
+              <div id={headerId}>
                 <ListSubheader>{header}</ListSubheader>
-              </li>
+              </div>
             ))
             .exhaustive()}
-        <div className="surface">{items.map((item) => renderItem(item))}</div>
-      </List>
+        <ul className="surface">{items.map((item) => renderItem(item))}</ul>
+      </div>
     </li>
   );
 }
@@ -137,6 +142,7 @@ export function LinkList<const T>({
   config,
   header = '',
   headerMode = 'sticky',
+  className,
 }: {
   items: T[];
   renderItem: (item: T) => React.ReactNode;
@@ -144,6 +150,8 @@ export function LinkList<const T>({
   header?: string;
   /** How the group headers render; sticky pins them under the app bar. */
   headerMode?: HeaderMode;
+  /** Extra classes on the list: the page's own spacing (mt-4, ...). */
+  className?: string;
 }) {
   const groups = useMemo(() => {
     const groupBy = config?.groupBy ?? (() => header);
@@ -165,8 +173,19 @@ export function LinkList<const T>({
     );
   }, [items, config, header]);
 
+  // An ungrouped list is one unnamed group: its rows block is the list
+  // itself, with no group wrapper drawing a second <ul> around it.
+  const ungrouped = groups.length === 1 && groups[0]![0] === '';
+  if (ungrouped) {
+    return (
+      <List className={cn('surface', className)}>
+        {groups[0]![1].map((item) => renderItem(item))}
+      </List>
+    );
+  }
+
   return (
-    <List>
+    <List className={className}>
       {groups.map(([header, groupItems]) => (
         <LinkListGroup
           key={header}

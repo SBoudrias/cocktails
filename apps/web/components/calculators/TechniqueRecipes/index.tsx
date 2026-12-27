@@ -55,12 +55,12 @@ export default function TechniqueRecipes({
     return (
       <List>
         <li>
-          <List role="group" aria-labelledby={headerId}>
-            <li id={headerId}>
+          <div role="group" aria-labelledby={headerId}>
+            <div id={headerId}>
               <ListSubheader>{title}</ListSubheader>
-            </li>
-            <div className="surface">{recipes.map(renderRecipe)}</div>
-          </List>
+            </div>
+            <ul className="surface">{recipes.map(renderRecipe)}</ul>
+          </div>
         </li>
       </List>
     );
@@ -75,11 +75,11 @@ export default function TechniqueRecipes({
   return (
     <List>
       <li>
-        <List role="group" aria-labelledby={headerId}>
-          <li id={headerId}>
+        <div role="group" aria-labelledby={headerId}>
+          <div id={headerId}>
             <ListSubheader>{title}</ListSubheader>
-          </li>
-          <div className="surface">
+          </div>
+          <ul className="surface">
             {preview.map(renderRecipe)}
             <li>
               <ListDrawer
@@ -91,18 +91,18 @@ export default function TechniqueRecipes({
               >
                 <List>
                   <li>
-                    <List role="group" aria-labelledby={`${headerId}-sheet`}>
-                      <li id={`${headerId}-sheet`}>
+                    <div role="group" aria-labelledby={`${headerId}-sheet`}>
+                      <div id={`${headerId}-sheet`}>
                         <ListSubheader>{title}</ListSubheader>
-                      </li>
-                      <div className="surface">{recipes.map(renderRecipe)}</div>
-                    </List>
+                      </div>
+                      <ul className="surface">{recipes.map(renderRecipe)}</ul>
+                    </div>
                   </li>
                 </List>
               </ListDrawer>
             </li>
-          </div>
-        </List>
+          </ul>
+        </div>
       </li>
     </List>
   );

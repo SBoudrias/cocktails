@@ -64,27 +64,28 @@ export default function EntitySuggestions({
   if (links.length === 0) return null;
 
   return (
-    <List aria-label="Matching entities" className="mt-2 mb-4">
-      <div className="surface">
-        {links.map((suggestion) => {
-          const { icon } = getEntityView(suggestion.kind);
+    // The rows are the list's own <li>s: the surface block is the <ul> itself
+    // (no wrapper div holding list items, which Lighthouse's listitem audit
+    // rejects — an <li> outside a list is not a list item).
+    <List aria-label="Matching entities" className="mt-2 mb-4 surface">
+      {links.map((suggestion) => {
+        const { icon } = getEntityView(suggestion.kind);
 
-          return (
-            <LinkListItem
-              key={suggestion.href}
-              href={suggestion.href}
-              primary={
-                // Inline flex centers the icon's box on the text's line
-                // instead of sitting it on the baseline like a bare svg.
-                <span className="inline-flex items-center gap-2">
-                  {icon}
-                  <span className={styles.name}>{suggestion.name}</span>
-                </span>
-              }
-            />
-          );
-        })}
-      </div>
+        return (
+          <LinkListItem
+            key={suggestion.href}
+            href={suggestion.href}
+            primary={
+              // Inline flex centers the icon's box on the text's line
+              // instead of sitting it on the baseline like a bare svg.
+              <span className="inline-flex items-center gap-2">
+                {icon}
+                <span className={styles.name}>{suggestion.name}</span>
+              </span>
+            }
+          />
+        );
+      })}
     </List>
   );
 }

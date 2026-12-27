@@ -80,16 +80,16 @@ export default function CategoryMembers({
   const sheetBody = (
     <List>
       <li>
-        <List role="group" aria-labelledby={`${headerId}-sheet`}>
-          <li>
+        <div role="group" aria-labelledby={`${headerId}-sheet`}>
+          <div>
             <ListSubheader>
               <MemberListHeader id={`${headerId}-sheet`} header={header} />
             </ListSubheader>
-          </li>
-          <div className="surface">
-            {members.map((member) => renderMember(member, recipeCounts))}
           </div>
-        </List>
+          <ul className="surface">
+            {members.map((member) => renderMember(member, recipeCounts))}
+          </ul>
+        </div>
       </li>
     </List>
   );
@@ -102,14 +102,14 @@ export default function CategoryMembers({
       <>
         <List>
           <li>
-            <List role="group" aria-labelledby={headerId}>
+            <div role="group" aria-labelledby={headerId}>
               <StickyGroupHeader id={`${headerId}-header`}>
                 <MemberListHeader id={headerId} header={header} />
               </StickyGroupHeader>
-              <div className="surface">
+              <ul className="surface">
                 {members.map((member) => renderMember(member, recipeCounts))}
-              </div>
-            </List>
+              </ul>
+            </div>
           </li>
         </List>
         <CategoryBottlesSheet title={sheetTitle} description={sheetDescription}>
@@ -126,11 +126,11 @@ export default function CategoryMembers({
   return (
     <List>
       <li>
-        <List role="group" aria-labelledby={headerId}>
+        <div role="group" aria-labelledby={headerId}>
           <StickyGroupHeader id={`${headerId}-header`}>
             <MemberListHeader id={headerId} header={header} />
           </StickyGroupHeader>
-          <div className="surface">
+          <ul className="surface">
             {preview.map((member) => renderMember(member, recipeCounts))}
             <li>
               <CategoryBottlesSheet
@@ -143,8 +143,8 @@ export default function CategoryMembers({
                 {sheetBody}
               </CategoryBottlesSheet>
             </li>
-          </div>
-        </List>
+          </ul>
+        </div>
       </li>
     </List>
   );

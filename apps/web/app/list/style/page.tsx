@@ -2,7 +2,6 @@ import { getRecipeStyles, getRecipesByStyle } from '@cocktails/data/styles';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
 import { LinkList, LinkListItem } from '#/components/list/LinkList';
-import { List } from '#/components/ui/list';
 import { getStyleRecipesUrl } from '#/modules/url';
 
 export const metadata: Metadata = {
@@ -23,21 +22,20 @@ export default async function StyleListPage() {
   return (
     <>
       <AppHeader title="Cocktails by Style" />
-      <List className="mt-4">
-        <LinkList
-          header="Styles"
-          items={styles.filter(({ recipeCount }) => recipeCount > 0)}
-          renderItem={({ style, recipeCount }) => (
-            <LinkListItem
-              key={style.slug}
-              href={getStyleRecipesUrl(style)}
-              primary={style.name}
-              secondary={style.description}
-              count={recipeCount}
-            />
-          )}
-        />
-      </List>
+      <LinkList
+        className="mt-4"
+        header="Styles"
+        items={styles.filter(({ recipeCount }) => recipeCount > 0)}
+        renderItem={({ style, recipeCount }) => (
+          <LinkListItem
+            key={style.slug}
+            href={getStyleRecipesUrl(style)}
+            primary={style.name}
+            secondary={style.description}
+            count={recipeCount}
+          />
+        )}
+      />
     </>
   );
 }
