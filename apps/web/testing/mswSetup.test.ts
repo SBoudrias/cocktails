@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest';
 describe('msw setup', () => {
   it('rejects a fetch to an endpoint no test mocked', async () => {
     await expect(
-      fetch(new URL('/cocktails/data/unmocked.json', location.origin).href),
+      fetch(new URL('/data/unmocked.json', location.origin).href),
     ).rejects.toThrow(/Failed to execute "fetch\(\)"/);
   });
 });

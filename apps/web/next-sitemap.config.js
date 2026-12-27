@@ -1,6 +1,6 @@
 /** @type {import('next-sitemap').IConfig} */
 const config = {
-  siteUrl: 'https://sboudrias.github.io/cocktails',
+  siteUrl: 'https://indexoti.ca',
   generateRobotsTxt: true,
   outDir: 'out',
   // The offline fallback is an internal service-worker page, not site

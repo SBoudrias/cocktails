@@ -30,8 +30,10 @@ type SharedJsonResource<T> = {
  */
 export function createSharedJson<T>(path: string): SharedJsonResource<T> {
   function getUrl(): string {
+    // '' in production (the app sits at the domain root), /pr-preview/pr-N
+    // on PR previews: `${basePath}/` is always a root-anchored path.
     const basePath = new URL(
-      `${process.env.NEXT_PUBLIC_BASE_PATH || '/cocktails'}/`,
+      `${process.env.NEXT_PUBLIC_BASE_PATH ?? ''}/`,
       location.origin,
     );
 

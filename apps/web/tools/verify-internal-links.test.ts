@@ -41,6 +41,21 @@ describe('verifyInternalLinks', () => {
     expect(await verifyInternalLinks(exportDir, BASE_PATH)).toEqual([]);
   });
 
+  it('passes a root-served export and still fails its dead links', async () => {
+    await writePage(
+      'index.html',
+      '<a href="/list/bars/death-and-co-new-york-ny">Death &amp; Co</a><a href="/">home</a>',
+    );
+    await writePage(
+      'list/bars/death-and-co-new-york-ny.html',
+      '<a href="/list/bars/no-such-bar">ghost bar</a>',
+    );
+
+    expect(await verifyInternalLinks(exportDir, '')).toEqual([
+      '/list/bars/death-and-co-new-york-ny: href="/list/bars/no-such-bar" — the export has no page at /list/bars/no-such-bar',
+    ]);
+  });
+
   it('fails a link missing the basePath — the shipped bug', async () => {
     await writePage(
       'list/authors/alex-day.html',

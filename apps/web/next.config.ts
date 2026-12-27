@@ -3,7 +3,10 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   // @ael-label static-export
   output: 'export',
-  basePath: process.env.NEXT_PUBLIC_BASE_PATH || '/cocktails',
+  // Production serves the app from the domain root (indexoti.ca); PR previews
+  // override this with /pr-preview/pr-N. The default is '' rather than a repo
+  // segment, and the env override is `??` so an explicit '' survives.
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH ?? '',
   reactStrictMode: true,
   reactCompiler: true,
   typedRoutes: true,

@@ -26,7 +26,7 @@ Then, run the development server:
 yarn dev
 ```
 
-Open [http://localhost:3000/cocktails](http://localhost:3000/cocktails) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 ## Creating new recipes
 

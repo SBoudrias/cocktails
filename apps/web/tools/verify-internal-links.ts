@@ -132,7 +132,7 @@ if (process.argv[1] === import.meta.filename) {
   const outDir = exportDirArg
     ? path.resolve(exportDirArg)
     : path.join(repoRoot, 'apps', 'web', 'out');
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/cocktails';
+  const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
   const failures = await verifyInternalLinks(outDir, basePath);
 
@@ -142,5 +142,5 @@ if (process.argv[1] === import.meta.filename) {
     process.exit(1);
   }
 
-  console.log(`internal links ok (${basePath})`);
+  console.log(`internal links ok (${basePath || '/'})`);
 }
