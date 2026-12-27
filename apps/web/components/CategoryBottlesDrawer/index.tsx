@@ -36,12 +36,17 @@ export function CategoryBottlesDrawerProvider({ children }: { children: ReactNod
 export function CategoryBottlesTrigger({
   name,
   countLabel,
+  countClassName,
   interactive,
   className,
   interactiveClassName,
 }: {
   name: string;
+  /** The count's label ("3 bottles"). */
   countLabel: string;
+  /** The hierarchy's count text recipe, so the active box's count matches the
+   * count every other hierarchy box draws. */
+  countClassName: string;
   interactive: boolean;
   className: string;
   interactiveClassName: string;
@@ -60,7 +65,12 @@ export function CategoryBottlesTrigger({
           {name}
         </span>
       </span>
-      <span className="inline-flex shrink-0 items-center gap-1 text-xs font-medium whitespace-nowrap text-(--primary-light) tabular-nums">
+      <span
+        className={cn(
+          'inline-flex items-center gap-1 text-xs whitespace-nowrap',
+          countClassName,
+        )}
+      >
         {countLabel}
         {canOpen && <ChevronDown className="size-3.5 opacity-80" aria-hidden="true" />}
       </span>

@@ -1,10 +1,11 @@
 import type { Category } from '@cocktails/data';
 import { cn } from 'cn';
-import { ChevronRight, CornerDownRight } from 'lucide-react';
+import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
-import { LinkListItem } from '#/components/list/LinkList';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
+import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
+import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { List } from '#/components/ui/list';
 import { getCategoryUrl } from '#/modules/url';
 
@@ -18,8 +19,8 @@ export type TaxonomyTreeItem = {
 };
 
 /**
- * One section of the taxonomy tree: a sticky header over a single `.surface`
- * block of rows. When `category` is set (a covered category like Rum, Tequila,
+ * One section of the taxonomy tree: a sticky header over its block of node
+ * boxes. When `category` is set (a covered category like Rum, Tequila,
  * Mezcal, or Whiskey), the header's right edge links to that category page
  * with its bottle count; otherwise the right edge stays empty.
  */
@@ -30,73 +31,127 @@ export type TaxonomyTreeSection = {
   items: TaxonomyTreeItem[];
 };
 
-/**
- * One node's row inside its section: depth 0 is the section's direct rows,
- * stepping in per generation (`indent={depth}`, `pl-7` / `pl-10` / `pl-12`)
- * with a `CornerDownRight` marker — inside the same surface block, never as a
- * second one.
- */
-type TreeRow = {
-  item: TaxonomyTreeItem;
-  /** 0 for the section's direct rows, stepping in per generation below them. */
-  depth: number;
-  /** The row's branch path of category slugs: a category reached through two
-   * branches of a diamond gets a row per branch, each with its own key. */
-  path: string;
-};
-
 /** Whether any node in the tree classifies at least one bottle. */
 function hasAnyBottles(items: TaxonomyTreeItem[]): boolean {
   return items.some((item) => item.bottleCount > 0 || hasAnyBottles(item.children));
 }
 
-/** A subtree as rows, depth first, preserving the order supplied by the caller. */
-function flattenRows(
-  items: TaxonomyTreeItem[],
-  depth: number,
-  ancestors: Set<string>,
-  rows: TreeRow[],
-  parentPath: string,
-): TreeRow[] {
-  for (const item of items) {
-    // A hierarchy looping back on itself renders each category once per
-    // branch instead of nesting forever.
-    if (ancestors.has(item.category.slug)) continue;
+/**
+ * One node of the tree: its box, and when it holds subcategories the branch
+ * those hang from, one rail generation deeper. A box with a branch is the
+ * anchor (tinted); a leaf box stays quiet.
+ */
+function TaxonomyNode({
+  item,
+  ancestors,
+  path,
+  hasPopulated,
+}: {
+  item: TaxonomyTreeItem;
+  /** The slugs above this node: a hierarchy looping back on itself renders
+   * each category once per branch instead of nesting forever. */
+  ancestors: Set<string>;
+  /** The node's branch path of category slugs: a category reached through
+   * two branches of a diamond gets a box per branch, each with its own key. */
+  path: string;
+  /** Whether any category of the taxonomy holds a bottle: only then do the
+   * empty boxes step back, never in a taxonomy that holds nothing at all. */
+  hasPopulated: boolean;
+}) {
+  const nextAncestors = new Set(ancestors).add(item.category.slug);
+  const children = item.children.filter(
+    (child) => !nextAncestors.has(child.category.slug),
+  );
+  const isParent = children.length > 0;
+  const muted = hasPopulated && item.bottleCount === 0;
 
-    const path = `${parentPath}/${item.category.slug}`;
-    rows.push({ item, depth, path });
-    flattenRows(
-      item.children,
-      depth + 1,
-      new Set(ancestors).add(item.category.slug),
-      rows,
-      path,
-    );
-  }
-
-  return rows;
+  return (
+    // The node and its branch are one block: the section's gap spaces
+    // siblings, never a box from the rail hanging off it.
+    <div className="flex flex-col">
+      <Link
+        href={getCategoryUrl(item.category)}
+        className={cn(
+          treeBoxClass(isParent ? 'anchor' : 'quiet'),
+          'flex items-center gap-3 px-2.5 py-2',
+          muted && 'border-border/40',
+        )}
+      >
+        <span className="flex min-w-0 flex-1 flex-col gap-0.5 text-left">
+          <span
+            className={cn(
+              'min-w-0 wrap-anywhere',
+              isParent && 'font-medium',
+              muted ? 'text-foreground/55' : 'text-foreground',
+            )}
+          >
+            {item.category.name}
+          </span>
+          {!muted && item.category.description && (
+            <span className="line-clamp-1 text-xs leading-[1.35] text-muted-foreground">
+              {item.category.description}
+            </span>
+          )}
+        </span>
+        <span
+          className={cn(
+            treeCountClass(muted),
+            isParent && !muted && 'font-medium text-(--primary-light)',
+          )}
+        >
+          {item.bottleCount}
+        </span>
+        <ChevronRight
+          className={cn(
+            'size-4 shrink-0',
+            muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
+          )}
+          aria-hidden="true"
+        />
+      </Link>
+      {isParent && (
+        <TreeBranch label={`${item.category.name} subcategories`} className="ml-3">
+          {children.map((child, index) => (
+            <TreeBranchRow
+              key={`${path}/${child.category.slug}`}
+              last={index === children.length - 1}
+            >
+              <TaxonomyNode
+                item={child}
+                ancestors={nextAncestors}
+                path={`${path}/${child.category.slug}`}
+                hasPopulated={hasPopulated}
+              />
+            </TreeBranchRow>
+          ))}
+        </TreeBranch>
+      )}
+    </div>
+  );
 }
 
 /**
- * One section of the tree: a native sticky group header over a single
- * full-width surface block of rows — the app's grouped-list shape.
+ * One section of the tree: a sticky group header over its block of node
+ * boxes. The boxes carry the grouping, so they sit straight on the page with
+ * no panel behind them; the header wears the app's glass while it is stuck
+ * and reads as the group's heading in flow.
  *
  * The header is a covered category (its own page one tap away, with the
  * bottles its subtree holds) or, for a flat taxonomy, the whole list's
- * header. Deeper nodes keep to the same surface, stepped in.
+ * header. Deeper nodes hang off their parent box on a hairline rail.
  */
 function TreeSection({
   title,
   right,
-  rows,
+  items,
   hasPopulated,
 }: {
   title: string;
   /** What sits at the header's right edge: the covered category's link. */
   right?: React.ReactNode;
-  rows: TreeRow[];
+  items: TaxonomyTreeItem[];
   /** Whether any category of the taxonomy holds a bottle: only then do the
-   * empty rows step back, never in a taxonomy that holds nothing at all. */
+   * empty boxes step back, never in a taxonomy that holds nothing at all. */
   hasPopulated: boolean;
 }) {
   const titleId = useId();
@@ -113,41 +168,18 @@ function TreeSection({
             {right}
           </span>
         </StickyGroupHeader>
-        <div className="surface">
-          {rows.map(({ item, depth, path }) => {
-            const muted = hasPopulated && item.bottleCount === 0;
-            const isParent = item.children.length > 0;
-
-            return (
-              <LinkListItem
-                key={path}
-                href={getCategoryUrl(item.category)}
-                indent={depth}
-                compact
-                highlighted={isParent}
-                leading={
-                  depth > 0 && (
-                    <CornerDownRight
-                      className={cn(
-                        'size-3.5',
-                        muted ? 'text-muted-foreground/50' : 'text-(--primary-light)/70',
-                      )}
-                      aria-hidden="true"
-                    />
-                  )
-                }
-                primary={item.category.name}
-                secondary={
-                  !muted &&
-                  item.category.description && (
-                    <span className="line-clamp-1">{item.category.description}</span>
-                  )
-                }
-                count={item.bottleCount}
-                muted={muted}
-              />
-            );
-          })}
+        {/* The boxes are the group's frame: no panel of their own, just the
+            page inset matching the cards above and below. */}
+        <div className="flex flex-col gap-1.5 px-2">
+          {items.map((item) => (
+            <TaxonomyNode
+              key={item.category.slug}
+              item={item}
+              ancestors={new Set()}
+              path={item.category.slug}
+              hasPopulated={hasPopulated}
+            />
+          ))}
         </div>
       </List>
     </li>
@@ -174,45 +206,34 @@ function SectionCategoryLink({
 }
 
 /**
- * A taxonomy's own hierarchy, one category per row linking to its category
- * page with its bottle count: one StickyGroupHeader + `.surface` block per
+ * A taxonomy's own hierarchy, one category per box linking to its category
+ * page with its bottle count: one sticky header and block of node boxes per
  * covered category (e.g. Rum on Smuggler's Cove, Tequila & Mezcal on Agave),
- * or a single fallback section when no cover is declared. Nodes with children
- * inside a section stay as highlighted parent rows with their descendants
- * stepped in below them inside the same `.surface`.
+ * or a single fallback section when no cover is declared. A box with
+ * subcategories anchors a branch: they hang below it on a hairline rail, the
+ * last of each branch closing the rail with an L elbow.
  */
 export default function TaxonomyTree({ sections }: { sections: TaxonomyTreeSection[] }) {
   const hasPopulated = sections.some((section) => hasAnyBottles(section.items));
 
   return (
     <List className="my-0">
-      {sections.map((section) => {
-        const key = section.category?.slug ?? section.title;
-        const rows = flattenRows(
-          section.items,
-          0,
-          new Set(section.category ? [section.category.slug] : []),
-          [],
-          key,
-        );
-
-        return (
-          <TreeSection
-            key={key}
-            title={section.title}
-            right={
-              section.category && (
-                <SectionCategoryLink
-                  category={section.category}
-                  bottleCount={section.bottleCount ?? 0}
-                />
-              )
-            }
-            rows={rows}
-            hasPopulated={hasPopulated}
-          />
-        );
-      })}
+      {sections.map((section) => (
+        <TreeSection
+          key={section.category?.slug ?? section.title}
+          title={section.title}
+          right={
+            section.category && (
+              <SectionCategoryLink
+                category={section.category}
+                bottleCount={section.bottleCount ?? 0}
+              />
+            )
+          }
+          items={section.items}
+          hasPopulated={hasPopulated}
+        />
+      ))}
     </List>
   );
 }

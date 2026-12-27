@@ -3,8 +3,10 @@ import { cn } from 'cn';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
-import { match } from 'ts-pattern';
+import { P, match } from 'ts-pattern';
 import { CategoryBottlesTrigger } from '#/components/CategoryBottlesDrawer';
+import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
+import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { Card } from '#/components/ui/card';
 import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 import type { CategoryHierarchyData, CategoryWithCount } from './load';
@@ -12,54 +14,98 @@ import type { CategoryHierarchyData, CategoryWithCount } from './load';
 const pillClass =
   'inline-flex max-w-full min-w-0 items-center gap-1.5 wrap-anywhere rounded-full border border-border bg-primary/14 px-2.5 py-0.5 text-xs text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/26 focus-visible:ring-3 focus-visible:ring-ring/50';
 
-const breadcrumbLinkClass =
-  'inline-flex min-h-9 min-w-11 max-w-full items-center justify-center wrap-anywhere rounded-md border border-border bg-primary/8 px-3 py-1.5 text-[0.8125rem] leading-tight text-muted-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/18 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
-
-const hairlineArmClass = 'h-px w-2.5 shrink-0 bg-primary/35';
-
 /** "1 bottle", "3 bottles": a bottle count with its unit. */
 function bottlesLabel(count: number): string {
   return `${count} ${count === 1 ? 'bottle' : 'bottles'}`;
 }
 
 /**
- * One chain of the ancestor breadcrumb: thumb-sized pill targets with › between
- * them. Each › shares one wrapper with the pill it precedes, so a wrapped line
- * never ends on a stranded chevron.
+ * An ancestor box on the path down to the current category: a quiet box the
+ * next level hangs off on a rail.
  */
-function AncestorTrail({
-  chain,
-  multiPath,
-}: {
-  chain: Category[];
-  /** Multiple parent paths get a subtle left rail so wrapped lines never blend
-   * into the next path. */
-  multiPath: boolean;
-}) {
+function AncestorBox({ category }: { category: Category }) {
   return (
-    <li
+    <Link
+      href={getCategoryUrl(category)}
       className={cn(
-        'flex flex-wrap items-center gap-x-1.5 gap-y-2',
-        multiPath && 'border-l-2 border-primary/30 pl-2.5',
+        treeBoxClass('quiet'),
+        'flex items-center gap-2 text-sm wrap-anywhere',
       )}
     >
-      {chain.map((ancestor, index) => (
-        <span
-          key={ancestor.slug}
-          className="inline-flex max-w-full min-w-0 items-center gap-1.5"
-        >
-          {index > 0 && (
-            <ChevronRight
-              className="size-3.5 shrink-0 text-muted-foreground/60"
-              aria-hidden="true"
-            />
+      <span className="min-w-0 flex-1 wrap-anywhere">{category.name}</span>
+      <ChevronRight
+        className="size-3.5 shrink-0 text-muted-foreground"
+        aria-hidden="true"
+      />
+    </Link>
+  );
+}
+
+/**
+ * One path down from its root: every ancestor a quiet box stepping in one
+ * rail generation per level, the deepest ancestor's branch holding `children`
+ * — the current category's rows, which hang at the same level as its siblings.
+ */
+function AncestorChain({
+  chain,
+  children,
+}: {
+  /** Root first, parent last. */
+  chain: Category[];
+  children?: React.ReactNode;
+}) {
+  const [ancestor, ...rest] = chain;
+  if (ancestor === undefined) return children ?? null;
+
+  return (
+    <>
+      <AncestorBox category={ancestor} />
+      {(rest.length > 0 || Boolean(children)) && (
+        <TreeBranch label={`${ancestor.name} subcategories`} className="ml-3">
+          {rest.length === 0 ? (
+            children
+          ) : (
+            <TreeBranchRow last>
+              <AncestorChain chain={rest}>{children}</AncestorChain>
+            </TreeBranchRow>
           )}
-          <Link href={getCategoryUrl(ancestor)} className={breadcrumbLinkClass}>
-            {ancestor.name}
-          </Link>
-        </span>
-      ))}
-    </li>
+        </TreeBranch>
+      )}
+    </>
+  );
+}
+
+/** One direct subcategory of the current category: a quiet box with its count. */
+function ChildBox({
+  category,
+  bottleCount,
+  muted,
+}: CategoryWithCount & { muted: boolean }) {
+  return (
+    <Link
+      href={getCategoryUrl(category)}
+      className={cn(
+        treeBoxClass('quiet'),
+        'flex items-center gap-2 text-sm wrap-anywhere',
+      )}
+    >
+      <span
+        className={cn(
+          'min-w-0 flex-1 wrap-anywhere',
+          muted ? 'text-foreground/55' : 'text-foreground',
+        )}
+      >
+        {category.name}
+      </span>
+      <span className={treeCountClass(muted)}>{bottleCount}</span>
+      <ChevronRight
+        className={cn(
+          'size-3.5 shrink-0',
+          muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
+        )}
+        aria-hidden="true"
+      />
+    </Link>
   );
 }
 
@@ -103,19 +149,18 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
 }
 
 /**
- * Sibling categories integrated directly into the hierarchy at the same level
- * as the selected category: a dashed box reading "N sibling categories" (with
- * the parent named when a multi-parent category has more than one sibling
- * group), linking to where the siblings are listed — the parent category page,
- * or the taxonomy page when the parent is the top-level spirit (whose page is
- * the "Taxonomy systems" cover card, one level deep).
+ * Sibling categories folded into one dashed box at the same level as the
+ * current category: "N sibling categories" (with the parent named when a
+ * multi-parent category has more than one sibling group), linking to where
+ * the siblings are listed — the parent category page, or the taxonomy page
+ * when the parent is the top-level spirit (whose page is the "Taxonomy
+ * systems" cover card, one level deep).
  */
 function SiblingBox({
   parent,
   taxonomy,
   siblingCount,
   showParentName,
-  showConnector,
 }: {
   parent: Category;
   /** Set when the parent is the top-level spirit: the siblings are listed on
@@ -123,27 +168,23 @@ function SiblingBox({
   taxonomy?: TaxonomyRef;
   siblingCount: number;
   showParentName: boolean;
-  showConnector: boolean;
 }) {
   return (
-    <div className="mt-2 flex items-center">
-      {showConnector && <span aria-hidden="true" className={hairlineArmClass} />}
-      <Link
-        href={taxonomy ? getTaxonomyUrl(taxonomy) : getCategoryUrl(parent)}
-        className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs wrap-anywhere text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-      >
-        <span className="min-w-0 wrap-anywhere">
-          {siblingCount} sibling {siblingCount === 1 ? 'category' : 'categories'}
-          {showParentName && (
-            <span className="text-muted-foreground/80"> under {parent.name}</span>
-          )}
-        </span>
-        <ChevronRight
-          className="size-3.5 shrink-0 text-(--primary-light)"
-          aria-hidden="true"
-        />
-      </Link>
-    </div>
+    <Link
+      href={taxonomy ? getTaxonomyUrl(taxonomy) : getCategoryUrl(parent)}
+      className="flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs wrap-anywhere text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+    >
+      <span className="min-w-0 wrap-anywhere">
+        {siblingCount} sibling {siblingCount === 1 ? 'category' : 'categories'}
+        {showParentName && (
+          <span className="text-muted-foreground/80"> under {parent.name}</span>
+        )}
+      </span>
+      <ChevronRight
+        className="size-3.5 shrink-0 text-(--primary-light)"
+        aria-hidden="true"
+      />
+    </Link>
   );
 }
 
@@ -199,53 +240,60 @@ function TreeHierarchyCard({
     data;
 
   const titleId = useId();
-  const hasAncestors = chains.length > 0;
-  const hasSiblings = siblingGroups.length > 0;
   const childrenHaveBottles = children.some((child) => child.bottleCount > 0);
 
-  const sublistClass = 'ml-3 border-l border-primary/35 pt-1';
+  /** The current category's box: the hierarchy's anchor, opening the bottle
+   * drawer when it holds bottles. */
+  const currentBox = (
+    <CategoryBottlesTrigger
+      name={category.name}
+      countLabel={bottlesLabel(bottleCount)}
+      countClassName={cn(
+        treeCountClass(bottleCount === 0),
+        bottleCount > 0 && 'font-medium text-(--primary-light)',
+      )}
+      interactive={bottleCount > 0}
+      className={cn(
+        treeBoxClass('current'),
+        'flex w-full items-center justify-between gap-2 text-left',
+      )}
+      interactiveClassName="cursor-pointer hover:border-primary/90 hover:bg-primary/22"
+    />
+  );
 
-  const renderTreeChild = ({
-    category: child,
-    bottleCount: childCount,
-  }: CategoryWithCount) => {
-    const muted = childrenHaveBottles && childCount === 0;
-    return (
-      <li key={child.slug} className="relative flex items-start">
-        <span aria-hidden="true" className={cn(hairlineArmClass, 'mt-4')} />
-        <Link
-          href={getCategoryUrl(child)}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-2 text-sm wrap-anywhere transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <span
-            className={cn(
-              'min-w-0 flex-1 wrap-anywhere',
-              muted ? 'text-foreground/55' : 'text-foreground',
-            )}
-          >
-            {child.name}
-          </span>
-          <span
-            className={cn(
-              'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs tabular-nums',
-              muted
-                ? 'border-border text-muted-foreground/50'
-                : 'border-primary/35 bg-primary/14 font-medium text-(--primary-light)',
-            )}
-          >
-            {childCount}
-          </span>
-          <ChevronRight
-            className={cn(
-              'size-3.5 shrink-0',
-              muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
-            )}
-            aria-hidden="true"
-          />
-        </Link>
-      </li>
-    );
-  };
+  /** The current category with its direct subcategories hanging off it. */
+  const current = (
+    <>
+      {currentBox}
+      {children.length > 0 && (
+        <TreeBranch label={`${category.name} subcategories`} className="ml-3">
+          {children.map((child, index) => (
+            <TreeBranchRow key={child.category.slug} last={index === children.length - 1}>
+              <ChildBox
+                category={child.category}
+                bottleCount={child.bottleCount}
+                muted={childrenHaveBottles && child.bottleCount === 0}
+              />
+            </TreeBranchRow>
+          ))}
+        </TreeBranch>
+      )}
+    </>
+  );
+
+  const siblingBox = ({
+    parent,
+    siblingCount,
+    taxonomy,
+  }: (typeof siblingGroups)[number]) => (
+    <SiblingBox
+      key={parent.slug}
+      parent={parent}
+      taxonomy={taxonomy}
+      siblingCount={siblingCount}
+      showParentName={siblingGroups.length > 1}
+    />
+  );
 
   return (
     <Card m={1} role="group" aria-labelledby={titleId} className="py-3">
@@ -260,72 +308,49 @@ function TreeHierarchyCard({
       </div>
 
       <div className="px-4 py-3">
-        {hasAncestors && (
-          <ul
-            aria-label="Ancestor categories"
-            className={cn('flex flex-col', chains.length > 1 ? 'gap-2.5' : 'gap-2')}
-          >
-            {chains.map((chain) => (
-              <AncestorTrail
-                key={chain.map((ancestor) => ancestor.slug).join('/')}
-                chain={chain}
-                multiPath={chains.length > 1}
-              />
-            ))}
-          </ul>
-        )}
-
-        <div
-          className={cn(
-            'flex flex-col',
-            hasAncestors && 'ml-2 pt-2.5',
-            // Keep the outer vertical rail running past the active box and its
-            // children only when sibling boxes sit below it; otherwise terminate
-            // the ancestor connector in an L-elbow at the active box.
-            hasAncestors && hasSiblings && 'border-l border-primary/35',
-          )}
-        >
-          <div
-            className={cn(
-              'relative flex items-center',
-              hasAncestors && !hasSiblings && 'pl-2.5',
-            )}
-          >
-            {hasAncestors &&
-              (hasSiblings ? (
-                <span aria-hidden="true" className="h-px w-2.5 shrink-0 bg-primary/45" />
-              ) : (
-                <span
-                  aria-hidden="true"
-                  className="pointer-events-none absolute -top-2.5 bottom-1/2 left-0 w-2.5 border-b border-l border-primary/45"
-                />
+        {match(chains)
+          // No lineage: the current category stands on its own.
+          .with([], () => (
+            <div className="flex flex-col gap-2">
+              {current}
+              {siblingGroups.map(siblingBox)}
+            </div>
+          ))
+          // One path down: the ancestors nest to the current category, whose
+          // branches hang at its own level.
+          .with([P.select()], (chain) => (
+            <AncestorChain chain={chain}>
+              <TreeBranchRow last={siblingGroups.length === 0}>{current}</TreeBranchRow>
+              {siblingGroups.map((group, index) => (
+                <TreeBranchRow
+                  key={group.parent.slug}
+                  last={index === siblingGroups.length - 1}
+                >
+                  {siblingBox(group)}
+                </TreeBranchRow>
               ))}
-            <CategoryBottlesTrigger
-              name={category.name}
-              countLabel={bottlesLabel(bottleCount)}
-              interactive={bottleCount > 0}
-              className="flex min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-primary/70 bg-primary/14 px-3 py-2 text-left"
-              interactiveClassName="cursor-pointer transition-colors outline-none hover:border-primary/90 hover:bg-primary/22 focus-visible:ring-3 focus-visible:ring-ring/50"
-            />
-          </div>
-
-          {children.length > 0 && (
-            <ul aria-label="Direct subcategories" className={sublistClass}>
-              {children.map(renderTreeChild)}
-            </ul>
-          )}
-
-          {siblingGroups.map(({ parent, siblingCount, taxonomy }) => (
-            <SiblingBox
-              key={parent.slug}
-              parent={parent}
-              taxonomy={taxonomy}
-              siblingCount={siblingCount}
-              showParentName={siblingGroups.length > 1}
-              showConnector={hasAncestors}
-            />
+            </AncestorChain>
+          ))
+          // Several paths: each one its own rail, the current category below
+          // them as there is no single parent to hang it from.
+          .otherwise((allChains) => (
+            <>
+              <ul aria-label="Ancestor categories" className="flex flex-col gap-2.5">
+                {allChains.map((chain) => (
+                  <li
+                    key={chain.map(({ slug }) => slug).join('/')}
+                    className="flex flex-col"
+                  >
+                    <AncestorChain chain={chain} />
+                  </li>
+                ))}
+              </ul>
+              <div className="mt-2.5 flex flex-col gap-2">
+                {current}
+                {siblingGroups.map(siblingBox)}
+              </div>
+            </>
           ))}
-        </div>
       </div>
 
       {mappings.map(({ taxonomy, categories }) => (
@@ -340,17 +365,18 @@ function TreeHierarchyCard({
 }
 
 /**
- * A category's "you-are-here" tree card: one dedicated retro-future glass
- * `<Card>` visually separating classification from the `.surface` bottle and
- * recipe lists below.
+ * A category's "you-are-here" hierarchy card: one dedicated retro-future
+ * glass `<Card>` visually separating classification from the `.surface`
+ * bottle and recipe lists below.
  *
  * On top-level spirit covers (like Rum, Tequila, Mezcal, Gin, Whiskey), this
  * renders as a simple "Taxonomy systems" list of the taxonomies applied to
- * that spirit (no hierarchy tree furniture). On all other categories, it shows
- * the header bar with taxonomy link(s), tappable ancestor breadcrumb trail(s),
- * the highlighted `●` current category with its bottle count (opening the
- * bottle drawer when populated), every direct subcategory inline on a hairline
- * stem with bottle-count pills, sibling box(es) linking to the parent, and
+ * that spirit (no hierarchy tree furniture). On all other categories, it
+ * draws the hierarchy in node boxes: the ancestor path nested one hairline
+ * rail generation per level down to the highlighted current category box with
+ * its bottle count (opening the bottle drawer when populated), every direct
+ * subcategory on a rail below it with its bottle-count pill, the sibling
+ * categories folded into one dashed box beside the current category, and
  * cross-taxonomy equivalent pills.
  */
 export default function CategoryHierarchy({ data }: { data: CategoryHierarchyData }) {
