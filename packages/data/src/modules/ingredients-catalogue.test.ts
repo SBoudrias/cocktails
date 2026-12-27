@@ -96,14 +96,16 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
   it('keeps the overproof bottles off the plain pot still lightly aged shelf', async () => {
     // The Funk shares Pot still lightly aged rum with the other pot still
     // rums that are only lightly aged (Maggie's Farm White, Hamilton Jamaican
-    // Pot Still Gold); Doctor Bird sits in Pot still aged rum and the
-    // high-strength ones sit in Pot still lightly aged overproof rum.
+    // Pot Still Gold, Kōloa Kauaʻi White); Doctor Bird sits in Pot still aged
+    // rum and the high-strength ones sit in Pot still lightly aged overproof
+    // rum.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'the-funk-jamaican-rum'),
     );
 
     expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual([
       'hamilton-jamaican-pot-still-gold',
+      'koloa-kauai-white-rum',
       'maggies-farm-white-rum',
     ]);
   });
@@ -137,8 +139,10 @@ describe('getIngredientsForCategory', () => {
     const memberSlugs = members.map(({ slug }) => slug);
     // Appleton 12 declares Blended aged rum (Jamaica), two levels down.
     expect(memberSlugs).toContain('appleton-12');
+    // Don Q 151 carries no rum class, so no rum category holds it.
+    expect(memberSlugs).not.toContain('don-q-151');
     expect(new Set(memberSlugs).size).toBe(memberSlugs.length);
-    expect(memberSlugs).toHaveLength(205);
+    expect(memberSlugs).toHaveLength(204);
   });
 
   it('lists the bottles filed in the category, not the classes it maps to', async () => {
@@ -180,8 +184,9 @@ describe('getCategoryBottleCounts', () => {
     // The same numbers the categories' pages show: the whole subtree, the
     // meta-category included, the bottles its classes map to as well, and 0
     // for a category holding no bottle. (The meta-categories map to nothing:
-    // a group heading is no other taxonomy's class.)
-    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(136);
+    // a group heading is no other taxonomy's class.) Don Q 151, unclassed,
+    // counts under none of them.
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(135);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
     expect(counts.get('sotol')).toBe(0);
   });
@@ -329,12 +334,17 @@ describe('getTaxonomyNodeCounts', () => {
 
     // The meta-category counts its 9 child categories and their own
     // children — the same number its category page shows.
-    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(136);
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(135);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
     expect(counts.get('blended-aged-rum')).toBe(38);
     expect(counts.get('blended-aged-rum-jamaica')).toBe(7);
     expect(counts.get('blended-aged-rum-demerara')).toBe(4);
     expect(counts.get('pot-still-lightly-aged-overproof-rum')).toBe(8);
+    // Kōloa Kauaʻi White filed under Pot still lightly aged rum, Don Q 151
+    // left Black blended overproof rum: the light column-still 151 fits no
+    // Smuggler's Cove class, so the node keeps its 7 bottles.
+    expect(counts.get('pot-still-lightly-aged-rum')).toBe(4);
+    expect(counts.get('black-blended-overproof-rum')).toBe(7);
   });
 
   it('counts the bottles filed under each node, not the classes it maps to', async () => {
@@ -375,9 +385,11 @@ describe('getIngredientsForTaxonomy', () => {
     const bottles = await getIngredientsForTaxonomy(await getTaxonomy('smugglers-cove'));
     const bottleSlugs = bottles.map(({ slug }) => slug);
 
-    // Every bottle of the taxonomy's nodes, each once.
+    // Every bottle of the taxonomy's nodes, each once — Don Q 151 carries no
+    // Smuggler's Cove class, so it is of none of them.
     expect(bottleSlugs).toContain('angostura-1919-rum');
-    expect(bottleSlugs).toHaveLength(184);
+    expect(bottleSlugs).not.toContain('don-q-151');
+    expect(bottleSlugs).toHaveLength(183);
     // Most-used first: the recipe counts descend.
     const recipeCounts = await getIngredientRecipeCounts();
     const counts = bottleSlugs.map((slug) => recipeCounts.get(slug) ?? 0);
