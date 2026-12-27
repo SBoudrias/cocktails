@@ -4,12 +4,7 @@ import type { RootIngredient } from '@cocktails/data';
 import { parseAsNativeArrayOf, parseAsString, useQueryState } from 'nuqs';
 import AcidAdjustingCalculator from '#/components/calculators/AcidAdjustingCalculator';
 import JuiceClarificationCalculator from '#/components/calculators/JuiceClarificationCalculator';
-
-const AGAR_CLARIFICATION_TECHNIQUES = [
-  'clarification',
-  'clarification:agar',
-  'clarification:agar-agar',
-];
+import { ACID_ADJUSTMENT_CONTEXT, JUICE_CLARIFICATION_CONTEXTS } from '#/modules/url';
 
 export default function IngredientCalculators({
   ingredient,
@@ -23,13 +18,13 @@ export default function IngredientCalculators({
 
   return (
     <>
-      {techniques.includes('acid-adjustment') &&
+      {techniques.includes(ACID_ADJUSTMENT_CONTEXT) &&
         'acidity' in ingredient &&
         ingredient.acidity != null && (
           <AcidAdjustingCalculator defaultAcidity={ingredient.acidity} compact />
         )}
       {techniques.some((technique) =>
-        AGAR_CLARIFICATION_TECHNIQUES.includes(technique),
+        JUICE_CLARIFICATION_CONTEXTS.includes(technique),
       ) && <JuiceClarificationCalculator />}
     </>
   );

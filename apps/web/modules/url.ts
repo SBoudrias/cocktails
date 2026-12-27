@@ -61,25 +61,57 @@ function getAcidAdjustedJuiceAmount(
   return tryConvertVolume(ingredient.quantity, 'oz')?.amount;
 }
 
+/** The technique contexts the ingredient page renders a calculator for (see
+ * app/ingredient/[type]/[slug]/IngredientCalculators.tsx): the acid-adjusting
+ * calculator, and the juice clarification one for the agar clarifications. */
+export const ACID_ADJUSTMENT_CONTEXT = 'acid-adjustment';
+export const JUICE_CLARIFICATION_CONTEXTS = [
+  'clarification',
+  'clarification:agar',
+  'clarification:agar-agar',
+];
+
+/** Whether the ingredient page turns this technique context into a calculator
+ * — the only state its URL carries. Every other technique (cut, muddled,
+ * application, infusion, …) only labels the ingredient on the recipe. */
+function isIngredientCalculatorContext(context: string) {
+  return (
+    context === ACID_ADJUSTMENT_CONTEXT || JUICE_CLARIFICATION_CONTEXTS.includes(context)
+  );
+}
+
 export function getRecipeIngredientUrl(
   ingredient: RecipeIngredient,
 ): ReturnType<typeof getIngredientUrl> | UrlObject {
   const pathname = getIngredientUrl(ingredient);
-  if (ingredient.type === 'category' || ingredient.technique == null) {
+  // The calculators are juice-only, so nothing else needs the preparation
+  // context in its URL.
+  if (ingredient.type !== 'juice' || ingredient.technique == null) {
     return pathname;
   }
 
   const techniques = Array.isArray(ingredient.technique)
     ? ingredient.technique
     : [ingredient.technique];
+  const contexts = techniques
+    .map(getTechniqueContext)
+    .filter(isIngredientCalculatorContext);
+  if (contexts.length === 0) {
+    return pathname;
+  }
+
+  const isClarified = contexts.some((context) =>
+    JUICE_CLARIFICATION_CONTEXTS.includes(context),
+  );
   const juiceAmount = getAcidAdjustedJuiceAmount(ingredient, techniques);
 
   return {
     pathname,
     query: {
-      technique: techniques.map(getTechniqueContext),
-      amount: String(ingredient.quantity.amount),
-      unit: ingredient.quantity.unit,
+      technique: contexts,
+      ...(isClarified
+        ? { amount: String(ingredient.quantity.amount), unit: ingredient.quantity.unit }
+        : {}),
       ...(juiceAmount === undefined ? {} : { juiceAmount: String(juiceAmount) }),
     },
   };
