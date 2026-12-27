@@ -294,24 +294,44 @@ describe('CategoryPage', () => {
       }
     });
 
-    it('keeps each breadcrumb chevron in the same wrapping chunk as the pill it precedes along a deep chain', async () => {
+    it('nests the ancestor path one rail generation per level down to the current category', async () => {
       await setupApp(await getCategoryPage(deepLeafGin.slug));
 
-      const trail = within(hierarchyGroup()).getByRole('list', {
-        name: 'Ancestor categories',
+      const hierarchy = hierarchyGroup();
+      const rootLink = within(hierarchy).getByRole('link', { name: deepRootGin.name });
+      const firstLink = within(hierarchy).getByRole('link', {
+        name: deepFirstGin.name,
       });
-      const ancestors = [deepRootGin, deepFirstGin, deepSecondGin];
+      const secondLink = within(hierarchy).getByRole('link', {
+        name: deepSecondGin.name,
+      });
 
-      for (const [index, ancestor] of ancestors.entries()) {
-        const link = within(trail).getByRole('link', { name: ancestor.name });
-        // The chevron and its target pill live in one chunk: when a phone
-        // wraps the trail, a line can never end on a stranded chevron.
-        const chunk = link.parentElement!;
-        expect(within(chunk).getAllByRole('link')).toHaveLength(1);
-        expect(chunk.querySelectorAll('svg')).toHaveLength(index === 0 ? 0 : 1);
-        expect(link).toHaveClass('max-w-full');
+      // Every ancestor is a box anchoring the next level's branch, so the path
+      // reads top-down as rails rather than a trail of pills wrapping on a
+      // phone. The current category is the last row of its parent's branch.
+      const rootBranch = within(hierarchy).getByRole('list', {
+        name: `${deepRootGin.name} subcategories`,
+      });
+      const firstBranch = within(rootBranch).getByRole('list', {
+        name: `${deepFirstGin.name} subcategories`,
+      });
+      const secondBranch = within(firstBranch).getByRole('list', {
+        name: `${deepSecondGin.name} subcategories`,
+      });
+      expect(rootBranch).toContainElement(firstLink);
+      expect(firstBranch).toContainElement(secondLink);
+      expect(secondBranch).toContainElement(
+        within(hierarchy).getByText(deepLeafGin.name),
+      );
+
+      for (const link of [rootLink, firstLink, secondLink]) {
+        expect(link).toHaveClass('min-w-0');
         expect(link).toHaveClass('wrap-anywhere');
       }
+      // The current category closes its parent's branch with an L elbow.
+      const currentRow = within(secondBranch).getByText(deepLeafGin.name).closest('li');
+      const [rail] = currentRow!.querySelectorAll(':scope > span[aria-hidden="true"]');
+      expect(rail).toHaveClass('h-[1.125rem]');
     });
 
     it('breaks a long unbreakable active category name mid-word inside its row', async () => {
@@ -512,7 +532,7 @@ describe('CategoryPage', () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const childList = within(hierarchyGroup()).getByRole('list', {
-        name: 'Direct subcategories',
+        name: `${TEST_CATEGORY.name} subcategories`,
       });
       const hrefs = within(childList)
         .getAllByRole('link')
@@ -694,7 +714,7 @@ describe('CategoryPage', () => {
       expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
       expect(within(card).queryByRole('button')).not.toBeInTheDocument();
       expect(
-        within(card).queryByRole('list', { name: 'Direct subcategories' }),
+        within(card).queryByRole('list', { name: `${bigCategory.name} subcategories` }),
       ).not.toBeInTheDocument();
       expect(within(card).getAllByRole('link', { name: scTaxonomy.name })).toHaveLength(
         1,

@@ -466,6 +466,19 @@ function rowLink(group: HTMLElement, node: Category, bottleCount: number) {
   return within(group).getByRole('link', { name: rowName(node, bottleCount) });
 }
 
+/** The branch list a node's subcategories hang from. */
+function subcategories(parent: HTMLElement, node: Category) {
+  return within(parent).getByRole('list', { name: `${node.name} subcategories` });
+}
+
+/** The hairline a tree row draws in its gutter: the rail and its arm. */
+function rowHairlines(link: HTMLElement) {
+  const row = link.closest('li');
+  if (row === null) throw new Error(`no tree row around ${link.textContent}`);
+  const [rail, arm] = row.querySelectorAll(':scope > span[aria-hidden="true"]');
+  return { rail, arm };
+}
+
 describe('TaxonomyPage', () => {
   describe('header and description', () => {
     it('renders the taxonomy name as an h1 landmark and full unclamped description without a More toggle', async () => {
@@ -514,9 +527,9 @@ describe('TaxonomyPage', () => {
         screen.queryByRole('group', { name: freshCane.name }),
       ).not.toBeInTheDocument();
 
-      // The meta-categories sit at depth 0 inside the section's surface block,
-      // and their child styles step in (pl-7) directly beneath them inside the
-      // same surface block.
+      // The meta-categories sit at the top of the section's surface block as
+      // parent boxes, and each one's child styles hang off its own branch —
+      // the same surface block, one rail generation in.
       const molassesCount = agedBlendMembers.length + columnStillMembers.length;
       const molassesLink = rowLink(rumGroup, molasses, molassesCount);
       const freshCaneLink = rowLink(rumGroup, freshCane, agricoleMembers.length);
@@ -526,21 +539,37 @@ describe('TaxonomyPage', () => {
       const agricoleLink = rowLink(rumGroup, agricole, agricoleMembers.length);
 
       expect(molassesLink).toHaveAttribute('href', getCategoryUrl(molasses));
-      expect(molassesLink).not.toHaveClass('pl-7');
-      expect(molassesLink).toHaveClass('bg-primary/6');
+      expect(molassesLink).toHaveClass('bg-primary/8');
       expect(freshCaneLink).toHaveAttribute('href', getCategoryUrl(freshCane));
-      expect(freshCaneLink).not.toHaveClass('pl-7');
-      expect(freshCaneLink).toHaveClass('bg-primary/6');
+      expect(freshCaneLink).toHaveClass('bg-primary/8');
 
+      const molassesBranch = subcategories(rumGroup, molasses);
       for (const childLink of [
         agedBlendLink,
         columnStillLink,
         columnStillOverproofLink,
-        agricoleLink,
       ]) {
-        expect(childLink).toHaveClass('pl-7');
+        expect(molassesBranch).toContainElement(childLink);
+        // A leaf box stays quiet: it anchors no branch of its own.
+        expect(childLink).not.toHaveClass('bg-primary/8');
         expect(childLink.closest('.surface')).toBe(molassesLink.closest('.surface'));
       }
+      // A populated leaf's frame is quiet; an empty one steps back further.
+      expect(agedBlendLink).toHaveClass('border-border/70');
+      expect(columnStillLink).toHaveClass('border-border/70');
+      expect(columnStillOverproofLink).toHaveClass('border-border/40');
+      expect(subcategories(rumGroup, freshCane)).toContainElement(agricoleLink);
+
+      // Each branch's last row closes its rail with an L elbow; the rows
+      // above it carry a T arm that runs on to the next sibling.
+      const molassesRows = within(molassesBranch).getAllByRole('listitem');
+      expect(molassesRows).toHaveLength(3);
+      for (const row of molassesRows.slice(0, -1)) {
+        expect(rowHairlines(within(row).getByRole('link')).rail).toHaveClass('bottom-0');
+      }
+      expect(
+        rowHairlines(within(molassesRows.at(-1)!).getByRole('link')).rail,
+      ).toHaveClass('h-[1.125rem]');
 
       // Depth-first JSON node order: molasses precedes freshCane as declared
       // in taxonomy.nodes, followed by each branch's children in node order.
@@ -577,13 +606,14 @@ describe('TaxonomyPage', () => {
         within(group).getByRole('link', { name: `${rumCoverCount} bottles` }),
       ).toHaveAttribute('href', getCategoryUrl(cover));
 
-      // No bottles: every style counts zero, links to its category, and stays
-      // unindented.
+      // No bottles: every style counts zero and links to its category. The
+      // styles are siblings under the cover — no style anchors a branch.
       for (const style of [flatStyleOne, flatStyleTwo]) {
         const link = rowLink(group, style, 0);
         expect(link).toHaveAttribute('href', getCategoryUrl(style));
-        expect(link).not.toHaveClass('pl-7');
+        expect(link).not.toHaveClass('bg-primary/8');
       }
+      expect(within(group).queryByRole('list')).not.toBeInTheDocument();
     });
 
     it('steps deeper generations in per level inside the same surface block', async () => {
@@ -594,10 +624,12 @@ describe('TaxonomyPage', () => {
       const midLink = rowLink(group, deepMid, 0);
       const leafLink = rowLink(group, deepLeaf, 0);
 
-      // Depth first: cover -> deepMeta (depth 0) -> deepMid (pl-7) -> deepLeaf (pl-10).
-      expect(metaLink).not.toHaveClass('pl-7');
-      expect(midLink).toHaveClass('pl-7');
-      expect(leafLink).toHaveClass('pl-10');
+      // Depth first: cover -> deepMeta -> deepMid -> deepLeaf, one nested
+      // branch rail per generation.
+      const metaBranch = subcategories(group, deepMeta);
+      const midBranch = subcategories(metaBranch, deepMid);
+      expect(metaBranch).toContainElement(midLink);
+      expect(midBranch).toContainElement(leafLink);
       expect(
         metaLink.compareDocumentPosition(midLink) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
@@ -654,28 +686,31 @@ describe('TaxonomyPage', () => {
       const jamaicaOverproofLink = rowLink(rumGroup, jamaicaOverproof, 2);
 
       // An alphabetically-early external subcategory under a parent that also
-      // has native taxonomy children still trails every native child.
-      expect(earlyExternalLink).toHaveClass('pl-7');
+      // has native taxonomy children still trails every native child, in the
+      // same branch.
+      const molassesBranch = subcategories(rumGroup, molasses);
+      expect(molassesBranch).toContainElement(earlyExternalLink);
       expect(
         columnStillOverproofLink.compareDocumentPosition(earlyExternalLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
 
-      // Depth-2 external variants step in to pl-10, and a depth-3 recursive
-      // grandchild steps in to pl-12 inside the same surface.
-      for (const link of [barbadosLink, jamaicaLink]) {
-        expect(link).toHaveClass('pl-10');
-        expect(link.closest('.surface')).toBe(agedBlendLink.closest('.surface'));
-      }
-      expect(jamaicaOverproofLink).toHaveClass('pl-12');
+      // Depth-2 external variants hang off the aged blend's own branch, and a
+      // depth-3 recursive grandchild off theirs, all inside the same surface.
+      const agedBlendBranch = subcategories(molassesBranch, agedBlend);
+      expect(agedBlendBranch).toContainElement(barbadosLink);
+      expect(agedBlendBranch).toContainElement(jamaicaLink);
+      expect(subcategories(agedBlendBranch, jamaicaVariant)).toContainElement(
+        jamaicaOverproofLink,
+      );
       expect(jamaicaOverproofLink.closest('.surface')).toBe(
         agedBlendLink.closest('.surface'),
       );
 
-      // Parent rows get the subtle parent highlight while leaf nodes stay plain.
-      expect(agedBlendLink).toHaveClass('bg-primary/6');
-      expect(jamaicaLink).toHaveClass('bg-primary/6');
-      expect(columnStillLink).not.toHaveClass('bg-primary/6');
+      // Parent boxes take the anchor tint while leaf boxes stay quiet.
+      expect(agedBlendLink).toHaveClass('bg-primary/8');
+      expect(jamaicaLink).toHaveClass('bg-primary/8');
+      expect(columnStillLink).not.toHaveClass('bg-primary/8');
 
       expect(
         agedBlendLink.compareDocumentPosition(barbadosLink) &
@@ -810,9 +845,8 @@ describe('TaxonomyPage', () => {
         screen.queryByRole('group', { name: tequilaAnejo.name }),
       ).not.toBeInTheDocument();
 
-      // Inside Tequila: Tequila blanco renders as a depth-0 row and its two
-      // bar-side sub-classes step in (pl-7) right below it inside the same
-      // surface block in the taxonomy JSON node order.
+      // Inside Tequila: Tequila blanco anchors its own branch box and its two
+      // bar-side sub-classes hang off it, in the taxonomy JSON node order.
       const blancoLink = rowLink(tequilaGroup, tequilaBlanco, tequilaBlancoSubtreeCount);
       const ancestralLink = rowLink(
         tequilaGroup,
@@ -828,9 +862,9 @@ describe('TaxonomyPage', () => {
         tequilaReposadoMembers.length,
       );
 
-      expect(blancoLink).not.toHaveClass('pl-7');
-      expect(ancestralLink).toHaveClass('pl-7');
-      expect(highProofLink).toHaveClass('pl-7');
+      const blancoBranch = subcategories(tequilaGroup, tequilaBlanco);
+      expect(blancoBranch).toContainElement(ancestralLink);
+      expect(blancoBranch).toContainElement(highProofLink);
       expect(ancestralLink.closest('.surface')).toBe(blancoLink.closest('.surface'));
       expect(
         blancoLink.compareDocumentPosition(ancestralLink) &
@@ -841,9 +875,9 @@ describe('TaxonomyPage', () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
 
-      expect(anejoLink).not.toHaveClass('pl-7');
-      expect(cristalinoLink).toHaveClass('pl-7');
-      expect(reposadoLink).not.toHaveClass('pl-7');
+      // Tequila añejo anchors a branch of its own; Tequila reposado is a leaf.
+      expect(subcategories(tequilaGroup, tequilaAnejo)).toContainElement(cristalinoLink);
+      expect(reposadoLink).not.toHaveClass('bg-primary/8');
 
       // The second cover gets its own section with its own rows and count link.
       const mezcalGroup = screen.getByRole('group', { name: mezcalCover.name });
@@ -875,8 +909,10 @@ describe('TaxonomyPage', () => {
         tequilaAncestral,
         tequilaAncestralMembers.length,
       );
-      expect(blancoLink).not.toHaveClass('pl-7');
-      expect(ancestralLink).toHaveClass('pl-7');
+      // The bottle-holding parent stays a row — the anchor of its branch —
+      // with its subcategory hanging off it.
+      expect(blancoLink).toHaveClass('bg-primary/8');
+      expect(subcategories(group, tequilaBlanco)).toContainElement(ancestralLink);
       expect(ancestralLink.closest('.surface')).toBe(blancoLink.closest('.surface'));
     });
   });
