@@ -2,8 +2,7 @@
   "$schema": "https://unpkg.com/knip@6.45.1/schema.json",
   // jest-dom is declared for types in the root tsconfig "types" array, not
   // imported directly. nano-staged is run by the .gitconfig pre-commit hook.
-  // tsrs is the type-aware backend binary oxlint discovers at runtime.
-  "ignoreDependencies": ["@testing-library/jest-dom", "nano-staged", "tsrs"],
+  "ignoreDependencies": ["@testing-library/jest-dom", "nano-staged"],
   // yt-dlp: external binary shelled out to by youtube-sync.
   "ignoreBinaries": ["yt-dlp"],
   "workspaces": {
@@ -21,6 +20,9 @@
     },
     "packages/data": {
       "entry": ["globs.stub.ts"]
+    },
+    "packages/oxlint-plugin": {
+      "entry": ["tsrs-lint-with-mappers.js"]
     }
   }
 }

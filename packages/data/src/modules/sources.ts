@@ -1,14 +1,30 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { match } from 'ts-pattern';
+import type cocktailCollege from '../../data/recipes/podcast/cocktail-college/_source.podcast';
 import type { Book, Source, YoutubeChannel, Podcast } from '../types/Source.ts';
 import { isChapterFolder } from './chapters';
-import { BOOK_ROOT, RECIPE_ROOT, YOUTUBE_CHANNEL_ROOT, PODCAST_ROOT } from './constants';
+import {
+  BOOK_ROOT,
+  DATA_FILE_EXTENSIONS,
+  isDataFileName,
+  isSourceFileName,
+  PODCAST_ROOT,
+  RECIPE_ROOT,
+  YOUTUBE_CHANNEL_ROOT,
+} from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
 
+/**
+ * A source folder's file: `_source` with the extension of the schema the folder
+ * is named after when that schema has one (`.podcast` for a `podcast` folder,
+ * typed by the content mapper), `_source.json` otherwise.
+ */
 function getRecipeSourcePath(root: string, slug: string): string {
-  return path.join(root, slug, '_source.json');
+  const extension = `.${path.basename(root)}`;
+  const sourceExtension = DATA_FILE_EXTENSIONS.includes(extension) ? extension : '.json';
+  return path.join(root, slug, `_source${sourceExtension}`);
 }
 
 /**
@@ -35,7 +51,7 @@ const getYoutubeChannelRecipeAmounts = memo(async (): Promise<Map<string, number
     const entries = await fs.readdir(dirPath, { withFileTypes: true });
     await Promise.all(
       entries.map(async (entry) => {
-        if (entry.name === '_source.json') return;
+        if (isSourceFileName(entry.name)) return;
 
         const entryPath = path.join(dirPath, entry.name);
 
@@ -43,7 +59,7 @@ const getYoutubeChannelRecipeAmounts = memo(async (): Promise<Map<string, number
           await scanDirectory(entryPath);
           return;
         }
-        if (!entry.name.endsWith('.json')) return;
+        if (!isDataFileName(entry.name)) return;
 
         const relPath = path.relative(RECIPE_ROOT, entryPath);
         const parts = relPath.split(path.sep);
@@ -88,13 +104,11 @@ async function getRecipeAmount(root: string, slug: string): Promise<number> {
     entries.map(async (entry) => {
       if (entry.isDirectory() && isChapterFolder(entry.name)) {
         const chapterFiles = await fs.readdir(path.join(folderPath, entry.name));
-        return chapterFiles.filter((f) => f.endsWith('.json')).length;
+        return chapterFiles.filter(
+          (name) => isDataFileName(name) && !isSourceFileName(name),
+        ).length;
       }
-      if (
-        entry.isFile() &&
-        entry.name.endsWith('.json') &&
-        entry.name !== '_source.json'
-      ) {
+      if (entry.isFile() && isDataFileName(entry.name) && !isSourceFileName(entry.name)) {
         return 1;
       }
       return 0;
@@ -134,9 +148,13 @@ export const getYoutubeChannel = memo(async (slug: string): Promise<YoutubeChann
   };
 });
 
+// The type of every podcast source file comes from the schema: the mapper
+// renders it from `podcast.schema.json`, read off the one file imported here.
+type PodcastSourceFile = typeof cocktailCollege;
+
 export const getPodcast = memo(async (slug: string): Promise<Podcast> => {
   const filepath = getRecipeSourcePath(PODCAST_ROOT, slug);
-  const data = await readJSONFile<Omit<Podcast, 'slug' | 'type'>>(filepath);
+  const data = await readJSONFile<PodcastSourceFile>(filepath);
 
   if (!data) throw new Error(`Podcast not found: ${filepath}`);
 

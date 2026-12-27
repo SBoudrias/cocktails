@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import { logger } from '../../cli-util.ts';
+import { dataFileGlob, isSourceFileName } from '../../infra/data-files.ts';
 import { readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import { report } from '../../infra/report.ts';
@@ -94,6 +95,16 @@ export function findDuplicateBookCredits(
   return duplicates;
 }
 
+/**
+ * The source folder's descriptor file: `_source.json`, or `_source.<schema>`
+ * for a data file that carries a content mapper extension.
+ */
+async function findSourceFile(folder: string): Promise<string | undefined> {
+  const entries = await fs.readdir(folder);
+  const sourceFileName = entries.find((entry) => isSourceFileName(entry));
+  return sourceFileName === undefined ? undefined : path.join(folder, sourceFileName);
+}
+
 const sourceTypes = ['book', 'youtube-channel', 'podcast'] as const;
 
 async function loadSourceNames(): Promise<Map<string, string>> {
@@ -103,12 +114,13 @@ async function loadSourceNames(): Promise<Map<string, string>> {
       const slugs = await fs.readdir(typeRoot);
       return Promise.all(
         slugs.map(async (sourceSlug) => {
-          const sourceFile = path.join(typeRoot, sourceSlug, '_source.json');
+          const sourceFile = await findSourceFile(path.join(typeRoot, sourceSlug));
+          if (sourceFile === undefined) return null;
           try {
             const source: { name: string } = JSON.parse(await readDataFile(sourceFile));
             return [`${sourceType}/${sourceSlug}`, source.name] as const;
           } catch {
-            // Unreadable or missing _source.json: the per-file pass reports it.
+            // Unreadable or missing source file: the per-file pass reports it.
             return null;
           }
         }),
@@ -141,10 +153,10 @@ export async function reportDuplicateBookAttributions(): Promise<void> {
       sourceTypes.map(async (sourceType) => {
         const typeRoot = path.join(PACKAGE_ROOT, 'data/recipes', sourceType);
         const files = await Array.fromAsync(
-          fs.glob(path.join(typeRoot, '*', '**/*.json')),
+          fs.glob(dataFileGlob(path.join(typeRoot, '*', '**/*.json'))),
         );
         return files
-          .filter((recipeFile) => path.basename(recipeFile) !== '_source.json')
+          .filter((recipeFile) => !isSourceFileName(recipeFile))
           .map((recipeFile) => ({ sourceType, typeRoot, recipeFile }));
       }),
     ),

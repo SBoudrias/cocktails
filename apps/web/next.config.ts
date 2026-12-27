@@ -7,6 +7,11 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   reactCompiler: true,
   typedRoutes: true,
+  // Next's own type check runs TypeScript without `--runExternalCode`, which
+  // the tsconfig's content mapper (the data package's `.podcast` files)
+  // requires and the TypeScript API gives Next no way to pass. The `build`
+  // script runs `tsc --noEmit --runExternalCode` in its place.
+  typescript: { ignoreBuildErrors: true },
   experimental: {
     cpus: 8,
     staticGenerationMaxConcurrency: 4,

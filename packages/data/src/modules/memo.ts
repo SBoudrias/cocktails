@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import lodashMemoize from 'lodash/memoize';
-import { DATA_ROOT } from './constants';
+import { DATA_ROOT, isDataFileName } from './constants';
 
 /**
  * Drop-in replacement for `lodash/memoize` shared by all data modules.
@@ -9,8 +9,9 @@ import { DATA_ROOT } from './constants';
  * for the whole process. The Next.js dev server is the exception: JSON files
  * are edited while the server runs, and Turbopack cannot watch them (they are
  * read with `node:fs` at runtime, never imported). So in development we watch
- * the data directory ourselves and clear every registered cache when a JSON
- * file changes. The next request then re-reads the files from disk.
+ * the data directory ourselves and clear every registered cache when a data
+ * file (`.json`, `.podcast`, ...) changes. The next request then re-reads the
+ * files from disk.
  */
 
 type Cache = { clear: () => void };
@@ -33,7 +34,7 @@ function watchDataFilesInDev() {
 
   try {
     fs.watch(DATA_ROOT, { recursive: true }, (_event, filename) => {
-      if (typeof filename !== 'string' || !filename.endsWith('.json')) return;
+      if (typeof filename !== 'string' || !isDataFileName(filename)) return;
 
       for (const cache of caches) cache.clear();
       // oxlint-disable-next-line no-console -- dev-only file watcher notice
