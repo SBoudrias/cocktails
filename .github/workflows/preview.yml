@@ -271,12 +271,14 @@ jobs:
       # (see netlify.toml). Relinking the site's repository silently
       # reactivates its builds. The API field the UI's "Build status"
       # toggle writes is stop_builds, on the site's repo-link object,
-      # which the site payload names either `repo` or `build_settings`
-      # depending on how the site is connected: PATCH back on whichever
-      # one the site answers with, then re-read to confirm it stuck.
-      # When the API reports neither, this step cannot stop Netlify's
-      # builders — it says so and points at the one-time UI step
-      # (netlify.toml's header has it) instead of pretending all is well.
+      # which the site payload names either `repo` or `build_settings`:
+      # PATCH it back on whichever one the site answers with, then
+      # re-read to confirm it stuck. An empty object `{}` is how the API
+      # says "no link" — jq's `//` keeps it, so filter on a non-empty
+      # object or the PATCH below 4xes the run.
+      # Every failure here is a warning, never a failed run: this guard
+      # only reads and pokes Netlify's settings, and the deploy below is
+      # what the PR is actually waiting for.
       # Stopped builds never block the manual deploy below.
       # Raw API paths need the site's ID (the name-in-path form is a
       # CLI convenience): resolve it once here from the documented
@@ -295,35 +297,45 @@ jobs:
           echo "SITE_ID=$site_id" >> "$GITHUB_ENV"
           site="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             "https://api.netlify.com/api/v1/sites/$site_id")"
+          ui_note="Stop them in the Netlify UI: Project configuration > Developer settings > Continuous deployment > Build settings > Configure > Build status > Stopped builds (netlify.toml's header has the full note)."
           # Both fields are the API's repo-link object (provider, repo_path,
           # installation_id, stop_builds): take whichever one the site
           # answers with, and PATCH that same field back.
           field=repo
-          link="$(printf '%s' "$site" | jq -c '.repo // empty')"
+          link="$(printf '%s' "$site" | jq -c '.repo | select(type == "object" and length > 0)')"
           if [ -z "$link" ]; then
             field=build_settings
-            link="$(printf '%s' "$site" | jq -c '.build_settings // empty')"
+            link="$(printf '%s' "$site" | jq -c '.build_settings | select(type == "object" and length > 0)')"
           fi
           if [ -z "$link" ]; then
-            echo "::warning::the Netlify API reports no repo link for indexotica (no repo, no build_settings), so this step cannot stop its Git integration: Netlify still builds a placeholder deploy preview on every push and posts its own 'Deploy Preview ready!' comment on the PR, the duplicate of this workflow's 'netlify preview: <link>'. One-time UI fix — Netlify: Project configuration > Developer settings > Continuous deployment > Build settings > Configure > Build status > Stopped builds (netlify.toml's header has the full note)."
-          elif [ "$(printf '%s' "$link" | jq -r '.stop_builds // false')" != "true" ]; then
+            echo "::warning::the Netlify API reports no repo link for indexotica (site.repo and site.build_settings are both empty), so this step cannot stop its Git integration: Netlify keeps building a placeholder deploy preview on every push and posting its own 'Deploy Preview ready!' comment on the PR — the duplicate of this workflow's 'netlify preview: <link>'. $ui_note"
+          else
+            echo "repo link is site.$field (keys: $(printf '%s' "$link" | jq -r 'keys | join(", ")'))"
+          fi
+          if [ -n "$link" ] && [ "$(printf '%s' "$link" | jq -r '.stop_builds // false')" != "true" ]; then
             echo "::warning::indexotica's Netlify builds were active — re-stopping them (a reactivated git integration would spend Netlify build minutes on every push and post its own duplicate 'Deploy Preview ready!' comment on the PR)"
             # PATCH with the full repo-link object, stop_builds flipped:
             # sending only the one field could clobber the link's other
             # settings.
             body="$(printf '%s' "$link" | jq -c --arg field "$field" '{($field): (.stop_builds = true)}')"
-            curl -fsS -X PATCH \
+            status="$(curl -sS -o "$RUNNER_TEMP/stop-builds.json" -w '%{http_code}' -X PATCH \
               -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
               -H "Content-Type: application/json" \
               -d "$body" \
-              "https://api.netlify.com/api/v1/sites/$site_id" > /dev/null
-            stopped="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
-              "https://api.netlify.com/api/v1/sites/$site_id" \
-              | jq -r --arg field "$field" '.[$field].stop_builds // false')"
-            if [ "$stopped" = "true" ]; then
-              echo "confirmed: Netlify builds are stopped for indexotica"
+              "https://api.netlify.com/api/v1/sites/$site_id" || true)"
+            if [ "$status" != "200" ]; then
+              # The API's error message only, never the request body: the
+              # repo-link object carries the site's build environment.
+              echo "::warning::PATCH site.$field {stop_builds: true} answered HTTP $status: $(jq -r '.message // empty' "$RUNNER_TEMP/stop-builds.json" 2>/dev/null | head -c 240) — Netlify's own builds (and their 'Deploy Preview ready!' comment) keep running. $ui_note"
             else
-              echo "::warning::PATCHing $field.stop_builds did not stick — Netlify still builds deploy previews on every push and posts its own 'Deploy Preview ready!' comment on the PR. One-time UI fix — Netlify: Project configuration > Developer settings > Continuous deployment > Build settings > Configure > Build status > Stopped builds (netlify.toml's header has the full note)."
+              stopped="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+                "https://api.netlify.com/api/v1/sites/$site_id" \
+                | jq -r --arg field "$field" '.[$field].stop_builds // false')"
+              if [ "$stopped" = "true" ]; then
+                echo "confirmed: Netlify builds are stopped for indexotica"
+              else
+                echo "::warning::the PATCH answered 200 but site.$field.stop_builds still reads '$stopped' — Netlify's own builds keep running. $ui_note"
+              fi
             fi
           fi
 
