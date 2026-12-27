@@ -7,10 +7,9 @@ import {
 } from '@cocktails/data/ingredients';
 import { getIngredientPageParams } from '@cocktails/data/params';
 import uniqBy from 'lodash/uniqBy';
-import { Tag } from 'lucide-react';
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { notFound, unstable_rethrow } from 'next/navigation';
+import CategoryCards from '#/components/card/CategoryCards';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
 import WebsiteListCard from '#/components/card/WebsiteListCard';
@@ -19,17 +18,9 @@ import IngredientList from '#/components/IngredientList';
 import InstructionList from '#/components/InstructionList';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import SubstitutionSection from '#/components/SubstitutionSection';
-import { buttonVariants } from '#/components/ui/button-variants';
-import {
-  Card,
-  CardActions,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '#/components/ui/card';
+import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
-import { getBottleCategoryGroups } from '#/modules/categoryTaxonomy';
-import { getCategoryUrl, getIngredientEditUrl } from '#/modules/url';
+import { getIngredientEditUrl } from '#/modules/url';
 import IngredientCalculators from './IngredientCalculators';
 
 type Params = { type: string; slug: string };
@@ -64,17 +55,16 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   const { type, slug } = await params;
 
   const ingredient = await getIngredient(type, slug);
-  const [substitution, taxonomyOptions, relatedRecipes, recipeCounts, categoryGroups] =
-    await Promise.all([
+  const [substitution, taxonomyOptions, relatedRecipes, recipeCounts] = await Promise.all(
+    [
       getSubstitutesForIngredient(ingredient),
       getTaxonomySubstitutes(ingredient),
       getRecipesForIngredient(ingredient),
       getIngredientRecipeCounts(),
-      getBottleCategoryGroups(ingredient.categories),
-    ]);
+    ],
+  );
   const hasSubstitutes = substitution !== undefined || taxonomyOptions.length > 0;
 
-  const topCategory = ingredient.categories[0];
   const allRefs = [
     ...ingredient.refs,
     ...ingredient.categories.flatMap((c) => c.refs ?? []),
@@ -100,7 +90,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       listHeader={`Recipes using ${ingredient.name}`}
       underTitle={
         <>
-          <CategoryChips groups={categoryGroups} />
+          <CategoryChips categories={ingredient.categories} />
           {hasSubstitutes && (
             <SubstitutionSection
               ingredientName={ingredient.name}
@@ -115,34 +105,14 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       footer={<FixBugCard fixUrl={getIngredientEditUrl(ingredient)} m={1} />}
     >
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
-      {!ingredient.description && topCategory?.description ? (
+      {ingredient.description && (
         <Card m={1}>
-          <CardHeader>
-            <CardTitle className="text-xl">
-              <Tag className="mr-1 inline size-5 align-text-bottom" aria-hidden="true" />
-              {topCategory.name}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>{topCategory.description}</CardContent>
-          <CardActions>
-            <Link
-              href={getCategoryUrl(topCategory)}
-              aria-label="Learn more about this category"
-              className={buttonVariants({ variant: 'text' })}
-            >
-              Learn more
-            </Link>
-          </CardActions>
+          <CardContent>
+            <p>{ingredient.description}</p>
+          </CardContent>
         </Card>
-      ) : (
-        ingredient.description && (
-          <Card m={1}>
-            <CardContent>
-              <p>{ingredient.description}</p>
-            </CardContent>
-          </Card>
-        )
       )}
+      <CategoryCards categories={ingredient.categories} />
       {ingredient.ingredients.length > 0 && (
         <IngredientList ingredients={ingredient.ingredients} />
       )}

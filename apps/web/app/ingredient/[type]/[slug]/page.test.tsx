@@ -123,6 +123,14 @@ const TEST_SOLITARY = {
   name: 'Test Solitary Bottle',
 } as const;
 
+// A bottle holding two described categories: the page pages through their
+// description cards in a carousel.
+const TEST_TWO_CATEGORIES = {
+  type: 'spirit',
+  slug: 'test-two-categories',
+  name: 'Test Two Categories',
+} as const;
+
 // A bottle of a small shelf: two other members, plain inline lists, no drawer.
 const TEST_SMALL_SHELF_BOTTLE = {
   type: 'spirit',
@@ -217,6 +225,15 @@ const otherFlavoredShelf = category('Test other flavored shelf', {
 // description, so the page shows the category's description card.
 const solitaryCategory = category('Test parentless', {
   description: 'Test parentless description',
+});
+
+// The two-category page: two described categories, so their description cards
+// page through a carousel.
+const firstDescribedCategory = category('Test first described', {
+  description: 'Test first description',
+});
+const secondDescribedCategory = category('Test second described', {
+  description: 'Test second description',
 });
 
 // The small-shelf page: two other bottles — three rows, no ceremony.
@@ -315,6 +332,14 @@ const pages: Record<string, RootIngredient> = {
     slug: TEST_SOLITARY.slug,
     type: 'liqueur',
     categories: [solitaryCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_TWO_CATEGORIES.slug]: {
+    name: TEST_TWO_CATEGORIES.name,
+    slug: TEST_TWO_CATEGORIES.slug,
+    type: 'spirit',
+    categories: [firstDescribedCategory, secondDescribedCategory],
     refs: [],
     ingredients: [],
   },
@@ -707,66 +732,94 @@ describe('IngredientPage', () => {
       );
     });
 
-    it('refers to the classifying taxonomy in the group label rather than rendering a taxonomy chip', async () => {
+    it('chips a bottle’s categories in one flat run, whatever taxonomy classifies them', async () => {
       await setupApp(getPage(TEST_CLASSIFIED.slug));
 
-      // The shelf hangs under a taxonomy node: it sits in that taxonomy's
-      // group, with the taxonomy named and linked in the label line instead
-      // of as a chip pill.
-      const taxonomyGroup = screen.getByRole('group', {
-        name: `Categories from ${classifiedTaxonomy.name}`,
-      });
-      expect(taxonomyGroup).toHaveTextContent(
-        `Categories from ${classifiedTaxonomy.name}`,
-      );
-      const shelfLink = within(taxonomyGroup).getByRole('link', {
-        name: classifiedShelf.name,
-      });
-      expect(shelfLink).toHaveAttribute('href', getCategoryUrl(classifiedShelf));
-      expect(shelfLink).toHaveClass('rounded-full');
-
-      const taxonomyLink = within(taxonomyGroup).getByRole('link', {
-        name: classifiedTaxonomy.name,
-      });
-      expect(taxonomyLink).toHaveAttribute('href', getTaxonomyUrl(classifiedTaxonomy));
-      expect(taxonomyLink).not.toHaveClass('rounded-full');
-
-      // The loose category keeps the plain group, with no taxonomy label.
-      const looseGroup = screen.getByRole('group', { name: 'Categories' });
+      // One group, in the page's order: the classified shelf and the loose
+      // category side by side, with no taxonomy chip and no group per
+      // taxonomy.
+      const chipsGroup = screen.getByRole('group', { name: 'Categories' });
       expect(
-        within(looseGroup).getByRole('link', { name: classifiedLoose.name }),
+        within(chipsGroup)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual([classifiedShelf.name, classifiedLoose.name]);
+      expect(
+        within(chipsGroup).getByRole('link', { name: classifiedShelf.name }),
+      ).toHaveAttribute('href', getCategoryUrl(classifiedShelf));
+      expect(
+        within(chipsGroup).getByRole('link', { name: classifiedLoose.name }),
       ).toHaveAttribute('href', getCategoryUrl(classifiedLoose));
       expect(
-        within(looseGroup).queryByRole('link', { name: classifiedShelf.name }),
+        within(chipsGroup).queryByRole('link', { name: classifiedTaxonomy.name }),
       ).not.toBeInTheDocument();
-      expect(
-        within(looseGroup).queryByRole('link', { name: classifiedTaxonomy.name }),
-      ).not.toBeInTheDocument();
-    });
-
-    it('chips no taxonomy group for a bottle no taxonomy classifies', async () => {
-      await setupApp(getPage(TEST_SPIRIT.slug));
-
-      // Every category is loose: one group, as before taxonomies existed.
       expect(
         screen.queryByRole('group', { name: /^Categories from/ }),
       ).not.toBeInTheDocument();
+    });
+
+    it('chips the categories of a bottle no taxonomy classifies', async () => {
+      await setupApp(getPage(TEST_SPIRIT.slug));
+
       expect(screen.getByRole('group', { name: 'Categories' })).toHaveTextContent(
         spiritCategory.name,
       );
     });
 
-    it("navigates in-app to the top category from its card's Learn more", async () => {
-      // The solitary bottle has no description of its own, so the page
-      // shows its top category's description card instead.
+    it("navigates in-app to a category from its description card's Learn more", async () => {
+      // The solitary bottle's category describes itself: the page shows its
+      // description card.
       const { user } = await setupApp(getPage(TEST_SOLITARY.slug));
 
       // An in-app Link, not a plain anchor: a plain anchor skips the router
       // and the site's basePath (#627).
       await user.click(
-        screen.getByRole('link', { name: 'Learn more about this category' }),
+        screen.getByRole('link', {
+          name: `Learn more about ${solitaryCategory.name}`,
+        }),
       );
       expect(mockRouter.asPath).toBe(getCategoryUrl(solitaryCategory));
+    });
+
+    it('pages one description card per described category in a named carousel', async () => {
+      const { user } = await setupApp(getPage(TEST_TWO_CATEGORIES.slug));
+
+      const carousel = screen.getByRole('region', { name: 'Category descriptions' });
+      expect(carousel).toHaveAttribute('aria-roledescription', 'carousel');
+
+      const slides = within(carousel).getAllByRole('group');
+      expect(slides).toHaveLength(2);
+      expect(
+        slides.map((slide) => slide.querySelector('[data-slot=card-title]')?.textContent),
+      ).toEqual([firstDescribedCategory.name, secondDescribedCategory.name]);
+      expect(
+        within(carousel).getByRole('link', {
+          name: `Learn more about ${secondDescribedCategory.name}`,
+        }),
+      ).toHaveAttribute('href', getCategoryUrl(secondDescribedCategory));
+
+      // Named controls, and one indicator per card, the first selected.
+      // happy-dom's flat layout measures a single page, so the paging itself
+      // is probed on the built export instead of asserted here.
+      const next = within(carousel).getByRole('button', { name: 'Next category' });
+      expect(next).toHaveAttribute('type', 'button');
+      expect(
+        within(carousel).getByRole('button', { name: 'Previous category' }),
+      ).toHaveAttribute('type', 'button');
+      const indicators = within(carousel).getAllByRole('tab', { hidden: true });
+      expect(indicators.map((indicator) => indicator.getAttribute('aria-label'))).toEqual(
+        [firstDescribedCategory.name, secondDescribedCategory.name],
+      );
+      expect(indicators[0]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('keeps a single described category as a plain card, no carousel', async () => {
+      await setupApp(getPage(TEST_SOLITARY.slug));
+
+      expect(
+        screen.queryByRole('region', { name: 'Category descriptions' }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(solitaryCategory.description!)).toBeInTheDocument();
     });
 
     it('does not render acid adjusting without acid-adjustment context', async () => {
