@@ -17,11 +17,11 @@ const config = {
   // next-sitemap stamps every URL with a fixed changefreq and priority by
   // default; Google ignores both, so the sitemap carries only the loc and
   // the build's lastmod.
-  transform: async (config, path) => ({
+  transform: async (siteConfig, path) => ({
     loc: path,
-    lastmod: config.autoLastmod ? new Date().toISOString() : undefined,
+    lastmod: siteConfig.autoLastmod ? new Date().toISOString() : undefined,
     alternateRefs: [],
-    trailingSlash: config.trailingSlash,
+    trailingSlash: siteConfig.trailingSlash,
   }),
 };
 
