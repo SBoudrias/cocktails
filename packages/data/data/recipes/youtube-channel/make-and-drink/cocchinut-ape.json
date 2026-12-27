@@ -23,7 +23,7 @@
       }
     },
     {
-      "name": "Blended lightly aged rum",
+      "name": "Lightly aged and filtered rum",
       "type": "category",
       "quantity": {
         "amount": 5.75,
@@ -31,7 +31,7 @@
       }
     },
     {
-      "name": "Unaged cachaça",
+      "name": "Cane juice rum (unaged)",
       "type": "category",
       "quantity": {
         "amount": 5.75,

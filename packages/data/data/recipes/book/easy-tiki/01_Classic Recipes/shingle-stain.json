@@ -38,7 +38,7 @@
       }
     },
     {
-      "name": "Rhum agricole blanc",
+      "name": "Cane juice rum (unaged)",
       "type": "category",
       "quantity": {
         "amount": 0.75,
@@ -46,7 +46,7 @@
       }
     },
     {
-      "name": "Blended aged rum (Jamaica)",
+      "name": "Jamaican rum (moderately aged)",
       "type": "category",
       "quantity": {
         "amount": 1,
