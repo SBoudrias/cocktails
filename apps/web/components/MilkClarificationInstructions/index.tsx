@@ -8,25 +8,12 @@ import InstructionList from '#/components/InstructionList';
 import type { Unit } from '#/components/Quantity/Selector';
 import {
   buildMilkClarificationSteps,
+  formatMilkAmount,
   getMilkClarificationContext,
 } from '#/modules/milkClarification';
-import { formatQuantity } from '#/modules/quantity';
 import { scaleQuantity } from '#/modules/scaling';
 import { formatRecipeTechniqueName } from '#/modules/technique';
 import { getMilkClarificationCalculatorUrl } from '#/modules/url';
-
-function formatMilkAmount(
-  quantity: RecipeTechnique['quantity'],
-  milkType: string,
-  preferredUnit: Unit,
-) {
-  const formattedQuantity = formatQuantity(quantity, preferredUnit);
-  const milkName = milkType.trim().replaceAll(/\s+/g, ' ').toLowerCase();
-
-  return quantity.unit === 'unit'
-    ? `${formattedQuantity} ${milkName}`
-    : `${formattedQuantity} of ${milkName}`;
-}
 
 /**
  * Post-mixing clarification instructions for any milk-clarified recipe, placed

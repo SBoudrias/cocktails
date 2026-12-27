@@ -2,6 +2,7 @@ import { tryConvertVolume } from '@cocktails/conversion';
 import type { Recipe, RecipeTechnique } from '@cocktails/data';
 import { P, match } from 'ts-pattern';
 import type { Unit } from '#/components/Quantity/Selector';
+import { formatQuantity } from '#/modules/quantity';
 import { strong, type Instruction } from './instructions';
 
 function isAppliedToTheServing(ingredient: Recipe['ingredients'][number]) {
@@ -95,6 +96,23 @@ export function getMilkClarificationContext({
     batchQuantity,
     ratio: getMilkRatio(milkClarification, ingredients),
   };
+}
+
+/**
+ * The milk amount as the instructions phrase it: "5 oz of whole milk", or
+ * "1 lemon" for a unit-counted milk.
+ */
+export function formatMilkAmount(
+  quantity: RecipeTechnique['quantity'],
+  milkType: string,
+  preferredUnit: Unit,
+) {
+  const formattedQuantity = formatQuantity(quantity, preferredUnit);
+  const milkName = milkType.trim().replaceAll(/\s+/g, ' ').toLowerCase();
+
+  return quantity.unit === 'unit'
+    ? `${formattedQuantity} ${milkName}`
+    : `${formattedQuantity} of ${milkName}`;
 }
 
 /**

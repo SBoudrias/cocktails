@@ -5,9 +5,11 @@ import { Book, Calculator, History, Podcast, Search } from 'lucide-react';
 import { siYoutube } from 'simple-icons';
 import AppHeader from '#/components/AppHeader';
 import BrandIcon from '#/components/icons/BrandIcon';
+import JsonLd from '#/components/JsonLd';
 import CalculatorTiles from '#/components/list/CalculatorTiles';
 import { LinkListItem } from '#/components/list/LinkList';
 import { List, ListSubheader } from '#/components/ui/list';
+import { getOrganizationJsonLd, getWebsiteJsonLd } from '#/modules/structuredData';
 import {
   getAuthorListUrl,
   getBarListUrl,
@@ -74,6 +76,8 @@ export default async function HomePage() {
 
   return (
     <>
+      <JsonLd data={getWebsiteJsonLd()} />
+      <JsonLd data={getOrganizationJsonLd()} />
       <AppHeader title="Indexotica" />
       <List className="mt-4">
         <div className="surface">
