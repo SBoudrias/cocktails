@@ -1,6 +1,5 @@
 {
   "$schema": "../../schemas/category.schema.json",
   "name": "Brandy (vanilla)",
-  "categoryType": "spirit",
-  "parents": ["Brandy"]
+  "categoryType": "spirit"
 }

@@ -209,7 +209,7 @@
     {
       "name": "Tomato brandy",
       "categoryType": "liqueur",
-      "description": "Tomato brandy from Laurent Cazottes in Gaillac: a savoury, faintly sweet vegetable note, used in small measure where a drink wants umami rather than fruit. Its own flavour, no swap with the fruit eau-de-vie.",
+      "description": "Tomato brandy from Laurent Cazottes in Gaillac: a savory, faintly sweet vegetable note, used in small measure where a drink wants umami rather than fruit. Its own flavor, no swap with the fruit eau-de-vie.",
       "parents": ["Botanical brandy"]
     }
   ]
