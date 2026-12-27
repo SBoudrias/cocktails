@@ -211,13 +211,15 @@ function SectionCategoryLink({
  * covered category (e.g. Rum on Smuggler's Cove, Tequila & Mezcal on Agave),
  * or a single fallback section when no cover is declared. A box with
  * subcategories anchors a branch: they hang below it on a hairline rail, the
- * last of each branch closing the rail with an L elbow.
+ * last of each branch closing the rail with an L elbow. The block keeps a
+ * bottom margin so the list's last box clears the footer's top edge instead
+ * of sitting on it.
  */
 export default function TaxonomyTree({ sections }: { sections: TaxonomyTreeSection[] }) {
   const hasPopulated = sections.some((section) => hasAnyBottles(section.items));
 
   return (
-    <List className="my-0">
+    <List className="mt-0 mb-4">
       {sections.map((section) => (
         <TreeSection
           key={section.category?.slug ?? section.title}
