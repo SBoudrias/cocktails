@@ -181,10 +181,10 @@ describe('getCategoryBottleCounts', () => {
       await getCategory('sotol'),
     ]);
 
-    // The same numbers the categories' pages show: the whole subtree, the
-    // meta-category included, the bottles its classes map to as well, and 0
-    // for a category holding no bottle. (The meta-categories map to nothing:
-    // a group heading is no other taxonomy's class.) Don Q 151, unclassed,
+    // The same numbers the categories' pages show: the bottles filed under
+    // each category's whole subtree, the meta-category included, and 0 for a
+    // category holding no bottle. (The meta-categories map to nothing: a
+    // group heading is no other taxonomy's class.) Don Q 151, unclassed,
     // counts under none of them.
     expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(135);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
