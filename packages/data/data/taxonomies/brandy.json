@@ -4,9 +4,9 @@
   "description": "Brandy by fruit base and the swap a bartender makes: grape brandy aged, unaged or from the marc, apple brandy, the other fruit eau-de-vie and the botanical ones. The definitions draw on Regulation (EU) 2019/787 Annex I, the appellation rules for cognac, armagnac, calvados and pisco, and Anders Erickson’s brandy guide.",
   "refs": [
     {
-      "channel": "anders-erickson",
       "type": "youtube",
-      "videoId": "Am15pGrhuiM"
+      "videoId": "Am15pGrhuiM",
+      "channel": "anders-erickson"
     }
   ],
   "covers": ["Brandy"],
