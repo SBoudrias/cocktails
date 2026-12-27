@@ -7,7 +7,9 @@ import TechniqueRecipes from '#/components/calculators/TechniqueRecipes';
 import { toRecipeListItems } from '#/modules/recipeListItem';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Milk Clarification Calculator',
+  title: 'Milk Clarification Calculator',
+  description:
+    'How much milk to add to a cocktail batch for milk clarification, scaled to the batch volume, with the milk-clarified recipes on Indexotica.',
 };
 
 export default async function MilkClarificationCalculatorPage() {

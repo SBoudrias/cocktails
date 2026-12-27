@@ -10,7 +10,9 @@ import { FAT_TYPES, getFatWashIngredients } from '#/modules/fatWash';
 import { toRecipeListItems } from '#/modules/recipeListItem';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Fat Wash Calculator',
+  title: 'Fat Wash Calculator',
+  description:
+    'Work out how much fat to use to fat-wash a spirit, with room-temperature and sous-vide ratios and the fat-washed recipes on Indexotica.',
 };
 
 export default async function FatWashCalculatorPage() {

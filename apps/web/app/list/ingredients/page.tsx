@@ -9,7 +9,9 @@ import { Card, CardHeader, CardTitle } from '#/components/ui/card';
 import { toIngredientListItems } from '#/modules/ingredientListItem';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Ingredient list',
+  title: 'Ingredients',
+  description:
+    'Every mixer, juice, syrup, spice and fruit in the Indexotica catalog, each with the cocktail recipes that use it.',
 };
 
 export default async function IngredientListPage() {

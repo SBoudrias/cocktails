@@ -6,7 +6,7 @@ import { List } from '#/components/ui/list';
 import { getStyleRecipesUrl } from '#/modules/url';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Cocktail Styles',
+  title: 'Cocktail Styles',
   description:
     'Browse cocktails by style: tiki, the classic prep families and the six root families every drink varies on.',
 };

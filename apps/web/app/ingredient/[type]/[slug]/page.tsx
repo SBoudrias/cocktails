@@ -20,6 +20,7 @@ import SearchableRecipePage from '#/components/SearchableRecipePage';
 import SubstitutionSection from '#/components/SubstitutionSection';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
+import { ingredientDescription, ingredientTitle } from '#/modules/seoMetadata';
 import { getIngredientEditUrl } from '#/modules/url';
 import IngredientCalculators from './IngredientCalculators';
 
@@ -38,12 +39,18 @@ export async function generateMetadata({
 
   try {
     const ingredient = await getIngredient(type, slug);
+    const [recipes, substitution] = await Promise.all([
+      getRecipesForIngredient(ingredient),
+      getSubstitutesForIngredient(ingredient),
+    ]);
 
     return {
-      title: `Indexotica | Learn about ${ingredient.name}`,
-      description:
-        ingredient.description ??
-        `Learn about ${ingredient.name} and find cocktail recipes that use it.`,
+      title: ingredientTitle(ingredient),
+      description: ingredientDescription(ingredient, {
+        recipeCount: recipes.length,
+        exampleRecipe: recipes[0],
+        substituteCount: substitution?.substitutes.length ?? 0,
+      }),
     };
   } catch (error) {
     unstable_rethrow(error);

@@ -12,8 +12,8 @@ import {
   CardActions,
   CardContent,
   CardHeader,
+  CardHeading,
   CardSubheader,
-  CardTitle,
 } from '#/components/ui/card';
 import { getBarRecipesUrl, getSourceUrl } from '#/modules/url';
 
@@ -101,10 +101,10 @@ export function AuthorAboutCard({
   return (
     <Card m={m}>
       <CardHeader>
-        <CardTitle>
+        <CardHeading>
           <User aria-hidden="true" />
           {author.name}
-        </CardTitle>
+        </CardHeading>
       </CardHeader>
       {author.description && (
         <CardContent>
@@ -175,10 +175,10 @@ export function BarAboutCard({ bar, m }: { bar: Bar | undefined; m?: CardMargin 
   return (
     <Card m={m}>
       <CardHeader>
-        <CardTitle>
+        <CardHeading>
           <Martini aria-hidden="true" />
           {bar.name}
-        </CardTitle>
+        </CardHeading>
         {bar.location && <CardSubheader>{bar.location}</CardSubheader>}
       </CardHeader>
       {bar.description && (

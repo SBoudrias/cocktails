@@ -8,7 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
-import BarRecipesPage from './page';
+import BarRecipesPage, { generateMetadata } from './page';
 
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
@@ -55,6 +55,32 @@ beforeEach(() => {
 });
 
 describe('BarRecipesPage', () => {
+  it('heads the page with the bar’s name', async () => {
+    await setupApp(
+      await BarRecipesPage({
+        params: Promise.resolve({ name: 'mai-kai-fort-lauderdale-fl' }),
+      }),
+    );
+
+    // The About card's header is the page's one <h1>: it was a plain div,
+    // which left the page without a heading for screen readers.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Mai-Kai' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('titles and describes the page from the bar and its recipes', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ name: 'mai-kai-fort-lauderdale-fl' }),
+    });
+
+    expect(metadata.title).toBe('Recipes from Mai-Kai, Fort Lauderdale, FL');
+    expect(metadata.description).toBe(
+      'Mai-Kai, Fort Lauderdale, FL — Polynesian-themed restaurant and tiki bar, Oakland Park FL, since 1956. 2 cocktail recipes on Indexotica.',
+    );
+  });
+
   it('renders the About card with location, description, website and map links', async () => {
     await setupApp(
       await BarRecipesPage({

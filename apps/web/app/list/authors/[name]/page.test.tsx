@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog, getAuthorSourcePicker } from '#/modules/buildCatalog';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
-import AuthorRecipesPage from './page';
+import AuthorRecipesPage, { generateMetadata } from './page';
 
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
@@ -79,6 +79,46 @@ beforeEach(() => {
 });
 
 describe('AuthorRecipesPage', () => {
+  it('heads the page with the author’s name', async () => {
+    await setupApp(
+      await AuthorRecipesPage({
+        params: Promise.resolve({ name: 'brian-maxwell' }),
+      }),
+    );
+
+    // The About card's header is the page's one <h1>: it was a plain div,
+    // which left the page without a heading for screen readers.
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Brian Maxwell' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  it('titles and describes the page from the author and their recipes', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ name: 'brian-maxwell' }),
+    });
+
+    expect(metadata.title).toBe('Recipes by Brian Maxwell');
+    expect(metadata.description).toBe(
+      'Cocktail recipes created or adapted by Brian Maxwell, Tiki blogger behind Shaker of Spirits: 2 cocktail recipes from Minimalist Tiki.',
+    );
+  });
+
+  it('gives the authors who share a bio their own description', async () => {
+    // Nineteen Death & Co bartenders share one bio; each page still gets a
+    // description of its own, or search engines fold the pages together.
+    const sharedBio = ['alex-day', 'aj-stocak'];
+    const descriptions = await Promise.all(
+      sharedBio.map(async (name) => {
+        const metadata = await generateMetadata({ params: Promise.resolve({ name }) });
+        return metadata.description;
+      }),
+    );
+
+    expect(new Set(descriptions).size).toBe(sharedBio.length);
+  });
+
   it('renders the About card with link and description for a verified author', async () => {
     await setupApp(
       await AuthorRecipesPage({

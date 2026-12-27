@@ -5,7 +5,9 @@ import TikiMark from '#/components/TikiMark';
 import { getRecipeListUrl } from '#/modules/url';
 
 export const metadata: Metadata = {
-  title: 'Offline | Indexotica',
+  title: 'Offline',
+  description:
+    'Indexotica can not reach the network right now. Pages you opened before are still here, and all recipes are one tap away once you are back online.',
   // The offline fallback is an internal SW page, not site content: keep it
   // out of search indexes and the sitemap (also excluded in
   // next-sitemap.config.js).

@@ -18,6 +18,7 @@ import CategoryMembers from '#/components/CategoryMembers';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
+import { categoryDescription, categoryTitle } from '#/modules/seoMetadata';
 import { getCategoryEditUrl } from '#/modules/url';
 
 type Params = { slug: string };
@@ -35,12 +36,17 @@ export async function generateMetadata({
 
   try {
     const category = await getCategory(slug);
+    const [bottles, recipes] = await Promise.all([
+      getIngredientsForCategory(category),
+      getRecipeByCategory(category),
+    ]);
 
     return {
-      title: `Indexotica | Learn about ${category.name}`,
-      description:
-        category.description ??
-        `Learn about ${category.name}, its bottles and the cocktail recipes that use it.`,
+      title: categoryTitle(category),
+      description: categoryDescription(category, {
+        bottles,
+        recipeCount: recipes.length,
+      }),
     };
   } catch (error) {
     unstable_rethrow(error);

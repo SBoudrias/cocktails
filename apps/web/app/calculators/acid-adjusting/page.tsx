@@ -9,7 +9,9 @@ import Video from '#/components/Video';
 import { toRecipeListItems } from '#/modules/recipeListItem';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Acid Adjusting',
+  title: 'Acid Adjusting Calculator',
+  description:
+    'Work out how much acid to add to a juice to reach lime or lemon acidity, and browse the acid-adjusted recipes on Indexotica.',
 };
 
 export default async function CalculatorsPage() {

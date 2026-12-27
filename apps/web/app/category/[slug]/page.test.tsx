@@ -32,7 +32,7 @@ import {
   sharedJsonServer,
 } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
-import CategoryPage from './page';
+import CategoryPage, { generateMetadata } from './page';
 
 vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   ...(await importOriginal<typeof CategoriesModule>()),
@@ -208,6 +208,17 @@ beforeEach(() => {
 });
 
 describe('CategoryPage', () => {
+  it('titles and describes the page from the category, its bottles and its recipes', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: testCategory.slug }),
+    });
+
+    expect(metadata.title).toBe('Test gin · Bottles & recipes');
+    expect(metadata.description).toBe(
+      'Test gin description. 3 bottles in the Indexotica catalog (First Member Gin, Second Member Gin and 1 more), used in 2 cocktail recipes.',
+    );
+  });
+
   describe('member bottles', () => {
     // The drawer shape needs the many-member shelf, not the file-wide
     // three-member mock.

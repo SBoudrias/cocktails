@@ -3,7 +3,9 @@ import type { Metadata } from 'next';
 import BarList from './BarList';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Bars list',
+  title: 'Bars',
+  description:
+    'Every bar whose cocktail recipes are on Indexotica, with a page for the drinks attributed to each one.',
 };
 
 export default async function BarListPage() {

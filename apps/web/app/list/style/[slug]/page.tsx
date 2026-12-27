@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
+import { styleDescription, styleTitle } from '#/modules/seoMetadata';
 
 type Params = { slug: string };
 
@@ -44,8 +45,8 @@ export async function generateMetadata({
   if (page == null) return { title: 'Style Not Found' };
 
   return {
-    title: `Indexotica | ${page.style.name} Recipes`,
-    description: `${page.style.description} ${page.recipes.length} recipes.`,
+    title: styleTitle(page.style),
+    description: styleDescription(page.style, page.recipes.length),
   };
 }
 

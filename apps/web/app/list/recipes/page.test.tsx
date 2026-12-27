@@ -12,7 +12,7 @@ import { withAppAdapter } from '#/testing/appAdapter';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
-import RecipesPage from './page';
+import RecipesPage, { generateMetadata } from './page';
 
 vi.mock('@cocktails/data/recipes', async () => {
   const actual = await vi.importActual('@cocktails/data/recipes');
@@ -89,6 +89,15 @@ async function setupFlightHarness() {
 }
 
 describe('RecipesPage', () => {
+  it('titles the list page and counts every recipe in its description', async () => {
+    const metadata = await generateMetadata();
+
+    expect(metadata.title).toBe('All Recipes');
+    expect(metadata.description).toBe(
+      `Every cocktail recipe on Indexotica: ${testRecipes.length} drinks from books, bars, YouTube channels and podcasts.`,
+    );
+  });
+
   it('renders search input and recipe list', async () => {
     await setupApp(await RecipesPage());
 

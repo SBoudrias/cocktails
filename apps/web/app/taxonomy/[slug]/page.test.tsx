@@ -17,7 +17,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getCategoryUrl } from '#/modules/url';
 import { category, shelf } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
-import TaxonomyPage from './page';
+import TaxonomyPage, { generateMetadata } from './page';
 
 vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   ...(await importOriginal<typeof CategoriesModule>()),
@@ -480,6 +480,20 @@ function rowHairlines(link: HTMLElement) {
 }
 
 describe('TaxonomyPage', () => {
+  it('titles the taxonomy page and keeps its description inside the search budget', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: taxonomy.slug }),
+    });
+
+    expect(metadata.title).toBe(`${taxonomy.name} · Taxonomy`);
+    expect(metadata.description).toBe(
+      "Test taxonomy description: the book's own categories, under the two meta-categories its chart divides them into — molasses rums by still and age tier…",
+    );
+    expect(
+      typeof metadata.description === 'string' && metadata.description.length,
+    ).toBeLessThanOrEqual(155);
+  });
+
   describe('header and description', () => {
     it('renders the taxonomy name as an h1 landmark and full unclamped description without a More toggle', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));

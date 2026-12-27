@@ -7,7 +7,9 @@ import { Card, CardHeader, CardTitle } from '#/components/ui/card';
 import { toIngredientListItems } from '#/modules/ingredientListItem';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Bottle list',
+  title: 'Bottles',
+  description:
+    'Every spirit, liqueur and non-alcoholic bottle in the Indexotica catalog, each with the cocktail recipes that use it.',
 };
 
 export default async function BottlesPage() {

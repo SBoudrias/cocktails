@@ -7,7 +7,9 @@ import { getRecipeUrl } from '#/modules/url';
 import RecentlyAddedList from './RecentlyAddedList';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Recently Added',
+  title: 'Recently Added',
+  description:
+    'The newest cocktail recipes added to Indexotica, grouped by the day they were added.',
 };
 
 export default async function RecentlyAddedPage() {

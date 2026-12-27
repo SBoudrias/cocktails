@@ -5,10 +5,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BarAboutCard } from '#/components/card/EntityAboutCard';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
-
-function formatBarName(bar: { name: string; location?: string }) {
-  return `${bar.name}${bar.location ? `, ${bar.location}` : ''}`;
-}
+import { barDescription, barTitle } from '#/modules/seoMetadata';
 
 type Props = {
   params: Promise<{ name: string }>;
@@ -24,9 +21,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
+  const barRecipes = await getRecipesByBar(bar);
+
   return {
-    title: `Indexotica | Recipes from ${formatBarName(bar)}`,
-    description: bar.description ?? `Cocktail recipes from ${formatBarName(bar)}.`,
+    title: barTitle(bar),
+    description: barDescription(bar, barRecipes),
   };
 }
 
