@@ -15,22 +15,35 @@
 #
 # The site's Git integration must have builds STOPPED (Netlify UI:
 # Project configuration > Developer settings > Continuous deployment >
-# Build status — or the workflow's stop-builds guard, which re-stops it
-# via the API on every preview deploy). Manual CLI/API deploys still work
-# with builds stopped: Netlify only serves, GitHub Actions builds.
+# Build settings > Configure > Build status > Stopped builds — or the
+# workflow's stop-builds guard, which re-stops them via the API on every
+# preview deploy). Netlify's builders are not merely wasteful when they
+# run: every push then gets a Netlify-built placeholder Deploy Preview
+# AND Netlify's own 'Deploy Preview ready!' comment on the PR, beside
+# this workflow's 'netlify preview: <link>' — that comment is Netlify's
+# "GitHub pull request comments" deploy notification (docs.netlify.com/
+# deploy/deploy-notifications; the project's Notifications page lists
+# nothing for it and Netlify's OpenAPI spec has no endpoint for it, so
+# stopping the builds is the only lever that takes it away).
+# The API's site payload carries `repo` null and the link itself in
+# `build_settings`: PATCH {"build_settings": {"stop_builds": true}} is
+# what it takes (verified on #820: HTTP 200, stop_builds true, repo_path
+# still there), while PATCHing the whole object answers 400. Manual
+# CLI/API deploys still work with builds stopped: Netlify only serves,
+# GitHub Actions builds.
 #
 # Transitional [build] for as long as the site's Git integration is still
-# ACTIVE (until the NETLIFY_AUTH_TOKEN secret exists and a preview run's
-# stop-builds guard has stopped them, or they are stopped in the Netlify
-# UI): their runners still build this repo's PRs from this file, and with
-# no [build] section those builds fail and paint the PR red. The
-# placeholder keeps them green with a real publish — public/ plus a small
-# landing page written at build time, so the legacy deploy-preview URL
-# explains where the real preview lives instead of 404ing — never a skip:
-# no ignore command, no empty deploy records, per the #605 trap below. It
-# burns a few Netlify build minutes per push in the interim, then goes
-# fully inert (stopped sites never build) — remove it once the guard has
-# confirmed builds are stopped for good.
+# ACTIVE (until a preview run's stop-builds guard has stopped them, or
+# they are stopped in the Netlify UI): their runners still build this
+# repo's PRs from this file, and with no [build] section those builds
+# fail and paint the PR red. The placeholder keeps them green with a real
+# publish — public/ plus a small landing page written at build time, so
+# the legacy deploy-preview URL explains where the real preview lives
+# instead of 404ing — never a skip: no ignore command, no empty deploy
+# records, per the #605 trap below. It burns a few Netlify build minutes
+# per push in the interim, then goes fully inert (stopped sites never
+# build) — remove it once the guard has confirmed builds are stopped for
+# good.
 [build]
 command = "printf '%s' '<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Preview</title><meta http-equiv=\"refresh\" content=\"10\"><style>body{font:16px/1.6 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem}</style></head><body><h1>Preview deploying…</h1><p>This PR preview is built and uploaded by GitHub Actions (the PR Preview workflow) and will serve at this URL once its run finishes. This page reloads every 10 seconds.</p></body></html>' > public/index.html"
 publish = "public"

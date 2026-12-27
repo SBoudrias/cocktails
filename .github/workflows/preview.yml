@@ -16,10 +16,17 @@ name: PR Preview
 # hand. Runs without it (missing secret, fork PRs) still run the gates
 # but skip the deploy. A guard step re-asserts via the API that the
 # site's builds are stopped before every upload: relinking the site's
-# repository silently reactivates its builds, and the guard re-stops
-# them — keeping Netlify out of the build business for good. (Manual
-# CLI/API deploys are unaffected by stopped builds; that is exactly the
-# setup we want.)
+# repository silently reactivates its builds, and then every push both
+# re-spends Netlify build minutes and gets Netlify's own 'Deploy
+# Preview ready!' comment on the PR beside this workflow's 'netlify
+# preview: <link>' (that comment is Netlify's GitHub pull request
+# comment deploy notification, and stopping the builds is the only lever
+# that takes it away — netlify.toml's header has the details). The site
+# payload puts the repo link in `build_settings` (site.repo comes back
+# null) and the API takes PATCH {"build_settings": {"stop_builds":
+# true}}: the guard sends exactly that when stop_builds has drifted,
+# then re-reads to confirm it stuck. (Manual CLI/API deploys are
+# unaffected by stopped builds; that is exactly the setup we want.)
 #
 # The upload is netlify-cli's `deploy --alias deploy-preview-N` — an
 # alias deploy, never published to the site's main URL, and every push
@@ -259,9 +266,20 @@ jobs:
 
       # Belt and suspenders: the site's Git integration must stay with
       # builds stopped, or every push re-spends Netlify build minutes —
-      # and relinking the site's repository silently reactivates them.
-      # The API field the UI's "Build status" toggle writes is
-      # repo.stop_builds; PATCH it back on when it has drifted true.
+      # and, worse, Netlify builds its own placeholder Deploy Preview and
+      # posts its own 'Deploy Preview ready!' comment on the PR, the
+      # duplicate of this workflow's 'netlify preview: <link>' comment
+      # (see netlify.toml). Relinking the site's repository silently
+      # reactivates its builds. The API field the UI's "Build status"
+      # toggle writes is stop_builds, on the site's repo-link object,
+      # which the site payload names either `repo` or `build_settings`:
+      # PATCH it back on whichever one the site answers with, then
+      # re-read to confirm it stuck. An empty object `{}` is how the API
+      # says "no link" — jq's `//` keeps it, so filter on a non-empty
+      # object or the PATCH below 4xes the run.
+      # Every failure here is a warning, never a failed run: this guard
+      # only reads and pokes Netlify's settings, and the deploy below is
+      # what the PR is actually waiting for.
       # Stopped builds never block the manual deploy below.
       # Raw API paths need the site's ID (the name-in-path form is a
       # CLI convenience): resolve it once here from the documented
@@ -280,19 +298,54 @@ jobs:
           echo "SITE_ID=$site_id" >> "$GITHUB_ENV"
           site="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             "https://api.netlify.com/api/v1/sites/$site_id")"
-          repo="$(printf '%s' "$site" | jq -c '.repo // empty')"
-          if [ -z "$repo" ]; then
-            echo "site has no linked repository — nothing to guard"
-          elif [ "$(printf '%s' "$repo" | jq -r '.stop_builds // false')" != "true" ]; then
-            echo "::warning::indexotica's Netlify builds were active — re-stopping them (a reactivated git integration would spend Netlify build minutes on every push)"
-            # PATCH with the full repo object, stop_builds flipped: sending
-            # only the one field could clobber the link's other settings.
-            body="$(printf '%s' "$repo" | jq -c '{repo: (.stop_builds = true)}')"
-            curl -fsS -X PATCH \
-              -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
-              -H "Content-Type: application/json" \
-              -d "$body" \
-              "https://api.netlify.com/api/v1/sites/$site_id" > /dev/null
+          ui_note="Stop them in the Netlify UI: Project configuration > Developer settings > Continuous deployment > Build settings > Configure > Build status > Stopped builds (netlify.toml's header has the full note)."
+          # Both fields are the API's repo-link object (provider, repo_path,
+          # installation_id, stop_builds): take whichever one the site
+          # answers with, and PATCH that same field back.
+          field=repo
+          link="$(printf '%s' "$site" | jq -c '.repo | select(type == "object" and length > 0)')"
+          if [ -z "$link" ]; then
+            field=build_settings
+            link="$(printf '%s' "$site" | jq -c '.build_settings | select(type == "object" and length > 0)')"
+          fi
+          if [ -z "$link" ]; then
+            echo "::warning::the Netlify API reports no repo link for indexotica (site.repo and site.build_settings are both empty), so this step cannot stop its Git integration: Netlify keeps building a placeholder deploy preview on every push and posting its own 'Deploy Preview ready!' comment on the PR — the duplicate of this workflow's 'netlify preview: <link>'. $ui_note"
+          else
+            echo "repo link is site.$field (keys: $(printf '%s' "$link" | jq -r 'keys | join(", ")'))"
+          fi
+          if [ -n "$link" ] && [ "$(printf '%s' "$link" | jq -r '.stop_builds // false')" != "true" ]; then
+            echo "::warning::indexotica's Netlify builds were active — re-stopping them (a reactivated git integration would spend Netlify build minutes on every push and post its own duplicate 'Deploy Preview ready!' comment on the PR)"
+            # Netlify answers 400 to the full repo-link object (it carries
+            # read-only fields: created_at, updated_at, webhook_secret_set,
+            # repo_template_*), so send the one field that matters, under
+            # both names the API uses for that object: `build_settings` on
+            # the way out, `repo` in the update request schema.
+            status=000
+            for attempt in build_settings repo; do
+              status="$(curl -sS -o "$RUNNER_TEMP/stop-builds.json" -w '%{http_code}' -X PATCH \
+                -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+                -H "Content-Type: application/json" \
+                -d "{\"$attempt\":{\"stop_builds\":true}}" \
+                "https://api.netlify.com/api/v1/sites/$site_id" || true)"
+              echo "PATCH {\"$attempt\":{\"stop_builds\":true}} -> HTTP $status"
+              [ "$status" = "200" ] && break
+              # Scalar leaves of the error only, and never anything whose
+              # path names an environment, secret or token: the site object
+              # carries its build environment.
+              echo "  answer: $(jq -r '[paths(scalars) as $p | select(($p | map(tostring) | join(".")) | test("env|secret|token"; "i") | not) | "\($p | map(tostring) | join("."))=\(getpath($p) | tostring | .[0:160])"] | .[0:8] | join(" | ")' "$RUNNER_TEMP/stop-builds.json" 2>/dev/null | head -c 800)"
+            done
+            if [ "$status" != "200" ]; then
+              echo "::warning::stopping indexotica's Netlify builds through the API failed (last HTTP $status) — Netlify's own builds (and their 'Deploy Preview ready!' comment) keep running. $ui_note"
+            else
+              site="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+                "https://api.netlify.com/api/v1/sites/$site_id")"
+              stopped="$(printf '%s' "$site" | jq -r '.build_settings.stop_builds // .repo.stop_builds // false')"
+              if [ "$stopped" = "true" ]; then
+                echo "confirmed: Netlify builds are stopped for indexotica (repo link still present: $(printf '%s' "$site" | jq -r '(.build_settings.repo_path // .repo.repo_path) // "no"'))"
+              else
+                echo "::warning::the PATCH answered 200 but stop_builds still reads '$stopped' — Netlify's own builds keep running. $ui_note"
+              fi
+            fi
           fi
 
       # The deploy: an alias upload of the staged export, PR-scoped and
