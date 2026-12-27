@@ -248,7 +248,10 @@ function TreeHierarchyCard({
     <CategoryBottlesTrigger
       name={category.name}
       countLabel={bottlesLabel(bottleCount)}
-      countClassName={treeCountClass(bottleCount === 0)}
+      countClassName={cn(
+        treeCountClass(bottleCount === 0),
+        bottleCount > 0 && 'font-medium text-(--primary-light)',
+      )}
       interactive={bottleCount > 0}
       className={cn(
         treeBoxClass('current'),

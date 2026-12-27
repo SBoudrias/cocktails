@@ -22,14 +22,13 @@ export function treeBoxClass(emphasis: keyof typeof emphasisClass): string {
 }
 
 /**
- * A hierarchy node's bottle count: one pill in every view, so a count never
- * reads as part of the name beside it. A node holding no bottle steps back.
+ * A hierarchy node's bottle count: plain tabular text in every view, held on
+ * its own edge so a long wrapped name never runs into it. A node holding no
+ * bottle steps back.
  */
 export function treeCountClass(muted = false): string {
   return cn(
-    'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs tabular-nums',
-    muted
-      ? 'border-border text-muted-foreground/50'
-      : 'border-primary/35 bg-primary/14 font-medium text-(--primary-light)',
+    'shrink-0 text-right tabular-nums',
+    muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
   );
 }
