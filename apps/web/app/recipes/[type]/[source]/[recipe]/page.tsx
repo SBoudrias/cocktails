@@ -7,13 +7,13 @@ import AppHeader from '#/components/AppHeader';
 import FixBugCard from '#/components/card/FixBugCard';
 import SourceAboutCard from '#/components/card/SourceAboutCard';
 import VideoListCard from '#/components/card/VideoListCard';
+import WebsiteListCard from '#/components/card/WebsiteListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
 import { getRecipeEditUrl } from '#/modules/url';
 import RecipeAttributionList from './RecipeAttributionList';
 import RecipeBadges from './RecipeBadges';
 import RecipePreparation from './RecipePreparation';
-import WebsiteListCard from './WebsiteListCard';
 
 type Params = { type: Source['type']; source: string; recipe: string };
 

@@ -3,10 +3,11 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import type { Category } from '../types/Category.ts';
 import type { Ref } from '../types/Ref.ts';
+import type { Taxonomy, TaxonomyRef } from '../types/Taxonomy.ts';
 import { CATEGORY_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
-import { getTaxonomyNodes } from './taxonomies';
+import { getTaxonomies, getTaxonomyNodes } from './taxonomies';
 
 /** A category as written: a loose category file, or a node of a taxonomy file. */
 interface CategoryFile {
@@ -93,6 +94,45 @@ export const getChildCategories = memo(
 );
 
 /**
+ * The categories whose parents name this category: one level down, never its
+ * grandchildren, alphabetical. What a category page lists as its direct
+ * subcategories.
+ */
+export const getDirectChildCategories = memo(
+  async (category: Category): Promise<Category[]> => {
+    const categoriesByParent = await getCategoriesPerParent();
+    return (categoriesByParent[category.slug] ?? []).toSorted((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+  },
+  (category) => category.slug,
+);
+
+/**
+ * A category's siblings, grouped by the parent they share: for each parent
+ * whose children substitute for one another (a `substitutable: false` parent's
+ * children are flavor or appellation islands and stay out), the parent's other
+ * children. A category naming two parents has a group per parent; a parent
+ * with no other child is left out.
+ */
+export const getSiblingGroups = memo(
+  async (category: Category): Promise<{ parent: Category; siblings: Category[] }[]> => {
+    const categoriesByParent = await getCategoriesPerParent();
+
+    return category.parents
+      .filter(({ substitutable }) => substitutable !== false)
+      .map((parent) => ({
+        parent,
+        siblings: (categoriesByParent[parent.slug] ?? []).filter(
+          ({ slug }) => slug !== category.slug,
+        ),
+      }))
+      .filter(({ siblings }) => siblings.length > 0);
+  },
+  (category) => category.slug,
+);
+
+/**
  * The substitution-friendly neighbors of a category in the category tree:
  * its direct parents and its siblings (the other children of those parents),
  * e.g. for a Jamaican aged rum category, the other aged-rum categories.
@@ -126,6 +166,137 @@ export const getRelatedCategories = memo(
         return !isDuplicate;
       })
       .toSorted((a, b) => a.name.localeCompare(b.name));
+  },
+  (category) => category.slug,
+);
+
+/**
+ * The taxonomy whose node defines a category: a taxonomy node's category page
+ * names its taxonomy and links to it. Undefined for a loose category file.
+ */
+export const getCategoryTaxonomy = memo(
+  async (category: Category): Promise<TaxonomyRef | undefined> => {
+    const node = (await getTaxonomyNodes()).get(category.slug);
+    if (!node) return undefined;
+
+    const taxonomy = (await getTaxonomies()).find(
+      ({ slug }) => slug === node.taxonomySlug,
+    );
+    return taxonomy && { name: taxonomy.name, slug: taxonomy.slug };
+  },
+  (category) => category.slug,
+);
+
+type CategoryMapping = {
+  /** The other taxonomy this mapping names nodes in. */
+  taxonomy: TaxonomyRef;
+  /** The nodes of that taxonomy naming the same spirit, as categories. */
+  categories: Category[];
+};
+
+/**
+ * What the other taxonomies call a category: the nodes its taxonomy file's
+ * `mapsTo` entry names in each other taxonomy, resolved as categories. A
+ * loose category belongs to no taxonomy, so it maps into none of them. An
+ * empty list leaves that taxonomy out.
+ */
+export const getMappedCategories = memo(
+  async (category: Category): Promise<CategoryMapping[]> => {
+    const taxonomies = await getTaxonomies();
+    const node = (await getTaxonomyNodes()).get(category.slug);
+    const ownTaxonomy = node
+      ? taxonomies.find(({ slug }) => slug === node.taxonomySlug)
+      : undefined;
+
+    const mappings: CategoryMapping[] = [];
+    for (const target of taxonomies) {
+      if (target.slug === ownTaxonomy?.slug) continue;
+
+      const mappedNames = ownTaxonomy?.mapsTo?.[target.name]?.[category.name] ?? [];
+      if (mappedNames.length === 0) continue;
+
+      mappings.push({
+        taxonomy: { name: target.name, slug: target.slug },
+        categories: await Promise.all(
+          mappedNames.map((name) => getCategory(slugify(name))),
+        ),
+      });
+    }
+
+    return mappings;
+  },
+  (category) => category.slug,
+);
+
+/**
+ * The taxonomy nodes that classify a category: the closest taxonomy node on
+ * the category's own chain of parents — the category itself when a taxonomy
+ * node defines it (e.g. Blended aged rum (Jamaica) → Blended aged rum, while
+ * the meta-category above it stays out). A category listing several parents
+ * can fall under one node per parent. Empty when no taxonomy classifies the
+ * category.
+ */
+export const getClassifyingTaxonomyNodes = memo(
+  async (category: Category): Promise<Category[]> => {
+    const taxonomyNodes = await getTaxonomyNodes();
+    const found = new Map<string, Category>();
+
+    // The walk stops at the first taxonomy node of each chain: the broader
+    // nodes above it classify everything it does, so they add nothing.
+    const walk = (current: Category, visited: Set<string>) => {
+      if (visited.has(current.slug)) return;
+      visited.add(current.slug);
+
+      if (taxonomyNodes.has(current.slug)) {
+        found.set(current.slug, current);
+        return;
+      }
+
+      for (const parent of current.parents) {
+        walk(parent, visited);
+      }
+    };
+
+    walk(category, new Set());
+
+    return [...found.values()];
+  },
+  (category) => category.slug,
+);
+
+/**
+ * The top-level categories a taxonomy covers, resolved (e.g. Rum): the
+ * categories whose members the taxonomy classifies, and the root of its own
+ * hierarchy.
+ */
+export const getCoveredCategories = memo(
+  async (taxonomy: Taxonomy): Promise<Category[]> =>
+    Promise.all((taxonomy.covers ?? []).map((cover) => getCategory(slugify(cover)))),
+  (taxonomy) => taxonomy.slug,
+);
+
+/**
+ * The taxonomies a category belongs to: the taxonomy whose node defines it or
+ * classifies it (for a node, the node is its own classifier), and every
+ * taxonomy covering the category itself (a root like Rum). One entry per
+ * taxonomy, alphabetical by slug.
+ */
+export const getCategoryTaxonomies = memo(
+  async (category: Category): Promise<TaxonomyRef[]> => {
+    const refs = new Map<string, TaxonomyRef>();
+
+    for (const node of await getClassifyingTaxonomyNodes(category)) {
+      const classifying = await getCategoryTaxonomy(node);
+      if (classifying) refs.set(classifying.slug, classifying);
+    }
+
+    for (const taxonomy of await getTaxonomies()) {
+      if (taxonomy.covers?.includes(category.name)) {
+        refs.set(taxonomy.slug, { name: taxonomy.name, slug: taxonomy.slug });
+      }
+    }
+
+    return [...refs.values()].toSorted((a, b) => a.slug.localeCompare(b.slug));
   },
   (category) => category.slug,
 );

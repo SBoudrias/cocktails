@@ -3,34 +3,36 @@ import { Tag } from 'lucide-react';
 import Link from 'next/link';
 import { getCategoryUrl } from '#/modules/url';
 
-/**
- * Category membership as pill chips right under the page title — every
- * category passed in, each linking to its category page. Ingredient pages
- * list the ingredient's categories; category pages list its parents.
- */
+/** A class of a taxonomy or loose category: the tinted pill. */
+const categoryChipClass =
+  'inline-flex items-center gap-1 rounded-full bg-primary/16 px-2 py-0.5 text-xs text-foreground transition-colors hover:bg-primary/30';
+
+// Stable empty default: an array literal in the parameter list allocates a
+// fresh array on every render.
+const NO_CATEGORIES: Category[] = [];
+
+/** A bottle's categories as one flat run of pill chips, in page order. */
 export default function CategoryChips({
-  categories,
-  label = 'Categories',
+  categories = NO_CATEGORIES,
 }: {
-  categories: Category[];
-  /** Accessible name of the chips group. */
-  label?: string;
+  /** The categories chipped, in page order. */
+  categories?: Category[];
 }) {
   if (categories.length === 0) return null;
 
   return (
     <div
       role="group"
-      aria-label={label}
+      aria-label="Categories"
       className="mx-4 -mt-1 mb-2 flex flex-wrap items-center gap-1.5"
     >
       {categories.map((category) => (
         <Link
           key={category.slug}
           href={getCategoryUrl(category)}
-          className="inline-flex items-center gap-1 rounded-full bg-primary/16 px-2 text-[0.8125rem] text-foreground hover:bg-primary/30"
+          className={categoryChipClass}
         >
-          <Tag className="size-3.5 text-muted-foreground" />
+          <Tag className="size-3.5 text-(--primary-light)" aria-hidden="true" />
           {category.name}
         </Link>
       ))}

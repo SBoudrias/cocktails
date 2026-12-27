@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTaxonomies } from './taxonomies';
+import { getTaxonomies, getTaxonomy } from './taxonomies';
 
 // The shipped definitions: these are the taxonomies the app and the data
 // checks read, so the tests assert the shape of the real files rather than a
@@ -26,6 +26,21 @@ const childrenByParent = (slug: string) => {
   }
   return byParent;
 };
+
+describe('getTaxonomy', () => {
+  it('returns a taxonomy by its page slug', async () => {
+    const coves = await getTaxonomy('smugglers-cove');
+
+    expect(coves.name).toBe("Smuggler's Cove");
+    expect(coves.nodes).toHaveLength(23);
+  });
+
+  it('throws for an unknown slug', async () => {
+    await expect(getTaxonomy('no-such-taxonomy')).rejects.toThrow(
+      'Taxonomy not found: no-such-taxonomy',
+    );
+  });
+});
 
 describe('getTaxonomies', () => {
   it('loads one taxonomy per file, slugged, each covering its spirit', () => {

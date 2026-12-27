@@ -5,6 +5,7 @@ import {
   DrawerBackdrop,
   DrawerClose,
   DrawerContent,
+  type DrawerController,
   DrawerDescription,
   DrawerHandle,
   DrawerTitle,
@@ -30,6 +31,7 @@ export default function ListDrawer({
   closeLabel,
   trigger,
   triggerClassName,
+  controller,
   keepContentMounted = false,
   children,
 }: {
@@ -39,10 +41,13 @@ export default function ListDrawer({
   description: string;
   /** The close button's accessible label. */
   closeLabel?: string;
-  /** The trigger button's content (label, icons). */
-  trigger: ReactNode;
+  /** The trigger button's content (label, icons). Omit when an external
+   * controller trigger opens the sheet. */
+  trigger?: ReactNode;
   /** The trigger button's classes — sized and styled by the caller. */
-  triggerClassName: string;
+  triggerClassName?: string;
+  /** Optional external controller so another trigger on the page shares this sheet. */
+  controller?: DrawerController;
   /** Keep the sheet's content in the DOM while closed: the list's links
    * stay in the static export (crawlable), at the cost of shipping them
    * in every page's HTML. */
@@ -52,11 +57,13 @@ export default function ListDrawer({
 }) {
   const closeButtonLabel = closeLabel ?? `Close ${title.toLowerCase()}`;
   return (
-    <Drawer side="bottom" snapPoints={[0.5, 1]}>
-      <DrawerTrigger className={triggerClassName}>
-        {trigger}
-        <ChevronDown className="size-4 opacity-80" aria-hidden="true" />
-      </DrawerTrigger>
+    <Drawer controller={controller} side="bottom" snapPoints={[0.5, 1]}>
+      {trigger !== undefined && (
+        <DrawerTrigger className={triggerClassName}>
+          {trigger}
+          <ChevronDown className="size-4 opacity-80" aria-hidden="true" />
+        </DrawerTrigger>
+      )}
       <DrawerBackdrop className="bg-black/50" />
       <DrawerContent
         keepMounted={keepContentMounted}

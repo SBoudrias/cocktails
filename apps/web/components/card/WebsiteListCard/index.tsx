@@ -9,8 +9,9 @@ import {
   type CardMargin,
 } from '#/components/ui/card';
 
-// Website refs are links to pages about this one cocktail (blog reviews,
-// recipe posts); the card names the site and where it goes.
+// Website refs are links to external pages documenting this item (blog
+// reviews, recipe posts, classification articles); the card names each site
+// and where it goes.
 export default function WebsiteListCard({
   refs,
   title = 'Also documented at',

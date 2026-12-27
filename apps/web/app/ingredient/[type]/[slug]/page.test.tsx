@@ -1,16 +1,23 @@
-import type { Category, RootIngredient } from '@cocktails/data';
+import type {
+  Category,
+  RootIngredient,
+  TaxonomySubstitutionOptions,
+} from '@cocktails/data';
 import {
   getIngredient,
   getIngredientRecipeCounts,
   getRecipesForIngredient,
   getSubstitutesForIngredient,
+  getTaxonomySubstitutes,
 } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
+import { getTaxonomies, getTaxonomyNodes } from '@cocktails/data/taxonomies';
+import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
+import { getCategoryUrl, getIngredientEditUrl, getIngredientUrl } from '#/modules/url';
 import { byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
@@ -22,7 +29,13 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   getIngredient: vi.fn(),
   getRecipesForIngredient: vi.fn(),
   getSubstitutesForIngredient: vi.fn(),
+  getTaxonomySubstitutes: vi.fn(),
   getIngredientRecipeCounts: vi.fn(),
+}));
+vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
+  ...(await importOriginal<typeof TaxonomiesModule>()),
+  getTaxonomies: vi.fn(),
+  getTaxonomyNodes: vi.fn(),
 }));
 
 /**
@@ -58,11 +71,36 @@ const TEST_JAMAICAN_RUM = {
   name: 'Test Jamaican Rum',
 } as const;
 
+// The taxonomy-only page: nothing but the mapping's options — no sibling
+// bottle, no related category — so the large shape's preview rows come from
+// the options themselves.
+const TEST_TAXONOMY_ONLY = {
+  type: 'spirit',
+  slug: 'test-taxonomy-only',
+  name: 'Test Taxonomy Only',
+} as const;
+
+// The taxonomy-mapped page: the mapped node of the other taxonomy holds
+// bottles, so the option is a bottle with its recipe count, not a category.
+const TEST_MAPPED_BOTTLE = {
+  type: 'spirit',
+  slug: 'test-mapped-bottle',
+  name: 'Test Mapped Bottle',
+} as const;
+
 // A shelf of many bottles: the drawer scrolls, so its list is uncapped.
 const TEST_BIG_SHELF_BOTTLE = {
   type: 'spirit',
   slug: 'test-big-shelf-bottle',
   name: 'Test Big Shelf Bottle',
+} as const;
+
+// The classified bottle: one category a taxonomy node classifies through its
+// parents, one loose category beside it — the two chip groups.
+const TEST_CLASSIFIED = {
+  type: 'spirit',
+  slug: 'test-classified-bottle',
+  name: 'Test Classified Bottle',
 } as const;
 
 // A flavor island in a non-substituting family: only its family root remains.
@@ -78,6 +116,14 @@ const TEST_SOLITARY = {
   type: 'liqueur',
   slug: 'test-solitary-bottle',
   name: 'Test Solitary Bottle',
+} as const;
+
+// A bottle holding two described categories: the page pages through their
+// description cards in a carousel.
+const TEST_TWO_CATEGORIES = {
+  type: 'spirit',
+  slug: 'test-two-categories',
+  name: 'Test Two Categories',
 } as const;
 
 // A bottle of a small shelf: two other members, plain inline lists, no drawer.
@@ -128,9 +174,24 @@ const { substitutes: jamaicanRumSubstitutes, counts: jamaicanRumRecipeCounts } =
   [shelfCategory],
 );
 const jamaicanRumRelatedCategories = [agedRumCategory, siblingShelfCategory];
+// The taxonomy mapping's options: the other taxonomy's styles that hold no
+// bottle, so the mapped categories themselves are the options.
+const mappedStyleOne = category('Test mapped style one');
+const mappedStyleTwo = category('Test mapped style two');
+const jamaicanRumTaxonomyOptions: TaxonomySubstitutionOptions[] = [
+  {
+    taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+    options: [
+      { type: 'category', category: mappedStyleOne, bottleCount: 0 },
+      { type: 'category', category: mappedStyleTwo, bottleCount: 0 },
+    ],
+  },
+];
 /** What the see-all trigger names: every option in the drawer. */
 const jamaicanRumTotal =
-  jamaicanRumSubstitutes.length + jamaicanRumRelatedCategories.length;
+  jamaicanRumSubstitutes.length +
+  jamaicanRumRelatedCategories.length +
+  jamaicanRumTaxonomyOptions.flatMap(({ options }) => options).length;
 
 // The big-shelf page: one category holding more bottles than the page shows,
 // so the drawer's list is uncapped and its count comes from the fixture.
@@ -161,6 +222,15 @@ const solitaryCategory = category('Test parentless', {
   description: 'Test parentless description',
 });
 
+// The two-category page: two described categories, so their description cards
+// page through a carousel.
+const firstDescribedCategory = category('Test first described', {
+  description: 'Test first description',
+});
+const secondDescribedCategory = category('Test second described', {
+  description: 'Test second description',
+});
+
 // The small-shelf page: two other bottles — three rows, no ceremony.
 const smallShelfCategory = category('Test small shelf');
 const { substitutes: smallShelfSubstitutes } = shelf(
@@ -169,6 +239,44 @@ const { substitutes: smallShelfSubstitutes } = shelf(
     ['Small Shelf Second', 1],
   ],
   [smallShelfCategory],
+);
+
+// The classified page: a shelf hanging under a taxonomy node, and a loose
+// category beside it. The bottle files the shelf, not the node — the walk up
+// its parents is what finds the taxonomy.
+const classifiedTaxonomy = {
+  name: 'Test Smuggler Taxonomy',
+  slug: 'test-smuggler-taxonomy',
+} as const;
+const taxonomyNodeCategory = category('Test taxonomy node');
+const classifiedShelf = category('Test classified shelf', {
+  parents: [taxonomyNodeCategory],
+});
+const classifiedLoose = category('Test loose rum');
+
+// The taxonomy-only page's options: six mapped categories, all empty — more
+// rows than the page shows inline, so the section takes the drawer shape.
+const taxonomyOnlyCategory = category('Test taxonomy-only node');
+const taxonomyOnlyOptions = Array.from({ length: 6 }, (unused, index) =>
+  category(`Test mapped option ${index + 1}`),
+);
+const taxonomyOnlyTaxonomyOptions: TaxonomySubstitutionOptions[] = [
+  {
+    taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+    options: taxonomyOnlyOptions.map((mapped) => ({
+      type: 'category',
+      category: mapped,
+      bottleCount: 0,
+    })),
+  },
+];
+
+// The taxonomy-mapped page's option: a bottle of the mapped node, with its
+// own recipe count.
+const mappedBottleCategory = category('Test mapped node');
+const { substitutes: mappedBottleOptions, counts: mappedBottleRecipeCounts } = shelf(
+  [['Mapped Node Bottle', 7]],
+  [mappedBottleCategory],
 );
 
 // Every ingredient page the file renders, keyed by slug.
@@ -222,11 +330,43 @@ const pages: Record<string, RootIngredient> = {
     refs: [],
     ingredients: [],
   },
+  [TEST_TWO_CATEGORIES.slug]: {
+    name: TEST_TWO_CATEGORIES.name,
+    slug: TEST_TWO_CATEGORIES.slug,
+    type: 'spirit',
+    categories: [firstDescribedCategory, secondDescribedCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_MAPPED_BOTTLE.slug]: {
+    name: TEST_MAPPED_BOTTLE.name,
+    slug: TEST_MAPPED_BOTTLE.slug,
+    type: 'spirit',
+    categories: [mappedBottleCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_TAXONOMY_ONLY.slug]: {
+    name: TEST_TAXONOMY_ONLY.name,
+    slug: TEST_TAXONOMY_ONLY.slug,
+    type: 'spirit',
+    categories: [taxonomyOnlyCategory],
+    refs: [],
+    ingredients: [],
+  },
   [TEST_SMALL_SHELF_BOTTLE.slug]: {
     name: TEST_SMALL_SHELF_BOTTLE.name,
     slug: TEST_SMALL_SHELF_BOTTLE.slug,
     type: 'spirit',
     categories: [smallShelfCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_CLASSIFIED.slug]: {
+    name: TEST_CLASSIFIED.name,
+    slug: TEST_CLASSIFIED.slug,
+    type: 'spirit',
+    categories: [classifiedShelf, classifiedLoose],
     refs: [],
     ingredients: [],
   },
@@ -239,6 +379,36 @@ vi.mocked(getIngredient).mockImplementation(async (type, slug) => {
   }
   return ingredient;
 });
+
+// One taxonomy, classifying the one node the classified page's shelf hangs
+// under: every other category in the file is loose.
+vi.mocked(getTaxonomies).mockResolvedValue([
+  {
+    name: classifiedTaxonomy.name,
+    slug: classifiedTaxonomy.slug,
+    refs: [],
+    nodes: [
+      {
+        name: taxonomyNodeCategory.name,
+        slug: taxonomyNodeCategory.slug,
+        categoryType: 'spirit',
+      },
+    ],
+  },
+]);
+vi.mocked(getTaxonomyNodes).mockResolvedValue(
+  new Map([
+    [
+      taxonomyNodeCategory.slug,
+      {
+        name: taxonomyNodeCategory.name,
+        slug: taxonomyNodeCategory.slug,
+        categoryType: 'spirit',
+        taxonomySlug: classifiedTaxonomy.slug,
+      },
+    ],
+  ]),
+);
 
 /** The substitution content each bottle page gets, keyed by slug. */
 const substitutionBySlug = new Map<
@@ -263,6 +433,23 @@ const substitutionBySlug = new Map<
     TEST_SMALL_SHELF_BOTTLE.slug,
     { substitutes: smallShelfSubstitutes, relatedCategories: [] },
   ],
+  [TEST_MAPPED_BOTTLE.slug, { substitutes: [], relatedCategories: [] }],
+  [TEST_TAXONOMY_ONLY.slug, { substitutes: [], relatedCategories: [] }],
+]);
+
+/** The taxonomy mapping's options each bottle page gets, keyed by slug. */
+const taxonomyOptionsBySlug = new Map<string, TaxonomySubstitutionOptions[]>([
+  [TEST_JAMAICAN_RUM.slug, jamaicanRumTaxonomyOptions],
+  [TEST_TAXONOMY_ONLY.slug, taxonomyOnlyTaxonomyOptions],
+  [
+    TEST_MAPPED_BOTTLE.slug,
+    [
+      {
+        taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
+        options: mappedBottleOptions.map((bottle) => ({ type: 'bottle', bottle })),
+      },
+    ],
+  ],
 ]);
 
 vi.mocked(getSubstitutesForIngredient).mockImplementation(async (ingredient) => {
@@ -279,11 +466,16 @@ vi.mocked(getSubstitutesForIngredient).mockImplementation(async (ingredient) => 
   return substitution;
 });
 
+vi.mocked(getTaxonomySubstitutes).mockImplementation(
+  async (ingredient) => taxonomyOptionsBySlug.get(ingredient.slug) ?? [],
+);
+
 vi.mocked(getIngredientRecipeCounts).mockImplementation(async () => {
   const counts = new Map<string, number>([
     ...spiritRecipeCounts,
     ...jamaicanRumRecipeCounts,
     ...bigShelfRecipeCounts,
+    ...mappedBottleRecipeCounts,
     ...smallShelfSubstitutes.map(
       (substitute, index) =>
         [substitute.slug, smallShelfSubstitutes.length - index] as const,
@@ -523,17 +715,106 @@ describe('IngredientPage', () => {
       ).toBeTruthy();
     });
 
-    it("navigates in-app to the top category from its card's Learn more", async () => {
-      // The solitary bottle has no description of its own, so the page
-      // shows its top category's description card instead.
+    it('links the fix card to the ingredient file', async () => {
+      await setupApp(getPage(TEST_SPIRIT.slug));
+
+      expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
+        'href',
+        getIngredientEditUrl(TEST_SPIRIT),
+      );
+      expect(getIngredientEditUrl(TEST_SPIRIT)).toMatch(
+        /packages\/data\/data\/ingredients\/spirit\/test-spirit\.json$/,
+      );
+    });
+
+    it('chips a bottle’s categories in one flat run, whatever taxonomy classifies them', async () => {
+      await setupApp(getPage(TEST_CLASSIFIED.slug));
+
+      // One group, in the page's order: the classified shelf and the loose
+      // category side by side, with no taxonomy chip and no group per
+      // taxonomy.
+      const chipsGroup = screen.getByRole('group', { name: 'Categories' });
+      expect(
+        within(chipsGroup)
+          .getAllByRole('link')
+          .map((link) => link.textContent),
+      ).toEqual([classifiedShelf.name, classifiedLoose.name]);
+      expect(
+        within(chipsGroup).getByRole('link', { name: classifiedShelf.name }),
+      ).toHaveAttribute('href', getCategoryUrl(classifiedShelf));
+      expect(
+        within(chipsGroup).getByRole('link', { name: classifiedLoose.name }),
+      ).toHaveAttribute('href', getCategoryUrl(classifiedLoose));
+      expect(
+        within(chipsGroup).queryByRole('link', { name: classifiedTaxonomy.name }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: /^Categories from/ }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('chips the categories of a bottle no taxonomy classifies', async () => {
+      await setupApp(getPage(TEST_SPIRIT.slug));
+
+      expect(screen.getByRole('group', { name: 'Categories' })).toHaveTextContent(
+        spiritCategory.name,
+      );
+    });
+
+    it("navigates in-app to a category from its description card's Learn more", async () => {
+      // The solitary bottle's category describes itself: the page shows its
+      // description card.
       const { user } = await setupApp(getPage(TEST_SOLITARY.slug));
 
       // An in-app Link, not a plain anchor: a plain anchor skips the router
       // and the site's basePath (#627).
       await user.click(
-        screen.getByRole('link', { name: 'Learn more about this category' }),
+        screen.getByRole('link', {
+          name: `Learn more about ${solitaryCategory.name}`,
+        }),
       );
       expect(mockRouter.asPath).toBe(getCategoryUrl(solitaryCategory));
+    });
+
+    it('pages one description card per described category in a named carousel', async () => {
+      await setupApp(getPage(TEST_TWO_CATEGORIES.slug));
+
+      const carousel = screen.getByRole('region', { name: 'Category descriptions' });
+      expect(carousel).toHaveAttribute('aria-roledescription', 'carousel');
+
+      const slides = within(carousel).getAllByRole('group');
+      expect(slides).toHaveLength(2);
+      expect(
+        slides.map((slide) => slide.querySelector('[data-slot=card-title]')?.textContent),
+      ).toEqual([firstDescribedCategory.name, secondDescribedCategory.name]);
+      expect(
+        within(carousel).getByRole('link', {
+          name: `Learn more about ${secondDescribedCategory.name}`,
+        }),
+      ).toHaveAttribute('href', getCategoryUrl(secondDescribedCategory));
+
+      // Named controls, and one indicator per card, the first selected.
+      // happy-dom's flat layout measures a single page, so the paging itself
+      // is probed on the built export instead of asserted here.
+      const next = within(carousel).getByRole('button', { name: 'Next category' });
+      expect(next).toHaveAttribute('type', 'button');
+      expect(
+        within(carousel).getByRole('button', { name: 'Previous category' }),
+      ).toHaveAttribute('type', 'button');
+      const indicators = within(carousel).getAllByRole('tab', { hidden: true });
+      expect(indicators.map((indicator) => indicator.getAttribute('aria-label'))).toEqual(
+        [firstDescribedCategory.name, secondDescribedCategory.name],
+      );
+      expect(indicators[0]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('keeps a single described category as a plain card, no carousel', async () => {
+      await setupApp(getPage(TEST_SOLITARY.slug));
+
+      expect(
+        screen.queryByRole('region', { name: 'Category descriptions' }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByText(solitaryCategory.description!)).toBeInTheDocument();
     });
 
     it('does not render acid adjusting without acid-adjustment context', async () => {
@@ -733,6 +1014,61 @@ describe('IngredientPage', () => {
         relatedGroup.compareDocumentPosition(substitutionGroup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    it("lists the taxonomy mapping's categories as substitution options", async () => {
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
+
+      // The other taxonomy's styles, each linking to its category page with
+      // its bottle count trailing the name.
+      const optionsGroup = screen.getByRole('group', {
+        name: 'Test Minimalist Tiki substitution options',
+      });
+      for (const mappedStyle of [mappedStyleOne, mappedStyleTwo]) {
+        expect(
+          within(optionsGroup).getByRole('link', { name: `${mappedStyle.name} 0` }),
+        ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
+      }
+    });
+
+    it('lists the bottles of a mapped node when it holds some', async () => {
+      await setupApp(getPage(TEST_MAPPED_BOTTLE.slug));
+      const [mappedBottle] = mappedBottleOptions;
+
+      // One option: the lists fit on the page, no drawer. The mapped node
+      // holds a bottle: the option is that bottle, with its recipe count,
+      // linking to its own page.
+      const optionsGroup = screen.getByRole('group', {
+        name: 'Test Minimalist Tiki substitution options',
+      });
+      expect(
+        within(optionsGroup).getByRole('link', {
+          name: `${mappedBottle!.name} ${mappedBottleRecipeCounts.get(mappedBottle!.slug)}`,
+        }),
+      ).toHaveAttribute('href', getIngredientUrl(mappedBottle!));
+    });
+
+    it("previews the mapping's options when nothing else fills the slots", async () => {
+      // No sibling bottle and no related category: the three preview rows
+      // are the mapping's options, and the see-all row counts them too.
+      await setupApp(getPage(TEST_TAXONOMY_ONLY.slug));
+
+      const section = screen.getByRole('group', {
+        name: `Substitutes for ${TEST_TAXONOMY_ONLY.name}`,
+      });
+      const previewLinks = within(section).getAllByRole('link');
+      expect(previewLinks).toHaveLength(3);
+      expect(previewLinks.map((link) => link.getAttribute('href'))).toEqual(
+        taxonomyOnlyOptions.slice(0, 3).map((mapped) => getCategoryUrl(mapped)),
+      );
+      expect(
+        within(section).getByRole('button', {
+          name: `See all ${taxonomyOnlyOptions.length} substitutions`,
+        }),
+      ).toBeInTheDocument();
     });
 
     it('lists every bottle of a large category, uncapped', async () => {
@@ -1239,6 +1575,42 @@ describe('IngredientPage', () => {
           name: `${topCountBottle!.name} ${topCount}`,
         }),
       ).toBeInTheDocument();
+    });
+  });
+
+  describe('websites', () => {
+    it('renders deduplicated website refs from both the ingredient and its categories with no empty video block', async () => {
+      const sharedUrl = 'https://example.com/sc-rum-list';
+      const bottleUrl = 'https://example.com/bottle-review';
+      const categoryWithRef = category('Test documented category', {
+        refs: [{ type: 'website', name: "Smuggler's Cove Rum List", url: sharedUrl }],
+      });
+      vi.mocked(getIngredient).mockResolvedValueOnce({
+        ...pages[TEST_SPIRIT.slug]!,
+        categories: [categoryWithRef],
+        refs: [
+          { type: 'website', name: 'Bottle Review', url: bottleUrl },
+          { type: 'website', name: 'Duplicate Rum List', url: sharedUrl },
+        ],
+      });
+
+      const { container } = await setupApp(
+        await IngredientPage({
+          params: Promise.resolve({ type: TEST_SPIRIT.type, slug: TEST_SPIRIT.slug }),
+        }),
+      );
+
+      expect(screen.getByText('Also documented at')).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: bottleUrl })).toHaveAttribute(
+        'href',
+        bottleUrl,
+      );
+      const sharedLinks = screen.getAllByRole('link', { name: sharedUrl });
+      expect(sharedLinks).toHaveLength(1);
+      expect(sharedLinks[0]).toHaveAttribute('href', sharedUrl);
+
+      expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
+      expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
     });
   });
 });

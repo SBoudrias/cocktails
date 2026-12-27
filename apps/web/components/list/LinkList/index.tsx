@@ -12,6 +12,55 @@ import LinkRowAction from './LinkRowAction';
 // height.
 const secondaryClass = 'text-xs leading-[1.35] text-muted-foreground';
 
+const INDENT_CLASS = ['', 'pl-7', 'pl-10', 'pl-12'] as const;
+
+function getRowStyles({
+  hasHref,
+  compact,
+  indent,
+  muted,
+  highlighted,
+}: {
+  hasHref: boolean;
+  compact: boolean;
+  indent: number;
+  muted: boolean;
+  highlighted: boolean;
+}) {
+  const isHighlighted = highlighted && !muted;
+
+  return {
+    // A row: 12px vertical padding (10px when compact), 16px sides, the bottom
+    // divider (its color from the base reset). The chevron sits absolutely at
+    // the right, the row reserving its 48px so text wraps clear of it.
+    // group/row carries the press feedback (LinkRowAction's shine sweeps on
+    // :active); overflow-clip keeps the band's travel inside the row.
+    row: cn(
+      'group/row relative flex w-full items-center gap-3 overflow-clip border-b px-4 text-base transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [a]:hover:bg-muted',
+      compact ? 'py-2.5' : 'py-3',
+      isHighlighted && 'bg-primary/6',
+      INDENT_CLASS[Math.min(indent, INDENT_CLASS.length - 1)],
+      hasHref && 'pr-12',
+    ),
+    leading: cn('flex shrink-0 items-center', indent > 0 ? '-mr-1' : 'min-w-6'),
+    body: cn('flex min-w-0 flex-1 flex-col text-left', compact ? 'gap-0.5' : 'gap-1'),
+    primary: cn(
+      'min-w-0',
+      isHighlighted && (indent === 0 ? 'font-semibold' : 'font-medium'),
+      muted && 'text-foreground/55',
+    ),
+    secondary: cn(secondaryClass, muted && 'text-muted-foreground/65'),
+    count: cn(
+      'shrink-0 tabular-nums',
+      isHighlighted
+        ? 'font-medium text-(--primary-light)'
+        : muted
+          ? 'text-muted-foreground/50'
+          : 'text-muted-foreground',
+    ),
+  };
+}
+
 export function LinkListItem<RouteType>({
   href,
   leading,
@@ -19,6 +68,10 @@ export function LinkListItem<RouteType>({
   secondary,
   tertiary,
   count,
+  muted = false,
+  indent = 0,
+  compact = false,
+  highlighted = false,
 }: {
   href?: LinkProps<RouteType>['href'];
   /** Leading icon (sized by the caller). */
@@ -28,38 +81,45 @@ export function LinkListItem<RouteType>({
   tertiary?: React.ReactNode;
   /** Muted trailing count — the recipe-count tertiary every list draws. */
   count?: number;
+  /** A row holding nothing yet (a category with no bottle in a populated
+   * list): its name, count and chevron step back so populated rows lead. */
+  muted?: boolean;
+  /** Inline nesting step inside one surface block (depth 3+ taxonomy rows). */
+  indent?: number;
+  /** Tighter vertical rhythm for denser taxonomy lists (py-2.5, gap-0.5). */
+  compact?: boolean;
+  /** Subtle jade lift for a parent row that anchors stepped-in child rows. */
+  highlighted?: boolean;
 }) {
-  // A row: 12px vertical padding, 16px sides, the bottom divider (its color
-  // from the base reset). The chevron sits absolutely at the right, the row
-  // reserving its 48px so text wraps clear of it. group/row carries the
-  // press feedback (LinkRowAction's shine sweeps on :active); overflow-clip
-  // keeps the band's travel inside the row.
-  const rowClass = cn(
-    'group/row relative flex w-full items-center overflow-clip border-b px-4 py-3 text-base transition-colors duration-100 outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 [a]:hover:bg-muted',
-    href && 'pr-12',
-  );
+  const styles = getRowStyles({
+    hasHref: Boolean(href),
+    compact,
+    indent,
+    muted,
+    highlighted,
+  });
 
   const content = (
     <>
-      {leading && <span className="flex min-w-9 shrink-0 items-center">{leading}</span>}
-      <span className="flex min-w-0 flex-1 flex-col gap-1 text-left">
-        <span className="min-w-0">{primary}</span>
-        {secondary && <span className={secondaryClass}>{secondary}</span>}
+      {leading && <span className={styles.leading}>{leading}</span>}
+      <span className={styles.body}>
+        <span className={styles.primary}>{primary}</span>
+        {secondary && <span className={styles.secondary}>{secondary}</span>}
       </span>
       {tertiary && <span className="shrink-0">{tertiary}</span>}
-      {count != null && <span className="shrink-0 text-muted-foreground">{count}</span>}
-      {href && <LinkRowAction />}
+      {count != null && <span className={styles.count}>{count}</span>}
+      {href && <LinkRowAction muted={muted} />}
     </>
   );
 
   return (
     <li>
       {href ? (
-        <Link href={href} className={rowClass}>
+        <Link href={href} className={styles.row}>
           {content}
         </Link>
       ) : (
-        <div className={rowClass}>{content}</div>
+        <div className={styles.row}>{content}</div>
       )}
     </li>
   );
