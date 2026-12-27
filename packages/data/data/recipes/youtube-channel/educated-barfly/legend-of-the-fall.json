@@ -56,6 +56,12 @@
       "type": "youtube",
       "videoId": "B9q1Vz_yTUw",
       "channel": "educated-barfly"
+    },
+    {
+      "type": "youtube",
+      "videoId": "YZK2fZj9srU",
+      "channel": "educated-barfly",
+      "start": 715
     }
   ]
 }

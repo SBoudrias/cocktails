@@ -1,0 +1,10 @@
+{
+  "$schema": "../../schemas/author.schema.json",
+  "name": "Judson Sherman-Rose",
+  "sources": [
+    {
+      "type": "bar",
+      "slug": "broken-shaker-chicago-il"
+    }
+  ]
+}

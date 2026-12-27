@@ -1,0 +1,5 @@
+{
+  "$schema": "../../schemas/bar.schema.json",
+  "name": "Melrose Umbrella Co.",
+  "location": "Los Angeles, CA"
+}
