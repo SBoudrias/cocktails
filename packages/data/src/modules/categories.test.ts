@@ -11,7 +11,7 @@ describe('getChildCategories', () => {
         'aged-rum',
         'blended-aged-rum',
         'blended-aged-rum-jamaica',
-        'navy-strength-jamaican-rum',
+        'black-blended-overproof-rum',
       ]),
     );
     expect(slugs).not.toContain('rum');

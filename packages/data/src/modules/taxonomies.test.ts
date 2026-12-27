@@ -235,7 +235,6 @@ describe('getTaxonomies', () => {
           "Aged cachaça",
         ],
         "Molasses and evaporated cane rums": [
-          "Pot still unaged rum",
           "Pot still lightly aged rum",
           "Pot still lightly aged overproof rum",
           "Pot still aged rum",
@@ -301,7 +300,6 @@ describe('getTaxonomies', () => {
         "Jamaican overproof rum (unaged)": [
           "Pot still lightly aged rum",
           "Pot still lightly aged overproof rum",
-          "Pot still unaged rum",
         ],
         "Jamaican rum (caramel forward)": [
           "Black pot still rum",

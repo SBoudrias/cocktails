@@ -11,14 +11,9 @@
       "parents": ["Rum"]
     },
     {
-      "name": "Pot still unaged rum",
-      "categoryType": "spirit",
-      "parents": ["Molasses and evaporated cane rums"]
-    },
-    {
       "name": "Pot still lightly aged rum",
       "categoryType": "spirit",
-      "description": "Rum made in batches in a pot still, with little or no time in wood.",
+      "description": "Rum made in batches in a pot still, with little or no time in wood. This catalog group includes unaged rums alongside lightly aged ones.",
       "parents": ["Molasses and evaporated cane rums"]
     },
     {
@@ -264,7 +259,6 @@
       "Pot still lightly aged overproof rum": ["Jamaican overproof rum (unaged)"],
       "Pot still lightly aged rum": ["Jamaican overproof rum (unaged)"],
       "Pot still long aged rum": ["Jamaican rum (moderately aged)"],
-      "Pot still unaged rum": ["Jamaican overproof rum (unaged)"],
       "Rhum agricole blanc": ["Cane juice rum (unaged)"],
       "Rhum agricole long aged": ["Aged cane juice rum"],
       "Rhum agricole vieux": ["Aged cane juice rum"],

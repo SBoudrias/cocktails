@@ -50,11 +50,11 @@ describe('BottlesPage', () => {
     const { user } = await setupApp(await BottlesPage());
 
     const input = screen.getByRole('searchbox');
-    // Search by category - "Jamaican" is a category for several rums
-    await user.type(input, 'jamaican');
+    // Search by category — "Blended lightly aged rum (Jamaica)" is a class
+    // Appleton Signature carries.
+    await user.type(input, 'jamaica');
 
     const resultList = screen.getByRole('list');
-    // Should find bottles categorized as Jamaican Rum
     expect(resultList).toHaveTextContent(/appleton/i);
   });
 
