@@ -2,7 +2,9 @@ import type { MetadataRoute } from 'next';
 
 export const dynamic = 'force-static';
 
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/cocktails';
+// Same expression as next.config.ts: '' in production (the app sits at the
+// domain root), /pr-preview/pr-N on PR previews.
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 const manifest: MetadataRoute.Manifest = {
   name: 'Indexotica: Tiki & Cocktails',

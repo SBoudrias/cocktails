@@ -143,7 +143,8 @@ self.addEventListener('fetch', (event) => {
   const scope = new URL(self.registration.scope);
   const url = new URL(request.url);
 
-  // Only same-origin requests under the SW scope (the /cocktails basePath).
+  // Only same-origin requests under the SW scope (the app's base path: the
+  // origin root in production, /pr-preview/pr-N on PR previews).
   // Anything cross-origin is left to the browser's own handling.
   if (url.origin !== scope.origin || !url.pathname.startsWith(scope.pathname)) {
     return;

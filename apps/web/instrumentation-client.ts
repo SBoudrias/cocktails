@@ -14,17 +14,18 @@ enableHistorySync();
 // (keyed by module path, not content), serving stale code after edits —
 // painful to debug and persistent across dev sessions on localhost.
 //
-// Same scope as the app: with the /cocktails basePath the SW lives at
-// /cocktails/sw.js and controls the app's pages and assets only.
+// Same scope as the app: in production the SW lives at /sw.js and controls
+// the whole origin; under a preview base path it lives at
+// /pr-preview/pr-N/sw.js and controls the preview's pages and assets only.
 // Registration is the same under a preview basePath, since the base path is
 // mirrored in this module too.
 //
 // The explicit path (not the Next.js guide's `new URL('../sw.js',
 // import.meta.url)`) is required by the static export: this module ships in
-// hashed chunks under /cocktails/_next/static/chunks/, so import.meta.url
-// resolves to a chunk URL, not the site root; and the deploy root moves with
-// the basePath (/cocktails, or /cocktails/pr-preview/pr-N on PRs).
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/cocktails';
+// hashed chunks under /_next/static/chunks/, so import.meta.url resolves to
+// a chunk URL, not the site root; and the deploy root moves with the
+// basePath (the site root, or /pr-preview/pr-N on PRs).
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 if (
   process.env.NODE_ENV === 'production' &&
   typeof navigator !== 'undefined' &&

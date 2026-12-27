@@ -13,13 +13,14 @@ import { setupServer } from 'msw/node';
 export const sharedJsonServer = setupServer();
 
 /**
- * Match a shared resource under the app's base path, at any origin — node-env
- * tests stub a fake origin, happy-dom its own.
+ * Match a shared resource at the app's root, at any origin — node-env tests
+ * stub a fake origin, happy-dom its own. The URL is root-relative because
+ * production serves the app from the domain root.
  *
  *   http.get(sharedJsonUrl('/data/catalog.json'), handler)
  */
 export function sharedJsonUrl(path: string): RegExp {
-  const escaped = `/cocktails${path}`.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
+  const escaped = path.replaceAll(/[.*+?^${}()|[\]\\]/g, String.raw`\$&`);
   return new RegExp(`${escaped}$`);
 }
 

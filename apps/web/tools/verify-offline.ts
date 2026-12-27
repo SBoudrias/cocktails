@@ -53,7 +53,7 @@ const outDir = path.join(repoRoot, 'apps', 'web', 'out');
 // reads, so a preview build (its own base path) verifies with the same
 // command. The SW scopes everything under it; the server mirrors the deploy
 // layout accordingly.
-const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH || '/cocktails';
+const BASE_PATH = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 const NAV_TIMEOUT_MS = 30_000;
 const INSTALL_TIMEOUT_MS = 90_000;
 

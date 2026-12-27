@@ -28,7 +28,8 @@ if (!baseArg) {
 }
 
 const base = new URL(baseArg.endsWith('/') ? baseArg : `${baseArg}/`);
-// The path the app was built with, e.g. "/cocktails/" or "/cocktails/pr-preview/pr-12/".
+// The path the app was built with, e.g. "/" in production or
+// "/pr-preview/pr-12/" for a PR preview.
 const basePath = base.pathname;
 // Cache buster: GitHub Pages' CDN may hold the previous deploy for minutes.
 const bust = String(Date.now());
@@ -160,10 +161,12 @@ async function main() {
       `/sitemap-0.xml: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
-  // Sitemap URLs carry the production host and base path: keep the route only.
+  // Sitemap URLs carry the production origin; production serves the app from
+  // its root, so the route is the URL's path. (The sitemap is always built
+  // from the production siteUrl, so this holds on a preview run too.)
   const firstOf = (type: string) =>
     sitemapUrls
-      .map((url) => url.replace(/^.*?\/cocktails\//, ''))
+      .map((url) => new URL(url).pathname.replace(/^\//, ''))
       .find((route) => route.startsWith(`${type}/`));
 
   if (recipePath && recipeName) {

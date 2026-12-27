@@ -35,16 +35,17 @@ const description =
   'Browse thousands of cocktail recipes from books, bars, YouTube channels and podcasts, with ingredients, substitutes and calculators.';
 
 // Same expression as next.config.ts: the deploy root moves with the base
-// path (/cocktails in production, /cocktails/pr-preview/pr-N on PR
-// previews). Metadata URLs must follow it, or previews emit links to the
-// production site (broken icons, manifest, sitemap, canonicals).
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH || '/cocktails';
+// path ('' in production — the app sits at the domain root — and
+// /pr-preview/pr-N on PR previews). Metadata URLs must follow it, or
+// previews emit links to the production site (broken icons, manifest,
+// sitemap, canonicals).
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
-// The origin metadata URLs resolve against: the production Pages site by
+// The origin metadata URLs resolve against: the production domain by
 // default, or the Netlify preview host on PR builds (preview.yml sets it
 // alongside NEXT_PUBLIC_BASE_PATH, so canonical/OG URLs point at the URL
 // the preview is actually served from).
-const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://sboudrias.github.io';
+const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://indexoti.ca';
 
 // PR preview builds are transient (deleted when their PR closes) and live on
 // the preview origin; they must not be indexed. Sitemaps cannot express
