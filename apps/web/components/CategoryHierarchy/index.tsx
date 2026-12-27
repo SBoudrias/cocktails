@@ -257,7 +257,7 @@ function TreeHierarchyCard({
         treeBoxClass('current'),
         'flex w-full items-center justify-between gap-2 text-left',
       )}
-      interactiveClassName="cursor-pointer hover:border-primary/90 hover:bg-primary/22"
+      interactiveClassName="cursor-pointer hover:border-primary/90 hover:from-primary/22 hover:to-primary/22"
     />
   );
 
