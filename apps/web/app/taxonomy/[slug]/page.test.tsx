@@ -524,7 +524,7 @@ describe('TaxonomyPage', () => {
       expect(rumGroup.querySelector('.surface')).toBeNull();
       expect(molassesLink.closest('.surface')).toBeNull();
       // Siblings in one column, spaced by the gap that separates the boxes.
-      expect(molassesLink.closest('.flex.flex-col.gap-1\\.5')).not.toBeNull();
+      expect(molassesLink.closest(String.raw`.flex.flex-col.gap-1\.5`)).not.toBeNull();
     });
 
     it('sections a single-cover taxonomy by its cover and steps 3rd-level categories in under their meta-category', async () => {
