@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Código 1530 Mezcal Ancestral Joven",
+  "type": "spirit",
+  "categories": ["Mezcal joven (blanco)", "Mezcal ancestral"]
+}

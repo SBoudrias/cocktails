@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Macurichos Mezcal Ancestral Arroqueño",
+  "type": "spirit",
+  "categories": ["Mezcal joven (blanco)", "Mezcal ancestral"]
+}

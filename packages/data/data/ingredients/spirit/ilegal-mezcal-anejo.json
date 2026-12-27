@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Ilegal Mezcal Añejo",
+  "type": "spirit",
+  "categories": ["Mezcal añejo"]
+}

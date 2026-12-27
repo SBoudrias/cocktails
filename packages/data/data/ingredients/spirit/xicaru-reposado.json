@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Xicaru Reposado",
+  "type": "spirit",
+  "categories": ["Mezcal reposado", "Mezcal artesanal"]
+}

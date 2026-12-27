@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Koch El Mezcal Ancestral Espadín",
+  "type": "spirit",
+  "categories": ["Mezcal joven (blanco)", "Mezcal ancestral"]
+}

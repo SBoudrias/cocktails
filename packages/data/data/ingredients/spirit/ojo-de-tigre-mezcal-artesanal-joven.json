@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Ojo de Tigre Mezcal Artesanal Joven",
+  "type": "spirit",
+  "categories": ["Mezcal joven (blanco)", "Mezcal artesanal"]
+}

@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Herradura Selección Suprema",
+  "type": "spirit",
+  "categories": ["Tequila extra añejo"]
+}
