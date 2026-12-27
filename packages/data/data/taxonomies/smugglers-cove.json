@@ -36,12 +36,6 @@
       "parents": ["Molasses and evaporated cane rums"]
     },
     {
-      "name": "Pot still long aged rum",
-      "categoryType": "spirit",
-      "description": "Rum distilled in batches in a pot still and aged for an extended time in wood. The long aging can bring the barrel’s flavor to the fore.",
-      "parents": ["Molasses and evaporated cane rums"]
-    },
-    {
       "name": "Blended lightly aged rum",
       "categoryType": "spirit",
       "description": "A blend of rums from batch and continuous stills with a short time in wood. Filtering can leave the blend clear, even after barrel aging.",
@@ -78,12 +72,6 @@
       "parents": ["Blended aged rum"]
     },
     {
-      "name": "Blended long aged rum",
-      "categoryType": "spirit",
-      "description": "A blend of rum from batch and continuous stills, aged for an extended time in wood. Long aging, not a dark color, defines the style.",
-      "parents": ["Molasses and evaporated cane rums"]
-    },
-    {
       "name": "Column still lightly aged rum",
       "categoryType": "spirit",
       "description": "Rum distilled continuously in a column still and aged briefly in wood. It can be filtered clear after aging.",
@@ -93,12 +81,6 @@
       "name": "Column still aged rum",
       "categoryType": "spirit",
       "description": "Rum made from molasses or concentrated cane juice, distilled continuously in a column still, then aged in barrels.",
-      "parents": ["Molasses and evaporated cane rums"]
-    },
-    {
-      "name": "Column still long aged rum",
-      "categoryType": "spirit",
-      "description": "Rum distilled continuously in a column still and aged for an extended time in wood. The class is about aging time, not how dark the rum looks.",
       "parents": ["Molasses and evaporated cane rums"]
     },
     {
@@ -203,12 +185,6 @@
       ]
     },
     {
-      "name": "Rhum agricole long aged",
-      "categoryType": "spirit",
-      "description": "Martinique rum distilled from fresh sugarcane juice and given extended oak aging. Longer barrel contact gives the wood more influence on the flavor.",
-      "parents": ["Fresh cane juice rums"]
-    },
-    {
       "name": "Unaged cachaça",
       "categoryType": "spirit",
       "description": "A Brazilian spirit distilled in batches from fresh sugarcane juice and bottled without wood aging. Novo Fogo Silver is one example.",
@@ -243,24 +219,17 @@
         "Lightly aged and filtered rum"
       ],
       "Blended lightly aged rum (Jamaica)": ["Lightly aged and filtered rum"],
-      "Blended long aged rum": [
-        "Demerara rum (moderately aged)",
-        "Jamaican rum (moderately aged)"
-      ],
       "Cane coffey still aged rum": ["Aged cane juice rum"],
       "Cane pot still aged rum": ["Aged cane juice rum"],
       "Cane pot still unaged rum": ["Cane juice rum (unaged)"],
       "Column still aged rum": ["Moderately aged rum"],
       "Column still lightly aged rum": ["Lightly aged and filtered rum"],
-      "Column still long aged rum": ["Moderately aged rum"],
       "Fresh cane juice rums": [],
       "Molasses and evaporated cane rums": [],
       "Pot still aged rum": ["Jamaican rum (moderately aged)"],
       "Pot still lightly aged overproof rum": ["Jamaican overproof rum (unaged)"],
       "Pot still lightly aged rum": ["Jamaican overproof rum (unaged)"],
-      "Pot still long aged rum": ["Jamaican rum (moderately aged)"],
       "Rhum agricole blanc": ["Cane juice rum (unaged)"],
-      "Rhum agricole long aged": ["Aged cane juice rum"],
       "Rhum agricole vieux": ["Aged cane juice rum"],
       "Unaged cachaça": ["Cane juice rum (unaged)"]
     }

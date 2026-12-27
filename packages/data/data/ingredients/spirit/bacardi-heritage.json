@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Bacardí Heritage",
   "type": "spirit",
-  "categories": ["Column still aged rum", "Lightly aged and filtered rum"]
+  "categories": ["Column still lightly aged rum", "Lightly aged and filtered rum"]
 }
