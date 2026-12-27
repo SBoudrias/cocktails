@@ -6,8 +6,9 @@ const emphasisClass = {
   current: 'border-primary/70 bg-primary/14',
   /** A node a branch hangs from: a tinted frame. */
   anchor: 'border-primary/40 bg-primary/8 hover:border-primary/65 hover:bg-primary/14',
-  /** An ordinary node: a quiet frame. */
-  quiet: 'border-border/70 hover:border-primary/40 hover:bg-muted',
+  /** An ordinary node: a quiet frame over the glass lift every surface block
+   * carries, so a box reads off the page without a panel behind it. */
+  quiet: 'border-border/70 bg-white/5 hover:border-primary/40 hover:bg-muted',
 } as const;
 
 /**

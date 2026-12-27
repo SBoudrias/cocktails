@@ -574,6 +574,9 @@ describe('TaxonomyPage', () => {
       expect(agedBlendLink).toHaveClass('border-border/70');
       expect(columnStillLink).toHaveClass('border-border/70');
       expect(columnStillOverproofLink).toHaveClass('border-border/40');
+      // Every box carries its own fill, so it reads off the page.
+      expect(agedBlendLink).toHaveClass('bg-white/5');
+      expect(molassesLink).toHaveClass('bg-primary/8');
       expect(subcategories(rumGroup, freshCane)).toContainElement(agricoleLink);
 
       // Each branch's last row closes its rail with an L elbow; the rows
