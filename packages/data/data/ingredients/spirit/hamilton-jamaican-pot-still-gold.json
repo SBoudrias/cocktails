@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Hamilton Jamaican Pot Still Gold",
   "type": "spirit",
-  "categories": ["Blended aged rum (Jamaica)"]
+  "categories": ["Blended aged rum (Jamaica)", "Lightly aged and filtered rum"]
 }

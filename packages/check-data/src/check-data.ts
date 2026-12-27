@@ -12,6 +12,7 @@ import { reportRedundantCategories } from './checks/report/redundant-categories.
 import { reportSimilarNames } from './checks/report/similar-names.ts';
 import { reportSubstitutableCategories } from './checks/report/substitutable-categories.ts';
 import { reportTaxonomies } from './checks/report/taxonomies.ts';
+import { reportTaxonomyParity } from './checks/report/taxonomy-parity.ts';
 import { reportUntrackedChannels } from './checks/report/untracked-channels.ts';
 import { logger } from './cli-util.ts';
 import { ctx, loadContext } from './context/data-context.ts';
@@ -41,6 +42,7 @@ reportSimilarNames();
 reportRedundantCategories();
 reportSubstitutableCategories();
 await reportTaxonomies();
+await reportTaxonomyParity();
 await reportBookChapters();
 await reportDuplicateRecipes();
 await reportDuplicateBookAttributions();

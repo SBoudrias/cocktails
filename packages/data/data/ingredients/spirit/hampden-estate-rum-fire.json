@@ -2,5 +2,8 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Hampden Estate Rum Fire",
   "type": "spirit",
-  "categories": ["Pot still lightly aged overproof rum"]
+  "categories": [
+    "Pot still lightly aged overproof rum",
+    "Jamaican overproof rum (unaged)"
+  ]
 }

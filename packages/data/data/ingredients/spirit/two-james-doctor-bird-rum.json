@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Two James Doctor Bird rum",
   "type": "spirit",
-  "categories": ["Pot still lightly aged rum"]
+  "categories": ["Pot still aged rum", "Jamaican rum (moderately aged)"]
 }

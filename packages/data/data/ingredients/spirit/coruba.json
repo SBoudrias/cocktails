@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Coruba",
   "type": "spirit",
-  "categories": ["Black pot still rum"]
+  "categories": ["Black pot still rum", "Jamaican rum (caramel forward)"]
 }

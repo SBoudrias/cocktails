@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "KoHana Hawaiian Agricole Rum",
   "type": "spirit",
-  "categories": ["Cane pot still unaged rum"]
+  "categories": ["Cane pot still unaged rum", "Cane juice rum (unaged)"]
 }

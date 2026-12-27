@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Plantation Barbados 5 Year",
   "type": "spirit",
-  "categories": ["Blended aged rum (Barbados)"]
+  "categories": ["Blended aged rum (Barbados)", "Moderately aged rum"]
 }
