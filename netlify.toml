@@ -15,9 +15,24 @@
 #
 # The site's Git integration must have builds STOPPED (Netlify UI:
 # Project configuration > Developer settings > Continuous deployment >
-# Build status — or the workflow's stop-builds guard, which re-stops it
-# via the API on every preview deploy). Manual CLI/API deploys still work
-# with builds stopped: Netlify only serves, GitHub Actions builds.
+# Build settings > Configure > Build status > Stopped builds). The
+# workflow's stop-builds guard was meant to re-assert that via the API on
+# every preview deploy, but it has never fired: the API answers the site
+# with both repo-link fields (repo, build_settings) empty, so the guard
+# can only report "no repo link" (preview.yml's guard step). Until the
+# toggle above is flipped by hand, Netlify keeps building a placeholder
+# Deploy Preview on EVERY push — and posts its own 'Deploy Preview
+# ready!' comment on the PR beside this workflow's 'netlify preview:
+# <link>' comment. That comment is Netlify's pull-request deploy
+# notification (docs.netlify.com/deploy/deploy-notifications, "GitHub
+# pull request comments": added by default to GitHub-connected sites,
+# and posted once deploy notifications are on). The project's
+# Notifications > Deploy notifications page lists nothing for this site
+# (checked 2026-12-27) and Netlify's OpenAPI spec has no endpoint for
+# it, so the repo can only point at the one lever that takes the comment
+# away with the builds: the Build status toggle above. Manual CLI/API
+# deploys still work with builds stopped: Netlify only serves, GitHub
+# Actions builds.
 #
 # Transitional [build] for as long as the site's Git integration is still
 # ACTIVE (until the NETLIFY_AUTH_TOKEN secret exists and a preview run's

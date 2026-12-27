@@ -19,7 +19,13 @@ name: PR Preview
 # repository silently reactivates its builds, and the guard re-stops
 # them — keeping Netlify out of the build business for good. (Manual
 # CLI/API deploys are unaffected by stopped builds; that is exactly the
-# setup we want.)
+# setup we want.) It has never been able to: the API's site payload
+# comes back with both repo-link fields (repo, build_settings) empty, so
+# the guard can only report it — which is why Netlify still builds a
+# placeholder Deploy Preview on every push, and posts its own
+# 'Deploy Preview ready!' comment on the PR beside this workflow's
+# 'netlify preview: <link>'. netlify.toml's header names the one-time
+# Netlify UI step that ends both.
 #
 # The upload is netlify-cli's `deploy --alias deploy-preview-N` — an
 # alias deploy, never published to the site's main URL, and every push
@@ -259,9 +265,18 @@ jobs:
 
       # Belt and suspenders: the site's Git integration must stay with
       # builds stopped, or every push re-spends Netlify build minutes —
-      # and relinking the site's repository silently reactivates them.
-      # The API field the UI's "Build status" toggle writes is
-      # repo.stop_builds; PATCH it back on when it has drifted true.
+      # and, worse, Netlify builds its own placeholder Deploy Preview and
+      # posts its own 'Deploy Preview ready!' comment on the PR, the
+      # duplicate of this workflow's 'netlify preview: <link>' comment
+      # (see netlify.toml). Relinking the site's repository silently
+      # reactivates its builds. The API field the UI's "Build status"
+      # toggle writes is stop_builds, on the site's repo-link object,
+      # which the site payload names either `repo` or `build_settings`
+      # depending on how the site is connected: PATCH back on whichever
+      # one the site answers with, then re-read to confirm it stuck.
+      # When the API reports neither, this step cannot stop Netlify's
+      # builders — it says so and points at the one-time UI step
+      # (netlify.toml's header has it) instead of pretending all is well.
       # Stopped builds never block the manual deploy below.
       # Raw API paths need the site's ID (the name-in-path form is a
       # CLI convenience): resolve it once here from the documented
@@ -280,19 +295,36 @@ jobs:
           echo "SITE_ID=$site_id" >> "$GITHUB_ENV"
           site="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             "https://api.netlify.com/api/v1/sites/$site_id")"
-          repo="$(printf '%s' "$site" | jq -c '.repo // empty')"
-          if [ -z "$repo" ]; then
-            echo "site has no linked repository — nothing to guard"
-          elif [ "$(printf '%s' "$repo" | jq -r '.stop_builds // false')" != "true" ]; then
-            echo "::warning::indexotica's Netlify builds were active — re-stopping them (a reactivated git integration would spend Netlify build minutes on every push)"
-            # PATCH with the full repo object, stop_builds flipped: sending
-            # only the one field could clobber the link's other settings.
-            body="$(printf '%s' "$repo" | jq -c '{repo: (.stop_builds = true)}')"
+          # Both fields are the API's repo-link object (provider, repo_path,
+          # installation_id, stop_builds): take whichever one the site
+          # answers with, and PATCH that same field back.
+          field=repo
+          link="$(printf '%s' "$site" | jq -c '.repo // empty')"
+          if [ -z "$link" ]; then
+            field=build_settings
+            link="$(printf '%s' "$site" | jq -c '.build_settings // empty')"
+          fi
+          if [ -z "$link" ]; then
+            echo "::warning::the Netlify API reports no repo link for indexotica (no repo, no build_settings), so this step cannot stop its Git integration: Netlify still builds a placeholder deploy preview on every push and posts its own 'Deploy Preview ready!' comment on the PR, the duplicate of this workflow's 'netlify preview: <link>'. One-time UI fix — Netlify: Project configuration > Developer settings > Continuous deployment > Build settings > Configure > Build status > Stopped builds (netlify.toml's header has the full note)."
+          elif [ "$(printf '%s' "$link" | jq -r '.stop_builds // false')" != "true" ]; then
+            echo "::warning::indexotica's Netlify builds were active — re-stopping them (a reactivated git integration would spend Netlify build minutes on every push and post its own duplicate 'Deploy Preview ready!' comment on the PR)"
+            # PATCH with the full repo-link object, stop_builds flipped:
+            # sending only the one field could clobber the link's other
+            # settings.
+            body="$(printf '%s' "$link" | jq -c --arg field "$field" '{($field): (.stop_builds = true)}')"
             curl -fsS -X PATCH \
               -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
               -H "Content-Type: application/json" \
               -d "$body" \
               "https://api.netlify.com/api/v1/sites/$site_id" > /dev/null
+            stopped="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+              "https://api.netlify.com/api/v1/sites/$site_id" \
+              | jq -r --arg field "$field" '.[$field].stop_builds // false')"
+            if [ "$stopped" = "true" ]; then
+              echo "confirmed: Netlify builds are stopped for indexotica"
+            else
+              echo "::warning::PATCHing $field.stop_builds did not stick — Netlify still builds deploy previews on every push and posts its own 'Deploy Preview ready!' comment on the PR. One-time UI fix — Netlify: Project configuration > Developer settings > Continuous deployment > Build settings > Configure > Build status > Stopped builds (netlify.toml's header has the full note)."
+            fi
           fi
 
       # The deploy: an alias upload of the staged export, PR-scoped and
