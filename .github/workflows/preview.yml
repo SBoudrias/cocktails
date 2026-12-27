@@ -314,27 +314,35 @@ jobs:
           fi
           if [ -n "$link" ] && [ "$(printf '%s' "$link" | jq -r '.stop_builds // false')" != "true" ]; then
             echo "::warning::indexotica's Netlify builds were active — re-stopping them (a reactivated git integration would spend Netlify build minutes on every push and post its own duplicate 'Deploy Preview ready!' comment on the PR)"
-            # PATCH with the full repo-link object, stop_builds flipped:
-            # sending only the one field could clobber the link's other
-            # settings.
-            body="$(printf '%s' "$link" | jq -c --arg field "$field" '{($field): (.stop_builds = true)}')"
-            status="$(curl -sS -o "$RUNNER_TEMP/stop-builds.json" -w '%{http_code}' -X PATCH \
-              -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
-              -H "Content-Type: application/json" \
-              -d "$body" \
-              "https://api.netlify.com/api/v1/sites/$site_id" || true)"
+            # Netlify answers 400 to the full repo-link object (it carries
+            # read-only fields: created_at, updated_at, webhook_secret_set,
+            # repo_template_*), so send the one field that matters, under
+            # both names the API uses for that object: `build_settings` on
+            # the way out, `repo` in the update request schema.
+            status=000
+            for attempt in build_settings repo; do
+              status="$(curl -sS -o "$RUNNER_TEMP/stop-builds.json" -w '%{http_code}' -X PATCH \
+                -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+                -H "Content-Type: application/json" \
+                -d "{\"$attempt\":{\"stop_builds\":true}}" \
+                "https://api.netlify.com/api/v1/sites/$site_id" || true)"
+              echo "PATCH {\"$attempt\":{\"stop_builds\":true}} -> HTTP $status"
+              [ "$status" = "200" ] && break
+              # Scalar leaves of the error only, and never anything whose
+              # path names an environment, secret or token: the site object
+              # carries its build environment.
+              echo "  answer: $(jq -r '[paths(scalars) as $p | select(($p | map(tostring) | join(".")) | test("env|secret|token"; "i") | not) | "\($p | map(tostring) | join("."))=\(getpath($p) | tostring | .[0:160])"] | .[0:8] | join(" | ")' "$RUNNER_TEMP/stop-builds.json" 2>/dev/null | head -c 800)"
+            done
             if [ "$status" != "200" ]; then
-              # The API's error message only, never the request body: the
-              # repo-link object carries the site's build environment.
-              echo "::warning::PATCH site.$field {stop_builds: true} answered HTTP $status: $(jq -r '.message // empty' "$RUNNER_TEMP/stop-builds.json" 2>/dev/null | head -c 240) — Netlify's own builds (and their 'Deploy Preview ready!' comment) keep running. $ui_note"
+              echo "::warning::stopping indexotica's Netlify builds through the API failed (last HTTP $status) — Netlify's own builds (and their 'Deploy Preview ready!' comment) keep running. $ui_note"
             else
-              stopped="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
-                "https://api.netlify.com/api/v1/sites/$site_id" \
-                | jq -r --arg field "$field" '.[$field].stop_builds // false')"
+              site="$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+                "https://api.netlify.com/api/v1/sites/$site_id")"
+              stopped="$(printf '%s' "$site" | jq -r '.build_settings.stop_builds // .repo.stop_builds // false')"
               if [ "$stopped" = "true" ]; then
-                echo "confirmed: Netlify builds are stopped for indexotica"
+                echo "confirmed: Netlify builds are stopped for indexotica (repo link still present: $(printf '%s' "$site" | jq -r '(.build_settings.repo_path // .repo.repo_path) // "no"'))"
               else
-                echo "::warning::the PATCH answered 200 but site.$field.stop_builds still reads '$stopped' — Netlify's own builds keep running. $ui_note"
+                echo "::warning::the PATCH answered 200 but stop_builds still reads '$stopped' — Netlify's own builds keep running. $ui_note"
               fi
             fi
           fi

@@ -35,17 +35,17 @@
 # Actions builds.
 #
 # Transitional [build] for as long as the site's Git integration is still
-# ACTIVE (until the NETLIFY_AUTH_TOKEN secret exists and a preview run's
-# stop-builds guard has stopped them, or they are stopped in the Netlify
-# UI): their runners still build this repo's PRs from this file, and with
-# no [build] section those builds fail and paint the PR red. The
-# placeholder keeps them green with a real publish — public/ plus a small
-# landing page written at build time, so the legacy deploy-preview URL
-# explains where the real preview lives instead of 404ing — never a skip:
-# no ignore command, no empty deploy records, per the #605 trap below. It
-# burns a few Netlify build minutes per push in the interim, then goes
-# fully inert (stopped sites never build) — remove it once the guard has
-# confirmed builds are stopped for good.
+# ACTIVE (until a preview run's stop-builds guard has stopped them, or
+# they are stopped in the Netlify UI): their runners still build this
+# repo's PRs from this file, and with no [build] section those builds
+# fail and paint the PR red. The placeholder keeps them green with a real
+# publish — public/ plus a small landing page written at build time, so
+# the legacy deploy-preview URL explains where the real preview lives
+# instead of 404ing — never a skip: no ignore command, no empty deploy
+# records, per the #605 trap below. It burns a few Netlify build minutes
+# per push in the interim, then goes fully inert (stopped sites never
+# build) — remove it once the guard has confirmed builds are stopped for
+# good.
 [build]
 command = "printf '%s' '<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Preview</title><meta http-equiv=\"refresh\" content=\"10\"><style>body{font:16px/1.6 system-ui,sans-serif;max-width:40rem;margin:4rem auto;padding:0 1rem}</style></head><body><h1>Preview deploying…</h1><p>This PR preview is built and uploaded by GitHub Actions (the PR Preview workflow) and will serve at this URL once its run finishes. This page reloads every 10 seconds.</p></body></html>' > public/index.html"
 publish = "public"
