@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Naked Grouse",
   "type": "spirit",
-  "categories": ["Scotch (blended)"]
+  "categories": ["Scotch (blended malt)"]
 }
