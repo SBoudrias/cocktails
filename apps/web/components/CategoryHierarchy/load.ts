@@ -51,7 +51,13 @@ export type CategoryHierarchyData =
       /** The direct subcategories, in taxonomy node order (alpha fallback), with their counts. */
       children: CategoryWithCount[];
       /** Sibling counts per parent whose children substitute for each other. */
-      siblingGroups: { parent: Category; siblingCount: number }[];
+      siblingGroups: {
+        parent: Category;
+        siblingCount: number;
+        /** The taxonomy whose page lists the siblings, set when the parent is
+         * the top-level spirit (a taxonomy cover, not a class of its own). */
+        taxonomy?: TaxonomyRef;
+      }[];
       taxonomies: TaxonomyRef[];
       mappings: Awaited<ReturnType<typeof getMappedCategories>>;
     };
@@ -91,9 +97,14 @@ export async function getCategoryHierarchy(
   ]);
 
   const chains = ancestorChains(category);
+  const coverNames = new Set(allTaxonomies.flatMap((taxonomy) => taxonomy.covers ?? []));
   const siblingGroups = rawSiblingGroups.map(({ parent, siblings }) => ({
     parent,
     siblingCount: siblings.length,
+    // A category one level deep in the hierarchy has the top-level spirit
+    // (Rum, Gin…) as its parent: that page is the "Taxonomy systems" cover
+    // card, so the siblings are listed on the taxonomy's own page instead.
+    taxonomy: coverNames.has(parent.name) ? taxonomies[0] : undefined,
   }));
 
   if (

@@ -99,15 +99,21 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
  * Sibling categories integrated directly into the hierarchy at the same level
  * as the selected category: a dashed box reading "N sibling categories" (with
  * the parent named when a multi-parent category has more than one sibling
- * group), linking to the parent category page.
+ * group), linking to where the siblings are listed — the parent category page,
+ * or the taxonomy page when the parent is the top-level spirit (whose page is
+ * the "Taxonomy systems" cover card, one level deep).
  */
 function SiblingBox({
   parent,
+  taxonomy,
   siblingCount,
   showParentName,
   showConnector,
 }: {
   parent: Category;
+  /** Set when the parent is the top-level spirit: the siblings are listed on
+   * the taxonomy's page, not on the cover card the spirit's page renders. */
+  taxonomy?: TaxonomyRef;
   siblingCount: number;
   showParentName: boolean;
   showConnector: boolean;
@@ -116,7 +122,7 @@ function SiblingBox({
     <div className="mt-2 flex items-center">
       {showConnector && <span aria-hidden="true" className={hairlineArmClass} />}
       <Link
-        href={getCategoryUrl(parent)}
+        href={taxonomy ? getTaxonomyUrl(taxonomy) : getCategoryUrl(parent)}
         className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <span className="min-w-0">
@@ -305,10 +311,11 @@ function TreeHierarchyCard({
             </ul>
           )}
 
-          {siblingGroups.map(({ parent, siblingCount }) => (
+          {siblingGroups.map(({ parent, siblingCount, taxonomy }) => (
             <SiblingBox
               key={parent.slug}
               parent={parent}
+              taxonomy={taxonomy}
               siblingCount={siblingCount}
               showParentName={siblingGroups.length > 1}
               showConnector={hasAncestors}

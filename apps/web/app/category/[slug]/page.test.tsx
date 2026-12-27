@@ -659,6 +659,29 @@ describe('CategoryPage', () => {
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
 
+    it('links to the taxonomy page when the parent is the top-level spirit', async () => {
+      // One level deep, the parent is the spirit root (Rum, Gin…), whose page is
+      // the "Taxonomy systems" cover card: the siblings are listed on the
+      // taxonomy's own page, so the box points there.
+      const taxonomy = {
+        name: 'Test taxonomy',
+        slug: 'test-taxonomy',
+        covers: [rootGin.name],
+        nodes: [],
+        refs: [],
+      };
+      const taxonomyRef = { name: taxonomy.name, slug: taxonomy.slug };
+      vi.mocked(getTaxonomies).mockResolvedValue([taxonomy]);
+      vi.mocked(getCategoryTaxonomies).mockResolvedValue([taxonomyRef]);
+      const hierarchy = await hierarchyWithSiblings([
+        { parent: rootGin, siblings: [category('Test sibling gin')] },
+      ]);
+
+      expect(
+        within(hierarchy).getByRole('link', { name: '1 sibling category' }),
+      ).toHaveAttribute('href', getTaxonomyUrl(taxonomyRef));
+    });
+
     it('names each parent when a multi-parent category has multiple sibling groups', async () => {
       const sibling = category('Test sibling gin');
       const broadSet = Array.from({ length: 12 }, (unused, index) =>
