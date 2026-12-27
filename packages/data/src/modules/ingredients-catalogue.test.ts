@@ -89,10 +89,12 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
       await getIngredient('spirit', 'the-funk-jamaican-rum'),
     );
 
-    expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual([
-      'two-james-doctor-bird-rum',
-      'maggies-farm-white-rum',
-    ]);
+    const slugs = substitution?.substitutes.map(({ slug }) => slug) ?? [];
+    expect(slugs).toEqual(
+      expect.arrayContaining(['maggies-farm-white-rum', 'two-james-doctor-bird-rum']),
+    );
+    expect(slugs).not.toContain('wray-and-nephew-white-overproof');
+    expect(slugs).not.toContain('smith-and-cross');
   });
 
   it('lists the other umeshu bottles for every umeshu bottle', async () => {

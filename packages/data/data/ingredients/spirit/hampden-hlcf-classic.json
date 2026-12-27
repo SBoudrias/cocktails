@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Hampden HLCF Classic",
   "type": "spirit",
-  "categories": ["Pot still lightly aged overproof rum"]
+  "categories": ["Pot still lightly aged overproof rum", "Jamaican rum (moderately aged)"]
 }
