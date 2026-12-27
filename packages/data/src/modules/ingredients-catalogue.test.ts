@@ -58,15 +58,15 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
     expect(relatedSlugs).not.toContain('black-blended-rum');
   });
 
-  it('shows the pot still lightly aged overproof shelf for Smith & Cross', async () => {
-    // Smith & Cross declares Pot still lightly aged overproof rum: the other
-    // members are the high-strength pot still rums, Hampden's and the
-    // Jamaican white overproofs.
+  it('shows the pot still lightly aged overproof and aged Jamaican shelves for Smith & Cross', async () => {
+    // Smith & Cross declares Pot still lightly aged overproof rum (7 other
+    // members) and Jamaican rum (moderately aged) (14 additional members):
+    // every member of both supplies the primary list (21 bottles total).
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'smith-and-cross'),
     );
 
-    const otherMembers = [
+    const potStillOverproofMembers = [
       'hampden-estate-rum-fire',
       'hampden-hlcf-classic',
       'maggies-farm-queens-share-rum',
@@ -75,22 +75,22 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
       'worthy-park-overproof',
       'wray-and-nephew-white-overproof',
     ];
-    expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual(
-      expect.arrayContaining(otherMembers),
-    );
-    expect(substitution?.substitutes).toHaveLength(otherMembers.length);
+    const substituteSlugs = substitution?.substitutes.map(({ slug }) => slug);
+    expect(substituteSlugs).toEqual(expect.arrayContaining(potStillOverproofMembers));
+    expect(substituteSlugs).toContain('appleton-signature');
+    expect(substituteSlugs).toContain('two-james-doctor-bird-rum');
+    expect(substitution?.substitutes).toHaveLength(21);
   });
 
   it('keeps the overproof bottles off the plain pot still lightly aged shelf', async () => {
-    // The Funk shares Pot still lightly aged rum with the other light pot
-    // still rums; the high-strength ones sit one class over, in Pot still
-    // lightly aged overproof rum.
+    // The Funk shares Pot still lightly aged rum with the other unaged/light
+    // pot still rum (Maggie's Farm White); Doctor Bird sits in Pot still aged
+    // rum and the high-strength ones sit in Pot still lightly aged overproof rum.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'the-funk-jamaican-rum'),
     );
 
     expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual([
-      'two-james-doctor-bird-rum',
       'maggies-farm-white-rum',
     ]);
   });

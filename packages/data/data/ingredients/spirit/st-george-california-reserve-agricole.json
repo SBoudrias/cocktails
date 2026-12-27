@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "St. George California Reserve Agricole",
   "type": "spirit",
-  "categories": ["Cane pot still aged rum"],
+  "categories": ["Cane pot still aged rum", "Aged cane juice rum"],
   "refs": [
     {
       "type": "website",

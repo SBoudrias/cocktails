@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Damoiseau VSOP Rhum",
   "type": "spirit",
-  "categories": ["Cane coffey still aged rum"]
+  "categories": ["Cane coffey still aged rum", "Aged cane juice rum"]
 }

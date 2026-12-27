@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Barbancourt 110 Haitian Proof",
   "type": "spirit",
-  "categories": ["Cane pot still unaged rum"]
+  "categories": ["Cane pot still unaged rum", "Cane juice rum (unaged)"]
 }

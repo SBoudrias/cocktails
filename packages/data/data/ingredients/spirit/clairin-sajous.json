@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Clairin Sajous",
   "type": "spirit",
-  "categories": ["Cane pot still unaged rum"]
+  "categories": ["Cane pot still unaged rum", "Cane juice rum (unaged)"]
 }

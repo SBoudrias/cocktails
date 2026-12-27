@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Capovilla Rhum Libération 2010",
   "type": "spirit",
-  "categories": ["Cane pot still aged rum"],
+  "categories": ["Cane pot still aged rum", "Aged cane juice rum"],
   "refs": [
     {
       "type": "website",

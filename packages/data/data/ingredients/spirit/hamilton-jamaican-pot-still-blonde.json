@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Hamilton Jamaican Pot Still Blonde",
   "type": "spirit",
-  "categories": ["Blended lightly aged rum (Jamaica)"]
+  "categories": ["Blended lightly aged rum (Jamaica)", "Jamaican rum (moderately aged)"]
 }

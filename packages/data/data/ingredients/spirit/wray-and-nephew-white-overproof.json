@@ -2,5 +2,8 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Wray & Nephew white overproof",
   "type": "spirit",
-  "categories": ["Pot still lightly aged overproof rum"]
+  "categories": [
+    "Pot still lightly aged overproof rum",
+    "Jamaican overproof rum (unaged)"
+  ]
 }

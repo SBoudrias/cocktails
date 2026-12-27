@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Smith & Cross",
   "type": "spirit",
-  "categories": ["Pot still lightly aged overproof rum"]
+  "categories": ["Pot still lightly aged overproof rum", "Jamaican rum (moderately aged)"]
 }

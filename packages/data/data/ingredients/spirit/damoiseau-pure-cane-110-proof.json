@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Damoiseau Pure Cane 110 Proof",
   "type": "spirit",
-  "categories": ["Cane pot still unaged rum"]
+  "categories": ["Cane pot still unaged rum", "Cane juice rum (unaged)"]
 }

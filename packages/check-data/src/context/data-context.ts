@@ -9,9 +9,17 @@ import {
   type RecipeAttributions,
 } from '../checks/report/missing-entities.ts';
 import type { TaxonomyLike } from '../checks/report/taxonomies.ts';
+import {
+  parseTaxonomyParityExemptions,
+  type TaxonomyParityExemptions,
+} from '../checks/report/taxonomy-parity.ts';
 import { logger } from '../cli-util.ts';
 import { readDataFile } from '../infra/file-cache.ts';
-import { APPROVED_OVERLAPS_PATH, PACKAGE_ROOT } from '../infra/paths.ts';
+import {
+  APPROVED_OVERLAPS_PATH,
+  PACKAGE_ROOT,
+  TAXONOMY_PARITY_EXEMPTIONS_PATH,
+} from '../infra/paths.ts';
 import { report } from '../infra/report.ts';
 import { writeJSON } from '../infra/write-json.ts';
 import { normalizeCategoryCasing } from './category-casing.ts';
@@ -107,6 +115,9 @@ export interface DataContext {
   batchSizedServings: BatchSizedServing[];
   /** Taxonomy definitions, for the taxonomy check. */
   taxonomies: TaxonomyLike[];
+  /** Reviewed no-fit bottle exemptions, for the taxonomy parity check.
+   * `undefined` when the registry file failed to load or parse. */
+  taxonomyParityExemptions: TaxonomyParityExemptions | undefined;
 }
 
 /** The single shared context; every check imports this object. */
@@ -133,6 +144,7 @@ export const ctx: DataContext = {
   referencedIngredientSlugs: new Set<string>(),
   batchSizedServings: [],
   taxonomies: [],
+  taxonomyParityExemptions: undefined,
 };
 
 /**
@@ -168,6 +180,7 @@ export async function loadContext(): Promise<void> {
     categoryFiles,
     ingredientFilesList,
     approvedOverlapsRaw,
+    taxonomyParityExemptionsRaw,
   ] = await Promise.all([
     fs.readdir(path.join(PACKAGE_ROOT, 'data/recipes/youtube-channel'), {
       withFileTypes: true,
@@ -180,6 +193,10 @@ export async function loadContext(): Promise<void> {
     Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/categories/*.json'))),
     Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/ingredients/**/*.json'))),
     fs.readFile(APPROVED_OVERLAPS_PATH, 'utf8').then(
+      (content) => ({ ok: true as const, content }),
+      (error: unknown) => ({ ok: false as const, error }),
+    ),
+    fs.readFile(TAXONOMY_PARITY_EXEMPTIONS_PATH, 'utf8').then(
       (content) => ({ ok: true as const, content }),
       (error: unknown) => ({ ok: false as const, error }),
     ),
@@ -325,6 +342,23 @@ export async function loadContext(): Promise<void> {
     ctx.approvedOverlaps = JSON.parse(approvedOverlapsRaw.content);
   } catch (error) {
     report.fail(`Could not read approved overlaps registry: ${(error as Error).message}`);
+  }
+
+  // Reviewed no-fit bottle exemptions for sibling taxonomy parity. Loaded from
+  // packages/data/taxonomy-parity-exemptions.json.
+  try {
+    if (!taxonomyParityExemptionsRaw.ok) throw taxonomyParityExemptionsRaw.error;
+    const parsed = parseTaxonomyParityExemptions(
+      JSON.parse(taxonomyParityExemptionsRaw.content),
+    );
+    if (!parsed.ok) {
+      report.fail(`Invalid taxonomy parity exemptions registry: ${parsed.error}`);
+    } else {
+      ctx.taxonomyParityExemptions = parsed.exemptions;
+    }
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    report.fail(`Could not read taxonomy parity exemptions registry: ${message}`);
   }
 
   ctx.ingredientNames = ingredients.map((ingredient) => ingredient.name);
