@@ -56,13 +56,30 @@
   ],
   "instructions": [
     "Let the hot chocolate rest until cold.",
-    "Top with milk foam: 2 oz whole milk, 1 tbsp powdered sugar, 1-2 Dashes of vanilla extract. Wip until frothy."
+    "Top with milk foam: 2 oz whole milk, 1 tbsp powdered sugar, 1-2 Dashes of vanilla extract. Wip until frothy.",
+    "Make and Drink uses Scrappy's Fire Tincture in place of the Firewater Bitters, and 2% milk with vanilla extract and powdered sugar for the cold foam."
+  ],
+  "attributions": [
+    {
+      "relation": "recipe author",
+      "source": "Judson Sherman-Rose"
+    },
+    {
+      "relation": "bar",
+      "source": "Broken Shaker",
+      "location": "Chicago, IL"
+    }
   ],
   "refs": [
     {
       "type": "youtube",
       "videoId": "nzydMhulR-s",
       "channel": "educated-barfly"
+    },
+    {
+      "type": "youtube",
+      "videoId": "ubvdWAISRTo",
+      "channel": "make-and-drink"
     }
   ]
 }

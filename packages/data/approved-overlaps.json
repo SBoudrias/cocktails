@@ -1,6 +1,12 @@
 {
   "author": ["carey jenkins", "trey jenkins"],
-  "bar": ["death & co", "don the beachcomber", "kon-tiki", "kon-tiki restaurant"],
+  "bar": [
+    "broken shaker",
+    "death & co",
+    "don the beachcomber",
+    "kon-tiki",
+    "kon-tiki restaurant"
+  ],
   "ingredient": [
     "almond bitters",
     "almond butter",

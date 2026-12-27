@@ -70,6 +70,12 @@
       "type": "youtube",
       "videoId": "0Ztb8t9jsz0",
       "channel": "educated-barfly"
+    },
+    {
+      "type": "youtube",
+      "videoId": "YZK2fZj9srU",
+      "channel": "educated-barfly",
+      "start": 376
     }
   ]
 }
