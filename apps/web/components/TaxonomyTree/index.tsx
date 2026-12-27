@@ -19,10 +19,10 @@ export type TaxonomyTreeItem = {
 };
 
 /**
- * One section of the taxonomy tree: a sticky header over a single `.surface`
- * block of node boxes. When `category` is set (a covered category like Rum,
- * Tequila, Mezcal, or Whiskey), the header's right edge links to that
- * category page with its bottle count; otherwise the right edge stays empty.
+ * One section of the taxonomy tree: a sticky header over its block of node
+ * boxes. When `category` is set (a covered category like Rum, Tequila,
+ * Mezcal, or Whiskey), the header's right edge links to that category page
+ * with its bottle count; otherwise the right edge stays empty.
  */
 export type TaxonomyTreeSection = {
   title: string;
@@ -131,8 +131,10 @@ function TaxonomyNode({
 }
 
 /**
- * One section of the tree: a native sticky group header over a single
- * full-width surface block of node boxes — the app's grouped-list shape.
+ * One section of the tree: a sticky group header over its block of node
+ * boxes. The boxes carry the grouping, so they sit straight on the page with
+ * no panel behind them; the header wears the app's glass while it is stuck
+ * and reads as the group's heading in flow.
  *
  * The header is a covered category (its own page one tap away, with the
  * bottles its subtree holds) or, for a flat taxonomy, the whole list's
@@ -166,7 +168,9 @@ function TreeSection({
             {right}
           </span>
         </StickyGroupHeader>
-        <div className="flex flex-col gap-1.5 surface p-2">
+        {/* The boxes are the group's frame: no panel of their own, just the
+            page inset matching the cards above and below. */}
+        <div className="flex flex-col gap-1.5 px-2">
           {items.map((item) => (
             <TaxonomyNode
               key={item.category.slug}
@@ -203,7 +207,7 @@ function SectionCategoryLink({
 
 /**
  * A taxonomy's own hierarchy, one category per box linking to its category
- * page with its bottle count: one StickyGroupHeader + `.surface` block per
+ * page with its bottle count: one sticky header and block of node boxes per
  * covered category (e.g. Rum on Smuggler's Cove, Tequila & Mezcal on Agave),
  * or a single fallback section when no cover is declared. A box with
  * subcategories anchors a branch: they hang below it on a hairline rail, the

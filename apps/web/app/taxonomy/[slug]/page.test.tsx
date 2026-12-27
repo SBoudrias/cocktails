@@ -160,7 +160,7 @@ const flatTaxonomy: Taxonomy = {
 };
 
 // A taxonomy nested three levels deep — a shape no taxonomy in the data
-// takes yet: its leaves step in inside their section's surface block.
+// takes yet: its leaves step in off their parent's branch.
 const deepMeta = category('Test deep meta', { parents: [cover] });
 const deepMid = category('Test deep mid', { parents: [deepMeta] });
 const deepLeaf = category('Test deep leaf', { parents: [deepMid] });
@@ -510,6 +510,23 @@ describe('TaxonomyPage', () => {
   });
 
   describe('hierarchy', () => {
+    it('lays the node boxes straight on the page, one column per section', async () => {
+      await setupApp(await getTaxonomyPage(taxonomy.slug));
+
+      const rumGroup = screen.getByRole('group', { name: cover.name });
+      const molassesLink = rowLink(
+        rumGroup,
+        molasses,
+        agedBlendMembers.length + columnStillMembers.length,
+      );
+
+      // The boxes carry the grouping: no surface panel behind them.
+      expect(rumGroup.querySelector('.surface')).toBeNull();
+      expect(molassesLink.closest('.surface')).toBeNull();
+      // Siblings in one column, spaced by the gap that separates the boxes.
+      expect(molassesLink.closest('.flex.flex-col.gap-1\\.5')).not.toBeNull();
+    });
+
     it('sections a single-cover taxonomy by its cover and steps 3rd-level categories in under their meta-category', async () => {
       await setupApp(await getTaxonomyPage(taxonomy.slug));
 
@@ -527,9 +544,9 @@ describe('TaxonomyPage', () => {
         screen.queryByRole('group', { name: freshCane.name }),
       ).not.toBeInTheDocument();
 
-      // The meta-categories sit at the top of the section's surface block as
+      // The meta-categories sit at the top of the section's box column as
       // parent boxes, and each one's child styles hang off its own branch —
-      // the same surface block, one rail generation in.
+      // one rail generation in, straight on the page.
       const molassesCount = agedBlendMembers.length + columnStillMembers.length;
       const molassesLink = rowLink(rumGroup, molasses, molassesCount);
       const freshCaneLink = rowLink(rumGroup, freshCane, agricoleMembers.length);
@@ -552,7 +569,6 @@ describe('TaxonomyPage', () => {
         expect(molassesBranch).toContainElement(childLink);
         // A leaf box stays quiet: it anchors no branch of its own.
         expect(childLink).not.toHaveClass('bg-primary/8');
-        expect(childLink.closest('.surface')).toBe(molassesLink.closest('.surface'));
       }
       // A populated leaf's frame is quiet; an empty one steps back further.
       expect(agedBlendLink).toHaveClass('border-border/70');
@@ -616,7 +632,7 @@ describe('TaxonomyPage', () => {
       expect(within(group).queryByRole('list')).not.toBeInTheDocument();
     });
 
-    it('steps deeper generations in per level inside the same surface block', async () => {
+    it("steps deeper generations in per level on the section's box column", async () => {
       await setupApp(await getTaxonomyPage(deepTaxonomy.slug));
 
       const group = screen.getByRole('group', { name: cover.name });
@@ -637,10 +653,10 @@ describe('TaxonomyPage', () => {
         midLink.compareDocumentPosition(leafLink) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
 
-      // Every generation lives in the one surface block: the step is a leading
-      // icon and padding, never a second surface.
-      expect(midLink.closest('.surface')).toBe(metaLink.closest('.surface'));
-      expect(leafLink.closest('.surface')).toBe(metaLink.closest('.surface'));
+      // Every generation lives in the section's one column of boxes: the step
+      // is a rail generation, never a panel of its own.
+      expect(midLink.closest('.surface')).toBeNull();
+      expect(leafLink.closest('.surface')).toBeNull();
     });
 
     it('nests subcategories outside the taxonomy recursively after native taxonomy children', async () => {
@@ -696,16 +712,14 @@ describe('TaxonomyPage', () => {
       ).toBeTruthy();
 
       // Depth-2 external variants hang off the aged blend's own branch, and a
-      // depth-3 recursive grandchild off theirs, all inside the same surface.
+      // depth-3 recursive grandchild off theirs, all straight on the page.
       const agedBlendBranch = subcategories(molassesBranch, agedBlend);
       expect(agedBlendBranch).toContainElement(barbadosLink);
       expect(agedBlendBranch).toContainElement(jamaicaLink);
       expect(subcategories(agedBlendBranch, jamaicaVariant)).toContainElement(
         jamaicaOverproofLink,
       );
-      expect(jamaicaOverproofLink.closest('.surface')).toBe(
-        agedBlendLink.closest('.surface'),
-      );
+      expect(jamaicaOverproofLink.closest('.surface')).toBeNull();
 
       // Parent boxes take the anchor tint while leaf boxes stay quiet.
       expect(agedBlendLink).toHaveClass('bg-primary/8');
@@ -865,7 +879,7 @@ describe('TaxonomyPage', () => {
       const blancoBranch = subcategories(tequilaGroup, tequilaBlanco);
       expect(blancoBranch).toContainElement(ancestralLink);
       expect(blancoBranch).toContainElement(highProofLink);
-      expect(ancestralLink.closest('.surface')).toBe(blancoLink.closest('.surface'));
+      expect(ancestralLink.closest('.surface')).toBeNull();
       expect(
         blancoLink.compareDocumentPosition(ancestralLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
@@ -914,7 +928,6 @@ describe('TaxonomyPage', () => {
       // with its subcategory hanging off it.
       expect(blancoLink).toHaveClass('bg-primary/8');
       expect(subcategories(group, tequilaBlanco)).toContainElement(ancestralLink);
-      expect(ancestralLink.closest('.surface')).toBe(blancoLink.closest('.surface'));
     });
   });
 
