@@ -46,7 +46,7 @@
       }
     },
     {
-      "name": "Blended lightly aged rum (Jamaica)",
+      "name": "Lightly aged and filtered rum",
       "type": "category",
       "quantity": {
         "amount": 0.5,
@@ -54,7 +54,7 @@
       }
     },
     {
-      "name": "Blended aged rum (Jamaica)",
+      "name": "Jamaican rum (moderately aged)",
       "type": "category",
       "quantity": {
         "amount": 0.5,
@@ -62,7 +62,7 @@
       }
     },
     {
-      "name": "Pot still lightly aged rum",
+      "name": "Jamaican overproof rum (unaged)",
       "type": "category",
       "quantity": {
         "amount": 1,

@@ -46,7 +46,7 @@
       }
     },
     {
-      "name": "Blended aged rum (Demerara)",
+      "name": "Demerara rum (moderately aged)",
       "type": "category",
       "quantity": {
         "amount": 0.5,
@@ -54,7 +54,7 @@
       }
     },
     {
-      "name": "Column still lightly aged rum",
+      "name": "Lightly aged and filtered rum",
       "type": "category",
       "quantity": {
         "amount": 1,

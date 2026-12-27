@@ -30,7 +30,7 @@
       }
     },
     {
-      "name": "Black pot still rum",
+      "name": "Jamaican rum (caramel forward)",
       "type": "category",
       "quantity": {
         "amount": 0.5,
@@ -38,7 +38,7 @@
       }
     },
     {
-      "name": "Blended aged rum (Jamaica)",
+      "name": "Jamaican rum (moderately aged)",
       "type": "category",
       "quantity": {
         "amount": 0.75,
@@ -46,7 +46,7 @@
       }
     },
     {
-      "name": "Column still lightly aged rum",
+      "name": "Lightly aged and filtered rum",
       "type": "category",
       "quantity": {
         "amount": 1,

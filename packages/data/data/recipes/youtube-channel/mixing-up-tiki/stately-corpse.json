@@ -54,7 +54,7 @@
       }
     },
     {
-      "name": "Black blended overproof rum",
+      "name": "Demerara rum (151 proof)",
       "type": "category",
       "quantity": {
         "amount": 0.75,
@@ -62,7 +62,7 @@
       }
     },
     {
-      "name": "Blended aged rum (Jamaica)",
+      "name": "Jamaican rum (moderately aged)",
       "type": "category",
       "quantity": {
         "amount": 0.75,
@@ -70,7 +70,7 @@
       }
     },
     {
-      "name": "Black pot still rum",
+      "name": "Jamaican rum (caramel forward)",
       "type": "category",
       "quantity": {
         "amount": 1,
