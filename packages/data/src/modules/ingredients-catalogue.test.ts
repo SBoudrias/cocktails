@@ -328,48 +328,45 @@ describe('getTaxonomyNodeCounts', () => {
     const counts = await getTaxonomyNodeCounts(await getTaxonomy('smugglers-cove'));
 
     // The meta-category counts its 9 child categories and their own
-    // children — the same number its category page shows. It maps to nothing
-    // in the other taxonomies: a group heading names no spirit class there.
+    // children — the same number its category page shows.
     expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(136);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
-    expect(counts.get('blended-aged-rum')).toBe(85);
-    expect(counts.get('blended-aged-rum-jamaica')).toBe(16);
-    expect(counts.get('blended-aged-rum-demerara')).toBe(12);
+    expect(counts.get('blended-aged-rum')).toBe(38);
+    expect(counts.get('blended-aged-rum-jamaica')).toBe(7);
+    expect(counts.get('blended-aged-rum-demerara')).toBe(4);
     expect(counts.get('pot-still-lightly-aged-overproof-rum')).toBe(8);
   });
 
-  it('counts the bottles of the classes a node maps to in the other taxonomies', async () => {
+  it('counts the bottles filed under each node, not the classes it maps to', async () => {
     const counts = await getTaxonomyNodeCounts(await getTaxonomy('minimalist-tiki'));
 
-    // The bottles tagged with a Minimalist Tiki class, plus those of the
-    // Smuggler's Cove classes its node maps to.
+    // The bottles tagged with a Minimalist Tiki class, matching what the
+    // category's own page lists: Smuggler's Cove's bottles never count here.
     expect(counts.size).toBe(10);
-    expect(counts.get('moderately-aged-rum')).toBe(75);
-    expect(counts.get('demerara-rum-151-proof')).toBe(8);
+    expect(counts.get('moderately-aged-rum')).toBe(57);
+    expect(counts.get('demerara-rum-151-proof')).toBe(4);
     expect(counts.get('jamaican-rum-moderately-aged')).toBe(16);
-    expect(counts.get('jamaican-overproof-rum-unaged')).toBe(11);
+    expect(counts.get('jamaican-overproof-rum-unaged')).toBe(5);
   });
 
-  it('counts a bottle its own class and a mapped class both hold once', async () => {
+  it('leaves out the bottles of the classes a node maps to', async () => {
     // Coruba declares Black blended rum's own class and Minimalist Tiki's
-    // Jamaican rum (caramel forward), one of the classes Black blended rum
-    // maps to: the node counts it once, whatever its classes it reaches it
-    // through.
+    // Jamaican rum (caramel forward), one of the classes it maps to: the row
+    // counts the 13 bottles filed under Black blended rum, so it says the
+    // same number the category's page lists.
     const counts = await getTaxonomyNodeCounts(await getTaxonomy('smugglers-cove'));
-    const category = await getCategory('black-blended-rum');
-    const own = await getIngredientsForCategory(category);
+    const own = await getIngredientsForCategory(await getCategory('black-blended-rum'));
     const mappedLists = await Promise.all(
-      (await getMappedCategories(category)).flatMap(({ categories }) =>
-        categories.map((mappedCategory) => getIngredientsForCategory(mappedCategory)),
+      (await getMappedCategories(await getCategory('black-blended-rum'))).flatMap(
+        ({ categories }) =>
+          categories.map((mappedCategory) => getIngredientsForCategory(mappedCategory)),
       ),
     );
-    const lists = [...own, ...mappedLists.flat()];
-    const union = new Set(lists.map(({ slug }) => slug));
 
-    // The bottle sits in more than one of the node's lists, and the node's
-    // count is the union's size.
-    expect(lists.filter(({ slug }) => slug === 'coruba').length).toBeGreaterThan(1);
-    expect(counts.get('black-blended-rum')).toBe(union.size);
+    expect(own.map(({ slug }) => slug)).toContain('coruba');
+    expect(mappedLists.flat().map(({ slug }) => slug)).toContain('el-dorado-12-year');
+    expect(counts.get('black-blended-rum')).toBe(own.length);
+    expect(counts.get('black-blended-rum')).toBe(13);
   });
 });
 

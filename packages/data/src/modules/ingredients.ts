@@ -124,8 +124,10 @@ export const getIngredientPerCategories = memo(
  * descendant, like the category page's "Subcategories of ..." list — each
  * once. Ordered by how many recipes reference each bottle (most-used first —
  * the common bottles lead as recommendations), ties broken alphabetically.
+ * The classes other taxonomies' `mapsTo` entries name for it stay out: those
+ * belong to the substitution options, not to the category's own bottles.
  */
-const getOwnIngredientsForCategory = memo(
+export const getIngredientsForCategory = memo(
   async (category: Category): Promise<RootIngredient[]> => {
     const ingredientsByCategories = await getIngredientPerCategories();
     const childCategories = await getChildCategories(category);
@@ -144,49 +146,11 @@ const getOwnIngredientsForCategory = memo(
   (category) => category.slug,
 );
 
-/** A category's own bottle list: the ones filed in it or its child categories. */
-export const getIngredientsForCategory = async (
-  category: Category,
-): Promise<RootIngredient[]> => getOwnIngredientsForCategory(category);
-
 /**
- * The bottles a taxonomy node lists: the ones its own hierarchy holds
- * (getOwnIngredientsForCategory, so a meta-category carries its whole
- * subtree) plus, when a taxonomy node defines it, the bottles of the
- * categories its taxonomy's `mapsTo` block names for it in the other
- * taxonomies. A mapped category adds its own members only, never its own
- * mappings. Each bottle once, most-used first.
- */
-const getTaxonomyNodeBottles = memo(
-  async (category: Category): Promise<RootIngredient[]> => {
-    const own = await getOwnIngredientsForCategory(category);
-    const mappings = await getMappedCategories(category);
-    if (mappings.length === 0) return own;
-
-    const mapped = await Promise.all(
-      mappings.flatMap(({ categories }) =>
-        categories.map((mappedCategory) => getOwnIngredientsForCategory(mappedCategory)),
-      ),
-    );
-
-    const bottleSlugs = new Set<string>();
-    return [...own, ...mapped.flat()]
-      .filter(({ slug }) => {
-        const isUnique = !bottleSlugs.has(slug);
-        bottleSlugs.add(slug);
-        return isUnique;
-      })
-      .toSorted(byRecipeCountThenName(await getIngredientRecipeCounts()));
-  },
-  (category) => category.slug,
-);
-
-/**
- * The member bottles of each node of a taxonomy, keyed by node slug: what
- * getTaxonomyNodeBottles gives its category, so a meta-category carries its
- * whole subtree and a node also carries the bottles of the classes other
- * taxonomies' mappings name for it. Shared by the tree's counts and the
- * taxonomy's bottle list.
+ * The member bottles of each node of a taxonomy, keyed by node slug: the
+ * bottles filed under it or its child categories (getIngredientsForCategory),
+ * so a meta-category carries its whole subtree. Shared by the tree's counts
+ * and the taxonomy's bottle list.
  */
 const getTaxonomyNodeMembers = memo(
   async (taxonomy: Taxonomy): Promise<Map<string, RootIngredient[]>> =>
@@ -196,7 +160,7 @@ const getTaxonomyNodeMembers = memo(
           async (node) =>
             [
               node.slug,
-              await getTaxonomyNodeBottles(await getCategory(node.slug)),
+              await getIngredientsForCategory(await getCategory(node.slug)),
             ] as const,
         ),
       ),
@@ -224,10 +188,9 @@ export async function getCategoryBottleCounts(
 }
 
 /**
- * The bottle count each node of a taxonomy lists, keyed by node slug — the
- * size of the node's own bottles plus the bottles of the classes the other
- * taxonomies' mappings name for it, so a meta-category counts its whole
- * subtree.
+ * The bottle count each node of a taxonomy holds, keyed by node slug — the
+ * size of getIngredientsForCategory(node), so a meta-category counts its whole
+ * subtree and the row says the same number the category's page shows.
  */
 export async function getTaxonomyNodeCounts(
   taxonomy: Taxonomy,
@@ -237,7 +200,7 @@ export async function getTaxonomyNodeCounts(
 }
 
 /**
- * Every bottle a taxonomy classifies: the union of its nodes' members
+ * Every bottle a taxonomy classifies: the union of its nodes' own bottles
  * (getIngredientsForCategory, so a meta-category brings its whole subtree),
  * each bottle once however many nodes hold it, most-used first.
  */
@@ -317,7 +280,7 @@ async function findTaxonomySubstitutions(
       for (const mappedCategory of categories) {
         if (declaredSlugs.has(mappedCategory.slug)) continue;
 
-        const members = await getOwnIngredientsForCategory(mappedCategory);
+        const members = await getIngredientsForCategory(mappedCategory);
         if (members.length > 0) {
           for (const bottle of members) {
             if (bottle.slug === ingredient.slug || group.seen.bottles.has(bottle.slug)) {
