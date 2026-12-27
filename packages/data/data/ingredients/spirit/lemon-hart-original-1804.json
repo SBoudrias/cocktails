@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Lemon Hart Original 1804",
+  "type": "spirit",
+  "categories": ["Blended aged rum (Demerara)", "Demerara rum (moderately aged)"]
+}

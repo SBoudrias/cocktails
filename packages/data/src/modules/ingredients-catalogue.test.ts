@@ -23,7 +23,6 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
       expect.arrayContaining([
         'appleton-21',
         'appleton-8',
-        'hamilton-jamaican-pot-still-gold',
         'hampden-estate-46',
         'planteray-2000-jamaican-rum',
         'worthy-park-single-estate',
@@ -83,14 +82,16 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
   });
 
   it('keeps the overproof bottles off the plain pot still lightly aged shelf', async () => {
-    // The Funk shares Pot still lightly aged rum with the other unaged/light
-    // pot still rum (Maggie's Farm White); Doctor Bird sits in Pot still aged
-    // rum and the high-strength ones sit in Pot still lightly aged overproof rum.
+    // The Funk shares Pot still lightly aged rum with the other pot still
+    // rums that are only lightly aged (Maggie's Farm White, Hamilton Jamaican
+    // Pot Still Gold); Doctor Bird sits in Pot still aged rum and the
+    // high-strength ones sit in Pot still lightly aged overproof rum.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'the-funk-jamaican-rum'),
     );
 
     expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual([
+      'hamilton-jamaican-pot-still-gold',
       'maggies-farm-white-rum',
     ]);
   });
