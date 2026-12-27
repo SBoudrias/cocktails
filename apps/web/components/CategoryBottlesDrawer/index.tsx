@@ -56,7 +56,7 @@ export function CategoryBottlesTrigger({
           aria-hidden="true"
           className="size-2 shrink-0 rounded-full bg-(--primary-light)"
         />
-        <span className="min-w-0 flex-1 text-sm font-semibold whitespace-normal wrap-anywhere text-foreground">
+        <span className="min-w-0 flex-1 text-sm font-semibold wrap-anywhere whitespace-normal text-foreground">
           {name}
         </span>
       </span>

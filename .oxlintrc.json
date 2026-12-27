@@ -230,7 +230,7 @@
     "tailwindcss/no-deprecated-classes": "warn",
     "tailwindcss/enforce-canonical": "warn",
     "tailwindcss/enforce-negative-arbitrary-values": "warn",
-    "tailwindcss/enforce-sort-order": "warn",
+    "tailwindcss/enforce-sort-order": "error",
     "tailwindcss/consistent-variant-order": "warn",
     "tailwindcss/enforce-consistent-important-position": "warn",
     "tailwindcss/enforce-consistent-variable-syntax": "warn",

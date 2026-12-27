@@ -91,7 +91,7 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
         <Link
           key={taxonomy.slug}
           href={getTaxonomyUrl(taxonomy)}
-          className="inline-flex max-w-full min-w-0 items-center gap-1 wrap-anywhere text-xs font-medium text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex max-w-full min-w-0 items-center gap-1 text-xs font-medium wrap-anywhere text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
           <span className="min-w-0 wrap-anywhere">{taxonomy.name}</span>
@@ -130,7 +130,7 @@ function SiblingBox({
       {showConnector && <span aria-hidden="true" className={hairlineArmClass} />}
       <Link
         href={taxonomy ? getTaxonomyUrl(taxonomy) : getCategoryUrl(parent)}
-        className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 wrap-anywhere rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs wrap-anywhere text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <span className="min-w-0 wrap-anywhere">
           {siblingCount} sibling {siblingCount === 1 ? 'category' : 'categories'}
@@ -215,7 +215,7 @@ function TreeHierarchyCard({
         <span aria-hidden="true" className={cn(hairlineArmClass, 'mt-4')} />
         <Link
           href={getCategoryUrl(child)}
-          className="flex min-w-0 flex-1 items-center gap-2 wrap-anywhere rounded-md px-1.5 py-2 text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-2 text-sm wrap-anywhere transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span
             className={cn(
