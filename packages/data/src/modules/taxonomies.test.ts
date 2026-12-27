@@ -438,6 +438,9 @@ describe('the brandy taxonomy', () => {
         "Brandy (grapes)",
         "Unaged grape brandy",
         "Pisco",
+        "Peruvian pisco",
+        "Chilean pisco",
+        "Aged pisco",
         "Eau-de-vie de raisin",
         "Blanche Armagnac",
         "Grape marc brandy",
@@ -445,13 +448,15 @@ describe('the brandy taxonomy', () => {
         "Fruit brandy",
         "Apple brandy",
         "Calvados",
-        "Brandy (apple)",
+        "Applejack",
         "Pear brandy",
         "Plum brandy",
         "Cherry brandy",
         "Raspberry brandy",
         "Apricot brandy",
-        "Other fruit brandy",
+        "Peach brandy",
+        "Mango brandy",
+        "Guava brandy",
         "Botanical eau-de-vie",
       ]
     `);
@@ -468,7 +473,7 @@ describe('the brandy taxonomy', () => {
         ],
         "Apple brandy": [
           "Calvados",
-          "Brandy (apple)",
+          "Applejack",
         ],
         "Brandy": [
           "Grape brandy",
@@ -483,7 +488,9 @@ describe('the brandy taxonomy', () => {
           "Cherry brandy",
           "Raspberry brandy",
           "Apricot brandy",
-          "Other fruit brandy",
+          "Peach brandy",
+          "Mango brandy",
+          "Guava brandy",
         ],
         "Grape brandy": [
           "Aged grape brandy",
@@ -491,6 +498,11 @@ describe('the brandy taxonomy', () => {
         ],
         "Grape marc brandy": [
           "Grappa",
+        ],
+        "Pisco": [
+          "Peruvian pisco",
+          "Chilean pisco",
+          "Aged pisco",
         ],
         "Unaged grape brandy": [
           "Pisco",
@@ -504,8 +516,14 @@ describe('the brandy taxonomy', () => {
   it('keeps the aged and unaged grape brandies apart and the marc in its own family', () => {
     expect(parentOf('Unaged grape brandy')).toBe('Grape brandy');
     expect(parentOf('Grappa')).toBe('Grape marc brandy');
-    expect(parentOf('Brandy (apple)')).toBe('Apple brandy');
+    expect(parentOf('Applejack')).toBe('Apple brandy');
     expect(parentOf('Botanical eau-de-vie')).toBe('Brandy');
+  });
+
+  it('carries the pisco country splits as nodes under Pisco', () => {
+    expect(parentOf('Peruvian pisco')).toBe('Pisco');
+    expect(parentOf('Chilean pisco')).toBe('Pisco');
+    expect(parentOf('Aged pisco')).toBe('Pisco');
   });
 
   it('marks the branches that do not substitute for each other', () => {

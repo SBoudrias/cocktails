@@ -4,9 +4,9 @@
   "description": "Brandy by fruit base and the swap a bartender makes: grape brandy aged, unaged or from the marc, apple brandy, the other fruit eau-de-vie and the botanical ones. The definitions draw on Regulation (EU) 2019/787 Annex I, the appellation rules for cognac, armagnac, calvados and pisco, and Anders Erickson’s brandy guide.",
   "refs": [
     {
+      "channel": "anders-erickson",
       "type": "youtube",
-      "videoId": "Am15pGrhuiM",
-      "channel": "anders-erickson"
+      "videoId": "Am15pGrhuiM"
     }
   ],
   "covers": ["Brandy"],
@@ -57,8 +57,26 @@
     {
       "name": "Pisco",
       "categoryType": "spirit",
-      "description": "Grape brandy from Peru and Chile, distilled from fresh must and bottled unaged. The Pisco Sour is the reason to keep it.",
+      "description": "Grape brandy from Peru and Chile, distilled from fresh grape must. Peruvian pisco is bottled at strength and stays bright; Chilean is rounder. The Pisco Sour is the reason to keep it.",
       "parents": ["Unaged grape brandy"]
+    },
+    {
+      "name": "Peruvian pisco",
+      "categoryType": "spirit",
+      "description": "Grape brandy from Peru’s coastal valleys, pot-distilled from fresh must and bottled at distillation strength with no water added. Acholado — a blend of grape varieties — and single-variety Quebranta both show here: bright, floral, and the classic base for a Pisco Sour.",
+      "parents": ["Pisco"]
+    },
+    {
+      "name": "Chilean pisco",
+      "categoryType": "spirit",
+      "description": "Grape brandy from Chile’s Atacama and Coquimbo valleys, muscat-led and rounder than the Peruvian style, with softer, sweeter fruit. El Gobernador, Kappa and Waqar here.",
+      "parents": ["Pisco"]
+    },
+    {
+      "name": "Aged pisco",
+      "categoryType": "spirit",
+      "description": "Pisco given time in wood, which turns it amber and adds a vanilla-soft roundness. Alto del Carmen’s Pisco Reservado here: a sipper, not the clear pisco a Pisco Sour wants.",
+      "parents": ["Pisco"]
     },
     {
       "name": "Eau-de-vie de raisin",
@@ -87,14 +105,14 @@
     {
       "name": "Fruit brandy",
       "categoryType": "spirit",
-      "description": "Brandy distilled from fruit other than grapes. Each fruit is its own flavor, so they keep apart: a pear brandy is no stand-in for a raspberry one.",
+      "description": "Brandy distilled from fruit other than grapes, one node per fruit. Each fruit is its own flavor, so they keep apart: a pear brandy is no stand-in for a raspberry one.",
       "parents": ["Brandy"],
       "substitutable": false
     },
     {
       "name": "Apple brandy",
       "categoryType": "spirit",
-      "description": "Brandy distilled from fermented apples: drier and more tannic than grape brandy, with baked-apple depth. The Jack Rose and Applejack Rabbit were built on it.",
+      "description": "Brandy distilled from fermented apples: drier and more tannic than grape brandy, with baked-apple depth. The American bottles live here — Laird’s Bonded, Clear Creek’s two, Copper & Kings, Rhine Hall — beside Cyril Zangs’ cider eau-de-vie, which is Norman and made outside the Calvados AOC. Calvados and applejack sit beneath. The Jack Rose and Applejack Rabbit were built on it.",
       "parents": ["Fruit brandy"]
     },
     {
@@ -104,9 +122,9 @@
       "parents": ["Apple brandy"]
     },
     {
-      "name": "Brandy (apple)",
+      "name": "Applejack",
       "categoryType": "spirit",
-      "description": "American apple brandy and applejack: Laird’s Bonded and Straight Applejack 86, Clear Creek, Copper & Kings, Rhine Hall, and Cyril Zangs’ cider eau-de-vie, which is Norman and made outside the Calvados AOC. Dry and apple-forward; a straight swap for calvados.",
+      "description": "Apple brandy in its oldest American form: cider distilled, and in the farmhouse way freeze-concentrated outdoors over winter. Laird’s Straight Applejack 86 is the bottle here — lighter and drier than the bonded apple brandy, and the pour a Jack Rose took in its day.",
       "parents": ["Apple brandy"]
     },
     {
@@ -140,9 +158,21 @@
       "parents": ["Fruit brandy"]
     },
     {
-      "name": "Other fruit brandy",
+      "name": "Peach brandy",
       "categoryType": "spirit",
-      "description": "Fruit eau-de-vie that stand alone for now: peach, mango and guava brandy. Each is its own fruit, so none stands in for another.",
+      "description": "Peach eau-de-vie, and the American colonial staple the Peach Brandy Cobbler was built on. Peach Street’s bottling here.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Mango brandy",
+      "categoryType": "spirit",
+      "description": "Mango eau-de-vie from Rhine Hall: ripe, resinous and tropical, used in small measure where a drink wants mango without the sugar of a liqueur.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Guava brandy",
+      "categoryType": "spirit",
+      "description": "Guava eau-de-vie from Rhine Hall: floral and pink-fruited, a drop-in where a drink wants tropical fruit without sweetness.",
       "parents": ["Fruit brandy"]
     },
     {
