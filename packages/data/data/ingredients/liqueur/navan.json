@@ -1,0 +1,14 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Navan",
+  "type": "liqueur",
+  "description": "Grand Marnier's cognac-based vanilla liqueur, flavoured with Madagascar vanilla beans (the name stands for Natural Vanilla). Launched 2004, discontinued in 2011.",
+  "categories": ["Vanilla liqueur"],
+  "refs": [
+    {
+      "type": "website",
+      "name": "Difford's Guide",
+      "url": "https://www.diffordsguide.com/beer-wine-spirits/1726/navan-by-grand-marnier"
+    }
+  ]
+}
