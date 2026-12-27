@@ -41,9 +41,12 @@ describe('getSubstitutesForIngredient on the real catalogue', () => {
         'worthy-park-single-estate',
       ]),
     );
-    // Lighter-aged Jamaican rums sit under the broader class, not this one.
+    // A lighter-aged Jamaican rum sits under the broader class, not this one:
+    // Rum-Bar Silver declares Blended lightly aged rum, not this bottle's
+    // class. (Smith & Cross does share a class — the Minimalist Tiki
+    // Jamaican rum (moderately aged) tag both bottles carry.)
     expect(substituteSlugs).not.toContain('rum-bar-silver');
-    expect(substituteSlugs).not.toContain('smith-and-cross');
+    expect(substituteSlugs).toContain('smith-and-cross');
     // Each bottle appears once, and the bottle itself never does.
     expect(new Set(substituteSlugs).size).toBe(substituteSlugs?.length);
     expect(substituteSlugs).not.toContain('appleton-12');
@@ -153,16 +156,16 @@ describe('getIngredientsForCategory', () => {
   });
 
   it('counts a bottle its own class and a mapped class both hold once', async () => {
-    // Coruba declares Black blended rum twice over in its history — as the
-    // Jamaican class and the blended one it folds into: its page lists it
-    // once, whatever the classes it reaches it through.
+    // Coruba declares Black blended rum's own class and Minimalist Tiki's
+    // Jamaican rum (caramel forward), one of the classes it maps to: its
+    // page lists it once, whatever the classes it reaches it through.
     const members = await getIngredientsForCategory(
       await getCategory('black-blended-rum'),
     );
     const memberSlugs = members.map(({ slug }) => slug);
 
     expect(memberSlugs.filter((slug) => slug === 'coruba')).toHaveLength(1);
-    expect(memberSlugs).toHaveLength(13);
+    expect(memberSlugs).toHaveLength(24);
   });
 });
 
@@ -185,33 +188,38 @@ describe('getCategoryBottleCounts', () => {
 });
 
 describe('getTaxonomySubstitutes', () => {
-  it('offers the mapped categories of the taxonomy mapping as options', async () => {
-    // Avua Amburana declares Smuggler's Cove's Aged cachaça: its mapping
-    // names Minimalist Tiki's Aged cane juice rum, which holds no bottle of
-    // its own, so the mapped category itself is the option — its count the
-    // bottles its page lists, the Smuggler's Cove classes it maps to.
+  it('offers the mapped bottles of the taxonomy mapping as options', async () => {
+    // Avua Amburana declares Minimalist Tiki's Aged cane juice rum as well as
+    // Smuggler's Cove's Aged cachaça: the Minimalist Tiki node maps into four
+    // Smuggler's Cove classes, each holding bottles of its own, so the options
+    // are their bottles.
     const options = await getTaxonomySubstitutes(
       await getIngredient('spirit', 'avua-amburana'),
     );
 
-    expect(options).toEqual([
-      {
-        taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
-        options: [
-          {
-            type: 'category',
-            category: expect.objectContaining({ slug: 'aged-cane-juice-rum' }),
-            bottleCount: 20,
-          },
-        ],
-      },
-    ]);
+    expect(options).toHaveLength(1);
+    expect(options[0]?.taxonomy).toEqual({
+      name: "Smuggler's Cove",
+      slug: 'smugglers-cove',
+    });
+    const slugs = (options[0]?.options ?? []).map((option) =>
+      option.type === 'bottle' ? option.bottle.slug : `category/${option.category.slug}`,
+    );
+    expect(slugs).toHaveLength(16);
+    expect(slugs).toEqual(
+      expect.arrayContaining([
+        'barbancourt-5-star',
+        'la-favorite-coeur-d-ambre',
+        'rhum-jm-vsop',
+      ]),
+    );
+    expect(slugs.every((slug) => !slug.startsWith('category/'))).toBe(true);
   });
 
   it('maps a node-defined category through its taxonomy file', async () => {
     // A bottle declaring Smuggler's Cove's Black blended rum takes the node's
-    // mapping from the taxonomy file — two Minimalist Tiki styles, which hold
-    // no bottle of their own.
+    // mapping from the taxonomy file — two Minimalist Tiki styles, each
+    // holding bottles from its own tagging.
     const ingredient = await getIngredient('spirit', 'el-dorado-15-year');
     const blackBlended = await getCategory('black-blended-rum');
 
@@ -221,33 +229,25 @@ describe('getTaxonomySubstitutes', () => {
       categories: [blackBlended],
     });
 
-    expect(options).toEqual([
-      {
-        taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
-        options: [
-          {
-            type: 'category',
-            category: expect.objectContaining({
-              slug: 'demerara-rum-moderately-aged',
-            }),
-            bottleCount: 3,
-          },
-          {
-            type: 'category',
-            category: expect.objectContaining({
-              slug: 'jamaican-rum-caramel-forward',
-            }),
-            bottleCount: 3,
-          },
-        ],
-      },
-    ]);
+    expect(options).toHaveLength(1);
+    expect(options[0]?.taxonomy).toEqual({
+      name: 'Minimalist Tiki',
+      slug: 'minimalist-tiki',
+    });
+    const slugs = (options[0]?.options ?? []).map((option) =>
+      option.type === 'bottle' ? option.bottle.slug : `category/${option.category.slug}`,
+    );
+    expect(slugs).toHaveLength(16);
+    expect(slugs).toEqual(
+      expect.arrayContaining(['coruba', 'hamilton-jamaican-pot-still-black']),
+    );
+    expect(slugs.every((slug) => !slug.startsWith('category/'))).toBe(true);
   });
 
-  it('offers the mapped classes as categories when they hold no bottle of their own', async () => {
+  it("merges the bottles of every mapped node a Smuggler's Cove class names", async () => {
     // Smuggler's Cove's Blended lightly aged rum maps into two Minimalist
-    // Tiki styles; Minimalist Tiki holds no bottle of its own, so each option
-    // is the category, its count the bottles its page lists.
+    // Tiki styles (Blended multi-region rum (clear), Lightly aged and
+    // filtered rum): their bottles merge into one list, each once.
     const ingredient = await getIngredient('spirit', 'avua-oak-cachaca');
     const blended = await getCategory('blended-lightly-aged-rum');
 
@@ -257,27 +257,19 @@ describe('getTaxonomySubstitutes', () => {
       categories: [blended],
     });
 
-    expect(options).toEqual([
-      {
-        taxonomy: { name: 'Minimalist Tiki', slug: 'minimalist-tiki' },
-        options: [
-          {
-            type: 'category',
-            category: expect.objectContaining({
-              slug: 'blended-multi-region-rum-clear',
-            }),
-            bottleCount: 24,
-          },
-          {
-            type: 'category',
-            category: expect.objectContaining({
-              slug: 'lightly-aged-and-filtered-rum',
-            }),
-            bottleCount: 24,
-          },
-        ],
-      },
-    ]);
+    expect(options).toHaveLength(1);
+    expect(options[0]?.taxonomy).toEqual({
+      name: 'Minimalist Tiki',
+      slug: 'minimalist-tiki',
+    });
+    const slugs = (options[0]?.options ?? []).map((option) =>
+      option.type === 'bottle' ? option.bottle.slug : `category/${option.category.slug}`,
+    );
+    expect(slugs).toHaveLength(27);
+    expect(slugs).toEqual(
+      expect.arrayContaining(['flor-de-cana-4-year', 'the-real-mc-coy-3-year']),
+    );
+    expect(new Set(slugs).size).toBe(slugs.length);
   });
 
   it('merges the bottles of the mapped nodes, most-used first, each once', async () => {
@@ -340,22 +332,22 @@ describe('getTaxonomyNodeCounts', () => {
     // in the other taxonomies: a group heading names no spirit class there.
     expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(135);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
-    expect(counts.get('blended-aged-rum')).toBe(37);
-    expect(counts.get('blended-aged-rum-jamaica')).toBe(7);
-    expect(counts.get('blended-aged-rum-demerara')).toBe(3);
+    expect(counts.get('blended-aged-rum')).toBe(84);
+    expect(counts.get('blended-aged-rum-jamaica')).toBe(16);
+    expect(counts.get('blended-aged-rum-demerara')).toBe(11);
     expect(counts.get('pot-still-lightly-aged-overproof-rum')).toBe(8);
   });
 
   it('counts the bottles of the classes a node maps to in the other taxonomies', async () => {
     const counts = await getTaxonomyNodeCounts(await getTaxonomy('minimalist-tiki'));
 
-    // Minimalist Tiki holds no bottle of its own: every number counts the
+    // The bottles tagged with a Minimalist Tiki class, plus those of the
     // Smuggler's Cove classes its node maps to.
     expect(counts.size).toBe(10);
-    expect(counts.get('moderately-aged-rum')).toBe(64);
+    expect(counts.get('moderately-aged-rum')).toBe(74);
     expect(counts.get('demerara-rum-151-proof')).toBe(8);
-    expect(counts.get('jamaican-rum-moderately-aged')).toBe(7);
-    expect(counts.get('jamaican-overproof-rum-unaged')).toBe(12);
+    expect(counts.get('jamaican-rum-moderately-aged')).toBe(16);
+    expect(counts.get('jamaican-overproof-rum-unaged')).toBe(11);
   });
 });
 
