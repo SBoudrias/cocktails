@@ -97,15 +97,25 @@ export async function getCategoryHierarchy(
   ]);
 
   const chains = ancestorChains(category);
-  const coverNames = new Set(allTaxonomies.flatMap((taxonomy) => taxonomy.covers ?? []));
-  const siblingGroups = rawSiblingGroups.map(({ parent, siblings }) => ({
-    parent,
-    siblingCount: siblings.length,
+  const siblingGroups = rawSiblingGroups.flatMap(({ parent, siblings }) => {
     // A category one level deep in the hierarchy has the top-level spirit
     // (Rum, Gin…) as its parent: that page is the "Taxonomy systems" cover
-    // card, so the siblings are listed on the taxonomy's own page instead.
-    taxonomy: coverNames.has(parent.name) ? taxonomies[0] : undefined,
-  }));
+    // card, so the box points at the taxonomy page instead. A cover can hold
+    // several taxonomies, so pick the one that classifies this category and
+    // count the siblings it lists there.
+    const taxonomy = allTaxonomies.find(
+      (candidate) =>
+        candidate.covers?.includes(parent.name) &&
+        taxonomies.some(({ slug }) => slug === candidate.slug),
+    );
+    if (!taxonomy) return [{ parent, siblingCount: siblings.length }];
+
+    const nodeSlugs = new Set(taxonomy.nodes.map(({ slug }) => slug));
+    const taxonomySiblings = siblings.filter(({ slug }) => nodeSlugs.has(slug));
+    return taxonomySiblings.length === 0
+      ? []
+      : [{ parent, siblingCount: taxonomySiblings.length, taxonomy }];
+  });
 
   if (
     chains.length === 0 &&
