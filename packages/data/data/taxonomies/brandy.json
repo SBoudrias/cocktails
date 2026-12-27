@@ -106,7 +106,7 @@
     {
       "name": "Brandy (apple)",
       "categoryType": "spirit",
-      "description": "American apple brandy and applejack: Laird’s Bonded and Straight Applejack 86, Clear Creek, Copper & Kings, Rhine Hall, Cyril Zangs. Dry and apple-forward; a straight swap for calvados.",
+      "description": "American apple brandy and applejack: Laird’s Bonded and Straight Applejack 86, Clear Creek, Copper & Kings, Rhine Hall, and Cyril Zangs’ cider eau-de-vie, which is Norman and made outside the Calvados AOC. Dry and apple-forward; a straight swap for calvados.",
       "parents": ["Apple brandy"]
     },
     {
@@ -142,7 +142,7 @@
     {
       "name": "Other fruit brandy",
       "categoryType": "spirit",
-      "description": "The fruits with one bottle and no sibling to swap with: peach, mango, guava.",
+      "description": "Fruit eau-de-vie that stand alone for now: peach, mango and guava brandy. Each is its own fruit, so none stands in for another.",
       "parents": ["Fruit brandy"]
     },
     {
