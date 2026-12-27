@@ -441,7 +441,6 @@ describe('the brandy taxonomy', () => {
         "Peruvian pisco",
         "Chilean pisco",
         "Aged pisco",
-        "Eau-de-vie de raisin",
         "Blanche Armagnac",
         "Grape marc brandy",
         "Grappa",
@@ -457,7 +456,13 @@ describe('the brandy taxonomy', () => {
         "Peach brandy",
         "Mango brandy",
         "Guava brandy",
-        "Botanical eau-de-vie",
+        "Botanical brandy",
+        "Basil eau-de-vie",
+        "Douglas fir eau-de-vie",
+        "Carrot eau-de-vie",
+        "Hazelnut eau-de-vie",
+        "Shiso eau-de-vie",
+        "Tomato brandy",
       ]
     `);
   });
@@ -475,11 +480,19 @@ describe('the brandy taxonomy', () => {
           "Calvados",
           "Applejack",
         ],
+        "Botanical brandy": [
+          "Basil eau-de-vie",
+          "Douglas fir eau-de-vie",
+          "Carrot eau-de-vie",
+          "Hazelnut eau-de-vie",
+          "Shiso eau-de-vie",
+          "Tomato brandy",
+        ],
         "Brandy": [
           "Grape brandy",
           "Grape marc brandy",
           "Fruit brandy",
-          "Botanical eau-de-vie",
+          "Botanical brandy",
         ],
         "Fruit brandy": [
           "Apple brandy",
@@ -506,7 +519,6 @@ describe('the brandy taxonomy', () => {
         ],
         "Unaged grape brandy": [
           "Pisco",
-          "Eau-de-vie de raisin",
           "Blanche Armagnac",
         ],
       }
@@ -517,7 +529,7 @@ describe('the brandy taxonomy', () => {
     expect(parentOf('Unaged grape brandy')).toBe('Grape brandy');
     expect(parentOf('Grappa')).toBe('Grape marc brandy');
     expect(parentOf('Applejack')).toBe('Apple brandy');
-    expect(parentOf('Botanical eau-de-vie')).toBe('Brandy');
+    expect(parentOf('Tomato brandy')).toBe('Botanical brandy');
   });
 
   it('carries the pisco country splits as nodes under Pisco', () => {
@@ -529,6 +541,7 @@ describe('the brandy taxonomy', () => {
   it('marks the branches that do not substitute for each other', () => {
     expect(substitutable('Grape brandy')).toBe(false);
     expect(substitutable('Fruit brandy')).toBe(false);
+    expect(substitutable('Botanical brandy')).toBe(false);
     expect(substitutable('Apple brandy')).toBeUndefined();
   });
 });

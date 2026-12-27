@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Singani 63",
   "type": "spirit",
-  "categories": ["Eau-de-vie de raisin"]
+  "categories": ["Unaged grape brandy"]
 }

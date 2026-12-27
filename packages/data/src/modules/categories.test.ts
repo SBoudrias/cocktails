@@ -94,13 +94,12 @@ describe('getRelatedCategories', () => {
   });
 
   it('lists the unaged grape brandies as siblings, not the aged ones', async () => {
-    // Pisco sits under Unaged grape brandy: Eau-de-vie de raisin and Blanche
-    // Armagnac substitute, the aged brandies and the grape marc do not.
+    // Pisco sits under Unaged grape brandy: Blanche Armagnac substitutes, the
+    // aged brandies and the grape marc do not.
     const related = await getRelatedCategories(await getCategory('pisco'));
 
     expect(related.map(({ name }) => name)).toEqual([
       'Blanche Armagnac',
-      'Eau-de-vie de raisin',
       'Unaged grape brandy',
     ]);
   });

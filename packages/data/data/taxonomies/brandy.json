@@ -79,12 +79,6 @@
       "parents": ["Pisco"]
     },
     {
-      "name": "Eau-de-vie de raisin",
-      "categoryType": "spirit",
-      "description": "Clear grape eau-de-vie with no region or age: Cobrafire’s raisin eau-de-vie, and Singani 63 — Bolivia’s muscat brandy, which is not a pisco.",
-      "parents": ["Unaged grape brandy"]
-    },
-    {
       "name": "Blanche Armagnac",
       "categoryType": "spirit",
       "description": "Unaged armagnac, bottled clear straight after distillation. Floral and white-fruit led: a swap for pisco or a fruit eau-de-vie, never for aged armagnac.",
@@ -112,19 +106,19 @@
     {
       "name": "Apple brandy",
       "categoryType": "spirit",
-      "description": "Brandy distilled from fermented apples: drier and more tannic than grape brandy, with baked-apple depth. The American bottles live here — Laird’s Bonded, Clear Creek’s two, Copper & Kings, Rhine Hall — beside Cyril Zangs’ cider eau-de-vie, which is Norman and made outside the Calvados AOC. Calvados and applejack sit beneath. The Jack Rose and Applejack Rabbit were built on it.",
+      "description": "Brandy distilled from fermented apples: drier and more tannic than grape brandy, with baked-apple depth. The American side lives on the node itself — Laird’s Bonded, Clear Creek’s two, Copper & Kings, Rhine Hall — alongside Cyril Zangs’ cider eau-de-vie, which is Norman and made outside the Calvados AOC.",
       "parents": ["Fruit brandy"]
     },
     {
       "name": "Calvados",
       "categoryType": "spirit",
-      "description": "Apple brandy from Normandy under one of three AOCs, aged in oak. Busnel VSOP, Dupont Hors d’Age and Fine Reserve, Lemorton Domfrontais. The French end of the branch.",
+      "description": "Apple brandy from Normandy under one of three AOCs, aged in oak. Busnel VSOP, Dupont Hors d’Age and Fine Reserve, Lemorton Domfrontais.",
       "parents": ["Apple brandy"]
     },
     {
       "name": "Applejack",
       "categoryType": "spirit",
-      "description": "Apple brandy in its oldest American form: cider distilled, and in the farmhouse way freeze-concentrated outdoors over winter. Laird’s Straight Applejack 86 is the bottle here — lighter and drier than the bonded apple brandy, and the pour a Jack Rose took in its day.",
+      "description": "The oldest American apple spirit: cider distilled and, in the farmhouse way, freeze-concentrated outdoors in winter. Laird’s Straight Applejack 86 here — lighter and drier than the bonded apple brandy, and the pour a Jack Rose took in its day.",
       "parents": ["Apple brandy"]
     },
     {
@@ -160,7 +154,7 @@
     {
       "name": "Peach brandy",
       "categoryType": "spirit",
-      "description": "Peach eau-de-vie, and the American colonial staple the Peach Brandy Cobbler was built on. Peach Street’s bottling here.",
+      "description": "Peach eau-de-vie, the American colonial staple the Peach Brandy Cobbler was built on. Peach Street’s bottling here.",
       "parents": ["Fruit brandy"]
     },
     {
@@ -176,10 +170,47 @@
       "parents": ["Fruit brandy"]
     },
     {
-      "name": "Botanical eau-de-vie",
+      "name": "Botanical brandy",
       "categoryType": "spirit",
-      "description": "Eau-de-vie of herbs, vegetables and nuts rather than fruit: St. George basil, Clear Creek Douglas fir, Reisetbauer carrot and hazelnut, Glasshouse shiso.",
-      "parents": ["Brandy"]
+      "description": "Eau-de-vie of herbs, vegetables and nuts rather than fruit: St. George basil, Clear Creek Douglas fir, Reisetbauer carrot and hazelnut, Glasshouse shiso — and a sweet tomato brandy from Cazottes beneath them. One class per plant: no swap between them, and none with a fruit eau-de-vie.",
+      "parents": ["Brandy"],
+      "substitutable": false
+    },
+    {
+      "name": "Basil eau-de-vie",
+      "categoryType": "spirit",
+      "description": "St. George Aqua Perfecta basil: green, anise-edged and savory. A dash or two where a drink wants fresh herb.",
+      "parents": ["Botanical brandy"]
+    },
+    {
+      "name": "Douglas fir eau-de-vie",
+      "categoryType": "spirit",
+      "description": "Clear Creek Douglas fir: resinous evergreen needles, bright and faintly citrus. A drop or two gives a drink a forest note.",
+      "parents": ["Botanical brandy"]
+    },
+    {
+      "name": "Carrot eau-de-vie",
+      "categoryType": "spirit",
+      "description": "Reisetbauer carrot: sweet, earthy and faintly green — a vegetable eau-de-vie used in drops rather than poured.",
+      "parents": ["Botanical brandy"]
+    },
+    {
+      "name": "Hazelnut eau-de-vie",
+      "categoryType": "spirit",
+      "description": "Reisetbauer hazelnut: toasted nut, dry and fragrant — an eau-de-vie for the end of a meal as much as for a drink.",
+      "parents": ["Botanical brandy"]
+    },
+    {
+      "name": "Shiso eau-de-vie",
+      "categoryType": "spirit",
+      "description": "Glasshouse Shiso: green shiso leaf distilled — herbaceous, a little mint and clove. A dash where a drink wants the leaf.",
+      "parents": ["Botanical brandy"]
+    },
+    {
+      "name": "Tomato brandy",
+      "categoryType": "liqueur",
+      "description": "Tomato brandy from Laurent Cazottes in Gaillac: a savoury, faintly sweet vegetable note, used in small measure where a drink wants umami rather than fruit. Its own flavour, no swap with the fruit eau-de-vie.",
+      "parents": ["Botanical brandy"]
     }
   ]
 }
