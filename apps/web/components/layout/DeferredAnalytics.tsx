@@ -20,17 +20,16 @@ export default function DeferredAnalytics({ gaId }: { gaId: string }) {
 
   useEffect(() => {
     let idleHandle: number | undefined;
-    let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
     let cancelled = false;
 
     const mount = () => {
       if (cancelled) return;
-      // requestIdleCallback is Chrome/Edge/Firefox; Safari falls back to a
-      // short timer after load, which is just as late for our purpose.
+      // requestIdleCallback is Chrome/Edge/Firefox; Safari gets the script at
+      // load, which is still later than afterInteractive (hydration).
       if (typeof requestIdleCallback === 'function') {
         idleHandle = requestIdleCallback(() => setReady(true), { timeout: 3000 });
       } else {
-        timeoutHandle = setTimeout(() => setReady(true), 1500);
+        setReady(true);
       }
     };
 
@@ -44,7 +43,6 @@ export default function DeferredAnalytics({ gaId }: { gaId: string }) {
       cancelled = true;
       window.removeEventListener('load', mount);
       if (idleHandle != null) cancelIdleCallback(idleHandle);
-      if (timeoutHandle != null) clearTimeout(timeoutHandle);
     };
   }, []);
 
