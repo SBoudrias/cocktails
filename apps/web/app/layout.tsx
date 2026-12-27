@@ -91,7 +91,9 @@ export const metadata: Metadata = {
     url: './',
     images: [socialImage],
   },
-  twitter: { card: 'summary_large_image', images: [socialImage] },
+  // The `summary` card is the square one, which is the art the site has:
+  // `summary_large_image` would crop the 512×512 icon top and bottom.
+  twitter: { card: 'summary', images: [socialImage] },
   icons: {
     // Setting `icons` in metadata overrides Next's automatic app/favicon.ico
     // <link> emission, so declare the basePath-scoped favicon explicitly

@@ -31,10 +31,11 @@ describe('root layout metadata', () => {
     expect(metadata.openGraph).toMatchObject({ url: './', type: 'website' });
   });
 
-  it('gives the social cards an image, and Twitter the large card', () => {
+  it('gives the social cards the square icon as their image', () => {
     expect(metadata.openGraph?.images).toEqual([socialImage]);
+    // The square `summary` card: `summary_large_image` would crop the icon.
     expect(metadata.twitter).toEqual({
-      card: 'summary_large_image',
+      card: 'summary',
       images: [socialImage],
     });
   });

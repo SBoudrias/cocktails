@@ -76,7 +76,7 @@ function upperFirst(text: string): string {
   return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 }
 
-/** Capitalises the first letter and ends the sentence with a period. */
+/** Capitalizes the first letter and ends the sentence with a period. */
 function sentence(text: string): string {
   const trimmed = upperFirst(text.trim());
 
@@ -148,15 +148,14 @@ export function styleTitle(style: RecipeStyle): string {
   return pageTitle(style.name, 'Cocktail style');
 }
 
+const sourceKinds: Record<Source['type'], string> = {
+  book: 'book',
+  'youtube-channel': 'YouTube channel',
+  podcast: 'podcast',
+};
+
 function sourceKind(type: Source['type']): string {
-  switch (type) {
-    case 'book':
-      return 'book';
-    case 'youtube-channel':
-      return 'YouTube channel';
-    case 'podcast':
-      return 'podcast';
-  }
+  return sourceKinds[type];
 }
 
 const preparationLabels: Record<Recipe['preparation'], string | undefined> = {
