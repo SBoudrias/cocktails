@@ -38,8 +38,8 @@
       }
     },
     {
-      "name": "Brandy (vanilla)",
-      "type": "category",
+      "name": "Navan",
+      "type": "liqueur",
       "quantity": {
         "amount": 0.5,
         "unit": "oz"
@@ -54,8 +54,8 @@
       }
     },
     {
-      "name": "Blended aged rum",
-      "type": "category",
+      "name": "Appleton Signature",
+      "type": "spirit",
       "quantity": {
         "amount": 2,
         "unit": "oz"
