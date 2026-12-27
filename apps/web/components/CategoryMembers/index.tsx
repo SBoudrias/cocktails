@@ -81,11 +81,9 @@ export default function CategoryMembers({
     <List>
       <li>
         <div role="group" aria-labelledby={`${headerId}-sheet`}>
-          <div>
-            <ListSubheader>
-              <MemberListHeader id={`${headerId}-sheet`} header={header} />
-            </ListSubheader>
-          </div>
+          <ListSubheader>
+            <MemberListHeader id={`${headerId}-sheet`} header={header} />
+          </ListSubheader>
           <ul className="surface">
             {members.map((member) => renderMember(member, recipeCounts))}
           </ul>

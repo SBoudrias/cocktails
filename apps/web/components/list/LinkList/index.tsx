@@ -175,11 +175,11 @@ export function LinkList<const T>({
 
   // An ungrouped list is one unnamed group: its rows block is the list
   // itself, with no group wrapper drawing a second <ul> around it.
-  const ungrouped = groups.length === 1 && groups[0]![0] === '';
-  if (ungrouped) {
+  const onlyGroup = groups.length === 1 ? groups[0] : undefined;
+  if (onlyGroup?.[0] === '') {
     return (
       <List className={cn('surface', className)}>
-        {groups[0]![1].map((item) => renderItem(item))}
+        {onlyGroup[1].map((item) => renderItem(item))}
       </List>
     );
   }
