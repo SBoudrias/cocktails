@@ -141,45 +141,31 @@ describe('getIngredientsForCategory', () => {
     expect(memberSlugs).toHaveLength(205);
   });
 
-  it('adds the bottles of the classes a taxonomy node maps to in the other taxonomies', async () => {
-    // Lightly aged and filtered rum is a Minimalist Tiki node no bottle
-    // declares: its class is the one its mapping names in Smuggler's Cove,
-    // whose bottles its page therefore lists.
-    const category = await getCategory('lightly-aged-and-filtered-rum');
+  it('lists the bottles filed in the category, not the classes it maps to', async () => {
+    // Blended lightly aged rum (Jamaica) declares its own class and maps to
+    // Minimalist Tiki's Lightly aged and filtered rum, whose tags include
+    // non-Jamaican bottles: the category page's examples hold the Jamaican
+    // bottles only, the mapped class belongs to its equivalents.
+    const category = await getCategory('blended-lightly-aged-rum-jamaica');
     const members = await getIngredientsForCategory(category);
-    const mappedSlugs = (
-      await Promise.all(
-        (await getMappedCategories(category)).flatMap(({ categories }) =>
-          categories.map((mapped) => getIngredientsForCategory(mapped)),
-        ),
-      )
-    )
-      .flat()
-      .map(({ slug: bottleSlug }) => bottleSlug);
     const memberSlugs = members.map(({ slug }) => slug);
 
-    // Blended lightly aged rum's bottles, each once.
-    expect(memberSlugs).toContain('probitas-rum');
-    expect(new Set(memberSlugs)).toEqual(new Set(mappedSlugs));
-    expect(memberSlugs).toHaveLength(mappedSlugs.length);
+    expect(memberSlugs).toHaveLength(6);
+    expect(memberSlugs).toEqual(
+      expect.arrayContaining([
+        'appleton-signature',
+        'rum-bar-gold',
+        'worthy-park-select',
+      ]),
+    );
+    // A bottle of the mapped Minimalist Tiki class stays out.
+    expect(memberSlugs).not.toContain('probitas-rum');
+    expect(memberSlugs).not.toContain('flor-de-cana-4-year');
 
-    // Most-used first, the mapped bottles ranked with the rest.
+    // Most-used first.
     const recipeCounts = await getIngredientRecipeCounts();
     const counts = memberSlugs.map((slug) => recipeCounts.get(slug) ?? 0);
     expect(counts).toEqual(counts.toSorted((a, b) => b - a));
-  });
-
-  it('counts a bottle its own class and a mapped class both hold once', async () => {
-    // Coruba declares Black blended rum's own class and Minimalist Tiki's
-    // Jamaican rum (caramel forward), one of the classes it maps to: its
-    // page lists it once, whatever the classes it reaches it through.
-    const members = await getIngredientsForCategory(
-      await getCategory('black-blended-rum'),
-    );
-    const memberSlugs = members.map(({ slug }) => slug);
-
-    expect(memberSlugs.filter((slug) => slug === 'coruba')).toHaveLength(1);
-    expect(memberSlugs).toHaveLength(25);
   });
 });
 
@@ -362,6 +348,28 @@ describe('getTaxonomyNodeCounts', () => {
     expect(counts.get('demerara-rum-151-proof')).toBe(8);
     expect(counts.get('jamaican-rum-moderately-aged')).toBe(16);
     expect(counts.get('jamaican-overproof-rum-unaged')).toBe(11);
+  });
+
+  it('counts a bottle its own class and a mapped class both hold once', async () => {
+    // Coruba declares Black blended rum's own class and Minimalist Tiki's
+    // Jamaican rum (caramel forward), one of the classes Black blended rum
+    // maps to: the node counts it once, whatever its classes it reaches it
+    // through.
+    const counts = await getTaxonomyNodeCounts(await getTaxonomy('smugglers-cove'));
+    const category = await getCategory('black-blended-rum');
+    const own = await getIngredientsForCategory(category);
+    const mappedLists = await Promise.all(
+      (await getMappedCategories(category)).flatMap(({ categories }) =>
+        categories.map((mappedCategory) => getIngredientsForCategory(mappedCategory)),
+      ),
+    );
+    const lists = [...own, ...mappedLists.flat()];
+    const union = new Set(lists.map(({ slug }) => slug));
+
+    // The bottle sits in more than one of the node's lists, and the node's
+    // count is the union's size.
+    expect(lists.filter(({ slug }) => slug === 'coruba').length).toBeGreaterThan(1);
+    expect(counts.get('black-blended-rum')).toBe(union.size);
   });
 });
 
