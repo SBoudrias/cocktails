@@ -114,10 +114,35 @@ const multiParentCategory = category(MULTI_PARENT_CATEGORY.name, {
   parents: [parentCategory, otherParentCategory],
 });
 
+// A four-level chain whose ancestor breadcrumb wraps over several phone lines.
+const deepRootGin = category('Test deep root gin');
+const deepFirstGin = category('Test first deep gin', { parents: [deepRootGin] });
+const deepSecondGin = category('Test second deep gin', { parents: [deepFirstGin] });
+const deepLeafGin = category('Test deep leaf gin', { parents: [deepSecondGin] });
+
+// Long names with no break opportunity: a phone-width row has to break them
+// mid-word rather than let them push the count pill and chevron out.
+const longNamedCategory = category('Extraordinarilylongunbreakablecategoryname', {
+  parents: [parentCategory],
+});
+const longNamedChildCategory = category('Supercalifragilisticexpialidocious', {
+  parents: [longNamedCategory],
+});
+
+// A long name trailing a parenthesised qualifier, the shape that wrapped a
+// bottle-holding active category out of its box on a phone.
+const longParenthesisedCategory = category(
+  'Slowly macerated wild botanical eau-de-vie (alpine meadows)',
+  { parents: [parentCategory] },
+);
+
 const categoriesBySlug = new Map([
   [testCategory.slug, testCategory],
   [bigCategory.slug, bigCategory],
   [multiParentCategory.slug, multiParentCategory],
+  [deepLeafGin.slug, deepLeafGin],
+  [longNamedCategory.slug, longNamedCategory],
+  [longParenthesisedCategory.slug, longParenthesisedCategory],
 ]);
 
 vi.mocked(getCategory).mockImplementation(async (slug) => {
@@ -267,6 +292,110 @@ describe('CategoryPage', () => {
           within(hierarchy).getByRole('link', { name: ancestor.name }),
         ).toHaveAttribute('href', getCategoryUrl(ancestor));
       }
+    });
+
+    it('keeps each breadcrumb chevron in the same wrapping chunk as the pill it precedes along a deep chain', async () => {
+      await setupApp(await getCategoryPage(deepLeafGin.slug));
+
+      const trail = within(hierarchyGroup()).getByRole('list', {
+        name: 'Ancestor categories',
+      });
+      const ancestors = [deepRootGin, deepFirstGin, deepSecondGin];
+
+      for (const [index, ancestor] of ancestors.entries()) {
+        const link = within(trail).getByRole('link', { name: ancestor.name });
+        // The chevron and its target pill live in one chunk: when a phone
+        // wraps the trail, a line can never end on a stranded chevron.
+        const chunk = link.parentElement!;
+        expect(within(chunk).getAllByRole('link')).toHaveLength(1);
+        expect(chunk.querySelectorAll('svg')).toHaveLength(index === 0 ? 0 : 1);
+        expect(link).toHaveClass('max-w-full');
+        expect(link).toHaveClass('wrap-anywhere');
+      }
+    });
+
+    it('breaks a long unbreakable active category name mid-word inside its row', async () => {
+      await setupApp(await getCategoryPage(longNamedCategory.slug));
+
+      const activeButton = within(hierarchyGroup()).getByRole('button', {
+        name: `${longNamedCategory.name} ${testMembers.length} bottles`,
+      });
+
+      expect(within(activeButton).getByText(longNamedCategory.name)).toHaveClass(
+        'wrap-anywhere',
+      );
+      expect(activeButton).toHaveClass('min-w-0');
+    });
+
+    it('grows the interactive active row to fit a long parenthesised name instead of spilling out of its box', async () => {
+      await setupApp(await getCategoryPage(longParenthesisedCategory.slug));
+
+      const activeButton = within(hierarchyGroup()).getByRole('button', {
+        name: `${longParenthesisedCategory.name} ${testMembers.length} bottles`,
+      });
+
+      // ui-sdk's drawer trigger defaults to a fixed 32px height and nowrap;
+      // the wrapped name needs height auto and normal wrapping to stay inside.
+      expect(activeButton).toHaveClass('h-auto');
+      expect(activeButton).toHaveClass('whitespace-normal');
+      expect(within(activeButton).getByText(longParenthesisedCategory.name)).toHaveClass(
+        'wrap-anywhere',
+      );
+    });
+
+    it('wraps a long subcategory name inside its tree row without pushing the count pill or chevron out', async () => {
+      vi.mocked(getDirectChildCategories).mockResolvedValue([longNamedChildCategory]);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map([[longNamedChildCategory.slug, 4]]),
+      );
+
+      await setupApp(await getCategoryPage(longNamedCategory.slug));
+
+      const childLink = within(hierarchyGroup()).getByRole('link', {
+        name: `${longNamedChildCategory.name} 4`,
+      });
+      expect(childLink).toHaveClass('min-w-0');
+      expect(childLink).toHaveClass('wrap-anywhere');
+      expect(within(childLink).getByText(longNamedChildCategory.name)).toHaveClass(
+        'wrap-anywhere',
+      );
+      expect(within(childLink).getByText('4')).toHaveClass('shrink-0');
+      for (const icon of childLink.querySelectorAll('svg')) {
+        expect(icon).toHaveClass('shrink-0');
+      }
+    });
+
+    it('wraps a long taxonomy name in the header and a long equivalent pill inside the card', async () => {
+      const longTaxonomy = {
+        name: 'Long taxonomic system of rum classes',
+        slug: 'test-long-taxonomy',
+      };
+      const longMapped = category('Slowly macerated wild botanical eau-de-vie');
+      vi.mocked(getCategoryTaxonomies).mockResolvedValue([longTaxonomy]);
+      vi.mocked(getMappedCategories).mockResolvedValue([
+        { taxonomy: longTaxonomy, categories: [longMapped] },
+      ]);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      const taxonomyLink = within(hierarchy).getByRole('link', {
+        name: longTaxonomy.name,
+      });
+      expect(taxonomyLink).toHaveClass('min-w-0');
+      expect(taxonomyLink).toHaveClass('wrap-anywhere');
+      expect(within(taxonomyLink).getByText(longTaxonomy.name)).toHaveClass(
+        'wrap-anywhere',
+      );
+
+      const mappedLink = within(hierarchy).getByRole('link', {
+        name: longMapped.name,
+      });
+      expect(mappedLink).toHaveClass('max-w-full');
+      expect(mappedLink).toHaveClass('wrap-anywhere');
+      expect(within(hierarchy).getByText(`${longTaxonomy.name} equivalent`)).toHaveClass(
+        'wrap-anywhere',
+      );
     });
 
     it('marks the category itself, with its bottle count', async () => {

@@ -56,7 +56,7 @@ export function CategoryBottlesTrigger({
           aria-hidden="true"
           className="size-2 shrink-0 rounded-full bg-(--primary-light)"
         />
-        <span className="min-w-0 flex-1 text-sm font-semibold whitespace-normal text-foreground">
+        <span className="min-w-0 flex-1 text-sm font-semibold whitespace-normal wrap-anywhere text-foreground">
           {name}
         </span>
       </span>
@@ -74,7 +74,9 @@ export function CategoryBottlesTrigger({
   return (
     <DrawerTrigger
       controller={controller}
-      className={cn(className, 'whitespace-normal', interactiveClassName)}
+      // ui-sdk's trigger rule pins a 32px height; a wrapped category name
+      // needs the box to grow with its text instead of spilling out of it.
+      className={cn(className, 'h-auto whitespace-normal', interactiveClassName)}
     >
       {content}
     </DrawerTrigger>

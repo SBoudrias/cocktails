@@ -2,7 +2,7 @@ import type { Category, TaxonomyRef } from '@cocktails/data';
 import { cn } from 'cn';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
-import { Fragment, useId } from 'react';
+import { useId } from 'react';
 import { match } from 'ts-pattern';
 import { CategoryBottlesTrigger } from '#/components/CategoryBottlesDrawer';
 import { Card } from '#/components/ui/card';
@@ -10,10 +10,10 @@ import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 import type { CategoryHierarchyData, CategoryWithCount } from './load';
 
 const pillClass =
-  'inline-flex items-center gap-1.5 rounded-full border border-border bg-primary/14 px-2.5 py-0.5 text-xs text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/26 focus-visible:ring-3 focus-visible:ring-ring/50';
+  'inline-flex max-w-full min-w-0 items-center gap-1.5 wrap-anywhere rounded-full border border-border bg-primary/14 px-2.5 py-0.5 text-xs text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/26 focus-visible:ring-3 focus-visible:ring-ring/50';
 
 const breadcrumbLinkClass =
-  'inline-flex min-h-9 min-w-11 items-center justify-center rounded-md border border-border bg-primary/8 px-3 py-1.5 text-[0.8125rem] leading-tight text-muted-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/18 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
+  'inline-flex min-h-9 min-w-11 max-w-full items-center justify-center wrap-anywhere rounded-md border border-border bg-primary/8 px-3 py-1.5 text-[0.8125rem] leading-tight text-muted-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/18 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50';
 
 const hairlineArmClass = 'h-px w-2.5 shrink-0 bg-primary/35';
 
@@ -22,7 +22,11 @@ function bottlesLabel(count: number): string {
   return `${count} ${count === 1 ? 'bottle' : 'bottles'}`;
 }
 
-/** One chain of the ancestor breadcrumb: thumb-sized pill targets with › between them. */
+/**
+ * One chain of the ancestor breadcrumb: thumb-sized pill targets with › between
+ * them. Each › shares one wrapper with the pill it precedes, so a wrapped line
+ * never ends on a stranded chevron.
+ */
 function AncestorTrail({
   chain,
   multiPath,
@@ -40,7 +44,10 @@ function AncestorTrail({
       )}
     >
       {chain.map((ancestor, index) => (
-        <Fragment key={ancestor.slug}>
+        <span
+          key={ancestor.slug}
+          className="inline-flex max-w-full min-w-0 items-center gap-1.5"
+        >
           {index > 0 && (
             <ChevronRight
               className="size-3.5 shrink-0 text-muted-foreground/60"
@@ -50,7 +57,7 @@ function AncestorTrail({
           <Link href={getCategoryUrl(ancestor)} className={breadcrumbLinkClass}>
             {ancestor.name}
           </Link>
-        </Fragment>
+        </span>
       ))}
     </li>
   );
@@ -60,10 +67,10 @@ function AncestorTrail({
 function PillSection({ label, categories }: { label: string; categories: Category[] }) {
   return (
     <div className="mx-4 border-t py-2.5">
-      <div className="mb-1.5 text-xs text-muted-foreground">{label}</div>
+      <div className="mb-1.5 text-xs wrap-anywhere text-muted-foreground">{label}</div>
       <ul className="flex flex-wrap items-center gap-1.5">
         {categories.map((item) => (
-          <li key={item.slug}>
+          <li key={item.slug} className="max-w-full min-w-0">
             <Link href={getCategoryUrl(item)} className={pillClass}>
               {item.name}
             </Link>
@@ -79,15 +86,15 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
   if (taxonomies.length === 0) return null;
 
   return (
-    <span className="flex flex-wrap items-center justify-end gap-x-2.5 gap-y-1">
+    <span className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
       {taxonomies.map((taxonomy) => (
         <Link
           key={taxonomy.slug}
           href={getTaxonomyUrl(taxonomy)}
-          className="inline-flex items-center gap-1 text-xs font-medium text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="inline-flex max-w-full min-w-0 items-center gap-1 wrap-anywhere text-xs font-medium text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
-          {taxonomy.name}
+          <span className="min-w-0 wrap-anywhere">{taxonomy.name}</span>
           <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
         </Link>
       ))}
@@ -123,9 +130,9 @@ function SiblingBox({
       {showConnector && <span aria-hidden="true" className={hairlineArmClass} />}
       <Link
         href={taxonomy ? getTaxonomyUrl(taxonomy) : getCategoryUrl(parent)}
-        className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+        className="flex min-h-10 min-w-0 flex-1 items-center justify-between gap-2 wrap-anywhere rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
       >
-        <span className="min-w-0">
+        <span className="min-w-0 wrap-anywhere">
           {siblingCount} sibling {siblingCount === 1 ? 'category' : 'categories'}
           {showParentName && (
             <span className="text-muted-foreground/80"> under {parent.name}</span>
@@ -169,7 +176,7 @@ function CoverTaxonomyCard({
                 className="size-4 shrink-0 text-(--primary-light)"
                 aria-hidden="true"
               />
-              <span className="min-w-0 flex-1">{taxonomy.name}</span>
+              <span className="min-w-0 flex-1 wrap-anywhere">{taxonomy.name}</span>
               <ChevronRight
                 className="size-4 shrink-0 text-muted-foreground"
                 aria-hidden="true"
@@ -196,10 +203,7 @@ function TreeHierarchyCard({
   const hasSiblings = siblingGroups.length > 0;
   const childrenHaveBottles = children.some((child) => child.bottleCount > 0);
 
-  const sublistClass = cn(
-    'border-l border-primary/35 pt-1',
-    hasAncestors ? 'ml-5' : 'ml-3',
-  );
+  const sublistClass = 'ml-3 border-l border-primary/35 pt-1';
 
   const renderTreeChild = ({
     category: child,
@@ -207,15 +211,15 @@ function TreeHierarchyCard({
   }: CategoryWithCount) => {
     const muted = childrenHaveBottles && childCount === 0;
     return (
-      <li key={child.slug} className="relative flex items-center">
-        <span aria-hidden="true" className={hairlineArmClass} />
+      <li key={child.slug} className="relative flex items-start">
+        <span aria-hidden="true" className={cn(hairlineArmClass, 'mt-4')} />
         <Link
           href={getCategoryUrl(child)}
-          className="flex min-w-0 flex-1 items-center gap-2 rounded-md px-1.5 py-2 text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
+          className="flex min-w-0 flex-1 items-center gap-2 wrap-anywhere rounded-md px-1.5 py-2 text-sm transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <span
             className={cn(
-              'min-w-0 flex-1',
+              'min-w-0 flex-1 wrap-anywhere',
               muted ? 'text-foreground/55' : 'text-foreground',
             )}
           >
