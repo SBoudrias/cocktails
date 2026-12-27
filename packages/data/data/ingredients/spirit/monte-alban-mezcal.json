@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Monte Albán Mezcal",
+  "type": "spirit",
+  "categories": ["Mezcal abocado"]
+}

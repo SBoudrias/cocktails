@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Casa Dragones Joven",
+  "type": "spirit",
+  "categories": ["Tequila joven (oro)"]
+}

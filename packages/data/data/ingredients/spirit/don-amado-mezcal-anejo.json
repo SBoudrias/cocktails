@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Don Amado Mezcal Añejo",
+  "type": "spirit",
+  "categories": ["Mezcal añejo"]
+}

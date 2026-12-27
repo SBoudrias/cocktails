@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Jose Cuervo Reserva de la Familia",
+  "type": "spirit",
+  "categories": ["Tequila extra añejo"]
+}

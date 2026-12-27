@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Maestro Dobel Diamante",
+  "type": "spirit",
+  "categories": ["Tequila cristalino"]
+}

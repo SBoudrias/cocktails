@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Sauza Gold",
+  "type": "spirit",
+  "categories": ["Tequila joven (oro)"]
+}
