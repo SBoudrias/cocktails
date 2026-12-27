@@ -16,16 +16,17 @@ name: PR Preview
 # hand. Runs without it (missing secret, fork PRs) still run the gates
 # but skip the deploy. A guard step re-asserts via the API that the
 # site's builds are stopped before every upload: relinking the site's
-# repository silently reactivates its builds, and the guard re-stops
-# them — keeping Netlify out of the build business for good. (Manual
-# CLI/API deploys are unaffected by stopped builds; that is exactly the
-# setup we want.) It has never been able to: the API's site payload
-# comes back with both repo-link fields (repo, build_settings) empty, so
-# the guard can only report it — which is why Netlify still builds a
-# placeholder Deploy Preview on every push, and posts its own
-# 'Deploy Preview ready!' comment on the PR beside this workflow's
-# 'netlify preview: <link>'. netlify.toml's header names the one-time
-# Netlify UI step that ends both.
+# repository silently reactivates its builds, and then every push both
+# re-spends Netlify build minutes and gets Netlify's own 'Deploy
+# Preview ready!' comment on the PR beside this workflow's 'netlify
+# preview: <link>' (that comment is Netlify's GitHub pull request
+# comment deploy notification, and stopping the builds is the only lever
+# that takes it away — netlify.toml's header has the details). The site
+# payload puts the repo link in `build_settings` (site.repo comes back
+# null) and the API takes PATCH {"build_settings": {"stop_builds":
+# true}}: the guard sends exactly that when stop_builds has drifted,
+# then re-reads to confirm it stuck. (Manual CLI/API deploys are
+# unaffected by stopped builds; that is exactly the setup we want.)
 #
 # The upload is netlify-cli's `deploy --alias deploy-preview-N` — an
 # alias deploy, never published to the site's main URL, and every push
