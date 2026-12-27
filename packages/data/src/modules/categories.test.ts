@@ -79,21 +79,30 @@ describe('getRelatedCategories', () => {
     expect(related.map(({ name }) => name)).toEqual(['Vodka']);
   });
 
-  it('lists the aged grape-brandies as siblings, not the unaged ones', async () => {
-    // Armagnac sits under Aged brandy (grapes) inside the non-substituting
-    // Brandy (grapes) family: Cognac substitutes (same aged group), Grappa
-    // and Pisco don't (unaged group).
+  it('lists the aged grape brandies as siblings, not the unaged ones', async () => {
+    // Armagnac sits under Aged grape brandy in the Brandy taxonomy: Cognac,
+    // Spanish brandy and Brandy (grapes) are the same aged group, while the
+    // unaged piscos and the grape marc hang off other branches.
     const related = await getRelatedCategories(await getCategory('armagnac'));
 
-    expect(related.map(({ name }) => name)).toEqual(['Aged brandy (grapes)', 'Cognac']);
+    expect(related.map(({ name }) => name)).toEqual([
+      'Aged grape brandy',
+      'Brandy (grapes)',
+      'Cognac',
+      'Spanish brandy',
+    ]);
   });
 
-  it('lists the unaged grape-brandies as siblings, not the aged ones', async () => {
-    // Pisco sits under Unaged brandy (grapes): Grappa substitutes (same
-    // unaged group), Armagnac and Cognac don't (aged group).
+  it('lists the unaged grape brandies as siblings, not the aged ones', async () => {
+    // Pisco sits under Unaged grape brandy: Eau-de-vie de raisin and Blanche
+    // Armagnac substitute, the aged brandies and the grape marc do not.
     const related = await getRelatedCategories(await getCategory('pisco'));
 
-    expect(related.map(({ name }) => name)).toEqual(['Grappa', 'Unaged brandy (grapes)']);
+    expect(related.map(({ name }) => name)).toEqual([
+      'Blanche Armagnac',
+      'Eau-de-vie de raisin',
+      'Unaged grape brandy',
+    ]);
   });
 });
 

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "name": "Brandy",
+  "categoryType": "spirit",
+  "description": "Spirit distilled from fermented fruit — wine first of all, then apple, pear, plum and the rest. The base of the Sidecar, Brandy Alexander and Vieux Carré. Classes here group bottles by what one will stand in for.",
+  "substitutable": false,
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "Am15pGrhuiM",
+      "channel": "anders-erickson"
+    }
+  ]
+}

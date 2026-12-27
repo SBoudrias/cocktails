@@ -1,0 +1,155 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Brandy",
+  "description": "Brandy by fruit base and the swap a bartender makes: grape brandy aged, unaged or from the marc, apple brandy, the other fruit eau-de-vie and the botanical ones. The definitions draw on Regulation (EU) 2019/787 Annex I, the appellation rules for cognac, armagnac, calvados and pisco, and Anders Erickson’s brandy guide.",
+  "refs": [
+    {
+      "type": "youtube",
+      "videoId": "Am15pGrhuiM",
+      "channel": "anders-erickson"
+    }
+  ],
+  "covers": ["Brandy"],
+  "nodes": [
+    {
+      "name": "Grape brandy",
+      "categoryType": "spirit",
+      "description": "Brandy distilled from grapes. Aged and unaged grape brandy do different jobs in a drink, so they split here — and one does not stand in for the other.",
+      "parents": ["Brandy"],
+      "substitutable": false
+    },
+    {
+      "name": "Aged grape brandy",
+      "categoryType": "spirit",
+      "description": "Grape brandy given years in oak: dried fruit, vanilla and spice. What a recipe means when it just says brandy. Cognac, armagnac, Spanish brandy and the unappellationed bottles all swap here.",
+      "parents": ["Grape brandy"]
+    },
+    {
+      "name": "Cognac",
+      "categoryType": "spirit",
+      "description": "Grape brandy from the Cognac region, double-distilled in copper pot stills (mostly Ugni Blanc) and aged in French oak, then blended across vintages. Age statements follow the VS / VSOP / XO ladder.",
+      "parents": ["Aged grape brandy"]
+    },
+    {
+      "name": "Armagnac",
+      "categoryType": "spirit",
+      "description": "Grape brandy from Gascony, distilled once in a column still and aged in Gascon oak. Rounder and more floral than cognac, and a straight swap for it in a Sidecar. Blanche armagnac sits under the unaged branch, not here.",
+      "parents": ["Aged grape brandy"]
+    },
+    {
+      "name": "Spanish brandy",
+      "categoryType": "spirit",
+      "description": "Grape brandy from Spain aged in ex-sherry casks by the solera system — brandy de Jerez above all. Sweeter and nuttier than cognac; Lustau’s two bottlings and Torres 15 here.",
+      "parents": ["Aged grape brandy"]
+    },
+    {
+      "name": "Brandy (grapes)",
+      "categoryType": "spirit",
+      "description": "The unappellationed aged grape brandy a recipe means when it just says brandy: Korbel and Christian Brothers for the Wisconsin Old Fashioned, Bertoux, Glasshouse Trade Winds, Monteru.",
+      "parents": ["Aged grape brandy"]
+    },
+    {
+      "name": "Unaged grape brandy",
+      "categoryType": "spirit",
+      "description": "Grape brandy bottled without time in oak: clear, floral and bright. Pisco is the cocktail one. It will not stand in for the aged brandy a Sidecar wants.",
+      "parents": ["Grape brandy"]
+    },
+    {
+      "name": "Pisco",
+      "categoryType": "spirit",
+      "description": "Grape brandy from Peru and Chile, distilled from fresh must and bottled unaged. The Pisco Sour is the reason to keep it.",
+      "parents": ["Unaged grape brandy"]
+    },
+    {
+      "name": "Eau-de-vie de raisin",
+      "categoryType": "spirit",
+      "description": "Clear grape eau-de-vie with no region or age: Cobrafire’s raisin eau-de-vie, and Singani 63 — Bolivia’s muscat brandy, which is not a pisco.",
+      "parents": ["Unaged grape brandy"]
+    },
+    {
+      "name": "Blanche Armagnac",
+      "categoryType": "spirit",
+      "description": "Unaged armagnac, bottled clear straight after distillation. Floral and white-fruit led: a swap for pisco or a fruit eau-de-vie, never for aged armagnac.",
+      "parents": ["Unaged grape brandy"]
+    },
+    {
+      "name": "Grape marc brandy",
+      "categoryType": "spirit",
+      "description": "Spirit distilled from the skins, seeds and stems left after pressing. Pungent and grapey, a digestif more than a mixer.",
+      "parents": ["Brandy"]
+    },
+    {
+      "name": "Grappa",
+      "categoryType": "spirit",
+      "description": "Italian grape marc brandy, usually clear and unaged, from one grape or several. Clear Creek’s muscat and Ransom’s gewürztraminer here. It does not stand in for an unaged grape brandy in a drink.",
+      "parents": ["Grape marc brandy"]
+    },
+    {
+      "name": "Fruit brandy",
+      "categoryType": "spirit",
+      "description": "Brandy distilled from fruit other than grapes. Each fruit is its own flavor, so they keep apart: a pear brandy is no stand-in for a raspberry one.",
+      "parents": ["Brandy"],
+      "substitutable": false
+    },
+    {
+      "name": "Apple brandy",
+      "categoryType": "spirit",
+      "description": "Brandy distilled from fermented apples: drier and more tannic than grape brandy, with baked-apple depth. The Jack Rose and Applejack Rabbit were built on it.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Calvados",
+      "categoryType": "spirit",
+      "description": "Apple brandy from Normandy under one of three AOCs, aged in oak. Busnel VSOP, Dupont Hors d’Age and Fine Reserve, Lemorton Domfrontais. The French end of the branch.",
+      "parents": ["Apple brandy"]
+    },
+    {
+      "name": "Brandy (apple)",
+      "categoryType": "spirit",
+      "description": "American apple brandy and applejack: Laird’s Bonded and Straight Applejack 86, Clear Creek, Copper & Kings, Rhine Hall, Cyril Zangs. Dry and apple-forward; a straight swap for calvados.",
+      "parents": ["Apple brandy"]
+    },
+    {
+      "name": "Pear brandy",
+      "categoryType": "spirit",
+      "description": "Pear eau-de-vie; Poire Williams is the Alsace classic, folded in here. Clear Creek’s two bottlings.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Plum brandy",
+      "categoryType": "spirit",
+      "description": "Plum eau-de-vie: mirabelle and quetsche in France, slivovitz in the Balkans. Clear Creek, Trimbach, Louis Roque, Empirical.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Cherry brandy",
+      "categoryType": "spirit",
+      "description": "Cherry eau-de-vie — kirsch and kirschwasser. Massenez’s two, Rhine Hall.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Raspberry brandy",
+      "categoryType": "spirit",
+      "description": "Raspberry eau-de-vie — framboise. Clear Creek, Massenez, St. George.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Apricot brandy",
+      "categoryType": "spirit",
+      "description": "Apricot eau-de-vie — marille, as Blume Marillen bottles it.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Other fruit brandy",
+      "categoryType": "spirit",
+      "description": "The fruits with one bottle and no sibling to swap with: peach, mango, guava.",
+      "parents": ["Fruit brandy"]
+    },
+    {
+      "name": "Botanical eau-de-vie",
+      "categoryType": "spirit",
+      "description": "Eau-de-vie of herbs, vegetables and nuts rather than fruit: St. George basil, Clear Creek Douglas fir, Reisetbauer carrot and hazelnut, Glasshouse shiso.",
+      "parents": ["Brandy"]
+    }
+  ]
+}

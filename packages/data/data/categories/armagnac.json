@@ -1,6 +1,0 @@
-{
-  "$schema": "../../schemas/category.schema.json",
-  "name": "Armagnac",
-  "categoryType": "spirit",
-  "parents": ["Aged brandy (grapes)"]
-}

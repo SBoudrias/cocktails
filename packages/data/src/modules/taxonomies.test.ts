@@ -46,6 +46,7 @@ describe('getTaxonomies', () => {
   it('loads one taxonomy per file, slugged, each covering its spirit', () => {
     expect(taxonomies.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
       { slug: 'agave', name: 'Agave', covers: ['Tequila', 'Mezcal'] },
+      { slug: 'brandy', name: 'Brandy', covers: ['Brandy'] },
       { slug: 'gin', name: 'Gin', covers: ['Gin'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
       { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
@@ -410,5 +411,106 @@ describe('the agave taxonomy', () => {
     expect(parentOf('Tequila cristalino')).toBe('Tequila añejo');
     expect(parentOf('Tequila ancestral')).toBe('Tequila (blanco)');
     expect(parentOf('High-proof tequila (blanco)')).toBe('Tequila (blanco)');
+  });
+});
+
+// The brandy taxonomy: the grape spine, its own family for the grape marc,
+// and the fruit and botanical eau-de-vie hung off the Brandy cover.
+describe('the brandy taxonomy', () => {
+  const brandy = taxonomy('brandy');
+  const parentOf = (name: string) =>
+    brandy.nodes.find((node) => node.name === name)?.parents?.[0];
+  const substitutable = (name: string) =>
+    brandy.nodes.find((node) => node.name === name)?.substitutable;
+
+  it('covers Brandy, a root category of its own', () => {
+    expect(brandy.covers).toEqual(['Brandy']);
+  });
+
+  it('keeps the authored order: the grape spine first, then the fruit branch', () => {
+    expect(brandy.nodes.map((node) => node.name)).toMatchInlineSnapshot(`
+      [
+        "Grape brandy",
+        "Aged grape brandy",
+        "Cognac",
+        "Armagnac",
+        "Spanish brandy",
+        "Brandy (grapes)",
+        "Unaged grape brandy",
+        "Pisco",
+        "Eau-de-vie de raisin",
+        "Blanche Armagnac",
+        "Grape marc brandy",
+        "Grappa",
+        "Fruit brandy",
+        "Apple brandy",
+        "Calvados",
+        "Brandy (apple)",
+        "Pear brandy",
+        "Plum brandy",
+        "Cherry brandy",
+        "Raspberry brandy",
+        "Apricot brandy",
+        "Other fruit brandy",
+        "Botanical eau-de-vie",
+      ]
+    `);
+  });
+
+  it('hangs the grape, marc, fruit and botanical classes off the Brandy cover', () => {
+    expect(childrenByParent('brandy')).toMatchInlineSnapshot(`
+      {
+        "Aged grape brandy": [
+          "Cognac",
+          "Armagnac",
+          "Spanish brandy",
+          "Brandy (grapes)",
+        ],
+        "Apple brandy": [
+          "Calvados",
+          "Brandy (apple)",
+        ],
+        "Brandy": [
+          "Grape brandy",
+          "Grape marc brandy",
+          "Fruit brandy",
+          "Botanical eau-de-vie",
+        ],
+        "Fruit brandy": [
+          "Apple brandy",
+          "Pear brandy",
+          "Plum brandy",
+          "Cherry brandy",
+          "Raspberry brandy",
+          "Apricot brandy",
+          "Other fruit brandy",
+        ],
+        "Grape brandy": [
+          "Aged grape brandy",
+          "Unaged grape brandy",
+        ],
+        "Grape marc brandy": [
+          "Grappa",
+        ],
+        "Unaged grape brandy": [
+          "Pisco",
+          "Eau-de-vie de raisin",
+          "Blanche Armagnac",
+        ],
+      }
+    `);
+  });
+
+  it('keeps the aged and unaged grape brandies apart and the marc in its own family', () => {
+    expect(parentOf('Unaged grape brandy')).toBe('Grape brandy');
+    expect(parentOf('Grappa')).toBe('Grape marc brandy');
+    expect(parentOf('Brandy (apple)')).toBe('Apple brandy');
+    expect(parentOf('Botanical eau-de-vie')).toBe('Brandy');
+  });
+
+  it('marks the branches that do not substitute for each other', () => {
+    expect(substitutable('Grape brandy')).toBe(false);
+    expect(substitutable('Fruit brandy')).toBe(false);
+    expect(substitutable('Apple brandy')).toBeUndefined();
   });
 });

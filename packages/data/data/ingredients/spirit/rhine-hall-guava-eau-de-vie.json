@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Rhine Hall Guava Eau-de-Vie",
   "type": "spirit",
-  "categories": ["Brandy (guava)"],
+  "categories": ["Other fruit brandy"],
   "refs": [
     {
       "type": "youtube",
