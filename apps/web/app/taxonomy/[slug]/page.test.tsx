@@ -569,7 +569,7 @@ describe('TaxonomyPage', () => {
       }
       expect(
         rowHairlines(within(molassesRows.at(-1)!).getByRole('link')).rail,
-      ).toHaveClass('h-[1.125rem]');
+      ).toHaveClass('h-6');
 
       // Depth-first JSON node order: molasses precedes freshCane as declared
       // in taxonomy.nodes, followed by each branch's children in node order.
@@ -876,6 +876,7 @@ describe('TaxonomyPage', () => {
       ).toBeTruthy();
 
       // Tequila añejo anchors a branch of its own; Tequila reposado is a leaf.
+      expect(anejoLink).toHaveClass('bg-primary/8');
       expect(subcategories(tequilaGroup, tequilaAnejo)).toContainElement(cristalinoLink);
       expect(reposadoLink).not.toHaveClass('bg-primary/8');
 

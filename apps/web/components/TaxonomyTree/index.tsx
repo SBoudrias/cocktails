@@ -4,7 +4,8 @@ import { ChevronRight } from 'lucide-react';
 import Link from 'next/link';
 import { useId } from 'react';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
-import { TreeBranch, TreeBranchRow, treeBoxClass } from '#/components/TreeBranch';
+import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
+import { treeBoxClass } from '#/components/TreeBranch/styles';
 import { List } from '#/components/ui/list';
 import { getCategoryUrl } from '#/modules/url';
 
@@ -111,7 +112,7 @@ function TaxonomyNode({
         />
       </Link>
       {isParent && (
-        <TreeBranch label={`${item.category.name} subcategories`} className="mt-1 ml-3">
+        <TreeBranch label={`${item.category.name} subcategories`} className="ml-3">
           {children.map((child, index) => (
             <TreeBranchRow
               key={`${path}/${child.category.slug}`}
@@ -167,7 +168,7 @@ function TreeSection({
             {right}
           </span>
         </StickyGroupHeader>
-        <div className="surface flex flex-col gap-1.5 p-2">
+        <div className="flex flex-col gap-1.5 surface p-2">
           {items.map((item) => (
             <TaxonomyNode
               key={item.category.slug}

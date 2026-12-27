@@ -331,7 +331,7 @@ describe('CategoryPage', () => {
       // The current category closes its parent's branch with an L elbow.
       const currentRow = within(secondBranch).getByText(deepLeafGin.name).closest('li');
       const [rail] = currentRow!.querySelectorAll(':scope > span[aria-hidden="true"]');
-      expect(rail).toHaveClass('h-[1.125rem]');
+      expect(rail).toHaveClass('h-6');
     });
 
     it('breaks a long unbreakable active category name mid-word inside its row', async () => {

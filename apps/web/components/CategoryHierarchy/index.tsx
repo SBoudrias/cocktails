@@ -5,7 +5,8 @@ import Link from 'next/link';
 import { useId } from 'react';
 import { P, match } from 'ts-pattern';
 import { CategoryBottlesTrigger } from '#/components/CategoryBottlesDrawer';
-import { TreeBranch, TreeBranchRow, treeBoxClass } from '#/components/TreeBranch';
+import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
+import { treeBoxClass } from '#/components/TreeBranch/styles';
 import { Card } from '#/components/ui/card';
 import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 import type { CategoryHierarchyData, CategoryWithCount } from './load';
@@ -54,13 +55,13 @@ function AncestorChain({
   children?: React.ReactNode;
 }) {
   const [ancestor, ...rest] = chain;
-  if (ancestor === undefined) return <>{children}</>;
+  if (ancestor === undefined) return children ?? null;
 
   return (
     <>
       <AncestorBox category={ancestor} />
       {(rest.length > 0 || Boolean(children)) && (
-        <TreeBranch label={`${ancestor.name} subcategories`} className="mt-1 ml-3">
+        <TreeBranch label={`${ancestor.name} subcategories`} className="ml-3">
           {rest.length === 0 ? (
             children
           ) : (
@@ -180,7 +181,7 @@ function SiblingBox({
   return (
     <Link
       href={taxonomy ? getTaxonomyUrl(taxonomy) : getCategoryUrl(parent)}
-      className="flex min-h-10 w-full min-w-0 items-center justify-between gap-2 wrap-anywhere rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs wrap-anywhere text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="min-w-0 wrap-anywhere">
         {siblingCount} sibling {siblingCount === 1 ? 'category' : 'categories'}
@@ -258,8 +259,8 @@ function TreeHierarchyCard({
       countLabel={bottlesLabel(bottleCount)}
       interactive={bottleCount > 0}
       className={cn(
-        treeBoxClass('anchor'),
-        'flex w-full items-center justify-between gap-2 border-primary/70 bg-primary/14 text-left',
+        treeBoxClass('current'),
+        'flex w-full items-center justify-between gap-2 text-left',
       )}
       interactiveClassName="cursor-pointer hover:border-primary/90 hover:bg-primary/22"
     />
@@ -270,7 +271,7 @@ function TreeHierarchyCard({
     <>
       {currentBox}
       {children.length > 0 && (
-        <TreeBranch label={`${category.name} subcategories`} className="mt-1 ml-3">
+        <TreeBranch label={`${category.name} subcategories`} className="ml-3">
           {children.map((child, index) => (
             <TreeBranchRow key={child.category.slug} last={index === children.length - 1}>
               <ChildBox
