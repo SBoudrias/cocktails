@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useId } from 'react';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
 import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
-import { treeBoxClass } from '#/components/TreeBranch/styles';
+import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { List } from '#/components/ui/list';
 import { getCategoryUrl } from '#/modules/url';
 
@@ -66,7 +66,9 @@ function TaxonomyNode({
   const muted = hasPopulated && item.bottleCount === 0;
 
   return (
-    <>
+    // The node and its branch are one block: the section's gap spaces
+    // siblings, never a box from the rail hanging off it.
+    <div className="flex flex-col">
       <Link
         href={getCategoryUrl(item.category)}
         className={cn(
@@ -91,18 +93,7 @@ function TaxonomyNode({
             </span>
           )}
         </span>
-        <span
-          className={cn(
-            'shrink-0 tabular-nums',
-            isParent
-              ? 'font-medium text-(--primary-light)'
-              : muted
-                ? 'text-muted-foreground/50'
-                : 'text-muted-foreground',
-          )}
-        >
-          {item.bottleCount}
-        </span>
+        <span className={treeCountClass(muted)}>{item.bottleCount}</span>
         <ChevronRight
           className={cn(
             'size-4 shrink-0',
@@ -128,7 +119,7 @@ function TaxonomyNode({
           ))}
         </TreeBranch>
       )}
-    </>
+    </div>
   );
 }
 
@@ -195,7 +186,10 @@ function SectionCategoryLink({
   return (
     <Link
       href={getCategoryUrl(category)}
-      className="-my-1 -mr-1 flex min-h-8 shrink-0 items-center gap-0.5 rounded-md p-1 text-xs font-normal text-muted-foreground tabular-nums transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      className={cn(
+        treeCountClass(),
+        '-my-1 -mr-1 min-h-8 shrink-0 gap-0.5 p-1 text-xs font-normal transition-colors outline-none hover:border-primary/65 hover:bg-primary/22 focus-visible:ring-3 focus-visible:ring-ring/50',
+      )}
     >
       {bottleCount} {bottleCount === 1 ? 'bottle' : 'bottles'}
       <ChevronRight className="size-3.5" aria-hidden="true" />

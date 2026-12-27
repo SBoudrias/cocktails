@@ -6,7 +6,7 @@ import { useId } from 'react';
 import { P, match } from 'ts-pattern';
 import { CategoryBottlesTrigger } from '#/components/CategoryBottlesDrawer';
 import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
-import { treeBoxClass } from '#/components/TreeBranch/styles';
+import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { Card } from '#/components/ui/card';
 import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 import type { CategoryHierarchyData, CategoryWithCount } from './load';
@@ -97,16 +97,7 @@ function ChildBox({
       >
         {category.name}
       </span>
-      <span
-        className={cn(
-          'inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs tabular-nums',
-          muted
-            ? 'border-border text-muted-foreground/50'
-            : 'border-primary/35 bg-primary/14 font-medium text-(--primary-light)',
-        )}
-      >
-        {bottleCount}
-      </span>
+      <span className={treeCountClass(muted)}>{bottleCount}</span>
       <ChevronRight
         className={cn(
           'size-3.5 shrink-0',
@@ -257,6 +248,7 @@ function TreeHierarchyCard({
     <CategoryBottlesTrigger
       name={category.name}
       countLabel={bottlesLabel(bottleCount)}
+      countClassName={treeCountClass(bottleCount === 0)}
       interactive={bottleCount > 0}
       className={cn(
         treeBoxClass('current'),
