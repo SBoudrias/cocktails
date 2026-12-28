@@ -143,6 +143,13 @@ export default function RootLayout({
   // low priority; React's preload hint asks for it with fetchpriority=high
   // — Lighthouse's lcp-discovery-insight.
   preload(tikiLeavesTop.src, { as: 'image', fetchPriority: 'high' });
+  // The same art stack's second layer: the beach scene, anchored to the
+  // bottom of the shell. On the short pages (a bottle, a category with a
+  // few members) it reaches well into the first screen and paints over the
+  // leaves, so Chrome records it — not the leaves — as the LCP image. Left
+  // to the CSS background it is discovered late and unhinted, which is
+  // exactly the lcp-discovery-insight failure the leaves lost in #823.
+  preload(tikiBeachDivider.src, { as: 'image', fetchPriority: 'high' });
   return (
     <html lang="en" data-prefers-color-scheme="dark" style={{ colorScheme: 'dark' }}>
       <head>

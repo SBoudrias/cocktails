@@ -43,10 +43,13 @@ export default function BookAboutCard({
           href={source.link}
           target="_blank"
           rel="noreferrer"
-          aria-label="Learn more about this book"
           className={buttonVariants({ variant: 'text-inherit' })}
         >
           Learn more
+          {/* The visible label is the generic "learn more"; the card's
+              subject rides along for screen readers and Lighthouse's
+              link-text audit, which reads the anchor's text. */}
+          <span className="sr-only"> about {source.name}</span>
           <ArrowUpRight className="-mr-1 ml-2 size-6" aria-hidden="true" />
         </a>
       </CardActions>
