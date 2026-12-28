@@ -20,10 +20,10 @@ describe('getChildCategories', () => {
 
     expect(slugs).toEqual(
       expect.arrayContaining([
-        'aged-rum',
         'blended-aged-rum',
         'blended-aged-rum-jamaica',
         'black-blended-overproof-rum',
+        'flavored-rum',
       ]),
     );
     expect(slugs).not.toContain('rum');
@@ -115,8 +115,8 @@ describe('getCategoryTaxonomy', () => {
   });
 
   it('returns undefined for a loose category file', async () => {
-    // Aged rum is a catalog category no taxonomy defines.
-    expect(await getCategoryTaxonomy(await getCategory('aged-rum'))).toBeUndefined();
+    // Flavored rum is a catalog category no taxonomy defines.
+    expect(await getCategoryTaxonomy(await getCategory('flavored-rum'))).toBeUndefined();
   });
 });
 
@@ -160,8 +160,8 @@ describe('getMappedCategories', () => {
   });
 
   it('maps a loose category into no taxonomy', async () => {
-    // Aged rum belongs to no taxonomy's nodes, so its page lists no mapping.
-    expect(await getMappedCategories(await getCategory('aged-rum'))).toEqual([]);
+    // Flavored rum belongs to no taxonomy's nodes, so its page lists no mapping.
+    expect(await getMappedCategories(await getCategory('flavored-rum'))).toEqual([]);
   });
 });
 
@@ -196,7 +196,9 @@ describe('getClassifyingTaxonomyNodes', () => {
   });
 
   it('returns nothing for a category no taxonomy classifies', async () => {
-    expect(await getClassifyingTaxonomyNodes(await getCategory('aged-rum'))).toEqual([]);
+    expect(await getClassifyingTaxonomyNodes(await getCategory('flavored-rum'))).toEqual(
+      [],
+    );
   });
 });
 
@@ -304,6 +306,6 @@ describe('getCategoryTaxonomies', () => {
   });
 
   it('returns nothing for a category no taxonomy covers or classifies', async () => {
-    expect(await getCategoryTaxonomies(await getCategory('aged-rum'))).toEqual([]);
+    expect(await getCategoryTaxonomies(await getCategory('flavored-rum'))).toEqual([]);
   });
 });

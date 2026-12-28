@@ -186,7 +186,7 @@ describe('getCategoryBottleCounts', () => {
     // category holding no bottle. (The meta-categories map to nothing: a
     // group heading is no other taxonomy's class.) Don Q 151, unclassed,
     // counts under none of them.
-    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(135);
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(137);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
     expect(counts.get('sotol')).toBe(0);
   });
@@ -242,7 +242,7 @@ describe('getTaxonomySubstitutes', () => {
     const slugs = (options[0]?.options ?? []).map((option) =>
       option.type === 'bottle' ? option.bottle.slug : `category/${option.category.slug}`,
     );
-    expect(slugs).toHaveLength(17);
+    expect(slugs).toHaveLength(18);
     expect(slugs).toEqual(
       expect.arrayContaining(['coruba', 'hamilton-jamaican-pot-still-black']),
     );
@@ -334,9 +334,9 @@ describe('getTaxonomyNodeCounts', () => {
 
     // The meta-category counts its 9 child categories and their own
     // children — the same number its category page shows.
-    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(135);
+    expect(counts.get('molasses-and-evaporated-cane-rums')).toBe(137);
     expect(counts.get('fresh-cane-juice-rums')).toBe(48);
-    expect(counts.get('blended-aged-rum')).toBe(38);
+    expect(counts.get('blended-aged-rum')).toBe(39);
     expect(counts.get('blended-aged-rum-jamaica')).toBe(7);
     expect(counts.get('blended-aged-rum-demerara')).toBe(4);
     expect(counts.get('pot-still-lightly-aged-overproof-rum')).toBe(8);
@@ -353,7 +353,7 @@ describe('getTaxonomyNodeCounts', () => {
     // The bottles tagged with a Minimalist Tiki class, matching what the
     // category's own page lists: Smuggler's Cove's bottles never count here.
     expect(counts.size).toBe(10);
-    expect(counts.get('moderately-aged-rum')).toBe(57);
+    expect(counts.get('moderately-aged-rum')).toBe(58);
     expect(counts.get('demerara-rum-151-proof')).toBe(4);
     expect(counts.get('jamaican-rum-moderately-aged')).toBe(16);
     expect(counts.get('jamaican-overproof-rum-unaged')).toBe(5);
@@ -389,7 +389,7 @@ describe('getIngredientsForTaxonomy', () => {
     // Smuggler's Cove class, so it is of none of them.
     expect(bottleSlugs).toContain('angostura-1919-rum');
     expect(bottleSlugs).not.toContain('don-q-151');
-    expect(bottleSlugs).toHaveLength(183);
+    expect(bottleSlugs).toHaveLength(185);
     // Most-used first: the recipe counts descend.
     const recipeCounts = await getIngredientRecipeCounts();
     const counts = bottleSlugs.map((slug) => recipeCounts.get(slug) ?? 0);

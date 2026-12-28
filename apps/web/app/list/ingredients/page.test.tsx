@@ -29,7 +29,10 @@ const testIngredients = await Promise.all([
   getIngredient('spirit', 'aberfeldy-12-year'),
   getIngredient('spirit', 'appleton-signature'),
 ]);
-const testCategories = await Promise.all([getCategory('aged-rum'), getCategory('gin')]);
+const testCategories = await Promise.all([
+  getCategory('moderately-aged-rum'),
+  getCategory('gin'),
+]);
 
 beforeEach(() => {
   vi.mocked(getAllIngredients).mockResolvedValue(testIngredients);
@@ -75,13 +78,14 @@ describe('IngredientsPage', () => {
     expect(getListOutline()).toMatchInlineSnapshot(`
       [
         "A",
-        "  Aged rum",
         "  Apple juice",
         "G",
         "  Gin",
         "  Ginger beer",
         "L",
         "  Lime juice",
+        "M",
+        "  Moderately aged rum",
       ]
     `);
   });
@@ -123,8 +127,8 @@ describe('IngredientsPage', () => {
 
     // Use a hardcoded known category with getByText to avoid expensive
     // accessible name computation over the full ingredient list
-    const link = screen.getByText('Aged rum').closest('a');
-    expect(link).toHaveAttribute('href', getCategoryUrl({ slug: 'aged-rum' }));
+    const link = screen.getByText('Moderately aged rum').closest('a');
+    expect(link).toHaveAttribute('href', getCategoryUrl({ slug: 'moderately-aged-rum' }));
   });
 
   it('loads with search term from URL', async () => {
@@ -145,13 +149,14 @@ describe('IngredientsPage', () => {
     expect(getListOutline()).toMatchInlineSnapshot(`
       [
         "A",
-        "  Aged rum",
         "  Apple juice",
         "G",
         "  Gin",
         "  Ginger beer",
         "L",
         "  Lime juice",
+        "M",
+        "  Moderately aged rum",
       ]
     `);
   });

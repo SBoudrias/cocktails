@@ -7,7 +7,7 @@ import { toIngredientListItems } from './ingredientListItem';
 describe('toIngredientListItems', () => {
   it('keeps only what a list row renders and searches', async () => {
     const ingredient = await getIngredient('spirit', 'appleton-signature');
-    const category = await getCategory('aged-rum');
+    const category = await getCategory('moderately-aged-rum');
 
     const [ingredientItem, categoryItem] = toIngredientListItems([ingredient, category]);
 
