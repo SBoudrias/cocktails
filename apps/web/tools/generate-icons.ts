@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import sharp from 'sharp';
+import { star4 } from './star.ts';
 
 /**
  * Generate the PWA icon set and favicon from the app's Molten Magma tiki mug
@@ -31,11 +32,6 @@ import sharp from 'sharp';
 const FLATTEN_BG = '#6A254E';
 const MUG_BODY =
   'M 136 206 L 376 206 L 354 320 L 344 434 Q 342 456 320 456 L 192 456 Q 170 456 168 434 L 158 320 Z';
-
-function star4(cx: number, cy: number, r: number, fill: string, opacity: number): string {
-  const ir = r * 0.24;
-  return `<path d="M ${cx} ${cy - r} Q ${cx} ${cy - ir} ${cx + r} ${cy} Q ${cx} ${cy + ir} ${cx} ${cy + r} Q ${cx} ${cy + ir} ${cx - r} ${cy} Q ${cx} ${cy - ir} ${cx} ${cy - r} Z" fill="${fill}" opacity="${opacity}"/>`;
-}
 
 function renderStars(maskable: boolean): string {
   // On maskable icons, pull the 6 decorative stars inside the 80% safe-zone

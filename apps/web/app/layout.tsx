@@ -57,13 +57,20 @@ const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://indexoti.ca';
 // actually stops crawlers from picking preview URLs up.
 const isPreview = basePath.includes('/pr-preview/');
 
-// The app's own icon is the only square art the site ships: the social cards
-// (og:image, twitter:image) point at it until a 1200×630 card image exists.
+// The brand card every link preview falls back to (tools/generate-share-card.ts,
+// committed as a PNG): 1200×630 is the size the card renderers expect — the
+// summary_large_image twitter card and og:image alike. Pages do not carry art
+// of their own: the export is static, so there is no endpoint to draw a card
+// per recipe at request time.
 const socialImage = {
-  url: `${basePath}/icons/icon-512.png`,
-  width: 512,
-  height: 512,
-  alt: 'Indexotica',
+  // Relative to metadataBase, which already carries the origin and the
+  // basePath: a leading `/` would be joined onto that pathname again (Next
+  // resolves image URLs with path.posix.join), doubling the preview's
+  // /pr-preview/pr-N prefix.
+  url: 'share-card.png',
+  width: 1200,
+  height: 630,
+  alt: 'Indexotica: Tiki & Cocktails',
 };
 
 export const metadata: Metadata = {
@@ -92,9 +99,9 @@ export const metadata: Metadata = {
     url: './',
     images: [socialImage],
   },
-  // The `summary` card is the square one, which is the art the site has:
-  // `summary_large_image` would crop the 512×512 icon top and bottom.
-  twitter: { card: 'summary', images: [socialImage] },
+  // The wide card, for the wide art the site now ships: a `summary` card would
+  // show the 1200×630 card as a thumbnail beside the text.
+  twitter: { card: 'summary_large_image', images: [socialImage] },
   icons: {
     // Setting `icons` in metadata overrides Next's automatic app/favicon.ico
     // <link> emission, so declare the basePath-scoped favicon explicitly

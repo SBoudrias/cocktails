@@ -8,12 +8,12 @@ vi.mock('next/font/google', () => ({
 
 const { metadata } = await import('./layout');
 
-/** The icon the social cards point at: no 1200×630 card image exists yet. */
+/** The brand card: the 1200×630 art every share renders (public/share-card.png). */
 const socialImage = {
-  url: '/icons/icon-512.png',
-  width: 512,
-  height: 512,
-  alt: 'Indexotica',
+  url: 'share-card.png',
+  width: 1200,
+  height: 630,
+  alt: 'Indexotica: Tiki & Cocktails',
 };
 
 describe('root layout metadata', () => {
@@ -31,11 +31,11 @@ describe('root layout metadata', () => {
     expect(metadata.openGraph).toMatchObject({ url: './', type: 'website' });
   });
 
-  it('gives the social cards the square icon as their image', () => {
+  it('gives the social cards the share card as their image', () => {
     expect(metadata.openGraph?.images).toEqual([socialImage]);
-    // The square `summary` card: `summary_large_image` would crop the icon.
+    // The wide card, matching the 1200×630 art.
     expect(metadata.twitter).toEqual({
-      card: 'summary',
+      card: 'summary_large_image',
       images: [socialImage],
     });
   });

@@ -16,6 +16,7 @@
         "app/favicon.ico",
         "next-sitemap.config.js",
         "tools/generate-icons.ts",
+        "tools/generate-share-card.ts",
         "public/**"
       ]
     },

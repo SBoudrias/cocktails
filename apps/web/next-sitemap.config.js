@@ -1,3 +1,13 @@
+import { loadSitemapLastmod } from './tools/sitemap-lastmod.ts';
+
+/**
+ * Each URL's own last change — the git date of the data file behind the page
+ * (tools/sitemap-lastmod.ts), not the build's clock. next-sitemap's
+ * `autoLastmod` would stamp every URL with `new Date()`, which moves on every
+ * deploy and so tells Google nothing about what actually changed.
+ */
+const lastmodFor = loadSitemapLastmod();
+
 /** @type {import('next-sitemap').IConfig} */
 const config = {
   siteUrl: 'https://indexoti.ca',
@@ -16,10 +26,10 @@ const config = {
   ],
   // next-sitemap stamps every URL with a fixed changefreq and priority by
   // default; Google ignores both, so the sitemap carries only the loc and
-  // the build's lastmod.
+  // the page's own lastmod.
   transform: async (siteConfig, path) => ({
     loc: path,
-    lastmod: siteConfig.autoLastmod ? new Date().toISOString() : undefined,
+    lastmod: lastmodFor?.(path),
     alternateRefs: [],
     trailingSlash: siteConfig.trailingSlash,
   }),
