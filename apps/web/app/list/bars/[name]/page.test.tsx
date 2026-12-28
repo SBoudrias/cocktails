@@ -148,10 +148,11 @@ describe('BarRecipesPage catalog-driven recipe list', () => {
       }),
     );
 
-    // The reserved space is there at once; the skeleton rows wait out
-    // their grace period.
-    expect(screen.getByLabelText(/loading recipes/i)).toBeInTheDocument();
-    expect(screen.queryByText('Derby Daiquiri')).not.toBeInTheDocument();
+    // The page bakes its first rows: the list reads as content before the
+    // catalog lands, its region still marked busy.
+    const list = getRecipeList();
+    expect(list.closest('[aria-busy="true"]')).not.toBeNull();
+    expect(list).toHaveTextContent('Derby Daiquiri');
   });
 
   it('renders the full list from the catalog once loaded', async () => {

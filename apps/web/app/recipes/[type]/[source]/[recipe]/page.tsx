@@ -13,7 +13,7 @@ import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
 import { recipeDescription, recipeTitle } from '#/modules/seoMetadata';
 import { getRecipeBreadcrumbJsonLd, getRecipeJsonLd } from '#/modules/structuredData';
-import { getRecipeEditUrl } from '#/modules/url';
+import { getRecipeEditUrl, getSourceUrl } from '#/modules/url';
 import RecipeAttributionList from './RecipeAttributionList';
 import RecipeBadges from './RecipeBadges';
 import RecipePreparation from './RecipePreparation';
@@ -98,7 +98,7 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           source={recipe.source}
           chapterName={recipe.chapter?.name}
           refs={recipe.refs}
-          showBrowseLink
+          sourceUrl={getSourceUrl(recipe.source)}
           m={1}
         />
         {videos.length > 0 && <VideoListCard refs={videos} m={1} />}

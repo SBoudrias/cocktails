@@ -9,17 +9,19 @@ import styles from './style.module.css';
  * calculator. Gradient and clip ids are static: the tiles render once per
  * page, under the `calc-` prefix.
  */
+export type CalculatorIconName =
+  | 'acid-adjusting'
+  | 'brix'
+  | 'fat-wash'
+  | 'juice-clarification'
+  | 'milk-clarification'
+  | 'saline'
+  | 'super-juice';
+
 export default function CalculatorIcon({
   calculator,
 }: {
-  calculator:
-    | 'acid-adjusting'
-    | 'brix'
-    | 'fat-wash'
-    | 'juice-clarification'
-    | 'milk-clarification'
-    | 'saline'
-    | 'super-juice';
+  calculator: CalculatorIconName;
 }) {
   return (
     <svg

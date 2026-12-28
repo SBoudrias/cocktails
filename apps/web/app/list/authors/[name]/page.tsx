@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AuthorAboutCard } from '#/components/card/EntityAboutCard';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
+import { getAuthorSourcePicker, toBakedRecipeListItems } from '#/modules/recipeListItem';
 import { authorDescription, authorTitle } from '#/modules/seoMetadata';
 
 type Props = {
@@ -67,6 +68,9 @@ export default async function AuthorRecipesPage({ params }: Props) {
   // the card renders every dimension of the author from its one object.
   return (
     <SearchableRecipePage
+      recipes={toBakedRecipeListItems(authorRecipes, {
+        pickSource: getAuthorSourcePicker(author),
+      })}
       catalogKey={`list/authors/${author.slug}`}
       recipeCount={authorRecipes.length}
       listHeader={`Recipes by ${author.name}`}

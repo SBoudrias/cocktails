@@ -1,6 +1,7 @@
 import type { Book } from '@cocktails/data';
 import { cn } from 'cn';
 import { ArrowUpRight, Bookmark, BookOpen } from 'lucide-react';
+import type { Route } from 'next';
 import Link from 'next/link';
 import { buttonVariants } from '#/components/ui/button-variants';
 import {
@@ -11,7 +12,6 @@ import {
   CardHeader,
   CardTitle,
 } from '#/components/ui/card';
-import { getSourceUrl } from '#/modules/url';
 
 // Stable empty default: an array literal in the parameter list allocates a
 // fresh array on every render.
@@ -27,14 +27,15 @@ export default function BookAboutCard({
   source,
   chapterName,
   pages = NO_PAGES,
-  showBrowseLink = false,
+  sourceUrl,
   m,
 }: {
   source: Book;
   chapterName?: string;
   /** The pages of the book this recipe is on, in page order. */
   pages?: number[];
-  showBrowseLink?: boolean;
+  /** The book's own page — set where the card is not on it (a recipe page). */
+  sourceUrl?: Route<`/source/${string}/${string}`>;
   m?: CardMargin;
 }) {
   return (
@@ -66,9 +67,9 @@ export default function BookAboutCard({
         <p className="text-muted-foreground">{source.description}</p>
       </CardContent>
       <CardActions>
-        {showBrowseLink && (
+        {sourceUrl && (
           <Link
-            href={getSourceUrl(source)}
+            href={sourceUrl}
             // The text button's jade (`--primary`) drops under 4.5:1 on the
             // glass plate; the light jade holds ~9:1.
             className={cn(buttonVariants({ variant: 'text' }), 'text-(--primary-light)')}

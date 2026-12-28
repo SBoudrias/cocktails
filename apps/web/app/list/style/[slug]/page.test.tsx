@@ -120,6 +120,10 @@ describe('StyleRecipesPage', () => {
 
     await setupApp(await StyleRecipesPage({ params: Promise.resolve({ slug: 'tiki' }) }));
 
-    expect(screen.getByLabelText(/loading recipes/i)).toBeInTheDocument();
+    // The page bakes its first rows: the list reads as content before the
+    // catalog lands, its region still marked busy.
+    const list = screen.getByRole('group', { name: /all recipes/i });
+    expect(list.closest('[aria-busy="true"]')).not.toBeNull();
+    expect(list).toHaveTextContent('Zombie');
   });
 });

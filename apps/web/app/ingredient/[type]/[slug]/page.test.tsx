@@ -817,6 +817,24 @@ describe('IngredientPage', () => {
       expect(screen.getByText(solitaryCategory.description!)).toBeInTheDocument();
     });
 
+    it('links the calculators a juice page applies to', async () => {
+      await setupApp(getPage(TEST_JUICE.slug));
+
+      const calculators = screen.getByRole('list', { name: 'Calculators' });
+      expect(
+        within(calculators).getByRole('link', { name: 'Acid adjusting' }),
+      ).toHaveAttribute('href', '/calculators/acid-adjusting');
+      expect(
+        within(calculators).getByRole('link', { name: 'Juice clarification' }),
+      ).toHaveAttribute('href', '/calculators/juice-clarification');
+    });
+
+    it('links no calculator from a bottle page', async () => {
+      await setupApp(getPage(TEST_SPIRIT.slug));
+
+      expect(screen.queryByRole('list', { name: 'Calculators' })).not.toBeInTheDocument();
+    });
+
     it('does not render acid adjusting without acid-adjustment context', async () => {
       await setupApp(getPage(TEST_JUICE.slug));
 

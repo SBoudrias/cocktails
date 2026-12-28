@@ -1,5 +1,6 @@
 import type { YoutubeRef, YoutubeChannel } from '@cocktails/data';
 import { ArrowUpRight } from 'lucide-react';
+import type { Route } from 'next';
 import { siYoutube } from 'simple-icons';
 import BrandIcon from '#/components/icons/BrandIcon';
 import { buttonVariants } from '#/components/ui/button-variants';
@@ -12,14 +13,18 @@ import {
   CardTitle,
 } from '#/components/ui/card';
 import Video from '#/components/Video';
+import SourceRecipesLink from './RecipesLink';
 
 export default function YoutubeAboutCard({
   source,
   videoRef,
+  sourceUrl,
   m,
 }: {
   source: YoutubeChannel;
   videoRef?: YoutubeRef;
+  /** The channel's own page — set where the card is not on it (a recipe page). */
+  sourceUrl?: Route<`/source/${string}/${string}`>;
   m?: CardMargin;
 }) {
   return (
@@ -39,6 +44,7 @@ export default function YoutubeAboutCard({
         <p className="text-muted-foreground">{source.description}</p>
       </CardContent>
       <CardActions>
+        <SourceRecipesLink source={source} sourceUrl={sourceUrl} />
         <a
           href={source.links[0]}
           target="_blank"

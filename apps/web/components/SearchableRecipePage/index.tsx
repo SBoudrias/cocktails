@@ -56,34 +56,70 @@ function SkeletonListItem() {
 }
 
 /**
- * The list area while the catalog loads, or after it failed. The skeleton
- * renders through the same list structure as the loaded state — title
- * subheader, paper, dividers, chevrons — so the catalog filling in is a
- * paint, not a relayout: everything around the placeholder rows keeps its
- * exact position, and the list title ("Recipes using X") is there from the
- * start. A failed fetch surfaces its reload affordance right away.
+ * The list area while the catalog loads, or after it failed.
+ *
+ * A page that bakes its first rows (the catalog-driven routes all do) shows
+ * them here: the page reads as the list it is before any JavaScript runs,
+ * where the catalog then fills the rest in — the baked rows are the list's
+ * first rows, so nothing moves when it lands. A page with nothing to bake
+ * falls back to the skeleton: the same list structure as the loaded state —
+ * title subheader, paper, dividers, chevrons — so the catalog filling in is a
+ * paint, not a relayout, and the list title ("Recipes using X") is there from
+ * the start. A failed fetch surfaces its reload affordance right away.
  */
 function CatalogListState({
   failed,
   listHeader,
   recipeCount,
+  bakedRecipes,
 }: {
   failed: boolean;
   listHeader: string;
   recipeCount: number | undefined;
+  bakedRecipes: (RecipeListItem | QuantityRecipeListItem)[];
 }) {
   if (failed) {
+    // Every row the page lists is already baked in: the catalog held nothing
+    // more, so the fetch failing leaves the reader with the whole list and
+    // no reload to ask for.
+    if (recipeCount != null && bakedRecipes.length >= recipeCount) {
+      return (
+        <LinkList header={listHeader} items={bakedRecipes} renderItem={renderRecipe} />
+      );
+    }
+
     return (
-      <Card className="m-2">
-        <CardHeader>
-          <CardTitle>Recipes could not be loaded</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Button variant="ghost" onClick={() => window.location.reload()}>
-            Reload the page
-          </Button>
-        </CardContent>
-      </Card>
+      <>
+        {bakedRecipes.length > 0 && (
+          <LinkList header={listHeader} items={bakedRecipes} renderItem={renderRecipe} />
+        )}
+        <Card className="m-2">
+          <CardHeader>
+            <CardTitle>
+              {bakedRecipes.length > 0
+                ? 'Could not load the rest of the recipes'
+                : 'Recipes could not be loaded'}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Button variant="ghost" onClick={() => window.location.reload()}>
+              Reload the page
+            </Button>
+          </CardContent>
+        </Card>
+      </>
+    );
+  }
+
+  // data-loading marks any element whose content is still loading, for tests
+  // (the flush in vitest.setup waits on it) and future test tooling.
+  // aria-busy is the global state for the same thing: the region is still
+  // filling in (a plain div cannot take an aria-label).
+  if (bakedRecipes.length > 0) {
+    return (
+      <div data-loading aria-busy="true">
+        <LinkList header={listHeader} items={bakedRecipes} renderItem={renderRecipe} />
+      </div>
     );
   }
 
@@ -93,10 +129,7 @@ function CatalogListState({
   const skeletonRows = Math.max(1, Math.min(recipeCount ?? 1, SKELETON_ROWS));
 
   return (
-    // data-loading marks any element whose content is still loading, for
-    // tests (the flush in vitest.setup waits on it) and future test tooling.
-    // The aria-label stays for the accessible name.
-    <div aria-label="Loading recipes" data-loading>
+    <div data-loading aria-busy="true">
       <LinkList
         header={listHeader}
         items={Array.from({ length: skeletonRows }, (_, row) => row)}
@@ -135,7 +168,9 @@ export default function SearchableRecipePage({
   title?: string;
   /** Rendered under the header's title (the category page's pill row). */
   underTitle?: ReactNode;
-  /** Rows baked into the static HTML; catalog-driven pages omit this. */
+  /** Rows baked into the static HTML: a page's whole list when it resolves
+   * from `recipes`, or the first rows of a catalog-driven list, shown until
+   * the catalog lands (and replaced by the full list when it does). */
   recipes?: (RecipeListItem | QuantityRecipeListItem)[];
   /** The page's key in the shared catalog, to render its list from there. */
   catalogKey?: string;
@@ -184,6 +219,7 @@ export default function SearchableRecipePage({
           failed={failed}
           listHeader={listHeader}
           recipeCount={recipeCount}
+          bakedRecipes={recipes ?? []}
         />
       ) : (
         allRecipes.length > 0 &&

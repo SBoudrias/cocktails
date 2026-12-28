@@ -1,4 +1,8 @@
-import { getCategory, getCategoryTaxonomy } from '@cocktails/data/categories';
+import {
+  getCategory,
+  getCategoryTaxonomy,
+  getChildCategories,
+} from '@cocktails/data/categories';
 import {
   getIngredientRecipeCounts,
   getIngredientsForCategory,
@@ -18,6 +22,10 @@ import CategoryMembers from '#/components/CategoryMembers';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
+import {
+  getCategoryQuantityPicker,
+  toBakedRecipeListItems,
+} from '#/modules/recipeListItem';
 import { categoryDescription, categoryTitle } from '#/modules/seoMetadata';
 import { getCategoryEditUrl } from '#/modules/url';
 
@@ -58,12 +66,14 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const category = await getCategory(slug);
-  const [members, relatedRecipes, recipeCounts, taxonomy] = await Promise.all([
-    getIngredientsForCategory(category),
-    getRecipeByCategory(category),
-    getIngredientRecipeCounts(),
-    getCategoryTaxonomy(category),
-  ]);
+  const [members, relatedRecipes, recipeCounts, taxonomy, childCategories] =
+    await Promise.all([
+      getIngredientsForCategory(category),
+      getRecipeByCategory(category),
+      getIngredientRecipeCounts(),
+      getCategoryTaxonomy(category),
+      getChildCategories(category),
+    ]);
 
   const videos = uniqBy(
     category.refs.filter((ref) => ref.type === 'youtube'),
@@ -79,6 +89,9 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   return (
     <SearchableRecipePage
       title={category.name}
+      recipes={toBakedRecipeListItems(relatedRecipes, {
+        pickQuantity: getCategoryQuantityPicker(category, childCategories),
+      })}
       catalogKey={relatedRecipes.length > 0 ? `category/${category.slug}` : undefined}
       recipeCount={relatedRecipes.length}
       listHeader={`Recipes using ${category.name}`}

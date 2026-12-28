@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BarAboutCard } from '#/components/card/EntityAboutCard';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
+import { toBakedRecipeListItems } from '#/modules/recipeListItem';
 import { barDescription, barTitle } from '#/modules/seoMetadata';
 
 type Props = {
@@ -63,6 +64,7 @@ export default async function BarRecipesPage({ params }: Props) {
 
   return (
     <SearchableRecipePage
+      recipes={toBakedRecipeListItems(barRecipes)}
       catalogKey={`list/bars/${bar.slug}`}
       recipeCount={barRecipes.length}
       listHeader={`Recipes from ${bar.name}`}
