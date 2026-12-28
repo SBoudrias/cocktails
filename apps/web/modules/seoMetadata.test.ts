@@ -527,6 +527,14 @@ describe('the corpus', () => {
     expect(distinct.size).toBe(shared.length);
   });
 
+  it('writes a distinct title for every page', () => {
+    // A source and the taxonomy of the same name (Minimalist Tiki, Smuggler's
+    // Cove) once shared a title: the source's own kind is what tells them apart.
+    const duplicates = titles.filter((title, index) => titles.indexOf(title) !== index);
+
+    expect(duplicates).toEqual([]);
+  });
+
   it('writes a distinct description for every page of a family', () => {
     const families: [string, string[]][] = [
       ['recipes', recipes.map((recipe) => recipeDescription(recipe))],

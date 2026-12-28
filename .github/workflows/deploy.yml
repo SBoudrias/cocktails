@@ -81,10 +81,14 @@ jobs:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
+      # Full history: the sitemap's per-page `lastmod` is the git date of each
+      # page's data file (apps/web/tools/sitemap-lastmod.ts). A shallow clone
+      # only has the tip commit, which would stamp every URL with the same
+      # date on every deploy — the fake lastmod this replaced.
       - name: Checkout 🛎️
         uses: actions/checkout@v7
         with:
-          fetch-depth: 1
+          fetch-depth: 0
 
       - uses: SBoudrias/fast-setup-node@4d209a1da790e72079015f71c547eff79331b630 # v1
 
