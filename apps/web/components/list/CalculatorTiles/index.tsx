@@ -9,8 +9,9 @@ import {
   CarouselViewport,
 } from '@ui-sdk/react/carousel';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import type { LinkProps } from 'next/link';
 import Link from 'next/link';
-import CalculatorIcon from './CalculatorIcon';
+import CalculatorIcon, { type CalculatorIconName } from './CalculatorIcon';
 import styles from './style.module.css';
 
 // Six tiles per carousel page; juice clarification sits on the second page as
@@ -56,6 +57,48 @@ const PAGES = Array.from(
 const controlClass =
   'cursor-pointer rounded-lg border-0 bg-transparent text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-disabled:opacity-35';
 
+/** One calculator as a square tile: its glass icon over its label, the whole
+ * plate a link. */
+function CalculatorTile({
+  href,
+  icon,
+  label,
+}: {
+  href: LinkProps<string>['href'];
+  icon: CalculatorIconName;
+  label: string;
+}) {
+  return (
+    <li>
+      <Link href={href} className={styles.tile}>
+        <CalculatorIcon calculator={icon} />
+        <span className={styles.label}>{label}</span>
+      </Link>
+    </li>
+  );
+}
+
+/** The ingredient page's calculators: the home grid's square tiles in a
+ * compact plain row instead of the carousel, since an ingredient rarely
+ * gets more than three (see `IngredientCalculatorTiles`). */
+export function CalculatorTileRow({
+  calculators,
+}: {
+  calculators: {
+    href: LinkProps<string>['href'];
+    icon: CalculatorIconName;
+    label: string;
+  }[];
+}) {
+  return (
+    <ul aria-label="Calculators" className={styles.row}>
+      {calculators.map((calculator) => (
+        <CalculatorTile key={calculator.label} {...calculator} />
+      ))}
+    </ul>
+  );
+}
+
 export default function CalculatorTiles() {
   return (
     <Carousel
@@ -72,15 +115,12 @@ export default function CalculatorTiles() {
                 aria-label={`Calculators page ${pageIndex + 1}`}
               >
                 {page.map((calculator) => (
-                  <li key={calculator.slug}>
-                    <Link
-                      href={{ pathname: `/calculators/${calculator.slug}` }}
-                      className={styles.tile}
-                    >
-                      <CalculatorIcon calculator={calculator.slug} />
-                      <span className={styles.label}>{calculator.label}</span>
-                    </Link>
-                  </li>
+                  <CalculatorTile
+                    key={calculator.slug}
+                    href={{ pathname: `/calculators/${calculator.slug}` }}
+                    icon={calculator.slug}
+                    label={calculator.label}
+                  />
                 ))}
               </ul>
             </CarouselItem>
