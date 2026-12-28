@@ -11,10 +11,15 @@ import { formatInstruction, type Instruction } from '#/modules/instructions';
 export default function InstructionList({
   instructions,
   title = 'Instructions',
+  titleAside,
   action,
 }: {
   instructions: readonly Instruction[];
   title?: string;
+  /** What sits beside the title, inside the heading: a chip naming the
+   * ingredient the section is about. The heading's own text stays the
+   * section's accessible name, so the chip is not read as part of it. */
+  titleAside?: ReactNode;
   action?: ReactNode;
 }) {
   const headingId = useId();
@@ -23,7 +28,10 @@ export default function InstructionList({
     <section aria-labelledby={headingId} className="my-2">
       <ListSubheader>
         <div className="flex items-center justify-between gap-2">
-          <span id={headingId}>{title}</span>
+          <span className="flex min-w-0 items-center gap-2">
+            <span id={headingId}>{title}</span>
+            {titleAside}
+          </span>
           {action}
         </div>
       </ListSubheader>

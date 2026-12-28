@@ -84,7 +84,6 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           would nest (Lighthouse landmark-one-main). */}
       <div>
         <RecipeBadges recipe={recipe} />
-        <RecipeStyles recipe={recipe} />
         <RecipePreparation
           ingredients={recipe.ingredients}
           techniques={recipe.techniques}
@@ -109,6 +108,7 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
         />
         {videos.length > 0 && <VideoListCard refs={videos} m={1} />}
         {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
+        <RecipeStyles recipe={recipe} />
         <FixBugCard fixUrl={getRecipeEditUrl(recipe)} m={1} />
       </div>
     </>

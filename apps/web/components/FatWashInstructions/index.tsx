@@ -2,9 +2,12 @@ import type { RecipeIngredient, RootIngredient } from '@cocktails/data';
 import { Calculator } from 'lucide-react';
 import Link from 'next/link';
 import InstructionList from '#/components/InstructionList';
-import { chipClass } from '#/components/ui/chip';
 import { buildFatWashSteps, getFatWashIngredients } from '#/modules/fatWash';
 import { getFatWashCalculatorUrl, getIngredientUrl } from '#/modules/url';
+
+/** The fat chip: a tinted pill small enough to ride the section's subheader. */
+const fatChipClass =
+  'inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-primary/16 px-2 py-0.5 text-xs text-foreground transition-colors outline-none hover:bg-primary/30 focus-visible:ring-3 focus-visible:ring-ring/50';
 
 /**
  * Prep instructions for any fat-washed ingredient in a recipe, placed before
@@ -48,23 +51,23 @@ export default function FatWashInstructions({
           <InstructionList
             key={`${ingredient.slug}:${fatWash.fat}`}
             title={title}
+            titleAside={
+              fatIngredient && (
+                <Link href={getIngredientUrl(fatIngredient)} className={fatChipClass}>
+                  {fatIngredient.name}
+                  <span className="sr-only"> ingredient</span>
+                </Link>
+              )
+            }
             instructions={steps}
             action={
-              <span className="flex min-w-0 items-center gap-3">
-                {fatIngredient && (
-                  <Link href={getIngredientUrl(fatIngredient)} className={chipClass}>
-                    {fatIngredient.name}
-                    <span className="sr-only"> ingredient</span>
-                  </Link>
-                )}
-                <Link
-                  href={getFatWashCalculatorUrl(fatWash)}
-                  className="inline-flex shrink-0 items-center gap-1.5 text-foreground no-underline"
-                >
-                  <Calculator className="size-3.5 shrink-0" aria-hidden="true" />
-                  Calculator
-                </Link>
-              </span>
+              <Link
+                href={getFatWashCalculatorUrl(fatWash)}
+                className="inline-flex shrink-0 items-center gap-1.5 text-foreground no-underline"
+              >
+                <Calculator className="size-3.5 shrink-0" aria-hidden="true" />
+                Calculator
+              </Link>
             }
           />
         );
