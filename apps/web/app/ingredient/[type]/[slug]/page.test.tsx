@@ -822,10 +822,10 @@ describe('IngredientPage', () => {
 
       const calculators = screen.getByRole('list', { name: 'Calculators' });
       expect(
-        within(calculators).getByRole('link', { name: 'Acid adjusting calculator' }),
+        within(calculators).getByRole('link', { name: 'Acid adjusting' }),
       ).toHaveAttribute('href', '/calculators/acid-adjusting');
       expect(
-        within(calculators).getByRole('link', { name: 'Juice clarification calculator' }),
+        within(calculators).getByRole('link', { name: 'Juice clarification' }),
       ).toHaveAttribute('href', '/calculators/juice-clarification');
     });
 

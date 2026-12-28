@@ -19,31 +19,31 @@ export type IngredientCalculator = {
 
 const ACID_ADJUSTING: IngredientCalculator = {
   href: '/calculators/acid-adjusting',
-  label: 'Acid adjusting calculator',
+  label: 'Acid adjusting',
   icon: 'acid-adjusting',
 };
 
 const JUICE_CLARIFICATION: IngredientCalculator = {
   href: '/calculators/juice-clarification',
-  label: 'Juice clarification calculator',
+  label: 'Juice clarification',
   icon: 'juice-clarification',
 };
 
 const SUPER_JUICE: IngredientCalculator = {
   href: '/calculators/super-juice',
-  label: 'Super juice calculator',
+  label: 'Super juice',
   icon: 'super-juice',
 };
 
 const SUGAR_ADJUSTING: IngredientCalculator = {
   href: '/calculators/brix',
-  label: 'Sugar adjusting calculator',
+  label: 'Sugar adjusting',
   icon: 'brix',
 };
 
 const SALINE: IngredientCalculator = {
   href: '/calculators/saline',
-  label: 'Saline solution calculator',
+  label: 'Saline solution',
   icon: 'saline',
 };
 

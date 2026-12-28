@@ -11,12 +11,12 @@ describe('getIngredientCalculators', () => {
         {
           "href": "/calculators/acid-adjusting",
           "icon": "acid-adjusting",
-          "label": "Acid adjusting calculator",
+          "label": "Acid adjusting",
         },
         {
           "href": "/calculators/juice-clarification",
           "icon": "juice-clarification",
-          "label": "Juice clarification calculator",
+          "label": "Juice clarification",
         },
       ]
     `);
@@ -38,7 +38,7 @@ describe('getIngredientCalculators', () => {
         {
           "href": "/calculators/brix",
           "icon": "brix",
-          "label": "Sugar adjusting calculator",
+          "label": "Sugar adjusting",
         },
       ]
     `);
@@ -52,7 +52,7 @@ describe('getIngredientCalculators', () => {
         {
           "href": "/calculators/saline",
           "icon": "saline",
-          "label": "Saline solution calculator",
+          "label": "Saline solution",
         },
       ]
     `);

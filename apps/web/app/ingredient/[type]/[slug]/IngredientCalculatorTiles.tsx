@@ -1,5 +1,4 @@
 import type { RootIngredient } from '@cocktails/data';
-import { Calculator } from 'lucide-react';
 import { CalculatorTileRow } from '#/components/list/CalculatorTiles';
 import { ListSubheader } from '#/components/ui/list';
 import { getIngredientCalculators } from '#/modules/ingredientCalculators';
@@ -11,7 +10,9 @@ import { getIngredientCalculators } from '#/modules/ingredientCalculators';
  * tile language at a size that fits the page's card stack. The inline
  * calculator a recipe's technique opens lands above these (see
  * `IngredientCalculators`); the tiles are the way in from the ingredient
- * itself.
+ * itself. The section title is plain, like the page's other subheaders — the
+ * tiles sit under it at their own weight, so no icon or larger type lifts it
+ * above "Ingredients" and the recipe list.
  */
 export default function IngredientCalculatorTiles({
   ingredient,
@@ -23,12 +24,7 @@ export default function IngredientCalculatorTiles({
 
   return (
     <>
-      <ListSubheader>
-        <span className="flex items-center gap-2">
-          <Calculator className="size-6" />
-          Calculators
-        </span>
-      </ListSubheader>
+      <ListSubheader>Calculators</ListSubheader>
       <CalculatorTileRow calculators={calculators} />
     </>
   );
