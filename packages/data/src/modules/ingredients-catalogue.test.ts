@@ -379,6 +379,18 @@ describe('getTaxonomyNodeCounts', () => {
     expect(counts.get('black-blended-rum')).toBe(own.length);
     expect(counts.get('black-blended-rum')).toBe(13);
   });
+
+  it('counts the ouzo bottles the Anise taxonomy now files under Ouzo', async () => {
+    const counts = await getTaxonomyNodeCounts(await getTaxonomy('anise'));
+
+    // Ouzo was empty until the shelf cleanup; the three bottles the catalog
+    // bought carry it, and Absinthe and Pastis each count the bottles of
+    // their child class as well.
+    expect(counts.get('ouzo')).toBe(3);
+    expect(counts.get('absinthe')).toBe(5);
+    expect(counts.get('pastis')).toBe(4);
+    expect(counts.get('sambuca')).toBe(1);
+  });
 });
 
 describe('getIngredientsForTaxonomy', () => {

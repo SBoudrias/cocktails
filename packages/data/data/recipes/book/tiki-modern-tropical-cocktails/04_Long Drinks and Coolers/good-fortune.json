@@ -7,7 +7,7 @@
   "ingredients": [
     {
       "name": "Pastis 51",
-      "type": "liqueur",
+      "type": "spirit",
       "technique": {
         "technique": "application",
         "method": "rinse"

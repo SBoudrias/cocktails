@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schemas/ingredient.schema.json",
-  "name": "Absentroux",
+  "name": "Romana Black Sambuca",
   "type": "liqueur",
-  "categories": ["Absinthe"]
+  "categories": ["Sambuca"]
 }

@@ -46,6 +46,7 @@ describe('getTaxonomies', () => {
   it('loads one taxonomy per file, slugged, each covering its spirit', () => {
     expect(taxonomies.map(({ slug, name, covers }) => ({ slug, name, covers }))).toEqual([
       { slug: 'agave', name: 'Agave', covers: ['Tequila', 'Mezcal'] },
+      { slug: 'anise', name: 'Anise', covers: ['Anise'] },
       { slug: 'brandy', name: 'Brandy', covers: ['Brandy'] },
       { slug: 'gin', name: 'Gin', covers: ['Gin'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
@@ -543,5 +544,68 @@ describe('the brandy taxonomy', () => {
     expect(substitutable('Fruit brandy')).toBe(false);
     expect(substitutable('Botanical brandy')).toBe(false);
     expect(substitutable('Apple brandy')).toBeUndefined();
+  });
+});
+
+// The anise taxonomy: the EU aniseed spirit classes plus absinthe, hung off a
+// new Anise root the four anise families previously lacked.
+describe('the anise taxonomy', () => {
+  const anise = taxonomy('anise');
+  const parentOf = (name: string) =>
+    anise.nodes.find((node) => node.name === name)?.parents?.[0];
+
+  it('covers Anise, a root category of its own', () => {
+    expect(anise.covers).toEqual(['Anise']);
+  });
+
+  it('hangs the anise styles flat under the Anise cover, absinthe blanche under absinthe', () => {
+    expect(childrenByParent('anise')).toMatchInlineSnapshot(`
+      {
+        "Absinthe": [
+          "Absinthe blanche",
+        ],
+        "Anise": [
+          "Absinthe",
+          "Pastis",
+          "Ouzo",
+          "Sambuca",
+        ],
+        "Pastis": [
+          "Pastis de Marseille",
+        ],
+      }
+    `);
+  });
+
+  it('keeps the authored order: absinthe, then pastis, ouzo and the sambuca liqueur', () => {
+    expect(anise.nodes.map((node) => node.name)).toMatchInlineSnapshot(`
+      [
+        "Absinthe",
+        "Absinthe blanche",
+        "Pastis",
+        "Pastis de Marseille",
+        "Ouzo",
+        "Sambuca",
+      ]
+    `);
+  });
+
+  it('types Sambuca, the sweet one, as the only liqueur of the family', () => {
+    expect(anise.nodes.find((node) => node.categoryType === 'liqueur')?.name).toBe(
+      'Sambuca',
+    );
+  });
+
+  it('leaves the caraway, dill and fennel drinks outside the taxonomy', () => {
+    const names = anise.nodes.map((node) => node.name);
+
+    expect(names).not.toContain('Aquavit');
+    expect(names).not.toContain('Kümmel');
+    expect(names).not.toContain('Fennel liqueur');
+  });
+
+  it('hangs the Marseille pastis standard under pastis', () => {
+    expect(parentOf('Pastis de Marseille')).toBe('Pastis');
+    expect(parentOf('Absinthe blanche')).toBe('Absinthe');
   });
 });

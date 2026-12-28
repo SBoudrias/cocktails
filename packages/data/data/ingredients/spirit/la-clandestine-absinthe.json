@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "La Clandestine Absinthe",
   "type": "spirit",
-  "categories": ["Absinthe"]
+  "categories": ["Absinthe blanche"]
 }
