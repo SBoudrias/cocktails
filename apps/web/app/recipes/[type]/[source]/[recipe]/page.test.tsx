@@ -434,7 +434,7 @@ describe('RecipePage', () => {
     ]);
   });
 
-  it('links each recipe style to its list page from the Style row of the attribution card', async () => {
+  it('links each recipe style to its list page from the Style row of the Origins card', async () => {
     const recipe = mockRecipe('Test Attributed Toddy', {
       source: bookSource,
       served_on: 'warm',
@@ -445,7 +445,7 @@ describe('RecipePage', () => {
 
     await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
 
-    const card = screen.getByRole('list', { name: 'Attributions' });
+    const card = screen.getByRole('list', { name: 'Origins' });
     const styles = within(card).getByRole('list', { name: 'Style' });
     expect(
       within(styles)
@@ -454,17 +454,19 @@ describe('RecipePage', () => {
     ).toEqual([['Warm recipes', getStyleRecipesUrl({ slug: 'warm' })]]);
     // The chips read as tags, not rows: no chevron inside them.
     expect(styles.querySelector('svg')).toBeNull();
+    // The attribution rows and the chips share the one card, under Origins.
+    expect(card).toHaveTextContent('created by Test Author');
   });
 
-  it('keeps the Style row of a recipe with no attributions, under its own label', async () => {
+  it('keeps the Style row of a recipe with no attributions under the same Origins label', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(warmRecipe) }));
 
-    expect(screen.queryByRole('list', { name: 'Attributions' })).not.toBeInTheDocument();
-    expect(
-      within(screen.getByRole('list', { name: 'Style' })).getByRole('link', {
-        name: 'Warm recipes',
-      }),
-    ).toHaveAttribute('href', getStyleRecipesUrl({ slug: 'warm' }));
+    const card = screen.getByRole('list', { name: 'Origins' });
+    expect(card).not.toHaveTextContent('served at');
+    expect(within(card).getByRole('link', { name: 'Warm recipes' })).toHaveAttribute(
+      'href',
+      getStyleRecipesUrl({ slug: 'warm' }),
+    );
   });
 
   it('leaves out the Style row on a recipe no style matches', async () => {
@@ -624,17 +626,16 @@ describe('RecipePage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders the attribution list before the source card, keeping lists and cards apart', async () => {
+  it('renders the Origins card before the source card, keeping lists and cards apart', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
-    const attributionList = screen.getByRole('list', { name: 'Attributions' });
+    const originsCard = screen.getByRole('list', { name: 'Origins' });
     const aboutCard = screen.getByRole('link', { name: /go to channel/i });
 
-    // The list layout precedes the card flow: no jumpiness when attributions
-    // render between list-styled sections and the mui cards.
+    // The list layout precedes the card flow: no jumpiness when the card
+    // renders between list-styled sections and the mui cards.
     expect(
-      attributionList.compareDocumentPosition(aboutCard) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      originsCard.compareDocumentPosition(aboutCard) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

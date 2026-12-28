@@ -48,28 +48,23 @@ function getAttributionView(attribution: Attribution) {
 }
 
 /**
- * The recipe's provenance card: who made and served it, and the styles its
- * drink belongs to (a `Style` row of chips linking each style's list page).
- * Rows share one surface block; a recipe with neither renders nothing.
+ * The recipe's Origins card: where the drink comes from — who made and
+ * served it (`served at`, `created by`…) and the styles it belongs to (a
+ * `Style` row of chips linking each style's list page) — one surface block
+ * under one `Origins` label. A recipe with neither renders nothing.
  */
 export default function RecipeAttributionList({ recipe }: { recipe: Recipe }) {
   const styles = getRecipeStylesFor(recipe);
-  const hasAttributions = recipe.attributions.length > 0;
 
-  if (!hasAttributions && styles.length === 0) return null;
+  if (recipe.attributions.length === 0 && styles.length === 0) return null;
 
   return (
     <>
-      {hasAttributions && (
-        <ListSubheader id="attributions-subheader">Attributions</ListSubheader>
-      )}
+      <ListSubheader id="origins-subheader">Origins</ListSubheader>
       {/* The card block holds LinkListItem rows (li's), so it is a ul to
           keep the list content model valid; the subheader sits above it, a
           sibling rather than a div inside the list. */}
-      <ul
-        aria-labelledby={hasAttributions ? 'attributions-subheader' : undefined}
-        className="my-2 surface"
-      >
+      <ul aria-labelledby="origins-subheader" className="my-2 surface">
         {recipe.attributions.map((attribution) => {
           const { key, href, label, location, externalUrl } =
             getAttributionView(attribution);
