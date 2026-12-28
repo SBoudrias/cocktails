@@ -39,10 +39,13 @@ function CategoryCard({ category }: { category: Category }) {
       <CardActions>
         <Link
           href={getCategoryUrl(category)}
-          aria-label={`Learn more about ${category.name}`}
           className={buttonVariants({ variant: 'text' })}
         >
           Learn more
+          {/* The visible label is the generic "learn more"; the category the
+              card describes rides along for screen readers and Lighthouse's
+              link-text audit, which reads the anchor's text. */}
+          <span className="sr-only"> about {category.name}</span>
         </Link>
       </CardActions>
     </Card>
