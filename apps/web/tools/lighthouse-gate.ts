@@ -89,19 +89,21 @@ const BUDGETS: Record<FormFactor, Scores> = {
 // A page type can carry its own floor where it is inherently heavier than the
 // rest: /list/ingredients renders the whole ingredient catalog and measured a
 // median of 91 on mobile where the other six pages measured 97-100, so the
-// default 90 would leave it one noisy point of headroom.
-const PAGE_BUDGETS: Partial<Record<string, Partial<Scores>>> = {
-  'ingredient list': { performance: 85 },
+// default 90 would leave it one noisy point of headroom. Scoped by form
+// factor: the desktop page scored 100 and keeps the default floor.
+const PAGE_BUDGETS: Record<FormFactor, Partial<Record<string, Partial<Scores>>>> = {
+  mobile: { 'ingredient list': { performance: 85 } },
+  desktop: {},
 };
 
 function budgetFor(label: string, formFactor: FormFactor): Scores {
-  return { ...BUDGETS[formFactor], ...PAGE_BUDGETS[label] };
+  return { ...BUDGETS[formFactor], ...PAGE_BUDGETS[formFactor][label] };
 }
 
 const FORM_FACTORS: FormFactor[] = ['mobile', 'desktop'];
 
 // One page per type, picked from the sitemap so a data change cannot turn the
-// gate red. `prefix` matches the route the sitemap lists; a fixed route
+// gate red. `match` is the route prefix the sitemap lists; a fixed route
 // stands in where there is only one page of the type.
 const PAGE_TYPES: { label: string; match: string; fixed?: string }[] = [
   { label: 'home', match: '', fixed: '' },
@@ -213,11 +215,13 @@ const median = (values: number[]) => {
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 };
 
+const CATEGORIES: (keyof Scores)[] = ['performance', 'accessibility', 'seo'];
+
 function missedBudgets(run: Scores, label: string, formFactor: FormFactor): string[] {
   const budget = budgetFor(label, formFactor);
-  return (['performance', 'accessibility', 'seo'] as const)
-    .filter((category) => run[category] < budget[category])
-    .map((category) => `${category} ${run[category]} < ${budget[category]}`);
+  return CATEGORIES.filter((category) => run[category] < budget[category]).map(
+    (category) => `${category} ${run[category]} < ${budget[category]}`,
+  );
 }
 
 type Result = {
@@ -247,7 +251,7 @@ async function measure(
     // A miss can be jitter: give the page two more runs and judge the median
     // of the three (the middle sample of an odd count needs no interpolation).
     console.log(
-      `${formFactor} ${page.route}: ${missed.join(', ')} on the first run — retrying twice for the median`,
+      `${formFactor} /${page.route}: ${missed.join(', ')} on the first run — retrying twice for the median`,
     );
     runs.push(await attempt(1), await attempt(2));
   }
@@ -289,6 +293,17 @@ function renderReport(results: Result[], ok: boolean): string {
       const status = result.missed.length === 0 ? '✅' : `❌ ${result.missed.join(', ')}`;
       lines.push(
         `| ${result.label} | \`/${result.route}\` | ${result.scores.performance} | ${result.scores.accessibility} | ${result.scores.seo} | ${result.runs} | ${status} |`,
+      );
+    }
+    lines.push('');
+  }
+  const failed = results.filter((result) => result.missed.length > 0);
+  if (failed.length > 0) {
+    // What to fix, in the comment itself: the audits that cost the points.
+    lines.push('Over budget:', '');
+    for (const result of failed) {
+      lines.push(
+        `- **${result.formFactor} \`/${result.route}\`** — ${result.missed.join(', ')}; failing audits: ${result.failing.join(' ') || 'none'}`,
       );
     }
     lines.push('');

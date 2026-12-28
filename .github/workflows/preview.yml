@@ -531,7 +531,7 @@ jobs:
       # thread). Posted even when the gate failed — the table is what says
       # which page is over budget and by how much.
       - name: Post the Lighthouse scores on the PR 🔦
-        if: ${{ always() && steps.gate.outcome != 'skipped' }}
+        if: ${{ (success() || failure()) && steps.gate.outcome != 'skipped' }}
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
