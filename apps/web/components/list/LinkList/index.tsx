@@ -34,15 +34,7 @@ function getRowStyles({ hasHref, muted }: { hasHref: boolean; muted: boolean }) 
   };
 }
 
-export function LinkListItem<RouteType>({
-  href,
-  leading,
-  primary,
-  secondary,
-  tertiary,
-  count,
-  muted = false,
-}: {
+type LinkRowProps<RouteType> = {
   href?: LinkProps<RouteType>['href'];
   /** Leading icon (sized by the caller). */
   leading?: React.ReactNode;
@@ -54,7 +46,25 @@ export function LinkListItem<RouteType>({
   /** A row holding nothing yet (a category with no bottle in a populated
    * list): its name, count and chevron step back so populated rows lead. */
   muted?: boolean;
-}) {
+};
+
+/**
+ * One row: the link (or the static block) with its leading icon, text,
+ * count and chevron — everything but the element holding it. LinkListItem
+ * wraps it in the <li> of a list; a list that cannot be a <ul> (the
+ * virtualized /list/recipes, whose rows virtuoso places in its own
+ * positioning wrappers) renders it as the content of its own listitem
+ * block.
+ */
+export function LinkRow<RouteType>({
+  href,
+  leading,
+  primary,
+  secondary,
+  tertiary,
+  count,
+  muted = false,
+}: LinkRowProps<RouteType>) {
   const styles = getRowStyles({ hasHref: Boolean(href), muted });
 
   const content = (
@@ -70,15 +80,19 @@ export function LinkListItem<RouteType>({
     </>
   );
 
+  return href ? (
+    <Link href={href} className={styles.row}>
+      {content}
+    </Link>
+  ) : (
+    <div className={styles.row}>{content}</div>
+  );
+}
+
+export function LinkListItem<RouteType>(props: LinkRowProps<RouteType>) {
   return (
     <li>
-      {href ? (
-        <Link href={href} className={styles.row}>
-          {content}
-        </Link>
-      ) : (
-        <div className={styles.row}>{content}</div>
-      )}
+      <LinkRow {...props} />
     </li>
   );
 }

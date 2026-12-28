@@ -384,12 +384,12 @@ function VirtuosoIndexBar({
 
 // Same footprint as a two-line link row, until the row's data loads.
 const placeholder = (
-  <li className="flex w-full items-center border-b px-4 py-3 text-base">
+  <div className="flex w-full items-center border-b px-4 py-3 text-base">
     <span className="flex flex-1 flex-col gap-1">
       <span className="leading-[1.5]">…</span>
       <span className="text-xs leading-[1.35] text-muted-foreground">…</span>
     </span>
-  </li>
+  </div>
 );
 
 /**
@@ -400,7 +400,8 @@ const placeholder = (
  * exists from the first render and rows loading later never move the page.
  * `items` holds the rows in list order; it may be shorter than the list (rows
  * still loading render as placeholders), and the first `items` are rendered
- * in the static HTML.
+ * in the static HTML. `renderItem` draws a row's content without a wrapper:
+ * each row sits in the surface block that is the list's listitem.
  */
 export default function VirtualGroupedList<const T extends { href: string }>({
   groups,
@@ -415,7 +416,7 @@ export default function VirtualGroupedList<const T extends { href: string }>({
   const ref = useRef<GroupedVirtuosoHandle>(null);
   const [restore] = useState(() => positions.get(pathname));
   const mountedAt = useRef(0);
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const pendingFocusHrefRef = useRef<string | null>(null);
 
   const { groupCounts, groupStarts, groupLabels, groupIndexByLabel, totalCount } =
@@ -582,13 +583,23 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // The bar floats beside the list (fixed to the viewport, not the flow);
     // one list around the rows and the sticky header virtuoso renders apart
     // from them.
+    //
+    // The list is a `role="list"` div, not a `<ul>`: virtuoso puts its
+    // positioning wrappers between the container and every row, which no
+    // `<ul>` may hold (it failed the list / listitem audits). Its items say
+    // so themselves with `role="listitem"` — each row's surface block and
+    // each letter heading — so a reader still hears one list whose items
+    // are the letters and the recipes under them. The tags cannot come
+    // back: a plain `<li>` there fails the listitem audit (its parent is a
+    // wrapper, not a list) and `<li role="listitem">` is the redundant-role
+    // lint error.
     <>
       <VirtuosoIndexBar
         indexes={groupLabels}
         subscribe={subscribeActiveLabel}
         onIndexSelect={handleIndexSelect}
       />
-      <ul ref={listRef}>
+      <div role="list" ref={listRef}>
         <GroupedVirtuoso
           ref={ref}
           useWindowScroll
@@ -601,16 +612,22 @@ export default function VirtualGroupedList<const T extends { href: string }>({
           computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
           components={virtuosoComponents}
           groupContent={(groupIndex) => (
-            <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
-              {groups[groupIndex]?.label}
-            </ListSubheader>
+            <div role="listitem">
+              <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
+                {groups[groupIndex]?.label}
+              </ListSubheader>
+            </div>
           )}
           itemContent={(index) => {
             const item = items[index];
-            return <div className="surface">{item ? renderItem(item) : placeholder}</div>;
+            return (
+              <div className="surface" role="listitem">
+                {item ? renderItem(item) : placeholder}
+              </div>
+            );
           }}
         />
-      </ul>
+      </div>
     </>
   );
 }
