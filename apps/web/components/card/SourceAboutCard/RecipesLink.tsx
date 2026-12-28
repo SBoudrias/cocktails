@@ -1,4 +1,5 @@
 import type { Source } from '@cocktails/data';
+import { cn } from 'cn';
 import type { Route } from 'next';
 import Link from 'next/link';
 import { buttonVariants } from '#/components/ui/button-variants';
@@ -22,7 +23,13 @@ export default function SourceRecipesLink({
   if (sourceUrl == null) return null;
 
   return (
-    <Link href={sourceUrl} className={buttonVariants({ variant: 'text' })}>
+    <Link
+      href={sourceUrl}
+      // Same text button as the book card's Browse book link: the plain
+      // `--primary` jade drops under 4.5:1 on the glass plate, the light
+      // jade holds ~9:1.
+      className={cn(buttonVariants({ variant: 'text' }), 'text-(--primary-light)')}
+    >
       All {source.recipeAmount} {source.recipeAmount === 1 ? 'recipe' : 'recipes'}
       <span className="sr-only"> from {source.name}</span>
     </Link>
