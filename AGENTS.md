@@ -37,10 +37,10 @@ Start by reading @README.md
   ```tsx
   // DON'T: manual URL string building
   const params = new URLSearchParams({ search: term });
-  <Link href={`/search?${params.toString()}`}>
+  <Link href={`/list/recipes?${params.toString()}`}>
 
   // DO: Next.js href object
-  <Link href={{ pathname: '/search', query: { search: term } }}>
+  <Link href={{ pathname: '/list/recipes', query: { search: term } }}>
   ```
 
 # Testing

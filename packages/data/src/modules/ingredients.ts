@@ -485,7 +485,7 @@ export const getTechniqueIngredient = memo(
     const ingredients = await getAllIngredients();
     return ingredients.find((ingredient) => ingredient.slug === slug);
   },
-  (name) => name,
+  (name) => slugify(name),
 );
 
 /**

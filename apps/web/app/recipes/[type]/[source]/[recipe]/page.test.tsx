@@ -11,6 +11,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAuthorRecipesUrl,
   getBarRecipesUrl,
+  getIngredientUrl,
   getMilkClarificationCalculatorUrl,
   getRecipeUrl,
   getSourceUrl,
@@ -487,7 +488,10 @@ describe('RecipePage', () => {
     const fatLink = within(fatWashSection).getByRole('link', {
       name: 'bacon fat ingredient',
     });
-    expect(fatLink).toHaveAttribute('href', '/ingredient/other/bacon-fat');
+    expect(fatLink).toHaveAttribute(
+      'href',
+      getIngredientUrl(bottle('bacon fat', { type: 'other' })),
+    );
 
     const calculatorLink = within(fatWashSection).getByRole('link', {
       name: 'Calculator',

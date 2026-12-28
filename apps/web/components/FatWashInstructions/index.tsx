@@ -50,7 +50,7 @@ export default function FatWashInstructions({
             title={title}
             instructions={steps}
             action={
-              <span className="flex shrink-0 items-center gap-3">
+              <span className="flex min-w-0 items-center gap-3">
                 {fatIngredient && (
                   <Link href={getIngredientUrl(fatIngredient)} className={chipClass}>
                     {fatIngredient.name}

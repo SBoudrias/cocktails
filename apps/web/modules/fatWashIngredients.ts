@@ -16,9 +16,12 @@ export async function getFatWashIngredientFiles(
     getFatWashIngredients(ingredients).map(({ fatWash }) => fatWash.fat),
   );
 
+  const resolved = await Promise.all(
+    [...names].map(async (name) => [name, await getTechniqueIngredient(name)] as const),
+  );
+
   const files = new Map<string, RootIngredient>();
-  for (const name of names) {
-    const ingredient = await getTechniqueIngredient(name);
+  for (const [name, ingredient] of resolved) {
     if (ingredient) files.set(name, ingredient);
   }
 
