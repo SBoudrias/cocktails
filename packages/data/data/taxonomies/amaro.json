@@ -37,7 +37,7 @@
     {
       "name": "Amaro (vino amaro)",
       "categoryType": "liqueur",
-      "description": "Amaro built on a wine base: lower in alcohol and softer than the spirit-based families, at 16–20% ABV — Cardamaro, Amaro Pasubio and the cinchona-led China China Amer. Gentler and closer to an aperitivo, they swap for each other in a low-proof drink, where a fernet or an alpine would dominate.",
+      "description": "Amaro built on a wine base: lower in alcohol and softer than the spirit-based families, at 16–20% ABV — Cardamaro, built on Moscato, and Amaro Pasubio. Gentler and closer to an aperitivo, they swap for each other in a low-proof drink, where a fernet or an alpine would dominate.",
       "parents": ["Amaro"]
     },
     {
@@ -49,7 +49,7 @@
     {
       "name": "Amaro (citrus and spice)",
       "categoryType": "liqueur",
-      "description": "Orange-forward bitters: CioCiaro and Amer Picon lead with bitter orange over gentian and cinchona, with the spiced, Mexican Amargo-Vallet Angostura beside them. Brighter than the bittersweet classics and sweeter than a fernet, they swap for each other when a drink wants an orange-bitter edge to its herbs.",
+      "description": "Orange-forward bitters: CioCiaro and Amer Picon lead with bitter orange over gentian and cinchona, with China China Amer's orange peel and quinine and the spiced, Mexican Amargo-Vallet Angostura beside them. Brighter than the bittersweet classics and sweeter than a fernet, they swap for each other when a drink wants an orange-bitter edge to its herbs.",
       "parents": ["Amaro"]
     },
     {

@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "China China Amer",
   "type": "liqueur",
-  "categories": ["Amaro (vino amaro)"]
+  "categories": ["Amaro (citrus and spice)"]
 }
