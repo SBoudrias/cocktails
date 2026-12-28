@@ -1152,10 +1152,10 @@ describe('CategoryPage', () => {
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // The reserved space is there at once; the skeleton rows wait out
-      // their grace period.
+      // The page bakes its first rows: the list reads as content before the
+      // catalog lands, the loading marker still on it.
       expect(screen.getByLabelText(/loading recipes/i)).toBeInTheDocument();
-      expect(screen.queryByText('Alpha Yeti')).not.toBeInTheDocument();
+      expect(getRecipeList()).toHaveTextContent('Alpha Yeti');
     });
 
     it('renders the full list from the catalog once loaded', async () => {
@@ -1203,7 +1203,8 @@ describe('CategoryPage', () => {
       expect(
         screen.getByRole('button', { name: /reload the page/i }),
       ).toBeInTheDocument();
-      expect(screen.queryByText('Alpha Yeti')).not.toBeInTheDocument();
+      // The baked rows stay: the list is partial, not gone.
+      expect(getRecipeList()).toHaveTextContent('Alpha Yeti');
     });
   });
 

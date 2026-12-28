@@ -20,8 +20,13 @@ import SearchableRecipePage from '#/components/SearchableRecipePage';
 import SubstitutionSection from '#/components/SubstitutionSection';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
+import {
+  getIngredientQuantityPicker,
+  toBakedRecipeListItems,
+} from '#/modules/recipeListItem';
 import { ingredientDescription, ingredientTitle } from '#/modules/seoMetadata';
 import { getIngredientEditUrl } from '#/modules/url';
+import IngredientCalculatorLinks from './IngredientCalculatorLinks';
 import IngredientCalculators from './IngredientCalculators';
 
 type Params = { type: string; slug: string };
@@ -88,6 +93,9 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   return (
     <SearchableRecipePage
       title={ingredient.name}
+      recipes={toBakedRecipeListItems(relatedRecipes, {
+        pickQuantity: getIngredientQuantityPicker(ingredient),
+      })}
       catalogKey={
         relatedRecipes.length > 0
           ? `ingredient/${ingredient.type}/${ingredient.slug}`
@@ -126,6 +134,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       {Array.isArray(ingredient.instructions) && ingredient.instructions.length > 0 && (
         <InstructionList instructions={ingredient.instructions} />
       )}
+      <IngredientCalculatorLinks ingredient={ingredient} />
       <IngredientCalculators ingredient={ingredient} />
       {additionalVideos.length > 0 && (
         <VideoListCard title="Other videos" refs={additionalVideos} m={1} />

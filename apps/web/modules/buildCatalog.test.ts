@@ -2,14 +2,13 @@ import { getAuthor } from '@cocktails/data/authors';
 import { getCategory } from '@cocktails/data/categories';
 import { getRecipe } from '@cocktails/data/recipes';
 import { describe, expect, it } from 'vitest';
-import { getRecipeUrl } from '#/modules/url';
 import {
-  buildCatalog,
   getAuthorSourcePicker,
   getCategoryQuantityPicker,
   getIngredientQuantityPicker,
-  getSerializedCatalog,
-} from './buildCatalog';
+} from '#/modules/recipeListItem';
+import { getRecipeUrl } from '#/modules/url';
+import { buildCatalog, getSerializedCatalog } from './buildCatalog';
 
 // Real recipes: the category picker walks their ingredient tree (child
 // categories, bottle categories), which hand-rolled fixtures would have to

@@ -4,7 +4,8 @@ import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildCatalog, getAuthorSourcePicker } from '#/modules/buildCatalog';
+import { buildCatalog } from '#/modules/buildCatalog';
+import { getAuthorSourcePicker } from '#/modules/recipeListItem';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import AuthorRecipesPage, { generateMetadata } from './page';
@@ -277,10 +278,10 @@ describe('AuthorRecipesPage catalog-driven recipe list', () => {
       }),
     );
 
-    // The reserved space is there at once; the skeleton rows wait out
-    // their grace period.
+    // The page bakes its first rows: the list reads as content before the
+    // catalog lands, the loading marker still on it.
     expect(screen.getByLabelText(/loading recipes/i)).toBeInTheDocument();
-    expect(screen.queryByText('By the Toe')).not.toBeInTheDocument();
+    expect(getRecipeList()).toHaveTextContent('By the Toe');
   });
 
   it('renders the full list from the catalog once loaded', async () => {

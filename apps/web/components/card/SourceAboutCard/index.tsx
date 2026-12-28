@@ -1,5 +1,6 @@
 import type { Ref, Book, BookRef, YoutubeRef, PodcastRef, Source } from '@cocktails/data';
 import slugify from '@sindresorhus/slugify';
+import type { Route } from 'next';
 import { match } from 'ts-pattern';
 import type { CardMargin } from '#/components/ui/card';
 import BookAboutCard from './Book';
@@ -26,15 +27,16 @@ export default function SourceAboutCard({
   source,
   chapterName,
   refs = EMPTY_REFS,
-  showBrowseLink = false,
+  sourceUrl,
   m,
 }: {
   source: Source;
   chapterName?: string;
   refs?: Ref[];
-  /** Whether the card sits on a recipe page: only there does the book card
-   * link into the book's own page — the book's page opens with it. */
-  showBrowseLink?: boolean;
+  /** The source's own page, when the card does not sit on it (a recipe
+   * page): the card links back to every recipe of the book, channel or
+   * podcast it describes. Omitted on the source page itself. */
+  sourceUrl?: Route<`/source/${string}/${string}`>;
   m?: CardMargin;
 }) {
   return match(source)
@@ -52,20 +54,23 @@ export default function SourceAboutCard({
           source={source}
           chapterName={chapterName}
           pages={pages}
-          showBrowseLink={showBrowseLink}
+          sourceUrl={sourceUrl}
           m={m}
         />
       );
     })
     .with({ type: 'youtube-channel' }, (source) => {
       const ref = refs.find((ref): ref is YoutubeRef => ref.type === 'youtube');
-      return <YoutubeAboutCard source={source} videoRef={ref} m={m} />;
+      return (
+        <YoutubeAboutCard source={source} videoRef={ref} sourceUrl={sourceUrl} m={m} />
+      );
     })
     .with({ type: 'podcast' }, (source) => {
       const ref = refs.find((ref): ref is PodcastRef => ref.type === 'podcast');
       return (
         <PodcastAboutCard
           source={source}
+          sourceUrl={sourceUrl}
           episodeTitle={ref?.episodeTitle}
           episodeLink={ref?.episodeLink}
           m={m}

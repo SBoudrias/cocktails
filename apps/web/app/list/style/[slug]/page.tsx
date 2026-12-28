@@ -7,6 +7,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
+import { toBakedRecipeListItems } from '#/modules/recipeListItem';
 import { styleDescription, styleTitle } from '#/modules/seoMetadata';
 
 type Params = { slug: string };
@@ -63,6 +64,7 @@ export default async function StyleRecipesPage({ params }: { params: Promise<Par
   return (
     <SearchableRecipePage
       title={`${style.name} Recipes`}
+      recipes={toBakedRecipeListItems(recipes)}
       catalogKey={`list/style/${style.slug}`}
       recipeCount={recipes.length}
       listHeader="All Recipes"

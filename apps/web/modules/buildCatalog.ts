@@ -1,4 +1,4 @@
-import type { Author, Recipe, RecipeIngredient } from '@cocktails/data';
+import type { Recipe, RecipeIngredient } from '@cocktails/data';
 import { getAllAuthors } from '@cocktails/data/authors';
 import { getAllBars } from '@cocktails/data/bars';
 import { getAllCategories, getChildCategories } from '@cocktails/data/categories';
@@ -10,6 +10,11 @@ import {
 } from '@cocktails/data/recipes';
 import { getRecipeStyles, getRecipesByStyle } from '@cocktails/data/styles';
 import { getRecipeSource } from '#/modules/getRecipeSource';
+import {
+  getAuthorSourcePicker,
+  getCategoryQuantityPicker,
+  getIngredientQuantityPicker,
+} from '#/modules/recipeListItem';
 import { getRecipeUrl } from '#/modules/url';
 
 /**
@@ -62,76 +67,6 @@ type CatalogListInput = {
    */
   pickSource?: (recipe: Recipe) => string;
 };
-
-/**
- * The quantity of the category (or one of its child categories, or a bottle
- * of it) in a recipe — what a category page's cards display.
- */
-export function getCategoryQuantityPicker(
-  category: { slug: string },
-  childCategories: { slug: string }[],
-): (recipe: Recipe) => RecipeIngredient['quantity'] | undefined {
-  const categorySlugs = new Set([category.slug, ...childCategories.map((c) => c.slug)]);
-
-  return (recipe) =>
-    recipe.ingredients.find((ingredient) => {
-      if (ingredient.type === 'category') {
-        return ingredient.slug === category.slug;
-      }
-      return ingredient.categories.some((c) => categorySlugs.has(c.slug));
-    })?.quantity;
-}
-
-/**
- * The quantity of the ingredient in a recipe — what an ingredient page's
- * cards display. Recipes reaching the page only through a technique (e.g.
- * milk clarification) have no ingredient line, so the picker can miss them.
- */
-export function getIngredientQuantityPicker(ingredient: {
-  slug: string;
-}): (recipe: Recipe) => RecipeIngredient['quantity'] | undefined {
-  return (recipe) => recipe.ingredients.find((i) => i.slug === ingredient.slug)?.quantity;
-}
-
-/**
- * The secondary line of an author's page rows: what distinguishes an
- * original of the author's from an adaptation, then — only where it adds
- * information — where the recipe lives. The author's own book or channel is
- * implied by the page itself, so rows in it carry no source; an adaptation
- * names its origin when the data knows one (the original's creator, or the
- * book that documented it), and only falls back to the source's title when
- * even that is new information on the page.
- */
-export function getAuthorSourcePicker(author: Author): (recipe: Recipe) => string {
-  const ownSourceSlugs = new Set(author.sources?.map((source) => source.slug));
-
-  return (recipe) => {
-    const isAdaptation = recipe.attributions.some(
-      (attribution) =>
-        attribution.relation === 'adapted by' && attribution.source === author.name,
-    );
-
-    // An adaptation's origin, when the data carries one: the original's
-    // creator first (the Aviation on Anders' channel is Hugo Ensslin's),
-    // else the book that documented it (Anders' Pago Pago, The How and
-    // When).
-    const origin =
-      recipe.attributions.find(
-        (attribution) =>
-          attribution.relation === 'recipe author' && attribution.source !== author.name,
-      )?.source ??
-      recipe.attributions.find((attribution) => attribution.relation === 'book')?.source;
-
-    const inOwnSource = ownSourceSlugs.has(recipe.source.slug);
-
-    if (isAdaptation) {
-      if (origin) return `Adaptation · ${origin}`;
-      return inOwnSource ? 'Adaptation' : `Adaptation · ${recipe.source.name}`;
-    }
-
-    return inOwnSource ? 'Original' : `Original · ${recipe.source.name}`;
-  };
-}
 
 function toSortedRecord<T>(record: Record<string, T>): Record<string, T> {
   return Object.fromEntries(
