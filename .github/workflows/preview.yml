@@ -165,6 +165,11 @@ jobs:
     if: ${{ github.event.action != 'closed' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    outputs:
+      # The alias URL this run deployed — empty when the deploy was skipped
+      # (no NETLIFY_AUTH_TOKEN: fork PRs, a missing secret). The lighthouse
+      # job below only runs when a preview exists to audit.
+      preview_url: ${{ steps.netlify.outputs.url }}
     steps:
       - name: Checkout 🛎️
         uses: actions/checkout@v7
@@ -464,6 +469,80 @@ jobs:
           body="netlify preview: ${{ steps.netlify.outputs.url }}"
           comment_id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
             --jq 'map(select(.user.login == "github-actions[bot]" and (.body | startswith("netlify preview:")))) | last | .id // empty')"
+          if [ -n "$comment_id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" \
+              -f body="$body" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+              -f body="$body" > /dev/null
+          fi
+
+  # The Lighthouse regression guardrail: audits one page of each key type
+  # (home, recipe, category, ingredient, the ingredient list, an author, a
+  # bar) on mobile and desktop against the preview this run just deployed,
+  # and fails when a category score drops under its budget
+  # (apps/web/tools/lighthouse-gate.ts carries the budgets and why).
+  #
+  # It runs after preview-gate (needs:) because the preview is what it
+  # measures — the live URL, through Netlify, not a local server — and only
+  # when that job actually deployed one: preview_url is empty for a run with
+  # no NETLIFY_AUTH_TOKEN (fork PRs, a missing secret), which has no URL to
+  # audit. The gates already ran against the built export in that case.
+  #
+  # A guardrail, not a merge blocker: it is not in the branch protection's
+  # required checks, so a red run here shows on the PR without locking it.
+  # The budgets sit under the measured medians and a page that misses one is
+  # re-run twice and judged on the median of the three, so run-to-run noise
+  # does not fail a PR while a real regression does.
+  lighthouse:
+    needs: preview-gate
+    if: ${{ needs.preview-gate.outputs.preview_url != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout 🛎️
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 1
+
+      - uses: SBoudrias/fast-setup-node@4d209a1da790e72079015f71c547eff79331b630 # v1
+
+      # The local binary, no install step: lighthouse is a pinned root
+      # devDependency (13.6.0, the version of the #823/#826 mobile baselines
+      # and the one the budgets were measured with), installed with the rest
+      # of the workspace by fast-setup-node and kept current by dependabot.
+      # `yarn lighthouse-gate` puts node_modules/.bin on PATH, so the gate
+      # spawns the pinned binary rather than whatever npx or npm would fetch.
+      #
+      # The runner's image carries Chrome; the gate drives it headless.
+      # The report lands in lighthouse-report.md for the comment below and
+      # is appended to the job summary.
+      - name: Lighthouse budgets 🔦
+        id: gate
+        timeout-minutes: 15
+        env:
+          LIGHTHOUSE_REPORT: lighthouse-report.md
+        run: yarn lighthouse-gate "$PREVIEW_ORIGIN${PREVIEW_BASE_PATH}/"
+
+      # The scores, on the PR: one comment per PR, edited in place on later
+      # pushes (the same convention as the preview link: this workflow's own
+      # comment, found by author and marker, never whatever is last on the
+      # thread). Posted even when the gate failed — the table is what says
+      # which page is over budget and by how much.
+      - name: Post the Lighthouse scores on the PR 🔦
+        if: ${{ (success() || failure()) && steps.gate.outcome != 'skipped' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          set -eu
+          if [ ! -f lighthouse-report.md ]; then
+            echo "no report written — the gate died before its first run"
+            exit 0
+          fi
+          body="$(cat lighthouse-report.md)"
+          comment_id="$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" \
+            --jq 'map(select(.user.login == "github-actions[bot]" and (.body | startswith("### Lighthouse guardrail")))) | last | .id // empty')"
           if [ -n "$comment_id" ]; then
             gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$comment_id" \
               -f body="$body" > /dev/null
