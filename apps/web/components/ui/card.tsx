@@ -41,10 +41,13 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
 // The title's typography: 24px/400 on a 32px line-height. A classless leading
 // svg (an icon without its own size classes) is the title-glyph recipe —
 // 24px, inline-block, 6px to its label — so titles don't repeat it at every
-// icon; an svg that carries size-* classes opts out (globals.css already
-// sits every svg on text-top).
+// icon; an svg that carries size-* classes opts out. globals.css parks every
+// svg on text-top, which puts a 24px glyph box on the font's ascent line; its
+// ink centres on the box, so it lands 3.5px above the title's cap-height
+// centre (measured at 24px/32 Space Grotesk). The -3.5px vertical-align
+// drops the box so the icon's ink centres on the capitals instead.
 const titleClassName =
-  "text-2xl leading-8 font-normal [&>svg:not([class*='size-'])]:mr-1.5 [&>svg:not([class*='size-'])]:inline-block [&>svg:not([class*='size-'])]:size-6";
+  "text-2xl leading-8 font-normal [&>svg:not([class*='size-'])]:mr-1.5 [&>svg:not([class*='size-'])]:inline-block [&>svg:not([class*='size-'])]:size-6 [&>svg:not([class*='size-'])]:align-[-3.5px]";
 
 // The header title, as a plain element: the page's own heading uses the
 // heading twin below.

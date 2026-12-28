@@ -8,8 +8,17 @@ import TikiMark from '#/components/TikiMark';
 export default function AppFooter() {
   return (
     <div className="flex min-h-[350px] items-end justify-between p-4">
-      <Link href="/" className="flex items-center gap-1.5 text-foreground">
-        <TikiMark size={32} /> Indexotica
+      {/* The row pulls both links to its bottom edge, and the two are not the
+          same height: the mark makes this one 32px against the GitHub link's
+          24px. `items-center` therefore centred the wordmark in a 32px box and
+          set its baseline 4px above the GitHub link's — the row read ragged.
+          `items-end` puts both wordmarks on one baseline (their 24px line
+          boxes bottom out on the same edge) and the mark's box on the row's
+          foot with the GitHub icon. The mark is 32px tall, so its drawn mass
+          still sits 2.2px high of the wordmark's capital centre; the 2px
+          transform drops the logo onto it without moving any layout box. */}
+      <Link href="/" className="flex items-end gap-1.5 text-foreground">
+        <TikiMark size={32} className="translate-y-0.5" /> Indexotica
       </Link>
       <a
         href="https://github.com/SBoudrias/cocktails/"
