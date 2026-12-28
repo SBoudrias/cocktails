@@ -32,7 +32,9 @@
  * scored over them.
  *
  * Environment:
- *   LIGHTHOUSE_BIN          lighthouse executable (default: `lighthouse` on PATH)
+ *   LIGHTHOUSE_BIN          lighthouse executable (default: `lighthouse` on PATH —
+ *                           `yarn lighthouse-gate <url>` resolves the pinned
+ *                           devDependency in node_modules/.bin)
  *   LIGHTHOUSE_WAIT_TIMEOUT_S  how long to wait for the preview to answer (default 300)
  *   LIGHTHOUSE_REPORT       write the markdown report to this path
  *   GITHUB_STEP_SUMMARY     the report is appended here too when set

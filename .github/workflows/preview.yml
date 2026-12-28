@@ -507,14 +507,13 @@ jobs:
 
       - uses: SBoudrias/fast-setup-node@4d209a1da790e72079015f71c547eff79331b630 # v1
 
-      # Pinned on purpose: the budgets are only comparable on the Lighthouse
-      # that measured them (13.6.0, the version of the #823/#826 mobile
-      # baselines), and Lighthouse moves its scoring between majors. A global
-      # npm install rather than npx --yes, which re-resolves `latest` on
-      # every run; lighthouse is a CI tool, not a dependency of the app.
-      - name: Install Lighthouse 🔦
-        run: npm install --global lighthouse@13.6.0
-
+      # The local binary, no install step: lighthouse is a pinned root
+      # devDependency (13.6.0, the version of the #823/#826 mobile baselines
+      # and the one the budgets were measured with), installed with the rest
+      # of the workspace by fast-setup-node and kept current by dependabot.
+      # `yarn lighthouse-gate` puts node_modules/.bin on PATH, so the gate
+      # spawns the pinned binary rather than whatever npx or npm would fetch.
+      #
       # The runner's image carries Chrome; the gate drives it headless.
       # The report lands in lighthouse-report.md for the comment below and
       # is appended to the job summary.
@@ -523,7 +522,7 @@ jobs:
         timeout-minutes: 15
         env:
           LIGHTHOUSE_REPORT: lighthouse-report.md
-        run: node apps/web/tools/lighthouse-gate.ts "$PREVIEW_ORIGIN${PREVIEW_BASE_PATH}/"
+        run: yarn lighthouse-gate "$PREVIEW_ORIGIN${PREVIEW_BASE_PATH}/"
 
       # The scores, on the PR: one comment per PR, edited in place on later
       # pushes (the same convention as the preview link: this workflow's own
