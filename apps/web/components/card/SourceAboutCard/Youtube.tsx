@@ -44,13 +44,7 @@ export default function YoutubeAboutCard({
         <p className="text-muted-foreground">{source.description}</p>
       </CardContent>
       <CardActions>
-        {sourceUrl && (
-          <SourceRecipesLink
-            sourceUrl={sourceUrl}
-            recipeAmount={source.recipeAmount}
-            sourceName={source.name}
-          />
-        )}
+        <SourceRecipesLink source={source} sourceUrl={sourceUrl} />
         <a
           href={source.links[0]}
           target="_blank"

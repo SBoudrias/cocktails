@@ -40,13 +40,7 @@ export default function PodcastAboutCard({
         <p className="text-muted-foreground">{source.description}</p>
       </CardContent>
       <CardActions>
-        {sourceUrl && (
-          <SourceRecipesLink
-            sourceUrl={sourceUrl}
-            recipeAmount={source.recipeAmount}
-            sourceName={source.name}
-          />
-        )}
+        <SourceRecipesLink source={source} sourceUrl={sourceUrl} />
         <a
           href={episodeLink || source.link}
           target="_blank"
