@@ -2,8 +2,7 @@
   "$schema": "../../schemas/category.schema.json",
   "name": "Orange liqueur",
   "categoryType": "liqueur",
-  "description": "The umbrella for orange peel-based liqueurs: triple sec, dry curaçao, Cointreau and Grand Marnier. The category is interchangeable within reason — it is the sweet-orange third of a Margarita and Sidecar — and the bottles that name no narrower style, Grand Marnier and the mandarin-based Mandarine Napoléon among them, sit here. The styles under it are not interchangeable: a rum-based shrubb and a blue curaçao each do a job of their own.",
-  "substitutable": false,
+  "description": "The umbrella for orange peel-based liqueurs: triple sec, dry curaçao, Cointreau and Grand Marnier. The category is interchangeable within reason — it is the sweet-orange third of a Margarita and Sidecar — and the bottles that name no narrower style, Grand Marnier and the mandarin-based Mandarine Napoléon among them, sit here. The styles below it swap too, when the base and the colour do not matter: a blue curaçao turns a drink blue and a shrubb carries rum and spice.",
   "refs": [
     {
       "type": "youtube",

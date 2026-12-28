@@ -614,7 +614,7 @@ describe('the anise taxonomy', () => {
 
 // The orange liqueur taxonomy: the orange peel liqueurs, hung off the Orange
 // liqueur cover the family already had, with the dry curaçao split out of the
-// curaçao class and the styles kept from substituting for one another.
+// curaçao class and no style or form flagged as non-substituting.
 describe('the orange liqueur taxonomy', () => {
   const orange = taxonomy('orange-liqueur');
   const parentOf = (name: string) =>
@@ -661,10 +661,11 @@ describe('the orange liqueur taxonomy', () => {
     expect(parentOf('Orange shrubb')).toBe('Orange liqueur');
   });
 
-  it('keeps the curaçao forms apart and the orange liqueur styles from each other', async () => {
-    expect(substitutable('Orange curaçao')).toBe(false);
+  it('leaves the family substitution-friendly: no style or form keeps the others out', async () => {
+    expect(substitutable('Triple Sec')).toBeUndefined();
+    expect(substitutable('Orange curaçao')).toBeUndefined();
 
     const cover = await getCategory('orange-liqueur');
-    expect(cover.substitutable).toBe(false);
+    expect(cover.substitutable).toBeUndefined();
   });
 });

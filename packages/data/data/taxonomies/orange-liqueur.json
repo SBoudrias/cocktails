@@ -20,9 +20,8 @@
     {
       "name": "Orange curaçao",
       "categoryType": "liqueur",
-      "description": "Curaçao is a liqueur flavored with the dried peel of the laraha, a bitter orange grown on the Caribbean island of Curaçao. It is sold in several forms; the two bars pour are the orange-hued dry curaçao and the blue-dyed blue curaçao, and the sweet orange curaçaos of the Dutch houses sit between them. The forms are not swaps for one another: the blue one is a coloring job and the dry one is the bittersweet peel.",
+      "description": "Curaçao is a liqueur flavored with the dried peel of the laraha, a bitter orange grown on the Caribbean island of Curaçao. It is sold in several forms; the two bars pour are the orange-hued dry curaçao and the blue-dyed blue curaçao, and the sweet orange curaçaos of the Dutch houses sit between them. The forms stand in for one another as curaçao — the colour is the one thing to watch, since a blue curaçao turns the drink blue.",
       "parents": ["Orange liqueur"],
-      "substitutable": false,
       "refs": [
         {
           "type": "website",
@@ -40,13 +39,13 @@
     {
       "name": "Blue curaçao",
       "categoryType": "liqueur",
-      "description": "Curaçao dyed bright blue, most often with brilliant blue, for the drinks that wear the color: a Blue Hawaii, a Blue Lagoon, a Corpse Reviver No. Blue. It tastes like a curaçao but the color is the job — a dry or orange curaçao in its place leaves a different-looking drink, so the two are no swap for each other.",
+      "description": "Curaçao dyed bright blue, most often with brilliant blue, for the drinks that wear the color: a Blue Hawaii, a Blue Lagoon, a Corpse Reviver No. Blue. It tastes like a curaçao, so a bar short on a dry or orange one reaches for it — with a blue drink to show for it.",
       "parents": ["Orange curaçao"]
     },
     {
       "name": "Orange shrubb",
       "categoryType": "liqueur",
-      "description": "Shrubb is a West Indian liqueur of orange peel macerated in rum with sugar or cane syrup, and spices to taste — vanilla, cinnamon, nutmeg, ginger, clove. It is made most often at Christmas, in the orange season, and bottled in Martinique by Clément and Petite Canne. It stands in for a curaçao in a Mai Tai or a punch, but its rum base and spice make it no stand-in for a triple sec.",
+      "description": "Shrubb is a West Indian liqueur of orange peel macerated in rum with sugar or cane syrup, and spices to taste — vanilla, cinnamon, nutmeg, ginger, clove. It is made most often at Christmas, in the orange season, and bottled in Martinique by Clément and Petite Canne. It stands in for a curaçao in a Mai Tai or a punch; its rum base and spice are a looser match for a triple sec.",
       "parents": ["Orange liqueur"],
       "refs": [
         {
