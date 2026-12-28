@@ -14,9 +14,18 @@
  * Why budgets instead of a comparison to the previous run: Lighthouse scores
  * are integers and a single run moves by a couple of points from network and
  * CPU jitter alone (the same page scored 91 and 98 on two consecutive mobile
- * runs in #826). The budgets sit below the medians measured on the previews
- * of #823/#826 — with a retry, so run-to-run noise never fails a PR while a
- * real regression does.
+ * runs in #826). The floors are calibrated on the 13 runs the job recorded
+ * between #830 and #838 (every run of every branch, 91 mobile samples): the
+ * swing is mostly the runner, not the page. The median mobile score of a run
+ * moved between 81 and 94 across those 13, while a page's own distance from
+ * its run's median stayed inside 4 points (sd 1.4-3.7) — so a run that lands
+ * on a slow runner drags every page down together, and nothing on the page
+ * explains it. Each floor is therefore the lowest score that page type
+ * recorded in those runs, less 5 points: 85 was chasing the runner's noise
+ * (two PRs that could not move performance — #836's JSON data, #835's two
+ * CSS classes — went red on it), while 65-80 still catches a real regression
+ * (the 300 ms server delay that validated the gate in #830 cost 18-30 mobile
+ * points).
  *
  * A page that misses a budget is re-run twice more and judged on the median
  * of the three runs: the first score alone can be a noisy sample, three
@@ -85,18 +94,19 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type FormFactor = 'mobile' | 'desktop';
 type Scores = { performance: number; accessibility: number; seo: number };
 
-// The budgets, per form factor. They sit ~9 points under the scores measured
-// on the CI previews and production (mobile performance 93-98 once warm,
-// desktop 100), far enough below to absorb the runner's run-to-run jitter,
-// close enough that a real regression lands under them: a 300 ms server delay
-// injected to validate them cost 18-30 mobile points and 12-15 desktop ones.
+// The budgets, per form factor. Every mobile performance floor is the lowest
+// score its page type recorded in those 13 CI runs, less 5 points and rounded
+// down to a multiple of 5. They sit that low on purpose: the runner's mood,
+// not the page, sets the score. Two of the 13 runs landed on a slow runner and
+// dropped every page type ~10 points at once (run medians 81 and 82 against
+// 89-94 for the other eleven) — and those two runs are the reason the old 85
+// mobile floor went red on PRs whose diff cannot move performance. The 5
+// points of headroom is what keeps that inside the budget while a real
+// regression still lands under it: the 300 ms server delay that validated the
+// gate in #830 cost 18-30 mobile points.
 //
-// Mobile performance is the category that moves: Lighthouse throttles it
-// (4x CPU slowdown, slow 4G) and the same page swings by up to nine points
-// between runs on a CI runner — worse on the first run after a deploy, which
-// hits a cold CDN edge (the home page measured 75, then 94 once warm). A
-// missed page is re-run twice and judged on the median of the three, which is
-// the warm score.
+// Desktop keeps its 95: it measured 99-100 in every run of every page type —
+// the desktop preset throttles far less, so the runner's CPU has no say.
 //
 // Accessibility and SEO are deterministic on the same DOM and measured 100 in
 // every run of every page type, so there is no jitter for their floor to
@@ -106,17 +116,26 @@ type Scores = { performance: number; accessibility: number; seo: number };
 // unit-weight audits, so any one of them failing costs ~11 points and lands
 // under 95.
 const BUDGETS: Record<FormFactor, Scores> = {
-  mobile: { performance: 85, accessibility: 100, seo: 95 },
+  mobile: { performance: 80, accessibility: 100, seo: 95 },
   desktop: { performance: 95, accessibility: 100, seo: 95 },
 };
 
-// /list/ingredients renders the whole ingredient catalog: it measured 85-88 on
-// the CI previews where the other six pages measured 90-98 (91 against
-// production), so it carries its own floor, five points under its own warm
-// score. Mobile only — the desktop page scored 100 and keeps the default.
-// Raise it once the list pages get lighter.
+// Mobile performance floors, per page type, from the distribution of the 13
+// recorded runs (min → floor = min - 5):
+//   home 87 → 80, recipe 86 → 80, category 74 → 65, ingredient 79 → 70,
+//   ingredient list 75 → 70, author 83 → 75, bar 81 → 75.
+// The three heavy shells (a category, an ingredient, the whole ingredient
+// list) carry the low floors: they render the most rows and measured lowest
+// in every run. Raise a floor once its page type gets lighter — they are
+// measured, not chosen.
 const PAGE_BUDGETS: Record<FormFactor, Partial<Record<string, Partial<Scores>>>> = {
-  mobile: { 'ingredient list': { performance: 80 } },
+  mobile: {
+    category: { performance: 65 },
+    ingredient: { performance: 70 },
+    'ingredient list': { performance: 70 },
+    author: { performance: 75 },
+    bar: { performance: 75 },
+  },
   desktop: {},
 };
 
@@ -311,15 +330,19 @@ function renderReport(results: Result[], ok: boolean): string {
   for (const formFactor of FORM_FACTORS) {
     const budget = BUDGETS[formFactor];
     lines.push(
-      `**${formFactor[0]?.toUpperCase()}${formFactor.slice(1)}** — budget: performance ≥ ${budget.performance}, accessibility ≥ ${budget.accessibility}, SEO ≥ ${budget.seo}`,
+      // The performance floor is per page type, so it is read off each row
+      // rather than from this line (the desktop form factor has one floor,
+      // the mobile one has five).
+      `**${formFactor[0]?.toUpperCase()}${formFactor.slice(1)}** — budget: performance ≥ the floor per page, accessibility ≥ ${budget.accessibility}, SEO ≥ ${budget.seo}`,
       '',
-      '| Page | Route | Perf | A11y | SEO | Runs | |',
+      '| Page | Route | Perf ≥ floor | A11y | SEO | Runs | |',
       '| --- | --- | --- | --- | --- | --- | --- |',
     );
     for (const result of results.filter((r) => r.formFactor === formFactor)) {
       const status = result.missed.length === 0 ? '✅' : `❌ ${result.missed.join(', ')}`;
+      const floor = budgetFor(result.label, formFactor).performance;
       lines.push(
-        `| ${result.label} | \`/${result.route}\` | ${result.scores.performance} | ${result.scores.accessibility} | ${result.scores.seo} | ${result.runs} | ${status} |`,
+        `| ${result.label} | \`/${result.route}\` | ${result.scores.performance} ≥ ${floor} | ${result.scores.accessibility} | ${result.scores.seo} | ${result.runs} | ${status} |`,
       );
     }
     lines.push('');
@@ -336,7 +359,7 @@ function renderReport(results: Result[], ok: boolean): string {
     lines.push('');
   }
   lines.push(
-    '<sub>SEO is scored without the `is-crawlable` audit: previews are `noindex` by design, so that one audit always fails there and says nothing about the page. The ingredient list renders the whole catalog: its mobile performance floor is 80, not 85. A page that misses a budget is re-run twice and judged on the median of its three runs.</sub>',
+    "<sub>SEO is scored without the `is-crawlable` audit: previews are `noindex` by design, so that one audit always fails there and says nothing about the page. Each mobile performance floor is the lowest score its page type recorded in the job's first 13 CI runs, less 5 points — a slow CI runner moves every page by ~10 points at once, so a higher floor fails PRs that cannot have regressed. A page that misses a budget is re-run twice and judged on the median of its three runs.</sub>",
   );
   return lines.join('\n');
 }
