@@ -17,6 +17,7 @@ Start by reading @README.md
 - `yarn oxfmt <file>` to fix formatting issues. This project uses oxfmt, not prettier.
 - `yarn oxlint <file>` to lint a file. This project uses oxlint, not eslint. Rules live in `.oxlintrc.json`.
 - `yarn ael <command>` to run AEL (pinned `@0xff-ai/ael` devDependency). `yarn ael map` orients you, `yarn ael contract <file>` prints the edit contract of a file before you edit it. See the Architecture spec section below.
+- `node apps/web/tools/lighthouse-gate.ts <deployed-url>` runs the Lighthouse budget guardrail (mobile and desktop, one page per key type, budgets in the script). The `lighthouse` job in `preview.yml` runs it against every PR preview; it is a guardrail, not a required check, and it needs `lighthouse@13.6.0` (`LIGHTHOUSE_BIN` overrides the binary).
 
 # Code style
 
