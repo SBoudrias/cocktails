@@ -473,6 +473,22 @@ export const getRecipesForIngredient = memo(
 );
 
 /**
+ * The ingredient a technique names (a fat-wash's `fat`, e.g. "bacon fat"):
+ * those names are canonical ingredient references, and check-data keeps every
+ * one of them resolving to an ingredient file — so a recipe can link the fat
+ * it washes with, the same way `getRecipesForIngredient` lists the recipes on
+ * the fat's side. Undefined for a name no ingredient file carries.
+ */
+export const getTechniqueIngredient = memo(
+  async (name: string): Promise<RootIngredient | undefined> => {
+    const slug = slugify(name);
+    const ingredients = await getAllIngredients();
+    return ingredients.find((ingredient) => ingredient.slug === slug);
+  },
+  (name) => slugify(name),
+);
+
+/**
  * How many recipes reference each ingredient, keyed by slug. A recipe counts
  * once per ingredient: as a direct ingredient, or as a milk-clarification
  * material — the same references `getRecipesForIngredient` lists per bottle.

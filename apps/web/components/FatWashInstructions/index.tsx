@@ -1,19 +1,26 @@
-import type { RecipeIngredient } from '@cocktails/data';
+import type { RecipeIngredient, RootIngredient } from '@cocktails/data';
 import { Calculator } from 'lucide-react';
 import Link from 'next/link';
 import InstructionList from '#/components/InstructionList';
+import { Chip } from '#/components/ui/chip';
 import { buildFatWashSteps, getFatWashIngredients } from '#/modules/fatWash';
-import { getFatWashCalculatorUrl } from '#/modules/url';
+import { getFatWashCalculatorUrl, getIngredientUrl } from '#/modules/url';
 
 /**
  * Prep instructions for any fat-washed ingredient in a recipe, placed before
  * the cocktail's own instructions. Reuses `InstructionList` with a trailing
- * Calculator link on the subheader.
+ * Calculator link on the subheader, and the fat the wash names as a chip
+ * linking to that fat's ingredient page: the ingredient row already links the
+ * washed spirit, so the fat is the one bottle the section names and no row
+ * reaches.
  */
 export default function FatWashInstructions({
   ingredients,
+  fatIngredients,
 }: {
   ingredients: readonly RecipeIngredient[];
+  /** The ingredient file each fat names, keyed by the name the technique writes. */
+  fatIngredients: ReadonlyMap<string, RootIngredient>;
 }) {
   const fatWashes = getFatWashIngredients(ingredients);
 
@@ -35,11 +42,20 @@ export default function FatWashInstructions({
           temperatureC:
             fatWash.method === 'sous-vide' ? fatWash.temperature_c : undefined,
         });
+        const fatIngredient = fatIngredients.get(fatWash.fat);
 
         return (
           <InstructionList
             key={`${ingredient.slug}:${fatWash.fat}`}
             title={title}
+            titleAside={
+              fatIngredient && (
+                <Chip href={getIngredientUrl(fatIngredient)}>
+                  {fatIngredient.name}
+                  <span className="sr-only"> ingredient</span>
+                </Chip>
+              )
+            }
             instructions={steps}
             action={
               <Link

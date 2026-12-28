@@ -11,9 +11,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   getAuthorRecipesUrl,
   getBarRecipesUrl,
+  getIngredientUrl,
   getMilkClarificationCalculatorUrl,
   getRecipeUrl,
   getSourceUrl,
+  getStyleRecipesUrl,
 } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle } from '#/testing/mockIngredient';
@@ -178,6 +180,22 @@ const fatWashRecipe = mockRecipe('Test Washed Old Fashioned', {
   instructions: ['Test build instruction one.'],
 });
 
+// A hot toddy: served warm, so it belongs to the Warm style list page alone.
+const warmRecipe = mockRecipe('Test Hot Toddy', {
+  source: bookSource,
+  served_on: 'warm',
+  ingredients: [{ ...bottle('Test Rum'), quantity: { amount: 2, unit: 'oz' } }],
+});
+
+// A spirit served on the rocks: it matches no style of the style list pages.
+const straightSpiritRecipe = mockRecipe('Test Straight Spirit', {
+  source: bookSource,
+  preparation: 'stirred',
+  served_on: 'big rock',
+  glassware: 'old fashioned',
+  ingredients: [{ ...bottle('Test Scotch'), quantity: { amount: 2, unit: 'oz' } }],
+});
+
 // A sous-vide fat-wash: gin washed with 10% cacao butter at 65°C for an hour.
 const sousVideRecipe = mockRecipe('Test Sous-Vide Negroni', {
   source: youtubeSource,
@@ -240,6 +258,8 @@ const recipes: Recipe[] = [
   optionalRecipe,
   clarifiedRecipe,
   fatWashRecipe,
+  warmRecipe,
+  straightSpiritRecipe,
   sousVideRecipe,
   carouselRecipe,
   singleVideoRecipe,
@@ -490,6 +510,49 @@ describe('RecipePage', () => {
     ]);
   });
 
+  it('links each recipe style to its list page from the Style row of the Origins card', async () => {
+    const recipe = mockRecipe('Test Attributed Toddy', {
+      source: bookSource,
+      served_on: 'warm',
+      attributions: [{ relation: 'recipe author', source: 'Test Author' }],
+      ingredients: [{ ...bottle('Test Rum'), quantity: { amount: 2, unit: 'oz' } }],
+    });
+    vi.mocked(getRecipe).mockResolvedValueOnce(recipe);
+
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+
+    const card = screen.getByRole('list', { name: 'Origins' });
+    const styles = within(card).getByRole('list', { name: 'Style' });
+    expect(
+      within(styles)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([['Warm recipes', getStyleRecipesUrl({ slug: 'warm' })]]);
+    // The chips read as tags, not rows: no chevron inside them.
+    expect(styles.querySelector('svg')).toBeNull();
+    // The attribution rows and the chips share the one card, under Origins.
+    expect(card).toHaveTextContent('created by Test Author');
+  });
+
+  it('keeps the Style row of a recipe with no attributions under the same Origins label', async () => {
+    await setupApp(await RecipePage({ params: getRecipePageParams(warmRecipe) }));
+
+    const card = screen.getByRole('list', { name: 'Origins' });
+    expect(card).not.toHaveTextContent('served at');
+    expect(within(card).getByRole('link', { name: 'Warm recipes' })).toHaveAttribute(
+      'href',
+      getStyleRecipesUrl({ slug: 'warm' }),
+    );
+  });
+
+  it('leaves out the Style row on a recipe no style matches', async () => {
+    await setupApp(
+      await RecipePage({ params: getRecipePageParams(straightSpiritRecipe) }),
+    );
+
+    expect(screen.queryByRole('list', { name: 'Style' })).not.toBeInTheDocument();
+  });
+
   it('links fat-washed ingredients to the bottle and renders a multi-step Fat wash section before instructions', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(fatWashRecipe) }));
 
@@ -520,6 +583,15 @@ describe('RecipePage', () => {
         .getAllByRole('strong')
         .map((emphasis) => emphasis.textContent),
     ).toEqual(['bacon fat', 'Test Bourbon', '6% bacon fat', '4 hours']);
+
+    // The fat the wash names is itself an ingredient page: the section links it.
+    const fatLink = within(fatWashSection).getByRole('link', {
+      name: 'bacon fat ingredient',
+    });
+    expect(fatLink).toHaveAttribute(
+      'href',
+      getIngredientUrl(bottle('bacon fat', { type: 'other' })),
+    );
 
     const calculatorLink = within(fatWashSection).getByRole('link', {
       name: 'Calculator',
@@ -630,17 +702,16 @@ describe('RecipePage', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders the attribution list before the source card, keeping lists and cards apart', async () => {
+  it('renders the Origins card before the source card, keeping lists and cards apart', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
-    const attributionList = screen.getByRole('list', { name: 'Attributions' });
+    const originsCard = screen.getByRole('list', { name: 'Origins' });
     const aboutCard = screen.getByRole('link', { name: /go to channel/i });
 
-    // The list layout precedes the card flow: no jumpiness when attributions
-    // render between list-styled sections and the mui cards.
+    // The list layout precedes the card flow: no jumpiness when the card
+    // renders between list-styled sections and the mui cards.
     expect(
-      attributionList.compareDocumentPosition(aboutCard) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
+      originsCard.compareDocumentPosition(aboutCard) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
 

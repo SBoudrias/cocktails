@@ -20,7 +20,7 @@ export default function SearchAllLink({ searchTerm }: { searchTerm?: string | nu
     <Card m={2}>
       <CardContent>
         <Link
-          href={{ pathname: '/search', query: { search: term } }}
+          href={{ pathname: '/list/recipes', query: { search: term } }}
           className="flex items-center justify-between text-sm text-muted-foreground"
         >
           Not finding what you&apos;re looking for? Search all recipes

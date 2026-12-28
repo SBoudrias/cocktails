@@ -11,6 +11,7 @@ import WebsiteListCard from '#/components/card/WebsiteListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
+import { getFatWashIngredientFiles } from '#/modules/fatWashIngredients';
 import { recipeDescription, recipeTitle } from '#/modules/seoMetadata';
 import { getRecipeBreadcrumbJsonLd, getRecipeJsonLd } from '#/modules/structuredData';
 import { getRecipeEditUrl, getSourceUrl } from '#/modules/url';
@@ -43,6 +44,7 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
 export default async function RecipePage({ params }: { params: Promise<Params> }) {
   const { type, source, recipe: recipeSlug } = await params;
   const recipe = await getRecipe({ type, slug: source }, recipeSlug);
+  const fatIngredients = await getFatWashIngredientFiles(recipe.ingredients);
 
   // Every ref type is handled explicitly: adding one to the Ref union in
   // @cocktails/data becomes a compile error here instead of a silently
@@ -86,14 +88,15 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           techniques={recipe.techniques}
           defaultServings={recipe.servings}
         >
-          <FatWashInstructions ingredients={recipe.ingredients} />
+          <FatWashInstructions
+            ingredients={recipe.ingredients}
+            fatIngredients={fatIngredients}
+          />
           {Array.isArray(recipe.instructions) && recipe.instructions.length > 0 && (
             <InstructionList title="The build" instructions={recipe.instructions} />
           )}
         </RecipePreparation>
-        {recipe.attributions.length > 0 && (
-          <RecipeAttributionList attributions={recipe.attributions} />
-        )}
+        <RecipeAttributionList recipe={recipe} />
         <SourceAboutCard
           source={recipe.source}
           chapterName={recipe.chapter?.name}
