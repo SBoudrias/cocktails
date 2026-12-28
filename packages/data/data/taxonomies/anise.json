@@ -1,0 +1,56 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Anise",
+  "description": "Anise-flavored spirits and liqueurs by class: the aniseed spirit drinks of Regulation (EU) 2019/787 Annex I (pastis, pastis de Marseille, sambuca), the Greek ouzo, and absinthe, which the regulation does not class among them. Each style keeps its own strength, sugar and wormwood, so the guide holds them apart; aquavit, kümmel and fennel liqueur are caraway, dill and fennel and stay outside.",
+  "refs": [
+    {
+      "type": "website",
+      "name": "Regulation (EU) 2019/787, Annex I",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32019R0787"
+    },
+    {
+      "type": "website",
+      "name": "Absinthe",
+      "url": "https://en.wikipedia.org/wiki/Absinthe"
+    }
+  ],
+  "covers": ["Anise"],
+  "nodes": [
+    {
+      "name": "Absinthe",
+      "categoryType": "spirit",
+      "description": "A high-strength anise spirit, 45–74% ABV, redistilled with grand wormwood, green anise and sweet fennel. It is bottled unsweetened and usually colored green; a dash or a rinse seasons drinks such as the Sazerac and the Zombie, and it clouds when diluted with cold water.",
+      "parents": ["Anise"]
+    },
+    {
+      "name": "Absinthe blanche",
+      "categoryType": "spirit",
+      "description": "The clear style of absinthe, bottled without the second maceration of herbs that colors a verte green. It brings the same anise and wormwood to a drink and stands in for a verte, leaving the drink clear.",
+      "parents": ["Absinthe"]
+    },
+    {
+      "name": "Pastis",
+      "categoryType": "spirit",
+      "description": "A French anise apéritif, 40–45% ABV and lightly sweetened at under 100 g/L of sugar, flavored with anise and liquorice root and made without wormwood. Served diluted with cold water, it lends a drink much the same anise flavor as absinthe.",
+      "parents": ["Anise"]
+    },
+    {
+      "name": "Pastis de Marseille",
+      "categoryType": "spirit",
+      "description": "The stronger Marseille standard for pastis: at least 45% ABV and 1.9–2.1 g of anethole per litre. Ricard is the bottle most bars pour under that name.",
+      "parents": ["Pastis"]
+    },
+    {
+      "name": "Ouzo",
+      "categoryType": "spirit",
+      "description": "A Greek anise spirit, at least 37.5% ABV and lightly sweetened, flavored with anise and often mastic. It clouds when diluted with water and is drunk as an aperitif with food; in a cocktail it is a softer anise flavor than absinthe.",
+      "parents": ["Anise"]
+    },
+    {
+      "name": "Sambuca",
+      "categoryType": "liqueur",
+      "description": "A sweet Italian anise liqueur, at least 38% ABV with 350 g/L of sugar or more, flavored with anise and elderflower. It is served with coffee or straight, and its sugar makes it no stand-in for a dry anise spirit like pastis or ouzo.",
+      "parents": ["Anise"]
+    }
+  ]
+}

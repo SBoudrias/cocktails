@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Absentroux",
+  "type": "wine",
+  "description": "A Provence aperitif wine, labeled vermouth à l'absinthe: a pale fortified wine aromatized with anise, wormwood and other absinthe herbs, from Distilleries de Provence. It adds an absinthe-like anise flavor to a drink with wine's lower strength."
+}

@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "name": "Anise",
+  "categoryType": "spirit",
+  "description": "Spirits and liqueurs flavored with anise, star anise or fennel. The styles range from high-strength absinthe to the sweet sambuca liqueur, so they share a flavor but not a job in a drink and do not replace one another.",
+  "substitutable": false
+}
