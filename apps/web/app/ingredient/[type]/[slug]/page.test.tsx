@@ -820,7 +820,7 @@ describe('IngredientPage', () => {
     it('links the calculators a juice page applies to', async () => {
       await setupApp(getPage(TEST_JUICE.slug));
 
-      const calculators = screen.getByRole('group', { name: 'Calculators' });
+      const calculators = screen.getByRole('list', { name: 'Calculators' });
       expect(
         within(calculators).getByRole('link', { name: 'Acid adjusting calculator' }),
       ).toHaveAttribute('href', '/calculators/acid-adjusting');
@@ -832,9 +832,7 @@ describe('IngredientPage', () => {
     it('links no calculator from a bottle page', async () => {
       await setupApp(getPage(TEST_SPIRIT.slug));
 
-      expect(
-        screen.queryByRole('group', { name: 'Calculators' }),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Calculators' })).not.toBeInTheDocument();
     });
 
     it('does not render acid adjusting without acid-adjustment context', async () => {

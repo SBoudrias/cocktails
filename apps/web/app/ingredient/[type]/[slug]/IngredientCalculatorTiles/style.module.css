@@ -1,0 +1,93 @@
+/* The ingredient page's calculator tiles: the home grid's square glass
+   plates (components/list/CalculatorTiles) at a compact ~88px size, so a row
+   of them sits inside the page's card stack instead of owning a section of
+   its own. The plate keeps the card recipe — surface fill, overlay, shadow,
+   the shear and taper — with the inset and corner radii tightened to the
+   smaller box and the same woven lean cycle across the row. */
+
+.tiles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 0 16px 4px;
+}
+
+.tile {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  inline-size: 88px;
+  block-size: 88px;
+  padding: 6px 5px 8px;
+  outline: none;
+  text-align: center;
+}
+
+/* The icon art paints on the tiles' 24px grid, so it scales cleanly to the
+   smaller tile (the SVG's 36px attributes are the home grid's size). */
+.tile > svg {
+  inline-size: 26px;
+  block-size: 26px;
+  flex: none;
+}
+
+/* Leaning left: the big corners on the tall diagonal. The 3px inset covers
+   the shear's travel across the ~88px box. */
+.tile::before {
+  content: '';
+  position: absolute;
+  inset: 3px 0;
+  z-index: -1;
+  background-color: var(--card);
+  background-image: var(--surface-overlay);
+  box-shadow: var(--surface-shadow);
+  border-radius: 15px 5px 15px 5px;
+  transform: perspective(900px) rotateX(var(--card-taper)) skewY(var(--card-shear));
+  transition: transform 180ms ease;
+}
+
+/* The weave: strong left, mirrored right (tile 2), soft left (tile 3) — no
+   two adjacent tiles lean alike. */
+.tiles > li:nth-child(6n + 2) .tile::before,
+.tiles > li:nth-child(6n + 4) .tile::before {
+  border-radius: 5px 15px 5px 15px;
+  transform: perspective(900px) rotateX(var(--card-taper))
+    skewY(calc(-1 * var(--card-shear)));
+}
+
+.tiles > li:nth-child(6n + 3) .tile::before,
+.tiles > li:nth-child(6n + 5) .tile::before {
+  border-radius: 11px 7px 11px 7px;
+  transform: perspective(900px) rotateX(var(--card-taper)) skewY(var(--tile-shear-soft));
+}
+
+/* The press into a tile deepens its lean (pointer devices only — a touch
+   tap leaves immediately, and the transition would read as a flicker). */
+@media (hover: hover) {
+  .tile:hover::before {
+    transform: perspective(900px) rotateX(var(--card-taper)) skewY(2.6deg);
+  }
+  .tiles > li:nth-child(6n + 2) .tile:hover::before,
+  .tiles > li:nth-child(6n + 4) .tile:hover::before {
+    transform: perspective(900px) rotateX(var(--card-taper)) skewY(-2.6deg);
+  }
+  .tiles > li:nth-child(6n + 3) .tile:hover::before,
+  .tiles > li:nth-child(6n + 5) .tile:hover::before {
+    transform: perspective(900px) rotateX(var(--card-taper)) skewY(3.6deg);
+  }
+}
+
+.tile:focus-visible::before {
+  box-shadow:
+    var(--surface-shadow),
+    0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent);
+}
+
+.label {
+  font-size: 11.5px;
+  line-height: 1.15;
+}
