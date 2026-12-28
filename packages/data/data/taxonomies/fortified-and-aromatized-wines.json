@@ -219,6 +219,7 @@
       "categoryType": "wine",
       "description": "Fortified wine from the Douro valley, stopped with grape spirit mid-fermentation so it keeps its sweetness. It is labeled by color and by how it aged — ruby, tawny, white — and the styles do not stand in for one another.",
       "parents": ["Fortified & aromatized wines"],
+      "substitutable": false,
       "refs": [
         {
           "type": "website",
@@ -299,13 +300,13 @@
     {
       "name": "Rosé vermouth",
       "categoryType": "wine",
-      "description": "Vermouth made with red-wine grapes, pink from a short maceration and lighter than the sweet styles. It is a trade style rather than a protected class, and the bottle that sat here, Lillet Rosé, is a quinquina.",
+      "description": "Vermouth made with red-wine grapes, pink from a short maceration and lighter than the sweet styles. It is a trade style rather than a protected class.",
       "parents": ["Vermouth"]
     },
     {
       "name": "Quinquina",
       "categoryType": "wine",
-      "description": "Aromatized wine bittered with cinchona bark, the same Regulation (EU) 251/2014 family as vermouth but bitter rather than sweet. It runs from the light Lillet and Cocchi Americano to the bitter Bonal and Barolo Chinato, and it is the bottle a recipe means when it calls for Lillet or Dubonnet.",
+      "description": "Aromatized wine bittered with cinchona bark, the same Regulation (EU) 251/2014 family as vermouth but led by quinine rather than wormwood and often less sweet. It runs from the light Lillet and Cocchi Americano to the bitter Bonal and Barolo Chinato, and it is the bottle a recipe means when it calls for Lillet or Dubonnet.",
       "parents": ["Fortified & aromatized wines"],
       "refs": [
         {
@@ -318,8 +319,9 @@
     {
       "name": "Mistelle",
       "categoryType": "wine",
-      "description": "Fresh must preserved with spirit before it can ferment, so it is sweet and fruity rather than fortified: there is no fermentation to fortify, and the EU does not count it as fortified wine. Pineau des Charentes and Pommeau are the two mistelles a bar pours.",
+      "description": "Fresh must preserved with spirit before it can ferment, so it is sweet and fruity rather than fortified: there is no fermentation to fortify, and the EU does not count it as fortified wine. Pineau des Charentes and Pommeau are the two mistelles a bar pours, and they share no fruit or spirit, so they do not replace one another.",
       "parents": ["Fortified & aromatized wines"],
+      "substitutable": false,
       "refs": [
         {
           "type": "website",

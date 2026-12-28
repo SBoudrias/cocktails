@@ -804,10 +804,14 @@ describe('the fortified & aromatized wines taxonomy', () => {
     expect(parentOf('Madeira wine')).toBe('Fortified & aromatized wines');
   });
 
-  it('marks the shelf, Sherry and Vermouth as non-substituting', () => {
+  it('marks the shelf, Sherry, Port, Vermouth and Mistelle as non-substituting', () => {
     expect(substitutable('Sherry')).toBe(false);
+    expect(substitutable('Port')).toBe(false);
     expect(substitutable('Vermouth')).toBe(false);
+    expect(substitutable('Mistelle')).toBe(false);
     expect(substitutable('Dry sherry')).toBeUndefined();
     expect(substitutable('Sweet vermouth')).toBeUndefined();
+    expect(substitutable('Ruby port')).toBeUndefined();
+    expect(substitutable('Pommeau')).toBeUndefined();
   });
 });
