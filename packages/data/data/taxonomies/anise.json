@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Anise",
-  "description": "Anise-flavored spirits and liqueurs by class: the aniseed spirit drinks of Regulation (EU) 2019/787 Annex I (pastis, pastis de Marseille, sambuca), the Greek ouzo, and absinthe, which the regulation does not class among them. Each style keeps its own strength, sugar and wormwood, so the guide holds them apart; aquavit, kümmel and fennel liqueur are caraway, dill and fennel and stay outside.",
+  "description": "Anise-flavored spirits and liqueurs by class: the aniseed classes of Regulation (EU) 2019/787 Annex I that bars pour (pastis, pastis de Marseille and the sambuca liqueur) and the two it leaves out — ouzo, a Greek geographical indication for an aniseed spirit drink, and absinthe, a spirit redistilled with wormwood. Each style keeps its own strength, sugar and wormwood, so the guide holds them apart; aquavit, kümmel and fennel liqueur are caraway, dill and fennel and stay outside.",
   "refs": [
     {
       "type": "website",
