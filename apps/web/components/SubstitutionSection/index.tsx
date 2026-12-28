@@ -134,11 +134,11 @@ export default function SubstitutionSection({
   return (
     <List>
       <li>
-        <List role="group" aria-labelledby={headerId}>
+        <div role="group" aria-labelledby={headerId}>
           <StickyGroupHeader id={headerId}>
             Substitutes for {ingredientName}
           </StickyGroupHeader>
-          <div className="surface">
+          <ul className="surface">
             {preview}
             <li>
               <ListDrawer
@@ -159,8 +159,8 @@ export default function SubstitutionSection({
                 />
               </ListDrawer>
             </li>
-          </div>
-        </List>
+          </ul>
+        </div>
       </li>
     </List>
   );

@@ -33,7 +33,8 @@ describe('BottlesPage', () => {
 
     expect(screen.getByText('All Bottles')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
-    expect(screen.getByRole('list')).toBeInTheDocument();
+    // Grouped by first letter: one <ul> of rows per letter group.
+    expect(screen.getAllByRole('list')).not.toHaveLength(0);
   });
 
   it('typing filters bottle list', async () => {
@@ -147,11 +148,14 @@ describe('BottlesPage', () => {
       (i) => i.type !== 'liqueur' && i.type !== 'spirit',
     );
 
-    const list = screen.getByRole('list');
+    // Grouped by first letter: one <ul> of rows per letter group.
+    const lists = screen.getAllByRole('list');
 
     // Verify non-bottle ingredients are NOT shown
     for (const ingredient of nonBottles.slice(0, 3)) {
-      expect(list).not.toHaveTextContent(ingredient.name);
+      for (const list of lists) {
+        expect(list).not.toHaveTextContent(ingredient.name);
+      }
     }
   });
 
@@ -162,12 +166,13 @@ describe('BottlesPage', () => {
     const spirits = allIngredients.filter((i) => i.type === 'spirit');
     const liqueurs = allIngredients.filter((i) => i.type === 'liqueur');
 
-    const list = screen.getByRole('list');
+    // Grouped by first letter: one <ul> of rows per letter group.
+    const lists = screen.getAllByRole('list');
 
     // Verify at least one spirit and one liqueur are shown
     expect(spirits.length).toBeGreaterThan(0);
     expect(liqueurs.length).toBeGreaterThan(0);
-    expect(list).toHaveTextContent(spirits[0]!.name);
-    expect(list).toHaveTextContent(liqueurs[0]!.name);
+    expect(lists.map((list) => list.textContent).join(' ')).toContain(spirits[0]!.name);
+    expect(lists.map((list) => list.textContent).join(' ')).toContain(liqueurs[0]!.name);
   });
 });

@@ -43,8 +43,9 @@ describe('IngredientsPage', () => {
     expect(screen.getByText('All Ingredients')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
 
-    // Verify some real ingredients are shown grouped by letter
-    expect(screen.getByRole('list')).toBeInTheDocument();
+    // Verify some real ingredients are shown grouped by letter: one <ul> of
+    // rows per letter group
+    expect(screen.getAllByRole('list')).not.toHaveLength(0);
   });
 
   it('typing filters ingredient list', async () => {
@@ -150,11 +151,14 @@ describe('IngredientsPage', () => {
       (i) => i.type === 'liqueur' || i.type === 'spirit',
     );
 
-    const list = screen.getByRole('list');
+    // Grouped by first letter: one <ul> of rows per letter group.
+    const lists = screen.getAllByRole('list');
 
     // Verify liqueur/spirit ingredients are NOT shown
     for (const ingredient of liqueurOrSpirit.slice(0, 3)) {
-      expect(list).not.toHaveTextContent(ingredient.name);
+      for (const list of lists) {
+        expect(list).not.toHaveTextContent(ingredient.name);
+      }
     }
   });
 
@@ -169,12 +173,16 @@ describe('IngredientsPage', () => {
       (i) => i.type !== 'liqueur' && i.type !== 'spirit',
     )!;
 
-    const list = screen.getByRole('list');
+    // Grouped by first letter: one <ul> of rows per letter group.
+    const listText = screen
+      .getAllByRole('list')
+      .map((list) => list.textContent)
+      .join(' ');
 
     // Verify at least one ingredient and one category are shown
     const sampleCategory = allCategories[0]!;
 
-    expect(list).toHaveTextContent(sampleIngredient.name);
-    expect(list).toHaveTextContent(sampleCategory.name);
+    expect(listText).toContain(sampleIngredient.name);
+    expect(listText).toContain(sampleCategory.name);
   });
 });

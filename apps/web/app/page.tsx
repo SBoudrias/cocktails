@@ -26,6 +26,9 @@ import {
 // A home section: an icon- and title-bearing subheader over a surface block
 // of rows. LinkList can't draw this — its header is a plain string and its
 // rows sit in a surface block — so the scaffold gets a page-local helper.
+// The group is one <li> of the outer list: the subheader div and the <ul>
+// of rows both sit inside it, so every <ul> directly contains only <li>
+// (Lighthouse's list / listitem audits).
 function HomeSection({
   icon,
   title,
@@ -37,15 +40,13 @@ function HomeSection({
 }) {
   return (
     <li>
-      <ul>
-        <ListSubheader>
-          <span className="flex items-center gap-2">
-            {icon}
-            {title}
-          </span>
-        </ListSubheader>
-        <div className="surface">{children}</div>
-      </ul>
+      <ListSubheader>
+        <span className="flex items-center gap-2">
+          {icon}
+          {title}
+        </span>
+      </ListSubheader>
+      <ul className="surface">{children}</ul>
     </li>
   );
 }
@@ -76,32 +77,32 @@ export default async function HomePage() {
     <>
       <AppHeader title="Indexotica" />
       <List className="mt-4">
-        <div className="surface">
-          <LinkListItem
-            href={getRecipeListUrl()}
-            leading={<Search className="size-6 text-foreground" />}
-            primary="All Recipes"
-          />
-          {recentlyAddedRecipes.length > 0 && (
+        <li>
+          <ul className="surface">
             <LinkListItem
-              href={getRecentlyAddedUrl()}
-              leading={<History className="size-6 text-foreground" />}
-              primary="Recently Added"
+              href={getRecipeListUrl()}
+              leading={<Search className="size-6 text-foreground" />}
+              primary="All Recipes"
             />
-          )}
-        </div>
+            {recentlyAddedRecipes.length > 0 && (
+              <LinkListItem
+                href={getRecentlyAddedUrl()}
+                leading={<History className="size-6 text-foreground" />}
+                primary="Recently Added"
+              />
+            )}
+          </ul>
+        </li>
         {/* The calculators break the row-of-lists rhythm: their subheader
             sits above a grid of square icon tiles (CalculatorTiles) instead
             of a surface block of rows. */}
         <li>
-          <ul>
-            <ListSubheader>
-              <span className="flex items-center gap-2">
-                <Calculator className="size-6" />
-                Calculators
-              </span>
-            </ListSubheader>
-          </ul>
+          <ListSubheader>
+            <span className="flex items-center gap-2">
+              <Calculator className="size-6" />
+              Calculators
+            </span>
+          </ListSubheader>
           <CalculatorTiles />
         </li>
         <HomeSection icon={<Book className="size-6" />} title="By Books">

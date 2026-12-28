@@ -26,11 +26,11 @@ export default function StickyGroupHeader({
   id: string;
   children: React.ReactNode;
 }) {
-  const ref = useRef<HTMLLIElement>(null);
+  const ref = useRef<HTMLDivElement>(null);
   const stuck = useStuck(ref);
 
   return (
-    <li
+    <div
       id={id}
       ref={ref}
       // position: sticky inside the group; the rows scroll under it. The
@@ -41,6 +41,6 @@ export default function StickyGroupHeader({
       style={{ top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
       <ListSubheader className="my-0 pt-3 pb-2">{children}</ListSubheader>
-    </li>
+    </div>
   );
 }

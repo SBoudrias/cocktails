@@ -40,7 +40,8 @@ describe('BarListPage', () => {
 
     expect(screen.getByText('All Bars')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
-    expect(screen.getByRole('list')).toBeInTheDocument();
+    // Grouped by first letter: one <ul> of rows per letter group.
+    expect(screen.getAllByRole('list')).not.toHaveLength(0);
   });
 
   it('typing filters bar list', async () => {

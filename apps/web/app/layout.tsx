@@ -1,18 +1,19 @@
-import { GoogleAnalytics } from '@next/third-parties/google';
 // ui-sdk default styles: must load before globals.css so the app's own
 // CSS can override them.
 import '@ui-sdk/core/web.css';
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
 import { Space_Grotesk } from 'next/font/google';
-import 'core-js/modules/es.object.group-by.js';
 // Not nuqs/adapters/next/app: it reads useSearchParams(), which makes every
 // page that reads a query param render client-only under `output: 'export'`.
 // The React adapter reads location.search after hydration and renders the
 // "no params" state on the server, so pages prerender their full content.
 // instrumentation-client.ts makes it follow Next router navigations.
 import { NuqsAdapter } from 'nuqs/adapters/react';
+import 'core-js/modules/es.object.group-by.js';
+import { preload } from 'react-dom';
 import AppFooter from '#/components/layout/AppFooter';
+import DeferredAnalytics from '#/components/layout/DeferredAnalytics';
 import FullscreenHelper from '#/components/layout/FullscreenHelper';
 import AppToasts from '#/components/pwa/AppToasts';
 import PullToUpdate from '#/components/pwa/PullToUpdate';
@@ -120,12 +121,12 @@ export const metadata: Metadata = {
   },
 };
 
+// No maximum-scale/user-scalable: capping the zoom fails Lighthouse's
+// meta-viewport audit (WCAG 1.4.4) — pinch zoom stays available on the
+// installed app and the browser tab alike.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  minimumScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   viewportFit: 'cover',
   interactiveWidget: 'overlays-content',
   themeColor: '#0A1420',
@@ -136,6 +137,12 @@ export default function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  // The LCP image: the tiki leaves, painted as the app shell's first
+  // background layer (the shell div's inline style below, the element
+  // Chrome records as the LCP). A CSS background is requested late and at
+  // low priority; React's preload hint asks for it with fetchpriority=high
+  // — Lighthouse's lcp-discovery-insight.
+  preload(tikiLeavesTop.src, { as: 'image', fetchPriority: 'high' });
   return (
     <html lang="en" data-prefers-color-scheme="dark" style={{ colorScheme: 'dark' }}>
       <head>
@@ -181,7 +188,7 @@ export default function RootLayout({
         <PullToUpdate />
         <PwaStatus />
         <AppToasts />
-        <GoogleAnalytics gaId="G-XSDN5REM9F" />
+        <DeferredAnalytics gaId="G-XSDN5REM9F" />
       </body>
     </html>
   );

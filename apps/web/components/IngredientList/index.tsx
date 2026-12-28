@@ -96,21 +96,21 @@ export default function IngredientList({
 
   return (
     <>
-      <List aria-label="Ingredients">
-        <ListSubheader>Ingredients</ListSubheader>
-        <div className="surface">
-          {scaledIngredients.toSorted(compareIngredients).map((ingredient) => {
-            return (
-              <LinkListItem
-                key={ingredient.slug}
-                href={getIngredientHref(ingredient)}
-                primary={
-                  <IngredientLine ingredient={ingredient} preferredUnit={preferredUnit} />
-                }
-              />
-            );
-          })}
-        </div>
+      <ListSubheader>Ingredients</ListSubheader>
+      {/* The rows block is the list itself: a <ul> of <li>s (no div holding
+          the rows, which Lighthouse's list / listitem audits reject). */}
+      <List aria-label="Ingredients" className="surface">
+        {scaledIngredients.toSorted(compareIngredients).map((ingredient) => {
+          return (
+            <LinkListItem
+              key={ingredient.slug}
+              href={getIngredientHref(ingredient)}
+              primary={
+                <IngredientLine ingredient={ingredient} preferredUnit={preferredUnit} />
+              }
+            />
+          );
+        })}
       </List>
       {/* The toolbar row's responsive metrics: 8px padding and 56px
           min-height, doubling to 24px/64px from 600px up. Unit always sits on

@@ -20,7 +20,7 @@ Start by reading @README.md
 
 # Code style
 
-- Grouped list blocks follow one markup shape: `<List>` (`ul`) renders the `ListSubheader` and a plain `<ul className="surface">` of `ListRow`/`LinkListItem` rows — never nest a `<li>` inside a `<li>` or wrap the subheader in a stray `<li>`; testing-library flags it and the padding collapses. Prefer default parameter values at the function boundary (e.g. `durationMinutes = DEFAULT_ROOM_TEMP_DURATION_MINUTES`) over conditional branches on `undefined` inside `match()` blocks.
+- Grouped list blocks follow one markup shape: the `<List>` (`ul`) holds `<li>` groups only, and each group holds its `ListSubheader` and a plain `<ul className="surface">` of `ListRow`/`LinkListItem` rows — never a `<li>` inside a `<div>`, never a `<div>` directly in a `<ul>` (Lighthouse's `list` / `listitem` a11y audits), never nest a `<li>` inside a `<li>` or wrap the subheader in a stray `<li>`; testing-library flags it and the padding collapses. An ungrouped list puts the rows straight in the `List`. Prefer default parameter values at the function boundary (e.g. `durationMinutes = DEFAULT_ROOM_TEMP_DURATION_MINUTES`) over conditional branches on `undefined` inside `match()` blocks.
 - Don't force types. Don't use patterns like `any` or `as Type` with typescript.
 - Imports within the Next.js web-app (`apps/web/`) should use `#/...` subpath imports for local files. For data and types, import from `@cocktails/data`.
 - Always use `ts-pattern` when matching on types. (instead of `switch` or `if`)
