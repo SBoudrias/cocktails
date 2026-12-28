@@ -1,0 +1,358 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Fortified & aromatized wines",
+  "description": "A working shelf, not one appellation: the three fortified wine appellations a bar keeps — Jerez, Porto (Douro) and Madeira — beside the aromatized wines of Regulation (EU) 251/2014 (vermouth, quinquina) and the mistelles (pineau, pommeau), which are not fortified wine in EU law. Each branch carries its own authority’s classes — the Consejo Regulador’s for sherry, the IVDP’s for port, IVBAM’s for madeira — and the vermouth styles are trade words, not law.",
+  "refs": [
+    {
+      "type": "website",
+      "name": "Consejo Regulador de los Vinos de Jerez (Sherry Wines)",
+      "url": "https://www.sherry.wine/"
+    },
+    {
+      "type": "website",
+      "name": "Instituto dos Vinhos do Douro e Porto (IVDP)",
+      "url": "https://www.ivdp.pt/en/"
+    },
+    {
+      "type": "website",
+      "name": "Instituto do Vinho, do Bordado e do Artesanato da Madeira (IVBAM)",
+      "url": "https://ivbam.madeira.gov.pt/"
+    },
+    {
+      "type": "website",
+      "name": "Regulation (EU) No 251/2014, aromatized wine products",
+      "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32014R0251"
+    },
+    {
+      "type": "website",
+      "name": "Mistelle",
+      "url": "https://fr.wikipedia.org/wiki/Mistelle"
+    }
+  ],
+  "covers": ["Fortified & aromatized wines"],
+  "nodes": [
+    {
+      "name": "Sherry",
+      "categoryType": "wine",
+      "description": "Fortified wine from the sherry triangle of Jerez de la Frontera, El Puerto de Santa María and Sanlúcar de Barrameda in Andalusia, made from Palomino, Pedro Ximénez and Moscatel and aged in a solera. The styles split by how the wine aged — under flor, oxidatively, or sweetened — and share a flavor but not a job in a drink, so they do not replace one another.",
+      "parents": ["Fortified & aromatized wines"],
+      "substitutable": false,
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — the D.O. and its styles",
+          "url": "https://www.sherry.wine/sherry-wine"
+        }
+      ]
+    },
+    {
+      "name": "Dry sherry",
+      "categoryType": "wine",
+      "description": "Sherry with no added sweetening, 15–22% ABV: the fino, manzanilla, amontillado, oloroso and palo cortado styles. These are the aperitif sherries, and the range a recipe means when it calls for dry sherry.",
+      "parents": ["Sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — dry sherries",
+          "url": "https://www.sherry.wine/sherry-wine/dry-sherry-wines"
+        }
+      ]
+    },
+    {
+      "name": "Sherry (Fino)",
+      "categoryType": "wine",
+      "description": "The driest sherry, aged under a layer of flor yeast that keeps it pale and sharp, with green apple, almond and a salty tang. Tio Pepe and Lustau Jarana are the bottles most bars pour; drink it cold, and use it where a recipe wants a clean savory note.",
+      "parents": ["Dry sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — fino",
+          "url": "https://www.sherry.wine/sherry-wine/dry-sherry-wines/fino"
+        }
+      ]
+    },
+    {
+      "name": "Sherry (Manzanilla)",
+      "categoryType": "wine",
+      "description": "A fino from Sanlúcar de Barrameda, aged under flor in the cooler, saltier air of the coast, so it is paler and brinier than a Jerez fino. Hidalgo’s La Gitana is the standard bottle; it is the sherry of the seafood bar.",
+      "parents": ["Dry sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — manzanilla",
+          "url": "https://www.sherry.wine/sherry-wine/dry-sherry-wines/manzanilla"
+        }
+      ]
+    },
+    {
+      "name": "Sherry (Amontillado)",
+      "categoryType": "wine",
+      "description": "A sherry aged first under flor (like a fino), then oxidatively: nutty and amber, with more body than a fino and none of the syrupy weight of an oloroso. Lustau's Los Arcos is the bartender's standard. The sherry of the Adonis and the Fog Cutter, and strong enough to stand up to gin.",
+      "parents": ["Dry sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — amontillado",
+          "url": "https://www.sherry.wine/sherry-wine/dry-sherry-wines/amontillado"
+        }
+      ]
+    },
+    {
+      "name": "Sherry (Oloroso)",
+      "categoryType": "wine",
+      "description": "Sherry aged oxidatively, with no flor to protect it, fortified to 18% so it stays that way: dark amber, walnut and dried citrus, with a dry finish. It brings the sherry flavor to a drink without bringing sugar.",
+      "parents": ["Dry sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — oloroso",
+          "url": "https://www.sherry.wine/sherry-wine/dry-sherry-wines/oloroso"
+        }
+      ]
+    },
+    {
+      "name": "Palo cortado",
+      "categoryType": "wine",
+      "description": "A dry sherry that starts under flor like a fino and then turns oxidative like an oloroso, so it carries the almond of the one and the walnut of the other. The flor decides, not the winemaker, so the class is small and its bottles few.",
+      "parents": ["Dry sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — palo cortado",
+          "url": "https://www.sherry.wine/sherry-wine/dry-sherry-wines/palo-cortado"
+        }
+      ]
+    },
+    {
+      "name": "Sweet sherry",
+      "categoryType": "wine",
+      "description": "Sherry sweetened with Pedro Ximénez or Moscatel wine, from the pale cream to the dark cream style. The added sweet wine is what separates these from the naturally sweet sherries, which are sweet from the grape alone.",
+      "parents": ["Sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — sweet sherries",
+          "url": "https://www.sherry.wine/sherry-wine/sweet-sherry-wines"
+        }
+      ]
+    },
+    {
+      "name": "Pale cream",
+      "categoryType": "wine",
+      "description": "A fino sweetened with Pedro Ximénez, so it keeps the pale color and the flor tang of a dry sherry while finishing sweet. Alvear’s Festival is the bottle on the shelf, and it is the lightest of the sweet sherries.",
+      "parents": ["Sweet sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — pale cream",
+          "url": "https://www.sherry.wine/sherry-wine/sweet-sherry-wines/pale-cream"
+        }
+      ]
+    },
+    {
+      "name": "Medium",
+      "categoryType": "wine",
+      "description": "Sherry made from an amontillado or oloroso base and sweetened with Pedro Ximénez: amber, nutty and gently sweet. Williams & Humbert’s Dry Sack is the bottle most bars pour.",
+      "parents": ["Sweet sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — medium",
+          "url": "https://www.sherry.wine/sherry-wine/sweet-sherry-wines/medium"
+        }
+      ]
+    },
+    {
+      "name": "Sherry (cream)",
+      "categoryType": "wine",
+      "description": "Sweet sherry from an oloroso base, sweetened with Pedro Ximénez: the darkest and sweetest of the sweetened styles. Harvey’s Bristol Cream is the bottle everybody knows; it is a dessert wine before it is a cocktail ingredient.",
+      "parents": ["Sweet sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — cream",
+          "url": "https://www.sherry.wine/sherry-wine/sweet-sherry-wines/cream"
+        }
+      ]
+    },
+    {
+      "name": "Naturally sweet sherry",
+      "categoryType": "wine",
+      "description": "Sherry sweet from the grape alone, made from Pedro Ximénez or Moscatel and aged without flor. The two styles differ by grape rather than by how much sugar was added.",
+      "parents": ["Sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — naturally sweet sherries",
+          "url": "https://www.sherry.wine/sherry-wine/naturally-sweet-sherry-wine"
+        }
+      ]
+    },
+    {
+      "name": "Pedro Ximénez",
+      "categoryType": "wine",
+      "description": "Sherry from the Pedro Ximénez grape, dried in the sun almost to raisins before pressing, so it is near-black, thick and sweet with raisin and molasses. González Byass’s Nectar and Noé are the bottles the catalog keeps; a little does the work of a liqueur.",
+      "parents": ["Naturally sweet sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — Pedro Ximénez",
+          "url": "https://www.sherry.wine/sherry-wine/naturally-sweet-sherry-wine/pedro-ximenez"
+        }
+      ]
+    },
+    {
+      "name": "Moscatel",
+      "categoryType": "wine",
+      "description": "Sherry from the Moscatel grape, with orange blossom and honeyed fruit and a lighter body than Pedro Ximénez. César Florido’s Moscatel Dorado is the bottle on the shelf.",
+      "parents": ["Naturally sweet sherry"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Sherry Wines — Moscatel",
+          "url": "https://www.sherry.wine/sherry-wine/naturally-sweet-sherry-wine/moscatel"
+        }
+      ]
+    },
+    {
+      "name": "Port",
+      "categoryType": "wine",
+      "description": "Fortified wine from the Douro valley, stopped with grape spirit mid-fermentation so it keeps its sweetness. It is labeled by color and by how it aged — ruby, tawny, white — and the styles do not stand in for one another.",
+      "parents": ["Fortified & aromatized wines"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "IVDP — port wines",
+          "url": "https://www.ivdp.pt/en/wines/port-wines/choose-and-enjoy/"
+        }
+      ]
+    },
+    {
+      "name": "Ruby port",
+      "categoryType": "wine",
+      "description": "Port aged in large casks or tanks for a few years, keeping its deep red color and bright red-fruit flavor. It is the cheapest and most common port, and the one a cocktail recipe usually means.",
+      "parents": ["Port"]
+    },
+    {
+      "name": "Tawny port",
+      "categoryType": "wine",
+      "description": "Port aged in small casks with air, which turns it amber and brings walnut, caramel and dried fruit. The age on the label is an average; Graham’s 10 and 20 year are the bottles on the shelf.",
+      "parents": ["Port"]
+    },
+    {
+      "name": "White port",
+      "categoryType": "wine",
+      "description": "Port made from white Douro grapes, golden and sweet with almond and citrus peel. Served cold as an aperitif, it is also the base of the Porto Tonic.",
+      "parents": ["Port"]
+    },
+    {
+      "name": "Madeira wine",
+      "categoryType": "wine",
+      "description": "Fortified wine from the island of Madeira, heated and oxidized as it ages, which makes it the longest-lived wine once open. It is labeled by grape — Sercial, Verdelho, Bual, Malmsey — from dry to sweet, with Rainwater in the middle.",
+      "parents": ["Fortified & aromatized wines"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "IVBAM — Madeira wine",
+          "url": "https://ivbam.madeira.gov.pt/"
+        }
+      ]
+    },
+    {
+      "name": "Vermouth",
+      "categoryType": "wine",
+      "description": "Aromatized wine under Regulation (EU) 251/2014: at least 75% wine by volume, fortified and flavored with botanicals, wormwood among them. The styles are trade words, not law, and they differ in sugar and color enough that they do not replace one another.",
+      "parents": ["Fortified & aromatized wines"],
+      "substitutable": false,
+      "refs": [
+        {
+          "type": "website",
+          "name": "Regulation (EU) No 251/2014, aromatized wine products",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32014R0251"
+        }
+      ]
+    },
+    {
+      "name": "Sweet vermouth",
+      "categoryType": "wine",
+      "description": "Fortified wine sweetened and aromatized with botanicals \u2014 also called red, rosso or Italian vermouth. The other half of a Manhattan, a third of a Negroni, and the difference between a Martini that tastes round and one that tastes thin.",
+      "parents": ["Vermouth"]
+    },
+    {
+      "name": "Blanc vermouth",
+      "categoryType": "wine",
+      "description": "A pale, gently off-dry French vermouth style that sits between dry and sweet: more body and botanical sweetness than a dry, far less than a rosso. Dolin's blanc is the common bottle. It plays the vermouth role in riffs like the 20th Century and rounds the Clover Club's acidity.",
+      "parents": ["Vermouth"]
+    },
+    {
+      "name": "Dry vermouth",
+      "categoryType": "wine",
+      "description": "A pale, dry fortified wine aromatized with botanicals \u2014 chamomile, wormwood and alpine herbs. The other ingredient in a Martini and the softener in a Gibson. Unlike spirits it oxidizes, so an open bottle belongs in the fridge.",
+      "parents": ["Vermouth"]
+    },
+    {
+      "name": "Amber vermouth",
+      "categoryType": "wine",
+      "description": "The middle vermouth, between dry and sweet, amber from caramel and aged wine and bittered with its botanicals. Noilly Prat Ambré and Martini’s Riserva Speciale Ambrato are the bottles, ambrato being the Italian word for the same color.",
+      "parents": ["Vermouth"]
+    },
+    {
+      "name": "Rosé vermouth",
+      "categoryType": "wine",
+      "description": "Vermouth made with red-wine grapes, pink from a short maceration and lighter than the sweet styles. It is a trade style rather than a protected class, and the bottle that sat here, Lillet Rosé, is a quinquina.",
+      "parents": ["Vermouth"]
+    },
+    {
+      "name": "Quinquina",
+      "categoryType": "wine",
+      "description": "Aromatized wine bittered with cinchona bark, the same Regulation (EU) 251/2014 family as vermouth but bitter rather than sweet. It runs from the light Lillet and Cocchi Americano to the bitter Bonal and Barolo Chinato, and it is the bottle a recipe means when it calls for Lillet or Dubonnet.",
+      "parents": ["Fortified & aromatized wines"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Regulation (EU) No 251/2014, aromatized wine products",
+          "url": "https://eur-lex.europa.eu/legal-content/EN/TXT/HTML/?uri=CELEX:32014R0251"
+        }
+      ]
+    },
+    {
+      "name": "Mistelle",
+      "categoryType": "wine",
+      "description": "Fresh must preserved with spirit before it can ferment, so it is sweet and fruity rather than fortified: there is no fermentation to fortify, and the EU does not count it as fortified wine. Pineau des Charentes and Pommeau are the two mistelles a bar pours.",
+      "parents": ["Fortified & aromatized wines"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Mistelle",
+          "url": "https://fr.wikipedia.org/wiki/Mistelle"
+        }
+      ]
+    },
+    {
+      "name": "Pineau des Charentes",
+      "categoryType": "wine",
+      "description": "A mistelle from the Charente: fresh grape must, usually Ugni blanc, mixed with Cognac eau-de-vie and aged in cask, about 17% ABV and sweet with dried fruit. Served cold as an aperitif, it stands in for a sweet wine in a drink.",
+      "parents": ["Mistelle"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Pineau des Charentes",
+          "url": "https://en.wikipedia.org/wiki/Pineau_des_Charentes"
+        }
+      ]
+    },
+    {
+      "name": "Pommeau",
+      "categoryType": "wine",
+      "description": "A mistelle from Normandy: fresh apple must mixed with Calvados and aged in oak, 16–18% ABV, with baked apple, caramel and a bitter edge. Lemorton and Dupont are the bottles a bar reaches for.",
+      "parents": ["Mistelle"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Pommeau",
+          "url": "https://en.wikipedia.org/wiki/Pommeau"
+        }
+      ]
+    }
+  ]
+}

@@ -391,6 +391,27 @@ describe('getTaxonomyNodeCounts', () => {
     expect(counts.get('pastis')).toBe(4);
     expect(counts.get('sambuca')).toBe(1);
   });
+
+  it('counts the bottles the fortified shelf re-files, each branch up to the cover', async () => {
+    const counts = await getTaxonomyNodeCounts(
+      await getTaxonomy('fortified-and-aromatized-wines'),
+    );
+
+    // The bottle moves give the classes that were empty or mixed their own
+    // bottles: the last of the bare Sherry bottles land in Pedro Ximénez,
+    // Moscatel and Medium, and Alvear's pale cream leaves cream.
+    expect(counts.get('pedro-ximenez')).toBe(5);
+    expect(counts.get('moscatel')).toBe(1);
+    expect(counts.get('medium')).toBe(1);
+    expect(counts.get('pale-cream')).toBe(1);
+    expect(counts.get('sherry-cream')).toBe(4);
+    // The meta-categories sum their subtree, each branch once.
+    expect(counts.get('dry-sherry')).toBe(17);
+    expect(counts.get('sherry')).toBe(29);
+    expect(counts.get('port')).toBe(8);
+    expect(counts.get('vermouth')).toBe(21);
+    expect(counts.get('mistelle')).toBe(6);
+  });
 });
 
 describe('getIngredientsForTaxonomy', () => {

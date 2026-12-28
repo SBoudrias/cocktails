@@ -31,7 +31,7 @@
     },
     {
       "name": "Lillet Rosé",
-      "type": "liqueur",
+      "type": "wine",
       "technique": {
         "technique": "infusion",
         "agent": "rose"

@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "González Byass Nectar Pedro Ximénez",
   "type": "wine",
-  "categories": ["Sherry"]
+  "categories": ["Pedro Ximénez"]
 }
