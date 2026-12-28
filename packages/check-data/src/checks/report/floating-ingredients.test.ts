@@ -44,4 +44,33 @@ describe('findFloatingIngredients', () => {
       },
     ]);
   });
+
+  it('ignores a wine no recipe pours yet — a shelf bottle under a class a bar stocks', () => {
+    const floatingIngredients = findFloatingIngredients(
+      [
+        {
+          name: 'Lustau Palo Cortado Península',
+          type: 'wine',
+          slug: 'lustau-palo-cortado-peninsula',
+          filepath: '/ingredients/wine/lustau-palo-cortado-peninsula.json',
+        },
+        {
+          name: 'Unused syrup',
+          type: 'syrup',
+          slug: 'unused-syrup',
+          filepath: '/ingredients/syrup/unused-syrup.json',
+        },
+      ],
+      new Set(),
+    );
+
+    expect(floatingIngredients).toEqual([
+      {
+        name: 'Unused syrup',
+        type: 'syrup',
+        slug: 'unused-syrup',
+        filepath: '/ingredients/syrup/unused-syrup.json',
+      },
+    ]);
+  });
 });

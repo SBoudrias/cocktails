@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Lustau Palo Cortado Península",
+  "type": "wine",
+  "categories": ["Palo cortado"]
+}

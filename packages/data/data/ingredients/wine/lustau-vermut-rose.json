@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Lustau Vermut Rosé",
+  "type": "wine",
+  "categories": ["Rosé vermouth"]
+}

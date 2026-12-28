@@ -405,11 +405,15 @@ describe('getTaxonomyNodeCounts', () => {
     expect(counts.get('medium')).toBe(1);
     expect(counts.get('pale-cream')).toBe(1);
     expect(counts.get('sherry-cream')).toBe(4);
+    // The two classes the shelf left empty get a typical bottle each: a
+    // Lustau palo cortado and a Lustau rosé vermouth.
+    expect(counts.get('palo-cortado')).toBe(1);
+    expect(counts.get('rose-vermouth')).toBe(1);
     // The meta-categories sum their subtree, each branch once.
-    expect(counts.get('dry-sherry')).toBe(17);
-    expect(counts.get('sherry')).toBe(29);
+    expect(counts.get('dry-sherry')).toBe(18);
+    expect(counts.get('sherry')).toBe(30);
     expect(counts.get('port')).toBe(8);
-    expect(counts.get('vermouth')).toBe(21);
+    expect(counts.get('vermouth')).toBe(22);
     expect(counts.get('mistelle')).toBe(6);
   });
 });

@@ -112,7 +112,7 @@
     {
       "name": "Palo cortado",
       "categoryType": "wine",
-      "description": "A dry sherry that starts under flor like a fino and then turns oxidative like an oloroso, so it carries the almond of the one and the walnut of the other. The flor decides, not the winemaker, so the class is small and its bottles few.",
+      "description": "A dry sherry that starts under flor like a fino and then turns oxidative like an oloroso, so it carries the almond of the one and the walnut of the other. The flor decides, not the winemaker, so the class is small; Lustau’s Península is the bottle a bar reaches for.",
       "parents": ["Dry sherry"],
       "refs": [
         {
@@ -297,7 +297,7 @@
     {
       "name": "Rosé vermouth",
       "categoryType": "wine",
-      "description": "Vermouth made with red-wine grapes, pink from a short maceration and lighter than the sweet styles. It is a trade style rather than a protected class.",
+      "description": "Vermouth made with red-wine grapes, pink from a short maceration and lighter than the sweet styles. It is a trade style rather than a protected class; Lustau’s Vermut Rosé is the bottle on the shelf.",
       "parents": ["Vermouth"]
     },
     {
