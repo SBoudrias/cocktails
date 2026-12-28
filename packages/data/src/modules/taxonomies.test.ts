@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { getCategory } from './categories';
 import { getTaxonomies, getTaxonomy } from './taxonomies';
 
 // The shipped definitions: these are the taxonomies the app and the data
@@ -50,6 +51,7 @@ describe('getTaxonomies', () => {
       { slug: 'brandy', name: 'Brandy', covers: ['Brandy'] },
       { slug: 'gin', name: 'Gin', covers: ['Gin'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
+      { slug: 'orange-liqueur', name: 'Orange liqueur', covers: ['Orange liqueur'] },
       { slug: 'smugglers-cove', name: "Smuggler's Cove", covers: ['Rum'] },
       { slug: 'whiskey', name: 'Whiskey', covers: ['Whiskey'] },
     ]);
@@ -607,5 +609,62 @@ describe('the anise taxonomy', () => {
   it('hangs the Marseille pastis standard under pastis', () => {
     expect(parentOf('Pastis de Marseille')).toBe('Pastis');
     expect(parentOf('Absinthe blanche')).toBe('Absinthe');
+  });
+});
+
+// The orange liqueur taxonomy: the orange peel liqueurs, hung off the Orange
+// liqueur cover the family already had, with the dry curaçao split out of the
+// curaçao class and the styles kept from substituting for one another.
+describe('the orange liqueur taxonomy', () => {
+  const orange = taxonomy('orange-liqueur');
+  const parentOf = (name: string) =>
+    orange.nodes.find((node) => node.name === name)?.parents?.[0];
+  const substitutable = (name: string) =>
+    orange.nodes.find((node) => node.name === name)?.substitutable;
+
+  it('covers Orange liqueur, the root the family already hangs from', () => {
+    expect(orange.covers).toEqual(['Orange liqueur']);
+  });
+
+  it('keeps the authored order: triple sec, the curaçao and its two forms, the shrubb', () => {
+    expect(orange.nodes.map((node) => node.name)).toMatchInlineSnapshot(`
+      [
+        "Triple Sec",
+        "Orange curaçao",
+        "Dry curaçao",
+        "Blue curaçao",
+        "Orange shrubb",
+      ]
+    `);
+  });
+
+  it('hangs the dry and blue curaçao under Orange curaçao and the styles off the cover', () => {
+    expect(childrenByParent('orange-liqueur')).toMatchInlineSnapshot(`
+      {
+        "Orange curaçao": [
+          "Dry curaçao",
+          "Blue curaçao",
+        ],
+        "Orange liqueur": [
+          "Triple Sec",
+          "Orange curaçao",
+          "Orange shrubb",
+        ],
+      }
+    `);
+  });
+
+  it('splits the dry curaçao out of the curaçao class the way the trade names it', () => {
+    expect(parentOf('Dry curaçao')).toBe('Orange curaçao');
+    expect(parentOf('Blue curaçao')).toBe('Orange curaçao');
+    expect(parentOf('Triple Sec')).toBe('Orange liqueur');
+    expect(parentOf('Orange shrubb')).toBe('Orange liqueur');
+  });
+
+  it('keeps the curaçao forms apart and the orange liqueur styles from each other', async () => {
+    expect(substitutable('Orange curaçao')).toBe(false);
+
+    const cover = await getCategory('orange-liqueur');
+    expect(cover.substitutable).toBe(false);
   });
 });

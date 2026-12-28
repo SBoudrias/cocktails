@@ -1,0 +1,96 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Orange liqueur",
+  "description": "The orange peel liqueurs, classed by what carries the peel and how sweet it is: the neutral-spirit triple sec, the curaçao of laraha peel (orange-hued and dry, or dyed blue), and the rum-based West Indian shrubb. No appellation governs the family, so the classes are the trade's own; the styles share a flavor but not a base or a job in a drink, and the bottles that name no narrower style — Grand Marnier, Mandarine Napoléon, blood orange and tangerine liqueurs — stay on the Orange liqueur cover.",
+  "refs": [
+    {
+      "type": "website",
+      "name": "Curaçao (liqueur)",
+      "url": "https://en.wikipedia.org/wiki/Cura%C3%A7ao_(liqueur)"
+    },
+    {
+      "type": "website",
+      "name": "Grand Marnier",
+      "url": "https://en.wikipedia.org/wiki/Grand_Marnier"
+    },
+    {
+      "type": "website",
+      "name": "Shrub (drink)",
+      "url": "https://en.wikipedia.org/wiki/Shrub_(drink)"
+    },
+    {
+      "type": "website",
+      "name": "Triple sec",
+      "url": "https://en.wikipedia.org/wiki/Triple_sec"
+    }
+  ],
+  "covers": ["Orange liqueur"],
+  "nodes": [
+    {
+      "name": "Triple Sec",
+      "categoryType": "liqueur",
+      "description": "An orange-flavored liqueur of neutral spirit steeped with orange peel, redistilled and lightly sweetened, 20–40% ABV. It is the clear, dry one — Cointreau, Combier and Luxardo Triplum are the bottles bars pour under the name — and the sweet-orange third of a Margarita, a Sidecar and a Cosmopolitan.",
+      "parents": ["Orange liqueur"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Triple sec",
+          "url": "https://en.wikipedia.org/wiki/Triple_sec"
+        }
+      ]
+    },
+    {
+      "name": "Orange curaçao",
+      "categoryType": "liqueur",
+      "description": "Curaçao is a liqueur flavored with the dried peel of the laraha, a bitter orange grown on the Caribbean island of Curaçao. It is sold in several forms; the two bars pour are the orange-hued dry curaçao and the blue-dyed blue curaçao, and the sweet orange curaçaos of the Dutch houses sit between them. The forms are not swaps for one another: the blue one is a coloring job and the dry one is the bittersweet peel.",
+      "parents": ["Orange liqueur"],
+      "substitutable": false,
+      "refs": [
+        {
+          "type": "website",
+          "name": "Curaçao (liqueur)",
+          "url": "https://en.wikipedia.org/wiki/Cura%C3%A7ao_(liqueur)"
+        }
+      ]
+    },
+    {
+      "name": "Dry curaçao",
+      "categoryType": "liqueur",
+      "description": "The orange-hued curaçao bottled less sweet than the Dutch cream styles, often on a brandy or cognac base; Pierre Ferrand's Ancienne Méthode follows 1800s practice. Its bittersweet peel is what a Mai Tai or a Margarita wants where a bright triple sec would read too clean, and it is what a recipe means when it says dry curaçao.",
+      "parents": ["Orange curaçao"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Curaçao (liqueur)",
+          "url": "https://en.wikipedia.org/wiki/Cura%C3%A7ao_(liqueur)"
+        }
+      ]
+    },
+    {
+      "name": "Blue curaçao",
+      "categoryType": "liqueur",
+      "description": "Curaçao dyed bright blue, most often with brilliant blue, for the drinks that wear the color: a Blue Hawaii, a Blue Lagoon, a Corpse Reviver No. Blue. It tastes like a curaçao but the color is the job — a dry or orange curaçao in its place leaves a different-looking drink, so the two are no swap for each other.",
+      "parents": ["Orange curaçao"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Curaçao (liqueur)",
+          "url": "https://en.wikipedia.org/wiki/Cura%C3%A7ao_(liqueur)"
+        }
+      ]
+    },
+    {
+      "name": "Orange shrubb",
+      "categoryType": "liqueur",
+      "description": "Shrubb, from the Arabic sharāb, \"to drink\", is a West Indian liqueur of orange peel macerated in rum with sugar and spice, made at home for Christmas in the orange season and bottled in Martinique by Clément and Petite Canne. It stands in for a curaçao in a Mai Tai or a punch, but its rum base and spice make it no stand-in for a triple sec.",
+      "parents": ["Orange liqueur"],
+      "refs": [
+        {
+          "type": "website",
+          "name": "Shrub (drink)",
+          "url": "https://en.wikipedia.org/wiki/Shrub_(drink)"
+        }
+      ]
+    }
+  ]
+}
