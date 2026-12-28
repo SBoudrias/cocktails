@@ -98,6 +98,7 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           source={recipe.source}
           chapterName={recipe.chapter?.name}
           refs={recipe.refs}
+          showBrowseLink
           m={1}
         />
         {videos.length > 0 && <VideoListCard refs={videos} m={1} />}

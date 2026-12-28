@@ -84,6 +84,42 @@ const chapterRecipe = mockRecipe('Test Chapter Drink', {
   ingredients: [juice('Test Rum', 2)],
 });
 
+// A book whose folder slug shortens its name — Death & Co: Modern Classic
+// Cocktails lives under `death-and-co` — so its refs, which carry the full
+// title, meet the book by its name slug only.
+const longNamedBook = {
+  ...bookSource,
+  name: 'Test Book: Modern Classic Cocktails',
+} as const;
+
+const longNamedBookRecipe = mockRecipe('Test Long Named Book Drink', {
+  source: longNamedBook,
+  refs: [{ type: 'book', title: longNamedBook.name, page: 12 }],
+  ingredients: [juice('Test Rum', 2)],
+});
+
+// A recipe pinning the two pages of a book spread (the same book referenced
+// twice), listed out of page order and with a repeat.
+const spreadRecipe = mockRecipe('Test Spread Drink', {
+  source: bookSource,
+  chapter: { order: 3, name: 'Test Tiki Revival' },
+  refs: [
+    { type: 'book', title: bookSource.name, page: 270 },
+    { type: 'book', title: bookSource.name, page: 137 },
+    { type: 'book', title: bookSource.name, page: 137 },
+  ],
+  ingredients: [juice('Test Rum', 2)],
+});
+
+// A tiki book recipe whose ref names another book: the book's page number
+// must not leak into this book's card, while the chapter still shows.
+const foreignRefRecipe = mockRecipe('Test Foreign Ref Drink', {
+  source: bookSource,
+  chapter: { order: 4, name: 'Test Long Drinks' },
+  refs: [{ type: 'book', title: 'Test Other Book', page: 60 }],
+  ingredients: [juice('Test Rum', 2)],
+});
+
 // A recipe with one optional and one required ingredient: servings scale
 // the quantities while the optional marker rides along.
 const optionalRecipe = mockRecipe('Test Optional Drink', {
@@ -198,6 +234,9 @@ const websiteRecipe = mockRecipe('Test Documented Drink', {
 const recipes: Recipe[] = [
   attributedRecipe,
   chapterRecipe,
+  longNamedBookRecipe,
+  spreadRecipe,
+  foreignRefRecipe,
   optionalRecipe,
   clarifiedRecipe,
   fatWashRecipe,
@@ -300,12 +339,49 @@ describe('RecipePage', () => {
     ]);
   });
 
-  it('renders book chapter beside the page number when available', async () => {
+  it('promotes the book page and chapter into a bookmark band in the book card', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(chapterRecipe) }));
 
-    expect(
-      screen.getByText(`${chapterRecipe.chapter?.name} · page 96`),
-    ).toBeInTheDocument();
+    const band = screen.getByRole('group', { name: 'Page in the book' });
+    expect(band).toHaveTextContent('Page 96');
+    expect(band).toHaveTextContent(chapterRecipe.chapter?.name ?? '');
+  });
+
+  it('matches a book ref by the book name when the slug shortens it', async () => {
+    await setupApp(
+      await RecipePage({ params: getRecipePageParams(longNamedBookRecipe) }),
+    );
+
+    const band = screen.getByRole('group', { name: 'Page in the book' });
+    expect(band).toHaveTextContent('Page 12');
+  });
+
+  it('lists the pages of a spread in page order, once each', async () => {
+    await setupApp(await RecipePage({ params: getRecipePageParams(spreadRecipe) }));
+
+    expect(screen.getByRole('group', { name: 'Page in the book' })).toHaveTextContent(
+      'Pages 137, 270',
+    );
+  });
+
+  it('leaves another book’s page number out of the card', async () => {
+    await setupApp(await RecipePage({ params: getRecipePageParams(foreignRefRecipe) }));
+
+    const band = screen.getByRole('group', { name: 'Chapter in the book' });
+    // The chapter still names the recipe's place in its own book; the page
+    // from the other book's ref does not surface.
+    expect(band).toHaveTextContent(foreignRefRecipe.chapter?.name ?? '');
+    expect(band).not.toHaveTextContent('Page 60');
+    expect(band).not.toHaveTextContent(/Pages/);
+  });
+
+  it('links the recipe to its book page from the card actions', async () => {
+    await setupApp(await RecipePage({ params: getRecipePageParams(chapterRecipe) }));
+
+    const browseLink = screen.getByRole('link', {
+      name: `Browse book (${bookSource.name})`,
+    });
+    expect(browseLink).toHaveAttribute('href', getSourceUrl(bookSource));
   });
 
   it('marks optional ingredients and preserves the marker when servings change', async () => {
