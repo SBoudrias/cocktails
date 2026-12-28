@@ -47,13 +47,32 @@ import { promisify } from 'node:util';
 
 const execFileAsync = promisify(execFile);
 
+// `new URL` throws on a malformed string; the gate takes the URL from the
+// command line and the routes from a fetched sitemap, so a bad one should say
+// so rather than surface as a TypeError.
+function parseUrl(input: string, base?: string | URL): URL {
+  try {
+    return new URL(input, base);
+  } catch {
+    throw new Error(`not a valid URL: ${input}`);
+  }
+}
+
 const baseArg = process.argv[2];
 if (!baseArg) {
   console.error('usage: lighthouse-gate <deployed-base-url>');
   process.exit(2);
 }
 // The app's own base path: "/" in production, "/pr-preview/pr-12/" on a preview.
-const base = new URL(baseArg.endsWith('/') ? baseArg : `${baseArg}/`);
+let base: URL;
+try {
+  base = parseUrl(baseArg.endsWith('/') ? baseArg : `${baseArg}/`);
+} catch (error) {
+  console.error(
+    `lighthouse-gate: ${error instanceof Error ? error.message : String(error)}`,
+  );
+  process.exit(2);
+}
 
 const LIGHTHOUSE_BIN = process.env.LIGHTHOUSE_BIN ?? 'lighthouse';
 const WAIT_TIMEOUT_MS = Number(process.env.LIGHTHOUSE_WAIT_TIMEOUT_S ?? 300) * 1000;
@@ -153,14 +172,17 @@ async function pickPages(): Promise<Page[]> {
   // The sitemap carries the production origin whatever the deploy (the build
   // always builds it from indexoti.ca), so only its paths are used.
   const routes = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)]
-    .flatMap((match) => (match[1] ? [new URL(match[1]).pathname.replace(/^\//, '')] : []))
+    .flatMap((match) =>
+      match[1] ? [parseUrl(match[1]).pathname.replace(/^\//, '')] : [],
+    )
     .filter((route) => route !== '');
   if (routes.length === 0) throw new Error(`${sitemapUrl.href} lists no routes`);
 
   return PAGE_TYPES.map(({ label, match, fixed }) => {
     const route = fixed ?? routes.find((candidate) => candidate.startsWith(match));
     if (route === undefined) throw new Error(`the sitemap lists no ${label} page`);
-    return { label, route, url: new URL(route, base).href };
+    const url = parseUrl(route, base);
+    return { label, route, url: url.href };
   });
 }
 
@@ -314,7 +336,7 @@ function renderReport(results: Result[], ok: boolean): string {
     lines.push('');
   }
   lines.push(
-    '<sub>SEO is scored without the `is-crawlable` audit: previews are `noindex` by design, so that one audit always fails there and says nothing about the page. The ingredient list renders the whole catalog: its mobile performance floor is 85, not 90. A page that misses a budget is re-run twice and judged on the median of its three runs.</sub>',
+    '<sub>SEO is scored without the `is-crawlable` audit: previews are `noindex` by design, so that one audit always fails there and says nothing about the page. The ingredient list renders the whole catalog: its mobile performance floor is 80, not 85. A page that misses a budget is re-run twice and judged on the median of its three runs.</sub>',
   );
   return lines.join('\n');
 }
@@ -330,6 +352,11 @@ async function main() {
   const workDir = await mkdtemp(path.join(tmpdir(), 'lighthouse-gate-'));
   const results: Result[] = [];
   try {
+    // One Lighthouse at a time, on purpose: Lighthouse's mobile score is a
+    // simulation fed by the run's own observed timings, so two Chrome
+    // instances sharing the runner's CPU would each measure the other's load
+    // and report numbers that are neither page's. The 14 runs take ~4 minutes
+    // serially, which is the price of numbers that compare run to run.
     for (const formFactor of FORM_FACTORS) {
       for (const page of pages) {
         const result = await measure(page, formFactor, workDir);
