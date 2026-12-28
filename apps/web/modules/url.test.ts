@@ -214,7 +214,7 @@ describe('getRecipeIngredientUrl', () => {
     );
   });
 
-  it('includes the recipe quantity and generic clarification context', () => {
+  it('carries the recipe quantity for the generic clarification context', () => {
     expect(
       getRecipeIngredientUrl(
         createIngredient({ technique: 'clarification' }, { amount: 0.25, unit: 'oz' }),
@@ -229,16 +229,7 @@ describe('getRecipeIngredientUrl', () => {
     });
   });
 
-  it('distinguishes milk and agent-specific clarification', () => {
-    expect(
-      getRecipeIngredientUrl(
-        createIngredient({ technique: 'clarification', method: 'milk' }),
-      ),
-    ).toEqual(
-      expect.objectContaining({
-        query: expect.objectContaining({ technique: ['clarification:milk'] }),
-      }),
-    );
+  it('keeps the agar clarification context the ingredient page renders a calculator for', () => {
     expect(
       getRecipeIngredientUrl(
         createIngredient({ technique: 'clarification', agent: 'Agar Agar' }),
@@ -250,7 +241,31 @@ describe('getRecipeIngredientUrl', () => {
     );
   });
 
-  it('preserves multiple techniques as repeated context values', () => {
+  it('drops the contexts the ingredient page reads nothing for', () => {
+    for (const technique of [
+      { technique: 'clarification', method: 'milk' } as const,
+      { technique: 'clarification', agent: 'Bentonite' } as const,
+      { technique: 'temperature', method: 'chilled' } as const,
+      { technique: 'muddled' } as const,
+      { technique: 'cut', type: 'sliced' } as const,
+      { technique: 'application', method: 'float' } as const,
+      { technique: 'infusion', agent: 'vanilla' } as const,
+      { technique: 'maturity', state: 'ripe' } as const,
+      { technique: 'gelification', agent: 'gelatin' } as const,
+      {
+        technique: 'fat-wash',
+        fat: 'bacon fat',
+        method: 'room-temp',
+        percentage: 6,
+      } as const,
+    ]) {
+      expect(getRecipeIngredientUrl(createIngredient(technique))).toBe(
+        '/ingredient/juice/lime-juice',
+      );
+    }
+  });
+
+  it('keeps only the calculator context out of several techniques', () => {
     expect(
       getRecipeIngredientUrl(
         createIngredient([
@@ -258,14 +273,13 @@ describe('getRecipeIngredientUrl', () => {
           { technique: 'acid-adjustment' },
         ]),
       ),
-    ).toEqual(
-      expect.objectContaining({
-        query: expect.objectContaining({
-          technique: ['temperature', 'acid-adjustment'],
-          juiceAmount: '1',
-        }),
-      }),
-    );
+    ).toEqual({
+      pathname: '/ingredient/juice/lime-juice',
+      query: {
+        technique: ['acid-adjustment'],
+        juiceAmount: '1',
+      },
+    });
   });
 
   it('converts acid-adjusted recipe quantities to ounces', () => {
@@ -277,8 +291,6 @@ describe('getRecipeIngredientUrl', () => {
       pathname: '/ingredient/juice/lime-juice',
       query: {
         technique: ['acid-adjustment'],
-        amount: '15',
-        unit: 'ml',
         juiceAmount: '0.5',
       },
     });
@@ -293,10 +305,23 @@ describe('getRecipeIngredientUrl', () => {
       pathname: '/ingredient/juice/lime-juice',
       query: {
         technique: ['acid-adjustment'],
-        amount: '100',
-        unit: 'gram',
       },
     });
+  });
+
+  it('links techniques on non-juice ingredients to the plain page', () => {
+    const spirit: RecipeIngredient = {
+      name: 'Appleton Estate',
+      slug: 'appleton-estate',
+      type: 'spirit',
+      quantity: { amount: 2, unit: 'oz' },
+      technique: { technique: 'acid-adjustment' },
+      categories: [],
+      refs: [],
+      ingredients: [],
+    };
+
+    expect(getRecipeIngredientUrl(spirit)).toBe('/ingredient/spirit/appleton-estate');
   });
 
   it('keeps fat-washed ingredient rows linked to the bottle page', () => {
@@ -312,14 +337,7 @@ describe('getRecipeIngredientUrl', () => {
           { amount: 2, unit: 'oz' },
         ),
       ),
-    ).toEqual({
-      pathname: '/ingredient/juice/lime-juice',
-      query: {
-        technique: ['fat-wash'],
-        amount: '2',
-        unit: 'oz',
-      },
-    });
+    ).toBe('/ingredient/juice/lime-juice');
   });
 });
 
