@@ -18,10 +18,7 @@ import type { ListConfig } from '#/modules/lists/type';
  * union of their route shapes, so every URL factory's typed return fits.
  */
 type SearchableRowHref = Route<
-  | `/category/${string}`
-  | `/ingredient/${string}/${string}`
-  | `/list/authors/${string}`
-  | `/list/bars/${string}`
+  `/category/${string}` | `/ingredient/${string}/${string}` | `/list/authors/${string}`
 >;
 
 /**
@@ -63,7 +60,6 @@ export default function SearchableList<const T>(
         rows: SearchableRow[];
         /** Omitted: the list reads the ?search URL parameter itself. */
         searchTerm?: string | null;
-        config?: ListConfig<SearchableRow>;
         /** Title-case the names: ingredient data ships them lowercase. */
         capitalizeNames?: boolean;
         emptyState: ReactNode;
@@ -109,13 +105,11 @@ function renderRowName(row: SearchableRow, capitalizeNames: boolean) {
 function RowsList({
   rows,
   searchTerm,
-  config = byNameListConfig,
   capitalizeNames = false,
   emptyState,
 }: {
   rows: SearchableRow[];
   searchTerm: string | null;
-  config?: ListConfig<SearchableRow>;
   capitalizeNames?: boolean;
   emptyState: ReactNode;
 }) {
@@ -127,7 +121,7 @@ function RowsList({
   );
 
   const { groups, items, prerenderRows } = useMemo(() => {
-    const grouped = groupItems(rows, config);
+    const grouped = groupItems(rows, byNameListConfig);
     const counts = grouped.map((group) => group.items.length);
 
     // Whole groups, up to at least PRERENDERED_ROWS rows: a letter heading never
@@ -146,7 +140,7 @@ function RowsList({
       items: grouped.flatMap((group) => group.items),
       prerenderRows: prerendered,
     };
-  }, [rows, config]);
+  }, [rows]);
 
   const renderListItem = useCallback(
     (row: SearchableRow) => (
