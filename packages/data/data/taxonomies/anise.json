@@ -49,7 +49,7 @@
     {
       "name": "Sambuca",
       "categoryType": "liqueur",
-      "description": "A sweet Italian anise liqueur, at least 38% ABV with 350 g/L of sugar or more, flavored with anise and elderflower. It is served with coffee or straight, and its sugar makes it no stand-in for a dry anise spirit like pastis or ouzo.",
+      "description": "A sweet Italian anise liqueur, at least 38% ABV with 350 g/L of sugar or more, flavored with anise and elderflower. It is served with coffee or straight, and it brings the same anise as a dry spirit like pastis or ouzo with far more sugar, so a swap sweetens the drink.",
       "parents": ["Anise"]
     }
   ]
