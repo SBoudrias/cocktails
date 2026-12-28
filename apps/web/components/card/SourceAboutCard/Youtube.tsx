@@ -1,7 +1,6 @@
 import type { YoutubeRef, YoutubeChannel } from '@cocktails/data';
 import { ArrowUpRight } from 'lucide-react';
 import type { Route } from 'next';
-import Link from 'next/link';
 import { siYoutube } from 'simple-icons';
 import BrandIcon from '#/components/icons/BrandIcon';
 import { buttonVariants } from '#/components/ui/button-variants';
@@ -14,6 +13,7 @@ import {
   CardTitle,
 } from '#/components/ui/card';
 import Video from '#/components/Video';
+import SourceRecipesLink from './RecipesLink';
 
 export default function YoutubeAboutCard({
   source,
@@ -45,13 +45,11 @@ export default function YoutubeAboutCard({
       </CardContent>
       <CardActions>
         {sourceUrl && (
-          <Link
-            href={sourceUrl}
-            aria-label={`All ${source.recipeAmount} recipes from ${source.name}`}
-            className={buttonVariants({ variant: 'text' })}
-          >
-            All {source.recipeAmount} recipes
-          </Link>
+          <SourceRecipesLink
+            sourceUrl={sourceUrl}
+            recipeAmount={source.recipeAmount}
+            sourceName={source.name}
+          />
         )}
         <a
           href={source.links[0]}

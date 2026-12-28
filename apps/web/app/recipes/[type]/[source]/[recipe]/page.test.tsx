@@ -648,7 +648,7 @@ describe('RecipePage', () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     expect(
-      screen.getByRole('link', { name: 'All 1 recipes from Test Channel' }),
+      screen.getByRole('link', { name: 'All 1 recipe from Test Channel' }),
     ).toHaveAttribute('href', getSourceUrl(youtubeSource));
   });
 
@@ -656,7 +656,7 @@ describe('RecipePage', () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(chapterRecipe) }));
 
     expect(
-      screen.getByRole('link', { name: 'All 1 recipes from Test Book' }),
+      screen.getByRole('link', { name: 'All 1 recipe from Test Book' }),
     ).toHaveAttribute('href', getSourceUrl(bookSource));
   });
 

@@ -149,9 +149,10 @@ describe('BarRecipesPage catalog-driven recipe list', () => {
     );
 
     // The page bakes its first rows: the list reads as content before the
-    // catalog lands, the loading marker still on it.
-    expect(screen.getByLabelText(/loading recipes/i)).toBeInTheDocument();
-    expect(getRecipeList()).toHaveTextContent('Derby Daiquiri');
+    // catalog lands, its region still marked busy.
+    const list = getRecipeList();
+    expect(list.closest('[aria-busy="true"]')).not.toBeNull();
+    expect(list).toHaveTextContent('Derby Daiquiri');
   });
 
   it('renders the full list from the catalog once loaded', async () => {

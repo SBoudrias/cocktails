@@ -134,8 +134,8 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       {Array.isArray(ingredient.instructions) && ingredient.instructions.length > 0 && (
         <InstructionList instructions={ingredient.instructions} />
       )}
-      <IngredientCalculatorLinks ingredient={ingredient} />
       <IngredientCalculators ingredient={ingredient} />
+      <IngredientCalculatorLinks ingredient={ingredient} />
       {additionalVideos.length > 0 && (
         <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
       )}

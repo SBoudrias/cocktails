@@ -79,6 +79,15 @@ function CatalogListState({
   bakedRecipes: (RecipeListItem | QuantityRecipeListItem)[];
 }) {
   if (failed) {
+    // Every row the page lists is already baked in: the catalog held nothing
+    // more, so the fetch failing leaves the reader with the whole list and
+    // no reload to ask for.
+    if (recipeCount != null && bakedRecipes.length >= recipeCount) {
+      return (
+        <LinkList header={listHeader} items={bakedRecipes} renderItem={renderRecipe} />
+      );
+    }
+
     return (
       <>
         {bakedRecipes.length > 0 && (
@@ -86,7 +95,11 @@ function CatalogListState({
         )}
         <Card className="m-2">
           <CardHeader>
-            <CardTitle>Recipes could not be loaded</CardTitle>
+            <CardTitle>
+              {bakedRecipes.length > 0
+                ? 'Could not load the rest of the recipes'
+                : 'Recipes could not be loaded'}
+            </CardTitle>
           </CardHeader>
           <CardContent>
             <Button variant="ghost" onClick={() => window.location.reload()}>
@@ -99,11 +112,12 @@ function CatalogListState({
   }
 
   // data-loading marks any element whose content is still loading, for tests
-  // (the flush in vitest.setup waits on it) and future test tooling. The
-  // aria-label stays for the accessible name.
+  // (the flush in vitest.setup waits on it) and future test tooling.
+  // aria-busy is the global state for the same thing: the region is still
+  // filling in (a plain div cannot take an aria-label).
   if (bakedRecipes.length > 0) {
     return (
-      <div aria-label="Loading recipes" data-loading>
+      <div data-loading aria-busy="true">
         <LinkList header={listHeader} items={bakedRecipes} renderItem={renderRecipe} />
       </div>
     );
@@ -115,7 +129,7 @@ function CatalogListState({
   const skeletonRows = Math.max(1, Math.min(recipeCount ?? 1, SKELETON_ROWS));
 
   return (
-    <div aria-label="Loading recipes" data-loading>
+    <div data-loading aria-busy="true">
       <LinkList
         header={listHeader}
         items={Array.from({ length: skeletonRows }, (_, row) => row)}

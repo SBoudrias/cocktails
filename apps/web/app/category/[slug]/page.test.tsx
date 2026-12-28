@@ -1121,6 +1121,12 @@ describe('CategoryPage', () => {
     /** Two recipes from the catalog: enough for loading, loaded and failed. */
     const catalogRecipes = [catalogRecipe('Zebra Tail'), catalogRecipe('Alpha Yeti')];
 
+    // One more recipe than a page bakes (10 rows): the catalog still has rows
+    // left to fetch when it lands.
+    const longCatalogRecipes = Array.from({ length: 11 }, (_, index) =>
+      catalogRecipe(`Catalog Recipe ${index + 1}`),
+    );
+
     const catalog = buildCatalog([
       {
         key: `category/${testCategory.slug}`,
@@ -1153,9 +1159,10 @@ describe('CategoryPage', () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // The page bakes its first rows: the list reads as content before the
-      // catalog lands, the loading marker still on it.
-      expect(screen.getByLabelText(/loading recipes/i)).toBeInTheDocument();
-      expect(getRecipeList()).toHaveTextContent('Alpha Yeti');
+      // catalog lands, its region still marked busy.
+      const list = getRecipeList();
+      expect(list.closest('[aria-busy="true"]')).not.toBeNull();
+      expect(list).toHaveTextContent('Alpha Yeti');
     });
 
     it('renders the full list from the catalog once loaded', async () => {
@@ -1176,11 +1183,12 @@ describe('CategoryPage', () => {
 
       // While the catalog loads, a search shows the loading state — the
       // full list it must match is not there yet — never "No results found".
-      expect(screen.getByLabelText(/loading recipes/i)).toBeInTheDocument();
+      expect(getRecipeList().closest('[aria-busy="true"]')).not.toBeNull();
       expect(screen.queryByText('No results found')).not.toBeInTheDocument();
     });
 
     it('offers a reload when a search outlives a failed catalog fetch', async () => {
+      vi.mocked(getRecipeByCategory).mockResolvedValue(longCatalogRecipes);
       sharedJsonServer.use(failJson('/data/catalog.json', 500));
       mockRouter.setCurrentUrl('?search=zebra');
 
@@ -1188,23 +1196,42 @@ describe('CategoryPage', () => {
 
       // The reload affordance lives in the search branch too. setupApp's
       // flush settles the rejected load, so the failure state is already up.
-      expect(screen.getByText('Recipes could not be loaded')).toBeInTheDocument();
+      expect(
+        screen.getByText('Could not load the rest of the recipes'),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /reload the page/i }),
       ).toBeInTheDocument();
     });
 
     it('offers a reload when the catalog fails to load', async () => {
+      vi.mocked(getRecipeByCategory).mockResolvedValue(longCatalogRecipes);
       sharedJsonServer.use(failJson('/data/catalog.json', 500));
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      expect(screen.getByText('Recipes could not be loaded')).toBeInTheDocument();
+      // Ten rows stay on the page: the list is partial, not gone.
+      expect(
+        screen.getByText('Could not load the rest of the recipes'),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /reload the page/i }),
       ).toBeInTheDocument();
-      // The baked rows stay: the list is partial, not gone.
+      expect(getRecipeList()).toHaveTextContent('Catalog Recipe 1');
+    });
+
+    it('keeps a whole baked list with no reload when the catalog fails', async () => {
+      sharedJsonServer.use(failJson('/data/catalog.json', 500));
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      // Every recipe the page has is already in the HTML: the failed fetch
+      // loses the reader nothing, so the page asks for no reload.
+      expect(getRecipeList()).toHaveTextContent('Zebra Tail');
       expect(getRecipeList()).toHaveTextContent('Alpha Yeti');
+      expect(
+        screen.queryByRole('button', { name: /reload the page/i }),
+      ).not.toBeInTheDocument();
     });
   });
 

@@ -1,7 +1,6 @@
 import type { Podcast as PodcastType } from '@cocktails/data';
 import { ArrowUpRight, Podcast as PodcastIcon } from 'lucide-react';
 import type { Route } from 'next';
-import Link from 'next/link';
 import { buttonVariants } from '#/components/ui/button-variants';
 import {
   type CardMargin,
@@ -12,6 +11,7 @@ import {
   CardSubheader,
   CardTitle,
 } from '#/components/ui/card';
+import SourceRecipesLink from './RecipesLink';
 
 export default function PodcastAboutCard({
   source,
@@ -41,13 +41,11 @@ export default function PodcastAboutCard({
       </CardContent>
       <CardActions>
         {sourceUrl && (
-          <Link
-            href={sourceUrl}
-            aria-label={`All ${source.recipeAmount} recipes from ${source.name}`}
-            className={buttonVariants({ variant: 'text' })}
-          >
-            All {source.recipeAmount} recipes
-          </Link>
+          <SourceRecipesLink
+            sourceUrl={sourceUrl}
+            recipeAmount={source.recipeAmount}
+            sourceName={source.name}
+          />
         )}
         <a
           href={episodeLink || source.link}
