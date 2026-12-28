@@ -1,6 +1,8 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { byNameListConfig } from '#/modules/lists/by-name';
+import { getAuthorRecipesUrl } from '#/modules/url';
+import { getListOutline } from '#/testing/listOutline';
 import { setupApp } from '#/vitest.setup';
 import SearchableList from './index';
 
@@ -159,28 +161,55 @@ describe('SearchableList', () => {
 });
 
 describe('SearchableList rows mode', () => {
-  // Rows a server page rendered: node + the data to search and group by.
+  // Rows a page hands over: fields only, the rows built on the client.
   const testRows = testItems.map((item) => ({
     name: item.name,
-    node: <li key={item.name}>{item.name}</li>,
+    href: getAuthorRecipesUrl(item.name),
     searchText: item.name.toLowerCase(),
   }));
 
-  it('renders pre-rendered rows grouped by name when no term is passed', async () => {
+  it('builds the rows from their data, grouped by name when no term is passed', async () => {
     await setupApp(<SearchableList rows={testRows} emptyState={emptyState} />);
 
-    const mGroup = screen.getByRole('group', { name: 'M' });
-    expect(mGroup).toHaveTextContent('Mojito');
-    expect(mGroup).toHaveTextContent('Margarita');
-    expect(mGroup).toHaveTextContent('Mai Tai');
+    expect(getListOutline()).toEqual([
+      'D',
+      '  Daiquiri',
+      'L',
+      '  The Last Word',
+      'M',
+      '  Mai Tai',
+      '  Margarita',
+      '  Mojito',
+    ]);
   });
 
-  it('filters pre-rendered rows from the ?search URL parameter', async () => {
+  it('shows a row count, and title-cases the names when asked', async () => {
+    await setupApp(
+      <SearchableList
+        rows={[
+          {
+            name: 'mojito',
+            href: getAuthorRecipesUrl('mojito'),
+            searchText: 'mojito',
+            count: 12,
+          },
+        ]}
+        capitalizeNames
+        emptyState={emptyState}
+      />,
+    );
+
+    const link = screen.getByRole('link', { name: /mojito/i });
+    expect(link).toHaveTextContent('12');
+    expect(within(link).getByText('mojito')).toHaveClass('capitalize');
+  });
+
+  it('filters rows from the ?search URL parameter', async () => {
     mockRouter.setCurrentUrl('/?search=moj');
     await setupApp(<SearchableList rows={testRows} emptyState={emptyState} />);
 
-    expect(screen.getByText('Mojito')).toBeInTheDocument();
-    expect(screen.queryByText('Mai Tai')).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Mojito' })).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: 'Mai Tai' })).not.toBeInTheDocument();
   });
 
   it('shows the empty state when no row matches the URL parameter', async () => {

@@ -1,7 +1,6 @@
 import { getAllCategories } from '@cocktails/data/categories';
 import { getAllIngredients } from '@cocktails/data/ingredients';
 import type { Metadata } from 'next';
-import { LinkListItem } from '#/components/list/LinkList';
 import SearchableList from '#/components/search/SearchableList';
 import SearchAllLink from '#/components/search/SearchAllLink';
 import SearchHeader from '#/components/search/SearchHeader';
@@ -31,21 +30,11 @@ export default async function IngredientListPage() {
     <>
       <SearchHeader title="All Ingredients" />
       <SearchableList
-        rows={toIngredientListItems([...ingredients, ...allCategories]).map(
-          ({ name, href, searchText }) => ({
-            name,
-            // Ingredient names ship lowercase in the data ("lime", "green
-            // apple"), so the rows title-case them like the recipe
-            // ingredient list does.
-            node: (
-              <LinkListItem
-                href={href}
-                primary={<span className="capitalize">{name}</span>}
-              />
-            ),
-            searchText,
-          }),
-        )}
+        rows={toIngredientListItems([...ingredients, ...allCategories])}
+        // Ingredient names ship lowercase in the data ("lime", "green
+        // apple"), so the rows title-case them like the recipe ingredient
+        // list does.
+        capitalizeNames
         emptyState={
           <>
             <Card m={2}>

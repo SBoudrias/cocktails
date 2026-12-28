@@ -9,6 +9,7 @@ import '#/instrumentation-client';
 import { buildSearchIndex, toSearchIndexItems } from '#/modules/buildSearchIndex';
 import { getRecipeUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
+import { getListOutline } from '#/testing/listOutline';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
@@ -42,23 +43,6 @@ function mockLongList() {
   );
   const zombie = mockRecipe('Zombie');
   return { firstApple, zombie, recipes: [firstApple, ...moreApples, zombie] };
-}
-
-/**
- * The A–Z list as read top to bottom: each letter heading, then its recipe
- * names. The virtualized list lays its headings and rows out flat.
- */
-function getListOutline(): string[] {
-  const list = screen.getByRole('list');
-  return [...within(list).getAllByRole('heading'), ...within(list).getAllByRole('link')]
-    .toSorted((a, b) =>
-      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-    )
-    .map((element) =>
-      element.tagName === 'A'
-        ? `  ${within(element).getAllByText(/.+/)[0]?.textContent}`
-        : element.textContent,
-    );
 }
 
 /**
