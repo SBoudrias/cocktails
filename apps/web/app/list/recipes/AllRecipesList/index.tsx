@@ -2,6 +2,7 @@
 
 import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
+import { LinkRow } from '#/components/list/LinkList';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import RecipeSearchableList from '#/components/search/RecipeSearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
@@ -70,6 +71,15 @@ export default function AllRecipesList({
     [],
   );
 
+  // The virtualized list's rows: the same row content without the <li>, which
+  // its own listitem block carries (see VirtualGroupedList).
+  const renderRecipeRow = useCallback(
+    (recipe: Row): React.ReactNode => (
+      <LinkRow href={recipe.href} primary={recipe.name} secondary={recipe.source} />
+    ),
+    [],
+  );
+
   const emptyState = (
     <Card m={2}>
       <CardHeader>
@@ -102,7 +112,11 @@ export default function AllRecipesList({
           />
         </>
       ) : (
-        <VirtualGroupedList groups={groups} items={recipes} renderItem={renderRecipe} />
+        <VirtualGroupedList
+          groups={groups}
+          items={recipes}
+          renderItem={renderRecipeRow}
+        />
       )}
     </>
   );

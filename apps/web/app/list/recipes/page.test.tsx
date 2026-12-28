@@ -73,7 +73,7 @@ async function setupFlightHarness() {
   const dot = (label: string) =>
     within(nav).getByRole('button', { name: `Jump to ${label}` });
   const stickySlot = document.querySelector<HTMLDivElement>(
-    'ul div.sticky [data-item-index]',
+    '[role="list"] div.sticky [data-item-index]',
   );
   const reportTopGroup = (groupIndex: number) => {
     stickySlot?.setAttribute('data-item-index', String(groupIndex));
@@ -368,6 +368,26 @@ describe('RecipesPage', () => {
     const resultList = screen.getByRole('list');
     expect(resultList).toHaveTextContent('Margarita');
     expect(resultList).not.toHaveTextContent('Mojito');
+  });
+
+  it('makes every letter heading and recipe row a list item of the list', async () => {
+    await setupApp(await RecipesPage());
+
+    // The virtualized list flattens its groups into positioning wrappers
+    // rather than <li> rows of a <ul>, so the items say so themselves: the
+    // letter headings are items too, and no row or heading sits loose
+    // between them (Lighthouse's list / listitem / aria-required-children
+    // audits).
+    const list = screen.getByRole('list');
+    const headings = within(list).getAllByRole('heading');
+    const links = within(list).getAllByRole('link');
+
+    expect(within(list).getAllByRole('listitem')).toHaveLength(
+      headings.length + links.length,
+    );
+    for (const element of [...headings, ...links]) {
+      expect(element.closest('[role="listitem"]')).not.toBeNull();
+    }
   });
 
   it('groups recipes by first letter when not searching', async () => {
