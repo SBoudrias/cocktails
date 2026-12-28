@@ -3,8 +3,9 @@ import { getRecentlyAddedRecipes } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
 import { screen, within } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
-import { beforeEach, vi } from 'vitest';
+import { beforeEach, expect, vi } from 'vitest';
 import { getTaxonomyListUrl } from '#/modules/url';
+import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { setupApp } from '#/vitest.setup';
 import HomePage from './page';
 
@@ -145,5 +146,50 @@ describe('HomePage', () => {
       getTaxonomyListUrl(),
     );
     expect(screen.queryByRole('link', { name: /smuggler/i })).not.toBeInTheDocument();
+  });
+
+  it('emits the site as WebSite structured data with a search action on the recipe list', async () => {
+    await setupApp(await HomePage());
+
+    expect(getJsonLdDocument('WebSite')).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'WebSite',
+      name: 'Indexotica',
+      url: 'https://indexoti.ca/',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: 'https://indexoti.ca/list/recipes?search={search_term_string}',
+        },
+        'query-input': 'required name=search_term_string',
+      },
+    });
+  });
+
+  it('emits the site Organization alongside the WebSite, sharing one @id', async () => {
+    await setupApp(await HomePage());
+
+    expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
+      'WebSite',
+      'Organization',
+    ]);
+
+    const organization = getJsonLdDocument('Organization');
+    expect(organization).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'Organization',
+      '@id': 'https://indexoti.ca/#organization',
+      name: 'Indexotica',
+      url: 'https://indexoti.ca/',
+      logo: {
+        '@type': 'ImageObject',
+        url: 'https://indexoti.ca/icons/icon-512.png',
+      },
+    });
+    expect(getJsonLdDocument('WebSite')['publisher']).toEqual({
+      ...organization,
+      '@context': undefined,
+    });
   });
 });

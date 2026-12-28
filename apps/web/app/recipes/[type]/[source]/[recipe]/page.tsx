@@ -10,7 +10,9 @@ import VideoListCard from '#/components/card/VideoListCard';
 import WebsiteListCard from '#/components/card/WebsiteListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
+import JsonLd from '#/components/JsonLd';
 import { recipeDescription, recipeTitle } from '#/modules/seoMetadata';
+import { getRecipeBreadcrumbJsonLd, getRecipeJsonLd } from '#/modules/structuredData';
 import { getRecipeEditUrl } from '#/modules/url';
 import RecipeAttributionList from './RecipeAttributionList';
 import RecipeBadges from './RecipeBadges';
@@ -72,6 +74,8 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
 
   return (
     <>
+      <JsonLd data={getRecipeJsonLd(recipe)} />
+      <JsonLd data={getRecipeBreadcrumbJsonLd(recipe)} />
       <AppHeader title={recipe.name} />
       {/* The root layout carries the one <main> landmark; per-page mains
           would nest (Lighthouse landmark-one-main). */}

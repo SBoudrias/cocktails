@@ -12,7 +12,10 @@ import {
   getAuthorRecipesUrl,
   getBarRecipesUrl,
   getMilkClarificationCalculatorUrl,
+  getRecipeUrl,
+  getSourceUrl,
 } from '#/modules/url';
+import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
@@ -573,5 +576,78 @@ describe('RecipePage', () => {
       name: 'https://www.test-site.com/test-documented-drink',
     });
     expect(websiteLink).toHaveTextContent('Test Site');
+  });
+
+  it('emits the recipe as Recipe structured data, with its ingredients and build steps', async () => {
+    const instructions = ['Shake with ice and strain into a coupe.'];
+    const recipe = mockRecipe('Test Structured Drink', {
+      slug: 'test-structured-drink',
+      source: youtubeSource,
+      ingredients: [juice('Test Gin', 2)],
+      instructions,
+      attributions: [{ relation: 'recipe author', source: 'Test Author' }],
+      servings: 2,
+    });
+    vi.mocked(getRecipe).mockResolvedValueOnce(recipe);
+
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+
+    const jsonLd = getJsonLdDocument('Recipe');
+
+    expect(jsonLd).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'Recipe',
+      name: 'Test Structured Drink',
+      url: `https://indexoti.ca${getRecipeUrl(recipe)}`,
+      recipeIngredient: ['2 oz Test Gin'],
+      recipeInstructions: [{ '@type': 'HowToStep', text: instructions[0] }],
+      author: [{ '@type': 'Person', name: 'Test Author' }],
+      recipeYield: '2 servings',
+      publisher: { '@type': 'Organization', name: 'Indexotica' },
+    });
+  });
+
+  it('emits a BreadcrumbList from the home page through the source to the recipe', async () => {
+    await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
+
+    const breadcrumb = getJsonLdDocument('BreadcrumbList');
+
+    expect(breadcrumb['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: attributedRecipe.source.name,
+        item: `https://indexoti.ca${getSourceUrl(attributedRecipe.source)}`,
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: attributedRecipe.name,
+        item: `https://indexoti.ca${getRecipeUrl(attributedRecipe)}`,
+      },
+    ]);
+  });
+
+  it('leaves out recipeInstructions when the recipe has no instructions', async () => {
+    const recipe = mockRecipe('Test Data-Only Drink', {
+      source: youtubeSource,
+      ingredients: [juice('Test Gin', 2)],
+    });
+    vi.mocked(getRecipe).mockResolvedValueOnce(recipe);
+
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+
+    const documents = getJsonLdDocuments();
+    expect(documents.map((document_) => document_['@type'])).toEqual([
+      'Recipe',
+      'BreadcrumbList',
+    ]);
+    expect(documents[0]).not.toHaveProperty('recipeInstructions');
   });
 });
