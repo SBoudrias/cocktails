@@ -1,4 +1,5 @@
 import type { Book } from '@cocktails/data';
+import { cn } from 'cn';
 import { ArrowUpRight, Bookmark, BookOpen } from 'lucide-react';
 import Link from 'next/link';
 import { buttonVariants } from '#/components/ui/button-variants';
@@ -46,7 +47,7 @@ export default function BookAboutCard({
         {(pages.length > 0 || chapterName) && (
           <div
             role="group"
-            aria-label="Page in the book"
+            aria-label={pages.length > 0 ? 'Page in the book' : 'Chapter in the book'}
             className="mt-2 flex flex-wrap items-center gap-2"
           >
             {pages.length > 0 && (
@@ -68,13 +69,17 @@ export default function BookAboutCard({
         {showBrowseLink && (
           <Link
             href={getSourceUrl(source)}
-            className={buttonVariants({ variant: 'text' })}
+            // The text button's jade (`--primary`) drops under 4.5:1 on the
+            // glass plate; the light jade holds ~9:1.
+            className={cn(buttonVariants({ variant: 'text' }), 'text-(--primary-light)')}
           >
-            Browse book
             {/* The label is generic; the card's subject rides along for screen
                 readers and Lighthouse's link-text audit, which reads the
-                anchor's text. */}
-            <span className="sr-only"> about {source.name}</span>
+                anchor's text. The parenthesis is what the accessible name's
+                space-joined children make read right ("Browse book (Test
+                Book)"); a colon would land as "Browse book : Test Book". */}
+            Browse book
+            <span className="sr-only"> ({source.name})</span>
           </Link>
         )}
         <a

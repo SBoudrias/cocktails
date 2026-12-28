@@ -367,7 +367,7 @@ describe('RecipePage', () => {
   it('leaves another book’s page number out of the card', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(foreignRefRecipe) }));
 
-    const band = screen.getByRole('group', { name: 'Page in the book' });
+    const band = screen.getByRole('group', { name: 'Chapter in the book' });
     // The chapter still names the recipe's place in its own book; the page
     // from the other book's ref does not surface.
     expect(band).toHaveTextContent(foreignRefRecipe.chapter?.name ?? '');
@@ -379,7 +379,7 @@ describe('RecipePage', () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(chapterRecipe) }));
 
     const browseLink = screen.getByRole('link', {
-      name: `Browse book about ${bookSource.name}`,
+      name: `Browse book (${bookSource.name})`,
     });
     expect(browseLink).toHaveAttribute('href', getSourceUrl(bookSource));
   });
