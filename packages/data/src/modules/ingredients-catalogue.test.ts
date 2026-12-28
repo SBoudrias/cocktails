@@ -10,6 +10,7 @@ import {
   getSubstitutesForIngredient,
   getTaxonomyNodeCounts,
   getTaxonomySubstitutes,
+  getTechniqueIngredient,
 } from './ingredients';
 import { getTaxonomy } from './taxonomies';
 
@@ -424,5 +425,28 @@ describe('getIngredientsForTaxonomy', () => {
     expect(bottleSlugs).toContain('appleton-12');
     expect(bottleSlugs).toContain('avua-amburana');
     expect(new Set(bottleSlugs).size).toBe(bottleSlugs.length);
+  });
+});
+
+describe('getTechniqueIngredient', () => {
+  it('resolves the ingredient a fat-wash names', async () => {
+    // A fat-wash names its fat by ingredient name ("bacon fat"), a canonical
+    // reference check-data keeps resolving to an ingredient file.
+    const fat = await getTechniqueIngredient('bacon fat');
+
+    expect(fat?.name).toBe('bacon fat');
+    expect(fat?.type).toBe('other');
+    expect(fat?.slug).toBe('bacon-fat');
+  });
+
+  it('resolves a brand used as a fat', async () => {
+    const baileys = await getTechniqueIngredient('Baileys');
+
+    expect(baileys?.slug).toBe('baileys');
+    expect(baileys?.type).toBe('liqueur');
+  });
+
+  it('is undefined for a name no ingredient file carries', async () => {
+    expect(await getTechniqueIngredient('unicorn tears')).toBeUndefined();
   });
 });

@@ -8,7 +8,7 @@ describe('SearchAllLink', () => {
     await setupApp(<SearchAllLink searchTerm="mai tai" />);
 
     const link = screen.getByRole('link', { name: /search all recipes/i });
-    expect(link).toHaveAttribute('href', '/search?search=mai+tai');
+    expect(link).toHaveAttribute('href', '/list/recipes?search=mai+tai');
   });
 
   it.each([
@@ -33,7 +33,7 @@ describe('SearchAllLink', () => {
     await setupApp(<SearchAllLink />);
 
     const link = screen.getByRole('link', { name: /search all recipes/i });
-    expect(link).toHaveAttribute('href', '/search?search=mai+tai');
+    expect(link).toHaveAttribute('href', '/list/recipes?search=mai+tai');
   });
 
   it('renders nothing without a term when none is passed', async () => {

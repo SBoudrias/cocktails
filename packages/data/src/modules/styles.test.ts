@@ -5,6 +5,7 @@ import { getRecipe } from './recipes';
 import {
   getRecipeStyle,
   getRecipeStyles,
+  getRecipeStylesFor,
   getRecipesByStyle,
   isNonAlcoholicRecipe,
 } from './styles';
@@ -111,6 +112,32 @@ describe('getRecipeStyle', () => {
 
   it('throws on an unknown slug', () => {
     expect(() => getRecipeStyle('spritz')).toThrow('Recipe style not found');
+  });
+});
+
+describe('getRecipeStylesFor', () => {
+  it('names the styles whose list page carries the recipe', async () => {
+    const styles = getRecipeStylesFor(maiTai);
+    const slugs = styles.map((style) => style.slug);
+
+    // A marker drink is tiki whatever its source, and stays in the one style.
+    expect(slugs).toContain('tiki');
+
+    // Both directions read the same predicate: a style belongs to the recipe
+    // exactly when the style's own list page lists it.
+    for (const style of getRecipeStyles()) {
+      const listed = (await getRecipesByStyle(style.slug)).some(
+        (recipe) =>
+          recipe.slug === maiTai.slug && recipe.source.slug === maiTai.source.slug,
+      );
+      expect(slugs.includes(style.slug)).toBe(listed);
+    }
+  });
+
+  it('carries only the style slug, name and description', () => {
+    const [style] = getRecipeStylesFor(maiTai);
+
+    expect(Object.keys(style ?? {}).toSorted()).toEqual(['description', 'name', 'slug']);
   });
 });
 

@@ -14,6 +14,7 @@ import {
   getMilkClarificationCalculatorUrl,
   getRecipeUrl,
   getSourceUrl,
+  getStyleRecipesUrl,
 } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle } from '#/testing/mockIngredient';
@@ -142,6 +143,22 @@ const fatWashRecipe = mockRecipe('Test Washed Old Fashioned', {
   instructions: ['Test build instruction one.'],
 });
 
+// A hot toddy: served warm, so it belongs to the Warm style list page alone.
+const warmRecipe = mockRecipe('Test Hot Toddy', {
+  source: bookSource,
+  served_on: 'warm',
+  ingredients: [{ ...bottle('Test Rum'), quantity: { amount: 2, unit: 'oz' } }],
+});
+
+// A spirit served on the rocks: it matches no style of the style list pages.
+const straightSpiritRecipe = mockRecipe('Test Straight Spirit', {
+  source: bookSource,
+  preparation: 'stirred',
+  served_on: 'big rock',
+  glassware: 'old fashioned',
+  ingredients: [{ ...bottle('Test Scotch'), quantity: { amount: 2, unit: 'oz' } }],
+});
+
 // A sous-vide fat-wash: gin washed with 10% cacao butter at 65°C for an hour.
 const sousVideRecipe = mockRecipe('Test Sous-Vide Negroni', {
   source: youtubeSource,
@@ -201,6 +218,8 @@ const recipes: Recipe[] = [
   optionalRecipe,
   clarifiedRecipe,
   fatWashRecipe,
+  warmRecipe,
+  straightSpiritRecipe,
   sousVideRecipe,
   carouselRecipe,
   singleVideoRecipe,
@@ -414,6 +433,25 @@ describe('RecipePage', () => {
     ]);
   });
 
+  it('links each recipe style to its list page', async () => {
+    await setupApp(await RecipePage({ params: getRecipePageParams(warmRecipe) }));
+
+    const styles = screen.getByRole('list', { name: 'Styles' });
+    expect(
+      within(styles)
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([['Warm recipes', getStyleRecipesUrl({ slug: 'warm' })]]);
+  });
+
+  it('leaves out the styles list on a recipe no style matches', async () => {
+    await setupApp(
+      await RecipePage({ params: getRecipePageParams(straightSpiritRecipe) }),
+    );
+
+    expect(screen.queryByRole('list', { name: 'Styles' })).not.toBeInTheDocument();
+  });
+
   it('links fat-washed ingredients to the bottle and renders a multi-step Fat wash section before instructions', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(fatWashRecipe) }));
 
@@ -444,6 +482,12 @@ describe('RecipePage', () => {
         .getAllByRole('strong')
         .map((emphasis) => emphasis.textContent),
     ).toEqual(['bacon fat', 'Test Bourbon', '6% bacon fat', '4 hours']);
+
+    // The fat the wash names is itself an ingredient page: the section links it.
+    const fatLink = within(fatWashSection).getByRole('link', {
+      name: 'bacon fat ingredient',
+    });
+    expect(fatLink).toHaveAttribute('href', '/ingredient/other/bacon-fat');
 
     const calculatorLink = within(fatWashSection).getByRole('link', {
       name: 'Calculator',

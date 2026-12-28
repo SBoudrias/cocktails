@@ -4,9 +4,9 @@ import { enableHistorySync } from 'nuqs/adapters/react';
 // client-side setup goes here.
 
 // The layout's nuqs React adapter only sees URL changes made by nuqs itself.
-// Next's router changes the URL through history.pushState/replaceState (links,
-// router.replace in /search): patch them so nuqs state follows those
-// navigations too.
+// Next's router changes the URL through history.pushState/replaceState (a
+// Link to another list, a back navigation): patch them so nuqs state follows
+// those navigations too.
 enableHistorySync();
 
 // Register the service worker (public/sw.js), production only: under

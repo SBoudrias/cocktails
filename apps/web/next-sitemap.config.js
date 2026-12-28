@@ -17,8 +17,6 @@ const config = {
     // The offline fallback is an internal service-worker page, not site
     // content (also noindex in app/offline/page.tsx).
     '/offline',
-    // A client-side redirect to /list/recipes — nothing to index.
-    '/search',
     // The PWA manifest and the two JSON files the app fetches at runtime
     // (/data/catalog.json, /data/search-index.json) are not pages.
     '/manifest.webmanifest',

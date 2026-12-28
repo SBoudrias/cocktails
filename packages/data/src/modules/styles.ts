@@ -554,3 +554,16 @@ export const getRecipesByStyle = memo(async (slug: string): Promise<Recipe[]> =>
 
   return recipes.filter((recipe) => definition.matches(recipe));
 });
+
+/**
+ * The styles a recipe belongs to, in the order the style list pages are
+ * declared: the page a recipe links to so a drink leads on to its family
+ * (Tiki, Sour family, Flip…) instead of the style page listing recipes
+ * nothing points back at. Derived from the same `matches` predicates
+ * `getRecipesByStyle` filters on, so the two directions can never disagree.
+ */
+export function getRecipeStylesFor(recipe: Recipe): RecipeStyle[] {
+  return styleDefinitions
+    .filter(({ matches }) => matches(recipe))
+    .map(({ slug, name, description }) => ({ slug, name, description }));
+}
