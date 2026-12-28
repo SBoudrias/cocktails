@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Ouzo of Plomari Isidoros Arvanitis",
+  "type": "spirit",
+  "categories": ["Ouzo"]
+}

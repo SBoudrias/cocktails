@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Ouzo 12",
+  "type": "spirit",
+  "categories": ["Ouzo"]
+}
