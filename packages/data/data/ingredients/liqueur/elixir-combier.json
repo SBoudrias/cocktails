@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Elixir Combier",
   "type": "liqueur",
-  "categories": ["Orange liqueur"]
+  "description": "A spiced herbal liqueur from the Combier distillery in Saumur, about fifteen plants and spices infused before distillation — a recipe of 1852, out of production from 1980 and relaunched in 2011. Bright golden, with a saffron-led, warming spice flavour: a quarter ounce seasons a stirred drink."
 }
