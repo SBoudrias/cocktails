@@ -64,15 +64,18 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 type FormFactor = 'mobile' | 'desktop';
 type Scores = { performance: number; accessibility: number; seo: number };
 
-// The budgets, per form factor. They sit under the scores measured on the
-// real site: far enough below to absorb run-to-run jitter, close enough that
-// a real regression (a lost preload, a blocking script, a render-blocking
-// stylesheet or a missing alt) lands under them.
+// The budgets, per form factor. They sit ~9 points under the scores measured
+// on the CI previews and production (mobile performance 93-98 once warm,
+// desktop 100), far enough below to absorb the runner's run-to-run jitter,
+// close enough that a real regression lands under them: a 300 ms server delay
+// injected to validate them cost 18-30 mobile points and 12-15 desktop ones.
 //
-// Mobile performance is the only category that moves: Lighthouse runs it
-// throttled (4x CPU slowdown, slow 4G) and one page's score swings by up to
-// nine points between runs of the same page, so the floor sits five points
-// under the lowest median measured on main (97 for a recipe and a bar).
+// Mobile performance is the category that moves: Lighthouse throttles it
+// (4x CPU slowdown, slow 4G) and the same page swings by up to nine points
+// between runs on a CI runner — worse on the first run after a deploy, which
+// hits a cold CDN edge (the home page measured 75, then 94 once warm). A
+// missed page is re-run twice and judged on the median of the three, which is
+// the warm score.
 //
 // Accessibility and SEO are deterministic on the same DOM and measured 100 in
 // every run of every page type, so there is no jitter for their floor to
@@ -82,17 +85,17 @@ type Scores = { performance: number; accessibility: number; seo: number };
 // unit-weight audits, so any one of them failing costs ~11 points and lands
 // under 95.
 const BUDGETS: Record<FormFactor, Scores> = {
-  mobile: { performance: 90, accessibility: 100, seo: 95 },
+  mobile: { performance: 85, accessibility: 100, seo: 95 },
   desktop: { performance: 95, accessibility: 100, seo: 95 },
 };
 
-// A page type can carry its own floor where it is inherently heavier than the
-// rest: /list/ingredients renders the whole ingredient catalog and measured a
-// median of 91 on mobile where the other six pages measured 97-100, so the
-// default 90 would leave it one noisy point of headroom. Scoped by form
-// factor: the desktop page scored 100 and keeps the default floor.
+// /list/ingredients renders the whole ingredient catalog: it measured 85-88 on
+// the CI previews where the other six pages measured 90-98 (91 against
+// production), so it carries its own floor, five points under its own warm
+// score. Mobile only — the desktop page scored 100 and keeps the default.
+// Raise it once the list pages get lighter.
 const PAGE_BUDGETS: Record<FormFactor, Partial<Record<string, Partial<Scores>>>> = {
-  mobile: { 'ingredient list': { performance: 85 } },
+  mobile: { 'ingredient list': { performance: 80 } },
   desktop: {},
 };
 
