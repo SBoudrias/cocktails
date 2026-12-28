@@ -18,7 +18,6 @@ import { getRecipeEditUrl } from '#/modules/url';
 import RecipeAttributionList from './RecipeAttributionList';
 import RecipeBadges from './RecipeBadges';
 import RecipePreparation from './RecipePreparation';
-import RecipeStyles from './RecipeStyles';
 
 type Params = { type: Source['type']; source: string; recipe: string };
 
@@ -97,9 +96,7 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
             <InstructionList title="The build" instructions={recipe.instructions} />
           )}
         </RecipePreparation>
-        {recipe.attributions.length > 0 && (
-          <RecipeAttributionList attributions={recipe.attributions} />
-        )}
+        <RecipeAttributionList recipe={recipe} />
         <SourceAboutCard
           source={recipe.source}
           chapterName={recipe.chapter?.name}
@@ -108,7 +105,6 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
         />
         {videos.length > 0 && <VideoListCard refs={videos} m={1} />}
         {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
-        <RecipeStyles recipe={recipe} />
         <FixBugCard fixUrl={getRecipeEditUrl(recipe)} m={1} />
       </div>
     </>

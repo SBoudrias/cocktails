@@ -434,23 +434,45 @@ describe('RecipePage', () => {
     ]);
   });
 
-  it('links each recipe style to its list page', async () => {
-    await setupApp(await RecipePage({ params: getRecipePageParams(warmRecipe) }));
+  it('links each recipe style to its list page from the Style row of the attribution card', async () => {
+    const recipe = mockRecipe('Test Attributed Toddy', {
+      source: bookSource,
+      served_on: 'warm',
+      attributions: [{ relation: 'recipe author', source: 'Test Author' }],
+      ingredients: [{ ...bottle('Test Rum'), quantity: { amount: 2, unit: 'oz' } }],
+    });
+    vi.mocked(getRecipe).mockResolvedValueOnce(recipe);
 
-    const styles = screen.getByRole('list', { name: 'Styles' });
+    await setupApp(await RecipePage({ params: getRecipePageParams(recipe) }));
+
+    const card = screen.getByRole('list', { name: 'Attributions' });
+    const styles = within(card).getByRole('list', { name: 'Style' });
     expect(
       within(styles)
         .getAllByRole('link')
         .map((link) => [link.textContent, link.getAttribute('href')]),
     ).toEqual([['Warm recipes', getStyleRecipesUrl({ slug: 'warm' })]]);
+    // The chips read as tags, not rows: no chevron inside them.
+    expect(styles.querySelector('svg')).toBeNull();
   });
 
-  it('leaves out the styles list on a recipe no style matches', async () => {
+  it('keeps the Style row of a recipe with no attributions, under its own label', async () => {
+    await setupApp(await RecipePage({ params: getRecipePageParams(warmRecipe) }));
+
+    expect(screen.queryByRole('list', { name: 'Attributions' })).not.toBeInTheDocument();
+    expect(
+      within(screen.getByRole('list', { name: 'Style' })).getByRole('link', {
+        name: 'Warm recipes',
+      }),
+    ).toHaveAttribute('href', getStyleRecipesUrl({ slug: 'warm' }));
+  });
+
+  it('leaves out the Style row on a recipe no style matches', async () => {
     await setupApp(
       await RecipePage({ params: getRecipePageParams(straightSpiritRecipe) }),
     );
 
-    expect(screen.queryByRole('list', { name: 'Styles' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('list', { name: 'Style' })).not.toBeInTheDocument();
   });
 
   it('links fat-washed ingredients to the bottle and renders a multi-step Fat wash section before instructions', async () => {

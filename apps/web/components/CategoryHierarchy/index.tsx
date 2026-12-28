@@ -8,11 +8,9 @@ import { CategoryBottlesTrigger } from '#/components/CategoryBottlesDrawer';
 import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
 import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { Card } from '#/components/ui/card';
+import { Chip } from '#/components/ui/chip';
 import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
 import type { CategoryHierarchyData, CategoryWithCount } from './load';
-
-const pillClass =
-  'inline-flex max-w-full min-w-0 items-center gap-1.5 wrap-anywhere rounded-full border border-border bg-primary/14 px-2.5 py-0.5 text-xs text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/26 focus-visible:ring-3 focus-visible:ring-ring/50';
 
 /** "1 bottle", "3 bottles": a bottle count with its unit. */
 function bottlesLabel(count: number): string {
@@ -109,7 +107,7 @@ function ChildBox({
   );
 }
 
-/** A row of category pills under a small section label inside the card. */
+/** A row of category chips under a small section label inside the card. */
 function PillSection({ label, categories }: { label: string; categories: Category[] }) {
   return (
     <div className="mx-4 border-t py-2.5">
@@ -117,9 +115,7 @@ function PillSection({ label, categories }: { label: string; categories: Categor
       <ul className="flex flex-wrap items-center gap-1.5">
         {categories.map((item) => (
           <li key={item.slug} className="max-w-full min-w-0">
-            <Link href={getCategoryUrl(item)} className={pillClass}>
-              {item.name}
-            </Link>
+            <Chip href={getCategoryUrl(item)}>{item.name}</Chip>
           </li>
         ))}
       </ul>

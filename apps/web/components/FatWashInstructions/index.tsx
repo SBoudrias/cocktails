@@ -2,12 +2,9 @@ import type { RecipeIngredient, RootIngredient } from '@cocktails/data';
 import { Calculator } from 'lucide-react';
 import Link from 'next/link';
 import InstructionList from '#/components/InstructionList';
+import { Chip } from '#/components/ui/chip';
 import { buildFatWashSteps, getFatWashIngredients } from '#/modules/fatWash';
 import { getFatWashCalculatorUrl, getIngredientUrl } from '#/modules/url';
-
-/** The fat chip: a tinted pill small enough to ride the section's subheader. */
-const fatChipClass =
-  'inline-flex max-w-full min-w-0 items-center gap-1 rounded-full bg-primary/16 px-2 py-0.5 text-xs text-foreground transition-colors outline-none hover:bg-primary/30 focus-visible:ring-3 focus-visible:ring-ring/50';
 
 /**
  * Prep instructions for any fat-washed ingredient in a recipe, placed before
@@ -53,10 +50,10 @@ export default function FatWashInstructions({
             title={title}
             titleAside={
               fatIngredient && (
-                <Link href={getIngredientUrl(fatIngredient)} className={fatChipClass}>
+                <Chip href={getIngredientUrl(fatIngredient)}>
                   {fatIngredient.name}
                   <span className="sr-only"> ingredient</span>
-                </Link>
+                </Chip>
               )
             }
             instructions={steps}

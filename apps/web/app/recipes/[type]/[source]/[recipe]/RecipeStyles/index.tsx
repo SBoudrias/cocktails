@@ -1,47 +1,35 @@
-import type { Recipe } from '@cocktails/data';
-import { getRecipeStylesFor } from '@cocktails/data/styles';
-import { ChevronRight } from 'lucide-react';
-import Link from 'next/link';
+import type { RecipeStyle } from '@cocktails/data/styles';
 import { useId } from 'react';
-import { ListSubheader } from '#/components/ui/list';
+import { Chip } from '#/components/ui/chip';
 import { getStyleRecipesUrl } from '#/modules/url';
 
-/** A style pill: the bordered chip a category's hierarchy card wears, taller
- * for a thumb, with a trailing chevron so it reads as a tap target and not a
- * static tag. */
-const stylePillClass =
-  'inline-flex max-w-full min-w-0 items-center gap-1 rounded-full border border-border bg-primary/14 px-3 py-1 text-xs text-foreground transition-colors outline-none hover:border-primary/45 hover:bg-primary/26 focus-visible:ring-3 focus-visible:ring-ring/50';
-
 /**
- * The recipe's styles as links to their list pages (Tiki, Daiquiri family,
- * Flip…), read after the recipe itself: a drink leads on to its family once
- * the reader is done making it, and the top of the page stays about making
- * the drink. Membership is the same `matches` predicate the style page
- * filters on (`getRecipeStylesFor`).
+ * The recipe's styles as chip links to their list pages (Tiki, Daiquiri
+ * family, Flip…), a row of the attribution card: the drink sits with its
+ * family the way it sits with who made it, and each chip leads on to every
+ * drink of that style. Membership is the same `matches` predicate the style
+ * page filters on (`getRecipeStylesFor`).
  */
-export default function RecipeStyles({ recipe }: { recipe: Recipe }) {
-  const headingId = useId();
-  const styles = getRecipeStylesFor(recipe);
+export default function RecipeStyles({ styles }: { styles: RecipeStyle[] }) {
+  const labelId = useId();
 
   if (styles.length === 0) return null;
 
   return (
-    <section aria-labelledby={headingId} className="my-2">
-      <ListSubheader id={headingId}>Styles</ListSubheader>
-      <ul aria-labelledby={headingId} className="mx-4 flex flex-wrap items-center gap-2">
+    <li className="flex w-full flex-wrap items-center gap-x-2 gap-y-1.5 border-b px-4 py-3">
+      <span id={labelId} className="text-muted-foreground">
+        Style
+      </span>
+      <ul aria-labelledby={labelId} className="flex flex-wrap items-center gap-1.5">
         {styles.map((style) => (
           <li key={style.slug} className="max-w-full min-w-0">
-            <Link href={getStyleRecipesUrl(style)} className={stylePillClass}>
+            <Chip href={getStyleRecipesUrl(style)}>
               {style.name}
               <span className="sr-only"> recipes</span>
-              <ChevronRight
-                className="size-3.5 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </Link>
+            </Chip>
           </li>
         ))}
       </ul>
-    </section>
+    </li>
   );
 }

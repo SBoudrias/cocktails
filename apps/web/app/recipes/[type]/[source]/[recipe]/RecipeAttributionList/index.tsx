@@ -1,9 +1,11 @@
-import type { Attribution } from '@cocktails/data';
+import type { Attribution, Recipe } from '@cocktails/data';
+import { getRecipeStylesFor } from '@cocktails/data/styles';
 import { ArrowUpRight } from 'lucide-react';
 import { P, match } from 'ts-pattern';
 import { LinkListItem } from '#/components/list/LinkList';
 import { ListSubheader } from '#/components/ui/list';
 import { getAuthorRecipesUrl, getBarRecipesUrl } from '#/modules/url';
+import RecipeStyles from '../RecipeStyles';
 
 const attributionRelationLabels = {
   'recipe author': 'created by',
@@ -45,19 +47,30 @@ function getAttributionView(attribution: Attribution) {
   );
 }
 
-export default function RecipeAttributionList({
-  attributions,
-}: {
-  attributions: Attribution[];
-}) {
+/**
+ * The recipe's provenance card: who made and served it, and the styles its
+ * drink belongs to (a `Style` row of chips linking each style's list page).
+ * Rows share one surface block; a recipe with neither renders nothing.
+ */
+export default function RecipeAttributionList({ recipe }: { recipe: Recipe }) {
+  const styles = getRecipeStylesFor(recipe);
+  const hasAttributions = recipe.attributions.length > 0;
+
+  if (!hasAttributions && styles.length === 0) return null;
+
   return (
     <>
-      <ListSubheader id="attributions-subheader">Attributions</ListSubheader>
+      {hasAttributions && (
+        <ListSubheader id="attributions-subheader">Attributions</ListSubheader>
+      )}
       {/* The card block holds LinkListItem rows (li's), so it is a ul to
           keep the list content model valid; the subheader sits above it, a
           sibling rather than a div inside the list. */}
-      <ul aria-labelledby="attributions-subheader" className="my-2 surface">
-        {attributions.map((attribution) => {
+      <ul
+        aria-labelledby={hasAttributions ? 'attributions-subheader' : undefined}
+        className="my-2 surface"
+      >
+        {recipe.attributions.map((attribution) => {
           const { key, href, label, location, externalUrl } =
             getAttributionView(attribution);
 
@@ -91,6 +104,7 @@ export default function RecipeAttributionList({
             />
           );
         })}
+        <RecipeStyles styles={styles} />
       </ul>
     </>
   );
