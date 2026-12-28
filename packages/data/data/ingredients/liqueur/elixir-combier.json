@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Elixir Combier",
   "type": "liqueur",
-  "categories": ["Triple Sec"]
+  "description": "A spiced herbal liqueur from the Combier distillery in Saumur, about fifteen plants and spices infused before distillation — created in 1852, out of production from 1980 and relaunched in 2011. It is poured in small amounts as a spice modifier, not as an orange liqueur: the house's triple sec is L'Original Combier, made since 1834."
 }
