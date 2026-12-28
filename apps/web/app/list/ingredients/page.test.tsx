@@ -2,12 +2,13 @@ import { getAllCategories, getCategory } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import { getAllIngredients, getIngredient } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
 import { getCategoryUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
+import { getListOutline } from '#/testing/listOutline';
 import { setupApp } from '#/vitest.setup';
 import IngredientsPage from './page';
 
@@ -43,9 +44,8 @@ describe('IngredientsPage', () => {
     expect(screen.getByText('All Ingredients')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
 
-    // Verify some real ingredients are shown grouped by letter: one <ul> of
-    // rows per letter group
-    expect(screen.getAllByRole('list')).not.toHaveLength(0);
+    // Verify some real ingredients are shown grouped by letter
+    expect(getListOutline().length).toBeGreaterThan(0);
   });
 
   it('typing filters ingredient list', async () => {
@@ -72,8 +72,18 @@ describe('IngredientsPage', () => {
     await user.clear(input);
 
     // All ingredients should be visible, grouped by letter
-    // Verify groups exist (real data has many letters)
-    expect(screen.getByRole('group', { name: 'A' })).toBeInTheDocument();
+    expect(getListOutline()).toMatchInlineSnapshot(`
+      [
+        "A",
+        "  Aged rum",
+        "  Apple juice",
+        "G",
+        "  Gin",
+        "  Ginger beer",
+        "L",
+        "  Lime juice",
+      ]
+    `);
   });
 
   it('URL updates with search param when typing', async () => {
@@ -131,15 +141,19 @@ describe('IngredientsPage', () => {
   it('groups ingredients by first letter when not searching', async () => {
     await setupApp(await IngredientsPage());
 
-    // Real data has ingredients starting with various letters
-    // Just verify that letter groups exist
-    const groups = screen.getAllByRole('group');
-    expect(groups.length).toBeGreaterThan(0);
-
-    // Each group should have items (subheader + ingredient links)
-    const firstGroup = groups[0]!;
-    const items = within(firstGroup).getAllByRole('listitem');
-    expect(items.length).toBeGreaterThan(0);
+    // Each letter heading is followed by its ingredients, categories included
+    expect(getListOutline()).toMatchInlineSnapshot(`
+      [
+        "A",
+        "  Aged rum",
+        "  Apple juice",
+        "G",
+        "  Gin",
+        "  Ginger beer",
+        "L",
+        "  Lime juice",
+      ]
+    `);
   });
 
   it('filters out liqueur and spirit type ingredients', async () => {

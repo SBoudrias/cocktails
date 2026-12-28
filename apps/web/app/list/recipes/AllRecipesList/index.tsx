@@ -4,6 +4,7 @@ import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
 import { LinkRow } from '#/components/list/LinkList';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
+import VirtualGroupedList from '#/components/list/VirtualGroupedList';
 import RecipeSearchableList from '#/components/search/RecipeSearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
@@ -14,7 +15,6 @@ import { groupByName } from '#/modules/lists/groupByName';
 import type { getRecipeUrl } from '#/modules/url';
 import { isRecipeUrl } from '#/modules/url';
 import EntitySuggestions from '../EntitySuggestions';
-import VirtualGroupedList from '../VirtualGroupedList';
 
 type Row = { href: ReturnType<typeof getRecipeUrl>; name: string; source: string };
 

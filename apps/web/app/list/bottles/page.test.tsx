@@ -1,10 +1,11 @@
 import { getAllIngredients, getIngredient } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
 import { withAppAdapter } from '#/testing/appAdapter';
+import { getListOutline } from '#/testing/listOutline';
 import { setupApp } from '#/vitest.setup';
 import BottlesPage from './page';
 
@@ -33,8 +34,7 @@ describe('BottlesPage', () => {
 
     expect(screen.getByText('All Bottles')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
-    // Grouped by first letter: one <ul> of rows per letter group.
-    expect(screen.getAllByRole('list')).not.toHaveLength(0);
+    expect(getListOutline().length).toBeGreaterThan(0);
   });
 
   it('typing filters bottle list', async () => {
@@ -73,7 +73,17 @@ describe('BottlesPage', () => {
     await user.clear(input);
 
     // All bottles should be visible, grouped by letter
-    expect(screen.getByRole('group', { name: 'A' })).toBeInTheDocument();
+    expect(getListOutline()).toMatchInlineSnapshot(`
+      [
+        "A",
+        "  Aberfeldy 12 Year",
+        "  Appleton Signature",
+        "C",
+        "  Campari",
+        "G",
+        "  Grey Goose Vodka",
+      ]
+    `);
   });
 
   it('URL updates with search param when typing', async () => {
@@ -132,12 +142,18 @@ describe('BottlesPage', () => {
   it('groups bottles by first letter when not searching', async () => {
     await setupApp(await BottlesPage());
 
-    const groups = screen.getAllByRole('group');
-    expect(groups.length).toBeGreaterThan(0);
-
-    const firstGroup = groups[0]!;
-    const items = within(firstGroup).getAllByRole('listitem');
-    expect(items.length).toBeGreaterThan(0);
+    // Each letter heading is followed by its bottles
+    expect(getListOutline()).toMatchInlineSnapshot(`
+      [
+        "A",
+        "  Aberfeldy 12 Year",
+        "  Appleton Signature",
+        "C",
+        "  Campari",
+        "G",
+        "  Grey Goose Vodka",
+      ]
+    `);
   });
 
   it('only shows liqueur and spirit type ingredients', async () => {

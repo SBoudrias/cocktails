@@ -1,6 +1,5 @@
 import { getAllIngredients } from '@cocktails/data/ingredients';
 import type { Metadata } from 'next';
-import { LinkListItem } from '#/components/list/LinkList';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
@@ -27,11 +26,7 @@ export default async function BottlesPage() {
     <>
       <SearchHeader title="All Bottles" />
       <SearchableList
-        rows={toIngredientListItems(bottles).map(({ name, href, searchText }) => ({
-          name,
-          node: <LinkListItem href={href} primary={name} />,
-          searchText,
-        }))}
+        rows={toIngredientListItems(bottles)}
         emptyState={
           <Card m={2}>
             <CardHeader>

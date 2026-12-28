@@ -1,6 +1,5 @@
 import { getAllRecipes } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
-import { LinkListItem } from '#/components/list/LinkList';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
@@ -43,13 +42,8 @@ export default async function AuthorListPage() {
       <SearchableList
         rows={Array.from(authorsMap.values()).map((author) => ({
           name: author.name,
-          node: (
-            <LinkListItem
-              href={getAuthorRecipesUrl(author.name)}
-              primary={author.name}
-              count={author.recipeCount}
-            />
-          ),
+          href: getAuthorRecipesUrl(author.name),
+          count: author.recipeCount,
           searchText: getAuthorSearchText(author),
         }))}
         emptyState={

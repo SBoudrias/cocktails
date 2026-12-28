@@ -5,6 +5,7 @@ import { useId, useMemo } from 'react';
 import { match } from 'ts-pattern';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
 import { List, ListSubheader } from '#/components/ui/list';
+import { groupItems } from '#/modules/lists/groupItems';
 import type { ListConfig } from '#/modules/lists/type';
 import LinkRowAction from './LinkRowAction';
 
@@ -173,39 +174,28 @@ export function LinkList<const T>({
     const sortHeaderBy =
       config?.sortHeaderBy ?? ((a: string, b: string) => a.localeCompare(b));
 
-    const groupedItems = Object.groupBy(items, groupBy);
-
-    return (
-      Object.entries(groupedItems)
-        // Sort items within each group
-        .map(([header, items = []]): [string, T[]] => [
-          header,
-          items.toSorted(sortItemBy),
-        ])
-        // Sort the groups by their headers
-        .toSorted(([a], [b]) => sortHeaderBy(a, b))
-    );
+    return groupItems(items, { groupBy, sortItemBy, sortHeaderBy });
   }, [items, config, header]);
 
   // An ungrouped list is one unnamed group: its rows block is the list
   // itself, with no group wrapper drawing a second <ul> around it.
   const onlyGroup = groups.length === 1 ? groups[0] : undefined;
-  if (onlyGroup?.[0] === '') {
+  if (onlyGroup?.label === '') {
     return (
       <List className={cn('surface', className)}>
-        {onlyGroup[1].map((item) => renderItem(item))}
+        {onlyGroup.items.map((item) => renderItem(item))}
       </List>
     );
   }
 
   return (
     <List className={className}>
-      {groups.map(([header, groupItems]) => (
+      {groups.map((group) => (
         <LinkListGroup
-          key={header}
-          header={header}
+          key={group.label}
+          header={group.label}
           headerMode={headerMode}
-          items={groupItems}
+          items={group.items}
           renderItem={renderItem}
         />
       ))}

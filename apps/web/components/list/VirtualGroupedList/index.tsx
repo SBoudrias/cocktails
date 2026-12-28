@@ -402,15 +402,24 @@ const placeholder = (
  * still loading render as placeholders), and the first `items` are rendered
  * in the static HTML. `renderItem` draws a row's content without a wrapper:
  * each row sits in the surface block that is the list's listitem.
+ *
+ * `prerenderRows` caps how many rows the static HTML carries when every row's
+ * data is already here: the first screen paints from the markup, the rest
+ * mount on the client. Rows out of the DOM still count: every heading and
+ * row carries `aria-setsize` and `aria-posinset`, so a reader hears the real
+ * list length and position instead of only what virtuoso has mounted.
  */
 export default function VirtualGroupedList<const T extends { href: string }>({
   groups,
   items,
   renderItem,
+  prerenderRows,
 }: {
   groups: { label: string; count: number }[];
   items: T[];
   renderItem: (item: T) => ReactNode;
+  /** Rows the static HTML carries, at most. Omitted: every item in `items`. */
+  prerenderRows?: number;
 }) {
   const pathname = usePathname();
   const ref = useRef<GroupedVirtuosoHandle>(null);
@@ -419,30 +428,50 @@ export default function VirtualGroupedList<const T extends { href: string }>({
   const listRef = useRef<HTMLDivElement>(null);
   const pendingFocusHrefRef = useRef<string | null>(null);
 
-  const { groupCounts, groupStarts, groupLabels, groupIndexByLabel, totalCount } =
-    useMemo(() => {
-      const counts: number[] = [];
-      const starts: number[] = [];
-      const labels: string[] = [];
-      const indexByLabel = new Map<string, number>();
-      let offset = 0;
+  const {
+    groupCounts,
+    groupStarts,
+    groupLabels,
+    groupIndexByLabel,
+    totalCount,
+    groupPositions,
+    itemPositions,
+    setSize,
+  } = useMemo(() => {
+    const counts: number[] = [];
+    const starts: number[] = [];
+    const labels: string[] = [];
+    const indexByLabel = new Map<string, number>();
+    // The list's flat outline as assistive tech counts it: a heading and its
+    // rows each take one position, so a row knows where it sits even when the
+    // rows between are not in the DOM.
+    const headingPositions: number[] = [];
+    const rowPositions: number[] = [];
+    let offset = 0;
 
-      for (const [index, group] of groups.entries()) {
-        counts.push(group.count);
-        starts.push(offset);
-        labels.push(group.label);
-        indexByLabel.set(group.label, index);
-        offset += group.count;
+    for (const [index, group] of groups.entries()) {
+      counts.push(group.count);
+      starts.push(offset);
+      labels.push(group.label);
+      indexByLabel.set(group.label, index);
+      headingPositions.push(offset + index + 1);
+      for (let row = 0; row < group.count; row += 1) {
+        rowPositions.push(offset + index + row + 2);
       }
+      offset += group.count;
+    }
 
-      return {
-        groupCounts: counts,
-        groupStarts: starts,
-        groupLabels: labels,
-        groupIndexByLabel: indexByLabel,
-        totalCount: offset,
-      };
-    }, [groups]);
+    return {
+      groupCounts: counts,
+      groupStarts: starts,
+      groupLabels: labels,
+      groupIndexByLabel: indexByLabel,
+      totalCount: offset,
+      groupPositions: headingPositions,
+      itemPositions: rowPositions,
+      setSize: offset + groups.length,
+    };
+  }, [groups]);
 
   // Push active-group updates straight to VirtuosoIndexBar without re-rendering
   // this component or GroupedVirtuoso.
@@ -605,14 +634,22 @@ export default function VirtualGroupedList<const T extends { href: string }>({
           useWindowScroll
           context={virtuosoContext}
           groupCounts={groupCounts}
-          initialItemCount={Math.min(items.length, totalCount)}
+          initialItemCount={Math.min(
+            items.length,
+            totalCount,
+            prerenderRows ?? totalCount,
+          )}
           increaseViewportBy={800}
           restoreStateFrom={restore?.state}
           itemsRendered={handleItemsRendered}
           computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
           components={virtuosoComponents}
           groupContent={(groupIndex) => (
-            <div role="listitem">
+            <div
+              role="listitem"
+              aria-setsize={setSize}
+              aria-posinset={groupPositions[groupIndex]}
+            >
               <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
                 {groups[groupIndex]?.label}
               </ListSubheader>
@@ -621,7 +658,12 @@ export default function VirtualGroupedList<const T extends { href: string }>({
           itemContent={(index) => {
             const item = items[index];
             return (
-              <div className="surface" role="listitem">
+              <div
+                className="surface"
+                role="listitem"
+                aria-setsize={setSize}
+                aria-posinset={itemPositions[index]}
+              >
                 {item ? renderItem(item) : placeholder}
               </div>
             );
