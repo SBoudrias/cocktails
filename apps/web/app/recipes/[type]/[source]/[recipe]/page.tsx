@@ -10,6 +10,7 @@ import VideoListCard from '#/components/card/VideoListCard';
 import WebsiteListCard from '#/components/card/WebsiteListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
+import { recipeDescription, recipeTitle } from '#/modules/seoMetadata';
 import { getRecipeEditUrl } from '#/modules/url';
 import RecipeAttributionList from './RecipeAttributionList';
 import RecipeBadges from './RecipeBadges';
@@ -28,10 +29,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
     const recipe = await getRecipe({ type, slug: source }, recipeSlug);
 
     return {
-      title: `Indexotica | ${recipe.name} from ${recipe.source.name}`,
-      description: `${recipe.name} cocktail recipe from ${recipe.source.name}: ${recipe.ingredients
-        .map((ingredient) => ingredient.name)
-        .join(', ')}.`,
+      title: recipeTitle(recipe),
+      description: recipeDescription(recipe),
     };
   } catch (error) {
     unstable_rethrow(error);

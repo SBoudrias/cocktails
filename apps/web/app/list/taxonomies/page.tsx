@@ -6,7 +6,7 @@ import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import { getTaxonomyUrl } from '#/modules/url';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Taxonomies',
+  title: 'Taxonomies',
   description:
     "Browse the catalog's taxonomies: each one's categories and the bottles they classify.",
 };

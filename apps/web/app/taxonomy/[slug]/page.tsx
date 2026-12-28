@@ -21,6 +21,7 @@ import TaxonomyTree, {
 } from '#/components/TaxonomyTree';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
+import { taxonomyDescription, taxonomyTitle } from '#/modules/seoMetadata';
 
 type Params = { slug: string };
 
@@ -147,10 +148,8 @@ export async function generateMetadata({
     const taxonomy = await getTaxonomy(slug);
 
     return {
-      title: `Indexotica | ${taxonomy.name}`,
-      description:
-        taxonomy.description ??
-        `The ${taxonomy.name} classification: its categories, their hierarchy and the bottles each holds.`,
+      title: taxonomyTitle(taxonomy),
+      description: taxonomyDescription(taxonomy),
     };
   } catch (error) {
     unstable_rethrow(error);

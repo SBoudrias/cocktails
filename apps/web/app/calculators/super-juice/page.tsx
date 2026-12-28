@@ -7,7 +7,9 @@ import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Super Juice Calculator',
+  title: 'Super Juice Calculator',
+  description:
+    'How much citric acid, malic acid, MSG and water to blend with a citrus peel for super juice, by fruit and peel weight.',
 };
 
 export default function SuperJuiceCalculatorPage() {

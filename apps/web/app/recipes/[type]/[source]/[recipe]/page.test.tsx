@@ -16,7 +16,7 @@ import {
 import { bottle } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
-import RecipePage from './page';
+import RecipePage, { generateMetadata } from './page';
 
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
@@ -228,6 +228,45 @@ function getRecipePageParams(recipe: Recipe) {
 describe('RecipePage', () => {
   beforeEach(() => {
     window.localStorage.clear();
+  });
+
+  it('heads the page with the recipe name', async () => {
+    await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
+
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Test Attributed Drink' }),
+    ).toBeInTheDocument();
+  });
+
+  it('titles the page with the recipe and its source, leaving the brand to the layout', async () => {
+    const metadata = await generateMetadata({
+      params: getRecipePageParams(attributedRecipe),
+    });
+
+    expect(metadata.title).toBe('Test Attributed Drink · Test Channel');
+  });
+
+  it('describes the recipe by its first ingredients and how it is served', async () => {
+    const metadata = await generateMetadata({
+      params: getRecipePageParams(attributedRecipe),
+    });
+
+    expect(metadata.description).toBe(
+      'Test Attributed Drink cocktail recipe from Test Channel: Test Gin. Shaken, served up.',
+    );
+  });
+
+  it('keeps a recipe with many bottles inside the description budget', async () => {
+    const metadata = await generateMetadata({
+      params: getRecipePageParams(optionalRecipe),
+    });
+
+    expect(metadata.description).toBe(
+      'Test Optional Drink cocktail recipe from Test Channel: Test Absinthe, Test Rye. Shaken, served up.',
+    );
+    expect(
+      typeof metadata.description === 'string' && metadata.description.length,
+    ).toBeLessThanOrEqual(155);
   });
 
   it('links author and bar attributions to their list pages', async () => {

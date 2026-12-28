@@ -8,7 +8,7 @@ import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
-import SourcePage from './page';
+import SourcePage, { generateMetadata } from './page';
 
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
@@ -139,6 +139,17 @@ beforeEach(() => {
 });
 
 describe('SourcePage', () => {
+  it('titles the page by the source and its kind, and counts its recipes', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ type: youtubeSource.type, name: youtubeSource.slug }),
+    });
+
+    expect(metadata.title).toBe('Test Channel · YouTube channel');
+    expect(metadata.description).toBe(
+      'Test Channel — 2 cocktail recipes indexed from this YouTube channel. Test channel description.',
+    );
+  });
+
   describe('basic rendering', () => {
     it('renders SearchHeader with searchbox', async () => {
       await setupApp(await getSourcePage(youtubeSource));

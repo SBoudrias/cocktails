@@ -2,7 +2,6 @@ import type { Source } from '@cocktails/data';
 import { getRecentlyAddedRecipes } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
 import { Book, Calculator, History, Podcast, Search } from 'lucide-react';
-import type { Metadata } from 'next';
 import { siYoutube } from 'simple-icons';
 import AppHeader from '#/components/AppHeader';
 import BrandIcon from '#/components/icons/BrandIcon';
@@ -21,9 +20,8 @@ import {
   getTaxonomyListUrl,
 } from '#/modules/url';
 
-export const metadata: Metadata = {
-  title: 'Indexotica: Tiki & Cocktails',
-};
+// The root layout's `title.default` is the home page's title; a string here
+// would get the layout's brand template appended to it.
 
 // A home section: an icon- and title-bearing subheader over a surface block
 // of rows. LinkList can't draw this — its header is a plain string and its

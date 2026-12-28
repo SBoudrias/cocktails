@@ -6,6 +6,7 @@ import { notFound, unstable_rethrow } from 'next/navigation';
 import SourceAboutCard from '#/components/card/SourceAboutCard';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { toRecipeListItems } from '#/modules/recipeListItem';
+import { sourceDescription, sourceTitle } from '#/modules/seoMetadata';
 import BookSourceList from './BookSourceList';
 
 type Params = { type: Source['type']; name: string };
@@ -21,8 +22,8 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
     const source = await getSource(type, name);
 
     return {
-      title: `Indexotica | ${source.name}`,
-      description: source.description,
+      title: sourceTitle(source),
+      description: sourceDescription(source),
     };
   } catch (error) {
     unstable_rethrow(error);

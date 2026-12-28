@@ -92,7 +92,9 @@ async function checkPage(path: string, markers: (string | RegExp)[]) {
     if (body.length < MIN_HTML_BYTES) {
       return failures.push(`${label}: only ${body.length} bytes`);
     }
-    const missing = ['<header', /<title>Indexotica/, ...markers].filter(
+    // The brand rides at the end of a page's own title (the layout's title
+    // template appends it; the home page's title starts with it).
+    const missing = ['<header', /<title>[^<]*Indexotica/, ...markers].filter(
       (marker) => !hasMarker(body, marker),
     );
     if (missing.length > 0) {

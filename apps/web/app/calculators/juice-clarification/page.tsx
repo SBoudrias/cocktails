@@ -7,7 +7,9 @@ import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Juice Clarification Calculator',
+  title: 'Juice Clarification Calculator',
+  description:
+    'How much agar agar and water to use to clarify a weight of juice: the calculation, the steps and a video to follow.',
 };
 
 export default function JuiceClarificationCalculatorPage() {

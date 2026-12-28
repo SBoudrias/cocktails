@@ -8,7 +8,9 @@ import { getAuthorSearchText } from '#/modules/searchText';
 import { getAuthorRecipesUrl } from '#/modules/url';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Authors list',
+  title: 'Authors',
+  description:
+    'Every author, bartender and channel behind the cocktail recipes on Indexotica, each with the recipes they created or adapted.',
 };
 
 export default async function AuthorListPage() {

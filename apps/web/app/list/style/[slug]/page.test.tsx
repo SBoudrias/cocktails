@@ -10,7 +10,7 @@ import { buildCatalog } from '#/modules/buildCatalog';
 import { getRecipeUrl } from '#/modules/url';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
-import StyleRecipesPage from './page';
+import StyleRecipesPage, { generateMetadata } from './page';
 
 // next-router-mock (the app-wide navigation mock) ships no notFound.
 vi.mock('next/navigation', async () => ({
@@ -62,6 +62,17 @@ beforeEach(() => {
 });
 
 describe('StyleRecipesPage', () => {
+  it('titles the style page and describes it with its recipe count', async () => {
+    const metadata = await generateMetadata({
+      params: Promise.resolve({ slug: tikiStyle.slug }),
+    });
+
+    expect(metadata.title).toBe('Tiki · Cocktail style');
+    expect(metadata.description).toBe(
+      'Tropical drinks. 2 cocktail recipes in the Tiki style on Indexotica.',
+    );
+  });
+
   it('renders the searchable style recipe list', async () => {
     await setupApp(await StyleRecipesPage({ params: Promise.resolve({ slug: 'tiki' }) }));
 

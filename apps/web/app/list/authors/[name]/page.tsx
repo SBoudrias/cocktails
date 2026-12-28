@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AuthorAboutCard } from '#/components/card/EntityAboutCard';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
+import { authorDescription, authorTitle } from '#/modules/seoMetadata';
 
 type Props = {
   params: Promise<{ name: string }>;
@@ -20,10 +21,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     };
   }
 
+  const authorRecipes = await getRecipesByAuthor(author);
+
   return {
-    title: `Indexotica | Recipes by ${author.name}`,
-    description:
-      author.description ?? `Cocktail recipes created or adapted by ${author.name}.`,
+    title: authorTitle(author),
+    description: authorDescription(author, authorRecipes),
   };
 }
 

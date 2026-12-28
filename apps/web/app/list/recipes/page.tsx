@@ -5,9 +5,14 @@ import { groupByName } from '#/modules/lists/groupByName';
 import { getRecipeUrl } from '#/modules/url';
 import AllRecipesList from './AllRecipesList';
 
-export const metadata: Metadata = {
-  title: 'Indexotica | All Recipes',
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const recipes = await getAllRecipes();
+
+  return {
+    title: 'All Recipes',
+    description: `Every cocktail recipe on Indexotica: ${recipes.length} drinks from books, bars, YouTube channels and podcasts.`,
+  };
+}
 
 // The static HTML holds whole letters, up to at least this many rows: enough
 // to paint the first screens and for crawlers to reach the first recipes.

@@ -17,6 +17,7 @@ import FullscreenHelper from '#/components/layout/FullscreenHelper';
 import AppToasts from '#/components/pwa/AppToasts';
 import PullToUpdate from '#/components/pwa/PullToUpdate';
 import PwaStatus from '#/components/pwa/PwaStatus';
+import { SITE_TITLE, TITLE_TEMPLATE } from '#/modules/seoMetadata';
 import nightSkyStrip from '../../../public/night-sky-strip.webp';
 import tikiBeachDivider from '../../../public/tiki-beach-divider.webp';
 import tikiLeavesTop from '../../../public/tiki-leaves-top.webp';
@@ -55,6 +56,15 @@ const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://indexoti.ca';
 // actually stops crawlers from picking preview URLs up.
 const isPreview = basePath.includes('/pr-preview/');
 
+// The app's own icon is the only square art the site ships: the social cards
+// (og:image, twitter:image) point at it until a 1200×630 card image exists.
+const socialImage = {
+  url: `${basePath}/icons/icon-512.png`,
+  width: 512,
+  height: 512,
+  alt: 'Indexotica',
+};
+
 export const metadata: Metadata = {
   // A plain string, not `new URL(...)`: metadataBase accepts either, and
   // building a URL object from the env-derived basePath reads as a runtime
@@ -63,15 +73,27 @@ export const metadata: Metadata = {
   metadataBase: `${siteOrigin}${basePath}/`,
   ...(isPreview ? { robots: { index: false } } : {}),
   manifest: `${basePath}/manifest.webmanifest`,
-  title: 'Indexotica: Tiki & Cocktails',
+  title: {
+    // The home page's own title, and the fallback for a page that sets none.
+    default: SITE_TITLE,
+    // Child pages title themselves without the brand: the template appends
+    // it, so a page title's own budget is what 60 characters leave of it.
+    template: TITLE_TEMPLATE,
+  },
   description,
   alternates: { canonical: './' },
   openGraph: {
     siteName: 'Indexotica',
     type: 'website',
     locale: 'en_US',
+    // './' resolves against the page's own route, so each page's og:url is
+    // its canonical URL (`alternates.canonical` above, same value).
+    url: './',
+    images: [socialImage],
   },
-  twitter: { card: 'summary' },
+  // The `summary` card is the square one, which is the art the site has:
+  // `summary_large_image` would crop the 512×512 icon top and bottom.
+  twitter: { card: 'summary', images: [socialImage] },
   icons: {
     // Setting `icons` in metadata overrides Next's automatic app/favicon.ico
     // <link> emission, so declare the basePath-scoped favicon explicitly

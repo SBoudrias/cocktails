@@ -4,7 +4,9 @@ import AppHeader from '#/components/AppHeader';
 import BrixCalculator from '#/components/calculators/BrixCalculator';
 
 export const metadata: Metadata = {
-  title: 'Indexotica | Sugar Adjusting Calculator',
+  title: 'Sugar Adjusting Calculator',
+  description:
+    'Work out how much sugar to add to a juice or syrup to hit a target Brix: enter the weight, its current Brix and the target.',
 };
 
 export default function BrixCalculatorPage() {

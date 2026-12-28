@@ -38,22 +38,30 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-// The header title: 24px/400 on a 32px line-height. A classless leading svg
-// (an icon without its own size classes) is the title-glyph recipe —
+// The title's typography: 24px/400 on a 32px line-height. A classless leading
+// svg (an icon without its own size classes) is the title-glyph recipe —
 // 24px, inline-block, 6px to its label — so titles don't repeat it at every
 // icon; an svg that carries size-* classes opts out (globals.css already
 // sits every svg on text-top).
+const titleClassName =
+  "text-2xl leading-8 font-normal [&>svg:not([class*='size-'])]:mr-1.5 [&>svg:not([class*='size-'])]:inline-block [&>svg:not([class*='size-'])]:size-6";
+
+// The header title, as a plain element: the page's own heading uses the
+// heading twin below.
 function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
   return (
-    <div
-      data-slot="card-title"
-      className={cn(
-        'text-2xl leading-8 font-normal',
-        "[&>svg:not([class*='size-'])]:mr-1.5 [&>svg:not([class*='size-'])]:inline-block [&>svg:not([class*='size-'])]:size-6",
-        className,
-      )}
-      {...props}
-    />
+    <div data-slot="card-title" className={cn(titleClassName, className)} {...props} />
+  );
+}
+
+// The card title as the page's one <h1>: for a page whose heading is the name
+// of the entity it is about (an author, a bar) — it reads as the title does
+// and carries the outline for screen readers and crawlers.
+function CardHeading({ className, children, ...props }: React.ComponentProps<'h1'>) {
+  return (
+    <h1 data-slot="card-title" className={cn(titleClassName, className)} {...props}>
+      {children}
+    </h1>
   );
 }
 
@@ -101,4 +109,12 @@ function CardActions({ className, ...props }: React.ComponentProps<'div'>) {
   );
 }
 
-export { Card, CardHeader, CardTitle, CardSubheader, CardContent, CardActions };
+export {
+  Card,
+  CardHeader,
+  CardTitle,
+  CardHeading,
+  CardSubheader,
+  CardContent,
+  CardActions,
+};
