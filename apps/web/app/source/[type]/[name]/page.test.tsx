@@ -251,6 +251,14 @@ describe('SourcePage - Book sources', () => {
       expect(screen.getByRole('radio', { name: /a-z/i })).toBeInTheDocument();
     });
 
+    it('keeps the browse-book link off the book’s own page', async () => {
+      await setupApp(await getSourcePage(chapterBook));
+
+      expect(
+        screen.queryByRole('link', { name: /browse book/i }),
+      ).not.toBeInTheDocument();
+    });
+
     it('defaults to chapter grouping view', async () => {
       await setupApp(await getSourcePage(chapterBook));
 

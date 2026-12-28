@@ -1,5 +1,6 @@
 import type { Book } from '@cocktails/data';
-import { ArrowUpRight, BookOpen } from 'lucide-react';
+import { ArrowUpRight, Bookmark, BookOpen } from 'lucide-react';
+import Link from 'next/link';
 import { buttonVariants } from '#/components/ui/button-variants';
 import {
   type CardMargin,
@@ -7,25 +8,34 @@ import {
   CardActions,
   CardContent,
   CardHeader,
-  CardSubheader,
   CardTitle,
 } from '#/components/ui/card';
+import { getSourceUrl } from '#/modules/url';
+
+// Stable empty default: an array literal in the parameter list allocates a
+// fresh array on every render.
+const NO_PAGES: number[] = [];
+
+// The bookmark band's page label: one page as "Page 181", a spread as
+// "Pages 137, 270" — the pages arrive deduped and in page order.
+function pagesLabel(pages: number[]): string {
+  return pages.length === 1 ? `Page ${pages[0]}` : `Pages ${pages.join(', ')}`;
+}
 
 export default function BookAboutCard({
   source,
   chapterName,
-  page,
+  pages = NO_PAGES,
+  showBrowseLink = false,
   m,
 }: {
   source: Book;
   chapterName?: string;
-  page?: number;
+  /** The pages of the book this recipe is on, in page order. */
+  pages?: number[];
+  showBrowseLink?: boolean;
   m?: CardMargin;
 }) {
-  const subheader = [chapterName, typeof page === 'number' ? `page ${page}` : undefined]
-    .filter(Boolean)
-    .join(' · ');
-
   return (
     <Card m={m}>
       <CardHeader>
@@ -33,12 +43,40 @@ export default function BookAboutCard({
           <BookOpen aria-hidden="true" />
           {source.name}
         </CardTitle>
-        {subheader && <CardSubheader>{subheader}</CardSubheader>}
+        {(pages.length > 0 || chapterName) && (
+          <div
+            role="group"
+            aria-label="Page in the book"
+            className="mt-2 flex flex-wrap items-center gap-2"
+          >
+            {pages.length > 0 && (
+              <span className="inline-flex items-center gap-1.5 rounded-md border border-secondary/40 bg-secondary/14 px-2.5 py-0.5 text-sm font-medium text-(--secondary-light) tabular-nums">
+                <Bookmark className="size-3.5" aria-hidden="true" />
+                {pagesLabel(pages)}
+              </span>
+            )}
+            {chapterName && (
+              <span className="text-sm text-foreground/85">{chapterName}</span>
+            )}
+          </div>
+        )}
       </CardHeader>
       <CardContent>
         <p className="text-muted-foreground">{source.description}</p>
       </CardContent>
       <CardActions>
+        {showBrowseLink && (
+          <Link
+            href={getSourceUrl(source)}
+            className={buttonVariants({ variant: 'text' })}
+          >
+            Browse book
+            {/* The label is generic; the card's subject rides along for screen
+                readers and Lighthouse's link-text audit, which reads the
+                anchor's text. */}
+            <span className="sr-only"> about {source.name}</span>
+          </Link>
+        )}
         <a
           href={source.link}
           target="_blank"
