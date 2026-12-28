@@ -9,13 +9,13 @@ export default function AppFooter() {
   return (
     <div className="flex min-h-[350px] items-end justify-between p-4">
       <Link href="/" className="flex items-center gap-1.5 text-foreground">
-        <TikiMark size={32} />
         {/* The mark's ink is symmetric in its 32px box, but its mass is not:
             the chamfered mug carries the weight, so the glyph's centroid sits
-            1.7px below the box centre and a wordmark centred on the box reads
-            high against the logo. The transform (no layout box, nothing else
-            in the row moves) drops the wordmark 2px onto that optical centre. */}
-        <span className="translate-y-0.5">Indexotica</span>
+            1.7px below the box centre and the wordmark centred on the box
+            reads high against the logo. Lifting the mark 2px (transform only
+            — the wordmark keeps its baseline and no layout box moves) seats
+            the logo on the text instead. */}
+        <TikiMark size={32} className="-translate-y-0.5" /> Indexotica
       </Link>
       <a
         href="https://github.com/SBoudrias/cocktails/"
