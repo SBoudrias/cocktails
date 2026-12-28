@@ -682,8 +682,6 @@ describe('the fortified & aromatized wines taxonomy', () => {
   const shelf = taxonomy('fortified-and-aromatized-wines');
   const parentOf = (name: string) =>
     shelf.nodes.find((node) => node.name === name)?.parents?.[0];
-  const substitutable = (name: string) =>
-    shelf.nodes.find((node) => node.name === name)?.substitutable;
 
   it('covers Fortified & aromatized wines, a root category of its own', () => {
     expect(shelf.covers).toEqual(['Fortified & aromatized wines']);
@@ -802,16 +800,5 @@ describe('the fortified & aromatized wines taxonomy', () => {
 
   it('leaves madeira one flat node, its styles in the bottle names', () => {
     expect(parentOf('Madeira wine')).toBe('Fortified & aromatized wines');
-  });
-
-  it('marks the shelf, Sherry, Port, Vermouth and Mistelle as non-substituting', () => {
-    expect(substitutable('Sherry')).toBe(false);
-    expect(substitutable('Port')).toBe(false);
-    expect(substitutable('Vermouth')).toBe(false);
-    expect(substitutable('Mistelle')).toBe(false);
-    expect(substitutable('Dry sherry')).toBeUndefined();
-    expect(substitutable('Sweet vermouth')).toBeUndefined();
-    expect(substitutable('Ruby port')).toBeUndefined();
-    expect(substitutable('Pommeau')).toBeUndefined();
   });
 });

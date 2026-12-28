@@ -34,9 +34,8 @@
     {
       "name": "Sherry",
       "categoryType": "wine",
-      "description": "Fortified wine from the sherry triangle of Jerez de la Frontera, El Puerto de Santa María and Sanlúcar de Barrameda in Andalusia, made from Palomino, Pedro Ximénez and Moscatel and aged in a solera. The styles split by how the wine aged — under flor, oxidatively, or sweetened — and share a flavor but not a job in a drink, so they do not replace one another.",
+      "description": "Fortified wine from the sherry triangle of Jerez de la Frontera, El Puerto de Santa María and Sanlúcar de Barrameda in Andalusia, made from Palomino, Pedro Ximénez and Moscatel and aged in a solera. The styles split by how the wine aged — under flor, oxidatively, or sweetened — and share a flavor but not a job in a drink.",
       "parents": ["Fortified & aromatized wines"],
-      "substitutable": false,
       "refs": [
         {
           "type": "website",
@@ -217,9 +216,8 @@
     {
       "name": "Port",
       "categoryType": "wine",
-      "description": "Fortified wine from the Douro valley, stopped with grape spirit mid-fermentation so it keeps its sweetness. It is labeled by color and by how it aged — ruby, tawny, white — and the styles do not stand in for one another.",
+      "description": "Fortified wine from the Douro valley, stopped with grape spirit mid-fermentation so it keeps its sweetness. It is labeled by color and by how it aged — ruby, tawny, white.",
       "parents": ["Fortified & aromatized wines"],
-      "substitutable": false,
       "refs": [
         {
           "type": "website",
@@ -262,9 +260,8 @@
     {
       "name": "Vermouth",
       "categoryType": "wine",
-      "description": "Aromatized wine under Regulation (EU) 251/2014: at least 75% wine by volume, fortified and flavored with botanicals, wormwood among them. The styles are trade words, not law, and they differ in sugar and color enough that they do not replace one another.",
+      "description": "Aromatized wine under Regulation (EU) 251/2014: at least 75% wine by volume, fortified and flavored with botanicals, wormwood among them. The styles are trade words, not law, and they differ in sugar and color.",
       "parents": ["Fortified & aromatized wines"],
-      "substitutable": false,
       "refs": [
         {
           "type": "website",
@@ -319,9 +316,8 @@
     {
       "name": "Mistelle",
       "categoryType": "wine",
-      "description": "Fresh must preserved with spirit before it can ferment, so it is sweet and fruity rather than fortified: there is no fermentation to fortify, and the EU does not count it as fortified wine. Pineau des Charentes and Pommeau are the two mistelles a bar pours, and they share no fruit or spirit, so they do not replace one another.",
+      "description": "Fresh must preserved with spirit before it can ferment, so it is sweet and fruity rather than fortified: there is no fermentation to fortify, and the EU does not count it as fortified wine. Pineau des Charentes and Pommeau are the two mistelles a bar pours.",
       "parents": ["Fortified & aromatized wines"],
-      "substitutable": false,
       "refs": [
         {
           "type": "website",
