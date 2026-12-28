@@ -260,8 +260,9 @@
     {
       "name": "Vermouth",
       "categoryType": "wine",
-      "description": "Aromatized wine under Regulation (EU) 251/2014: at least 75% wine by volume, fortified and flavored with botanicals, wormwood among them. The styles are trade words, not law, and they differ in sugar and color.",
+      "description": "Aromatized wine under Regulation (EU) 251/2014: at least 75% wine by volume, fortified and flavored with botanicals, wormwood among them. The styles are trade words, not law, and they differ in sugar and color enough that a dry vermouth and a sweet one are different drinks.",
       "parents": ["Fortified & aromatized wines"],
+      "substitutable": false,
       "refs": [
         {
           "type": "website",
@@ -316,8 +317,9 @@
     {
       "name": "Mistelle",
       "categoryType": "wine",
-      "description": "Fresh must preserved with spirit before it can ferment, so it is sweet and fruity rather than fortified: there is no fermentation to fortify, and the EU does not count it as fortified wine. Pineau des Charentes and Pommeau are the two mistelles a bar pours.",
+      "description": "Fresh must preserved with spirit before it can ferment, so it is sweet and fruity rather than fortified: there is no fermentation to fortify, and the EU does not count it as fortified wine. Pineau des Charentes and Pommeau are the two mistelles a bar pours, and one is grape and the other apple, so they are no swap for each other.",
       "parents": ["Fortified & aromatized wines"],
+      "substitutable": false,
       "refs": [
         {
           "type": "website",
