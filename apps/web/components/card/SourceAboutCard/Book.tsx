@@ -2,6 +2,7 @@ import type { Book } from '@cocktails/data';
 import { cn } from 'cn';
 import { ArrowUpRight, Bookmark, BookOpen } from 'lucide-react';
 import type { Route } from 'next';
+import Link from 'next/link';
 import { buttonVariants } from '#/components/ui/button-variants';
 import {
   type CardMargin,

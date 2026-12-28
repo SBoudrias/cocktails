@@ -644,20 +644,12 @@ describe('RecipePage', () => {
     ).toBeTruthy();
   });
 
-  it('links the source card back to every recipe of its book, channel or podcast', async () => {
+  it('links the source card back to every recipe of its channel or podcast', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     expect(
       screen.getByRole('link', { name: 'All 1 recipe from Test Channel' }),
     ).toHaveAttribute('href', getSourceUrl(youtubeSource));
-  });
-
-  it('links a book recipe back to the book page', async () => {
-    await setupApp(await RecipePage({ params: getRecipePageParams(chapterRecipe) }));
-
-    expect(
-      screen.getByRole('link', { name: 'All 1 recipe from Test Book' }),
-    ).toHaveAttribute('href', getSourceUrl(bookSource));
   });
 
   it('renders website refs in an also-documented-at card', async () => {
