@@ -863,9 +863,10 @@ describe('the amaro taxonomy', () => {
     expect(parentOf('Italian bitter apéritif')).toBe('Bitter apéritif');
   });
 
-  it('leaves the families free to substitute within themselves, never across', () => {
-    // The flag sits on the Amaro cover category file, not on a node: the
-    // families are the flavour islands its children must not swap between.
+  it('keeps every family substitutable, the families being the closest swap and not a fence', () => {
+    // No family is flagged non-substitutable: the shelf's families group the
+    // closest swaps, and a bottle from another one can still stand in at a
+    // pinch.
     for (const node of amaro.nodes) {
       expect(node.substitutable, node.name).toBeUndefined();
     }

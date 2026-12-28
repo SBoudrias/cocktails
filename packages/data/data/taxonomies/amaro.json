@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Amaro",
-  "description": "Amaro is the Italian family of bittersweet herbal liqueurs, poured as digestifs and increasingly built into cocktails, with the bitter apéritifs drunk before dinner as its lighter branch. This guide splits the shelf into flavour families after Amaro Aficionado's tasting groups — a practical tasting shelf, not a standard or a legal class — and each family substitutes within itself: light for light, fernet for fernet, rabarbaro for rabarbaro.",
+  "description": "Amaro is the Italian family of bittersweet herbal liqueurs, poured as digestifs and increasingly built into cocktails, with the bitter apéritifs drunk before dinner as its lighter branch. This guide splits the shelf into flavour families after Amaro Aficionado's tasting groups — a practical tasting shelf, not a standard or a legal class. The same family holds the closest swaps (light for light, fernet for fernet, rabarbaro for rabarbaro), though most of these bottles can stand in for one another in a pinch: the drink will not be the same, but it will taste fine.",
   "refs": [
     {
       "type": "website",
@@ -25,25 +25,25 @@
     {
       "name": "Amaro (alpine)",
       "categoryType": "liqueur",
-      "description": "Mountain amari, bitter with gentian, juniper and alpine herbs and barely sweet. Braulio and Varnelli Amaro Sibilla are the reference bottles, with the lighter Lo-Fi Gentian beside them. Resinous and piney, they swap for each other when a drink wants that mountain grip, and not for a bittersweet amaro.",
+      "description": "Mountain amari, bitter with gentian, juniper and alpine herbs and barely sweet. Braulio and Varnelli Amaro Sibilla are the reference bottles, with the lighter Lo-Fi Gentian beside them. Resinous and piney, they are the closest swap when a drink wants that mountain grip; a bittersweet amaro stands in at a pinch, sweeter and rounder.",
       "parents": ["Amaro"]
     },
     {
       "name": "Amaro (carciofo and rabarbaro)",
       "categoryType": "liqueur",
-      "description": "The vegetable bitters, named for what leads them: artichoke (carciofo) in Cynar, Chinese rhubarb (rabarbaro) in Amaro Sfumato and Amaro Zucca. Earthy, smoky and low in sugar, they are the family for a highball or a splash over ice, and they stand in for each other there rather than for the sweet amari.",
+      "description": "The vegetable bitters, named for what leads them: artichoke (carciofo) in Cynar, Chinese rhubarb (rabarbaro) in Amaro Sfumato and Amaro Zucca. Earthy, smoky and low in sugar, they are the family for a highball or a splash over ice, and they stand in for each other there; a sweet amaro works at a pinch.",
       "parents": ["Amaro"]
     },
     {
       "name": "Amaro (vino amaro)",
       "categoryType": "liqueur",
-      "description": "Amaro built on a wine base: lower in alcohol and softer than the spirit-based families, at 16–20% ABV — Cardamaro, built on Moscato, and Amaro Pasubio. Gentler and closer to an aperitivo, they swap for each other in a low-proof drink, where a fernet or an alpine would dominate.",
+      "description": "Amaro built on a wine base: lower in alcohol and softer than the spirit-based families, at 16–20% ABV — Cardamaro, built on Moscato, and Amaro Pasubio. Gentler and closer to an aperitivo, they swap for each other in a low-proof drink; a fernet or an alpine takes the same drink somewhere louder.",
       "parents": ["Amaro"]
     },
     {
       "name": "Amaro (Fernet)",
       "categoryType": "liqueur",
-      "description": "The bracing end of the shelf: intensely bitter and herbaceous, with a cooling mint-eucalyptus finish. Fernet-Branca defines the style, with Branca Menta, Luxardo Fernet, Fernet Menta, Fernet Vallet, Elisir Novasalus and Underberg beside it. A rinse or a bar spoon adds grip to a drink, a full ounce makes a Toronto; swap within the family and never for a bittersweet amaro.",
+      "description": "The bracing end of the shelf: intensely bitter and herbaceous, with a cooling mint-eucalyptus finish. Fernet-Branca defines the style, with Branca Menta, Luxardo Fernet, Fernet Menta, Fernet Vallet, Elisir Novasalus and Underberg beside it. A rinse or a bar spoon adds grip to a drink, a full ounce makes a Toronto; swap within the family first, since a bittersweet amaro takes the menthol out of the drink.",
       "parents": ["Amaro"]
     },
     {
