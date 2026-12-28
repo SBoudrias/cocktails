@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Elisir Novasalus",
   "type": "liqueur",
-  "categories": ["Amaro"]
+  "categories": ["Amaro (Fernet)"]
 }

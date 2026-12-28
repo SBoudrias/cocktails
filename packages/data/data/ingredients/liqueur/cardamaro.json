@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Cardamaro",
   "type": "liqueur",
-  "categories": ["Amaro"]
+  "categories": ["Amaro (vino amaro)"]
 }

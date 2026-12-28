@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Amaro Zucca",
   "type": "liqueur",
-  "categories": ["Amaro"]
+  "categories": ["Amaro (carciofo and rabarbaro)"]
 }
