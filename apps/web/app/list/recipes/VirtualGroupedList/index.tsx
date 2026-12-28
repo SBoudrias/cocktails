@@ -589,7 +589,10 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // `<ul>` may hold (it failed the list / listitem audits). Its items say
     // so themselves with `role="listitem"` — each row's surface block and
     // each letter heading — so a reader still hears one list whose items
-    // are the letters and the recipes under them.
+    // are the letters and the recipes under them. The tags cannot come
+    // back: a plain `<li>` there fails the listitem audit (its parent is a
+    // wrapper, not a list) and `<li role="listitem">` is the redundant-role
+    // lint error.
     <>
       <VirtuosoIndexBar
         indexes={groupLabels}
