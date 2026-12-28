@@ -255,6 +255,7 @@ import { getAllSources, getSource } from '@cocktails/data/sources';
 - A bottle takes the most specific class only, never a taxonomy node and its parent together (e.g. `Black pot still rum`, not `Black pot still rum` + `Black blended rum`)
 - When a category's children are flavor or appellation islands that cannot substitute with one another (e.g. `Vodka`'s flavored children), declare `"substitutable": false` on the parent: the substitution lists then keep the parent itself but drop the siblings. If only some children substitute as a group, split them under an intermediate category (e.g. `Aged brandy (grapes)` / `Unaged brandy (grapes)`) and flag the family root
 - `yarn check-data` warns about redundant category names and auto-fixes category references to canonical names, but cannot detect translation duplicates — always search the categories directory first
+- Every category or taxonomy node we add ships with at least one typical bottle in the catalog — add the bottle in the same PR: an empty class is a claim the catalog cannot back, and the taxonomy page and the substitution lists read better with a bottle under them
 
 # Architecture spec (AEL)
 
