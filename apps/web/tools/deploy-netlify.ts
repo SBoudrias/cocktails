@@ -429,7 +429,14 @@ interface UploadProgress {
   rateLimits: number;
 }
 
-/** Everything one upload worker needs for the whole run. */
+/**
+ * Everything one upload worker needs for the whole run.
+ *
+ * TODO: the workers share this one mutable context and write their pacing,
+ * progress and worker gate straight into it (see the `no-param-reassign`
+ * exceptions below); review the architecture — state passed in and returned
+ * instead of a shared context object mutated in place.
+ */
 interface UploadContext {
   client: ApiClient;
   log: (line: string) => void;
@@ -515,6 +522,7 @@ async function attemptUpload(
         response.headers,
         !ctx.pacing.loggedFirst429Headers,
       );
+      // oxlint-disable-next-line no-param-reassign -- the run's pacing is one object every worker reads, so the first 429 that prints the headers flips the flag here
       ctx.pacing.loggedFirst429Headers = true;
     }
     const detail = await response.text().catch(() => '');
@@ -551,13 +559,17 @@ function applyRateLimit(
 ): void {
   const now = Date.now();
   if (now >= ctx.pacing.lastBackoffWindowUntil) {
+    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
     ctx.pacing.consecutiveRateLimitWindows++;
     const pauseMs =
       rateLimitWaitMs ??
       Math.min(10_000, 1_000 * Math.min(4, ctx.pacing.consecutiveRateLimitWindows));
     const nextCooldownUntil = now + pauseMs;
+    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
     ctx.pacing.lastBackoffWindowUntil = nextCooldownUntil;
+    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
     ctx.pacing.cooldownUntil = Math.max(ctx.pacing.cooldownUntil, nextCooldownUntil);
+    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
     ctx.pacing.successStreak = 0;
     const nextLimit = ctx.limiter.decrease();
     ctx.log(
@@ -566,6 +578,7 @@ function applyRateLimit(
     return;
   }
   if (rateLimitWaitMs !== null) {
+    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
     ctx.pacing.cooldownUntil = Math.max(ctx.pacing.cooldownUntil, now + rateLimitWaitMs);
   }
 }
@@ -629,7 +642,9 @@ async function uploadOne(
       if (rateLimitAttempts > MAX_RATE_LIMIT_RETRIES) {
         throw outcome.error;
       }
+      // oxlint-disable-next-line no-param-reassign -- progress is the run's shared counter, reported once every worker is done
       ctx.progress.retries++;
+      // oxlint-disable-next-line no-param-reassign -- progress is the run's shared counter, reported once every worker is done
       ctx.progress.rateLimits++;
       applyRateLimit(ctx, outcome.rateLimitWaitMs, outcome.rateLimitInfo);
       continue;
@@ -639,6 +654,7 @@ async function uploadOne(
     if (transientAttempts > MAX_UPLOAD_RETRIES) {
       throw outcome.error;
     }
+    // oxlint-disable-next-line no-param-reassign -- progress is the run's shared counter, reported once every worker is done
     ctx.progress.retries++;
     await ctx.client.sleepImpl(Math.min(30_000, 500 * 2 ** (transientAttempts - 1)));
   }

@@ -82,6 +82,14 @@
     "no-fallthrough": "error",
     "no-implied-eval": "error",
     "no-new-wrappers": "error",
+    // A function that assigns to its own parameter (or a property of it, hence
+    // `props: true`) writes into state the caller still holds — the caller
+    // sees its value change behind its back, and the function's signature no
+    // longer says what it does. Return the new value instead, or work on a
+    // fresh local built from the parameter. This covers the plain assignment
+    // shape only: a method call that mutates, like `group.bottles.push(x)`,
+    // is invisible to it and is the subject of its own rule.
+    "no-param-reassign": ["error", { "props": true }],
     "no-prototype-builtins": "error",
     "no-regex-spaces": "error",
     "no-self-compare": "error",

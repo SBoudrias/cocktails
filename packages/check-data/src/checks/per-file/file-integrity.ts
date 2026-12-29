@@ -44,6 +44,10 @@ export async function checkFileIntegrity(
     logger.change(
       `Fixing $schema in ${path.basename(sourceFile)}: "${data.$schema}" → "${expectedSchemaPath}"`,
     );
+    // TODO: checkFileIntegrity fixes the parsed data the caller still holds; the per-file
+    // checks share that in-place design. Review the architecture — the check should return
+    // the fixed data instead of mutating what it was given.
+    // oxlint-disable-next-line no-param-reassign -- the write is the autofix, and the caller keeps reading this same object for the rest of the pass (a later writeJSON would otherwise put the old $schema back)
     data.$schema = expectedSchemaPath;
     await writeJSON(sourceFile, data);
   }

@@ -224,9 +224,9 @@ async function fetchPlaylistVideos(
   const videoIds = videos.map((v) => v.id);
   const durations = await fetchAiredVideoDurations(apiKey, videoIds);
 
-  return videos.filter((video) => {
-    video.duration = durations.get(video.id);
-    return video.duration !== undefined;
+  return videos.flatMap((video) => {
+    const duration = durations.get(video.id);
+    return duration === undefined ? [] : [{ ...video, duration }];
   });
 }
 

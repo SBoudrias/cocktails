@@ -165,11 +165,17 @@ async function collectDataFiles(): Promise<DataFile[]> {
  * Map videoIds to tracked channel slugs via each link's flat uploads
  * playlist. Videos absent from these playlists (deleted, unlisted,
  * members-only) are resolved one by one later.
+ *
+ * Returns the cache with those resolutions added; the one it is given is left
+ * untouched.
  */
 async function mapVideosFromChannelPlaylists(
   channels: ChannelSource[],
   cache: Cache,
-): Promise<void> {
+): Promise<Cache> {
+  const videos = { ...cache.videos };
+  const resolvedChannels = { ...cache.channels };
+
   for (const channel of channels) {
     // A source may cover several youtube channels (e.g. Spike's Breezeway
     // Cocktail Hour links both @BreezewayCocktailHour and @TikiCocktails).
@@ -180,7 +186,7 @@ async function mapVideosFromChannelPlaylists(
       // back to a slug).
       const channelId = resolveChannelId(link);
       if (channelId) {
-        cache.channels[channelId] ??= channel.slug;
+        resolvedChannels[channelId] ??= channel.slug;
       }
 
       const output = runYtDlp([
@@ -193,18 +199,23 @@ async function mapVideosFromChannelPlaylists(
 
       for (const videoId of output.split('\n')) {
         const id = videoId.trim();
-        if (id && id !== 'NA' && !cache.videos[id]) {
-          cache.videos[id] = channel.slug;
+        if (id && id !== 'NA' && !videos[id]) {
+          videos[id] = channel.slug;
         }
       }
     }
   }
+
+  return { videos, channels: resolvedChannels };
 }
 
+/** Resolve one video at a time; returns the cache with those resolutions added. */
 async function resolveUnknownVideos(
   unknownVideoIds: string[],
   cache: Cache,
-): Promise<void> {
+): Promise<Cache> {
+  const videos = { ...cache.videos };
+
   for (const [index, videoId] of unknownVideoIds.entries()) {
     if ((index + 1) % 10 === 0) {
       logger.item(`Resolving ${index + 1}/${unknownVideoIds.length} unknown videos...`);
@@ -215,7 +226,7 @@ async function resolveUnknownVideos(
 
     const trackedSlug = cache.channels[channel.channelId];
     if (trackedSlug) {
-      cache.videos[videoId] = trackedSlug;
+      videos[videoId] = trackedSlug;
       continue;
     }
 
@@ -225,8 +236,10 @@ async function resolveUnknownVideos(
     logger.change(
       `Video ${videoId} belongs to untracked channel "${channel.name}" — stamping "${nameSlug}"`,
     );
-    cache.videos[videoId] = nameSlug;
+    videos[videoId] = nameSlug;
   }
+
+  return { videos, channels: cache.channels };
 }
 
 async function main(): Promise<void> {
@@ -238,7 +251,7 @@ async function main(): Promise<void> {
     .parse();
 
   const options = program.opts<{ cache: string; dryRun?: boolean }>();
-  const cache = await loadCache(options.cache);
+  let cache = await loadCache(options.cache);
 
   logger.header('📚 Collecting data files with youtube refs...');
   const files = await collectDataFiles();
@@ -258,7 +271,7 @@ async function main(): Promise<void> {
 
   logger.header('📺 Resolving video channels...');
   const channels = await getTrackedChannels();
-  await mapVideosFromChannelPlaylists(channels, cache);
+  cache = await mapVideosFromChannelPlaylists(channels, cache);
 
   const unknownVideoIds = [...new Set(missing.map((ref) => ref.videoId))].filter(
     (videoId) => !cache.videos[videoId],
@@ -267,7 +280,7 @@ async function main(): Promise<void> {
     logger.item(
       `${unknownVideoIds.length} videos not in channel playlists, resolving...`,
     );
-    await resolveUnknownVideos(unknownVideoIds, cache);
+    cache = await resolveUnknownVideos(unknownVideoIds, cache);
   }
   logger.footer('Done!');
 
