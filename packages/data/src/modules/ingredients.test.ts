@@ -187,6 +187,10 @@ const ingredientFiles = {
       name: 'White Jamaica Light',
       categories: ['White rum (Jamaica)', 'White rum'],
     },
+    'white-jamaica-gold': {
+      name: 'White Jamaica Gold',
+      categories: ['White rum (Jamaica)', 'White rum'],
+    },
     'white-trinidad-light': {
       name: 'White Trinidad Light',
       categories: ['White rum (Trinidad)', 'White rum'],
@@ -354,6 +358,25 @@ const catalogueRecipes: Recipe[] = [
         ...wholeMilk,
         name: 'White Trinidad Light',
         slug: 'white-trinidad-light',
+        type: 'spirit',
+        quantity: { amount: 1, unit: 'oz' },
+      },
+    ],
+    source,
+    attributions: [],
+    refs: [],
+  },
+  {
+    name: 'White Jamaica Gold drink',
+    slug: 'white-jamaica-gold-drink',
+    preparation: 'stirred',
+    served_on: 'up',
+    glassware: 'coupe',
+    ingredients: [
+      {
+        ...wholeMilk,
+        name: 'White Jamaica Gold',
+        slug: 'white-jamaica-gold',
         type: 'spirit',
         quantity: { amount: 1, unit: 'oz' },
       },
@@ -542,22 +565,23 @@ describe('getSubstitutesForIngredient', () => {
     ]);
   });
 
-  it('ranks the bottles as specifically classified as the bottle itself ahead of broader-class matches', async () => {
+  it('runs the same-style bottles, then the siblings, then the broader-class matches', async () => {
     // White Jamaica Light declares a narrow style (White rum (Jamaica), two
     // levels deep) and the broad class above it (White rum, one level deep).
-    // Its neighbors are its sibling style bottle White Trinidad Light — two
-    // levels deep, like the bottle itself — and White rum Mixed, member of
-    // the broad class only. The mixed bottle is the more used one, so the
-    // recipe count alone would put it first.
+    // Its neighbors fall in the three tiers: White Jamaica Gold shares the
+    // narrow style itself; White Trinidad Light is its sibling style — just
+    // as deep, but sharing only the broad class; White rum Mixed stands in
+    // the broad class alone, and is the most used of the three.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'white-jamaica-light'),
     );
     const recipeCounts = await getIngredientRecipeCounts();
 
     expect(recipeCounts.get('white-rum-mixed')).toBeGreaterThan(
-      recipeCounts.get('white-trinidad-light') ?? 0,
+      recipeCounts.get('white-jamaica-gold') ?? 0,
     );
     expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual([
+      'white-jamaica-gold',
       'white-trinidad-light',
       'white-rum-mixed',
     ]);

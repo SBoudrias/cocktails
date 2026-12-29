@@ -342,22 +342,45 @@ function getCategoryDepth(category: Category, ancestors = new Set<string>()): nu
 }
 
 /**
- * How specific a substitute bottle is relative to `depth`, the depth of the
- * substituted bottle's most specific category: 1 when the substitute's own
- * most specific category is at least that deep, 0 when the substitute only
- * shares a broader class with the bottle. Two bottles declaring the same
- * Smuggler's Cove class and a Minimalist Tiki class of different breadths
- * each rank by their own lead, so a high-proof outlier sharing only the
- * broader Tiki class no longer outranks a bottle as narrowly classified as
- * the one it replaces.
+ * How closely a substitute bottle matches the bottle it replaces, as the tier
+ * the sort puts ahead of the recipe count — 0 for the closest:
+ *
+ * - 0: the substitute shares a category as specific as the replaced bottle's
+ *   most specific one — the same style, or a narrower class on its own
+ *   branch (the true drop-ins).
+ * - 1: the substitute itself is as narrowly classified, but shares only a
+ *   broader class with the bottle (Appleton 12 beside Appleton Signature,
+ *   through the Minimalist Tiki class both declare).
+ * - 2: the substitute reaches the bottle through a broader class alone (a
+ *   high-proof outlier sharing the broad Tiki class and nothing deeper).
+ *
+ * Sharing is read first, so a deep category on an unrelated branch never ties
+ * a bottle that actually shares the replaced bottle's specific category.
  */
-function getSpecificityTier(candidate: RootIngredient, depth: number): number {
+function getMatchTier(
+  candidate: RootIngredient,
+  declaredSlugs: Set<string>,
+  depth: number,
+): number {
+  const categoryDepths = candidate.categories.map((category) => ({
+    depth: getCategoryDepth(category),
+    shared: declaredSlugs.has(category.slug),
+  }));
+
+  const sharedDepth = Math.max(
+    0,
+    ...categoryDepths
+      .filter(({ shared }) => shared)
+      .map(({ depth: categoryDepth }) => categoryDepth),
+  );
+  if (sharedDepth >= depth) return 0;
+
   const candidateDepth = Math.max(
     0,
-    ...candidate.categories.map((category) => getCategoryDepth(category)),
+    ...categoryDepths.map(({ depth: categoryDepth }) => categoryDepth),
   );
 
-  return candidateDepth >= depth ? 1 : 0;
+  return candidateDepth >= depth ? 1 : 2;
 }
 
 /**
@@ -369,11 +392,11 @@ function getSpecificityTier(candidate: RootIngredient, depth: number): number {
  *   of both). Substitution is bottle-level: however a bottle is categorized,
  *   its close neighbors are the members of all of them. A bottle declaring
  *   several categories only shares a broad one with some neighbors (a
- *   Minimalist Tiki class next to a Smuggler's Cove one), so the bottles
- *   whose own most specific category is at least as specific as the bottle's
- *   lead; the ones matching only a broader class follow. Each group is
- *   ordered by recipe count (the common bottles lead as recommendations),
- *   then name.
+ *   Minimalist Tiki class next to a Smuggler's Cove one), so the list runs
+ *   closest match first — the bottles sharing a category as specific as the
+ *   bottle's most specific one, then the bottles as narrowly classified that
+ *   share only a broader class, then the rest — each tier ordered by recipe
+ *   count (the common bottles lead as recommendations), then name.
  * - The secondary list holds the related categories: the
  *   substitution-friendly neighbors of the bottle's most specific declared
  *   category in the category tree — its direct parents and its siblings
@@ -422,8 +445,8 @@ export const getSubstitutesForIngredient = memo(
     const byRecipeCount = byRecipeCountThenName(recipeCounts);
     const substitutes = [...substitutesBySlug.values()].toSorted(
       (a, b) =>
-        getSpecificityTier(b, mostSpecific.depth) -
-          getSpecificityTier(a, mostSpecific.depth) || byRecipeCount(a, b),
+        getMatchTier(a, declaredSlugs, mostSpecific.depth) -
+          getMatchTier(b, declaredSlugs, mostSpecific.depth) || byRecipeCount(a, b),
     );
     if (substitutes.length === 0 && relatedCategories.length === 0) return undefined;
 

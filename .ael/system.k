@@ -208,7 +208,7 @@ ael.Operation(ref.component("check_data"), "validate_techniques") {
 
 ael.Operation(ref.component("data"), "ingredient_substitution") {
     title = "Ingredient substitution lists"
-    statement = "Resolves substitution options for an ingredient: every bottle sharing any of its categories, the bottles whose own most specific category is at least as specific as the ingredient's own leading the ones matching only a broader class, each group ordered by recipe count (most used first), unioned with substitution-friendly sibling categories for the secondary list; returns undefined when the ingredient has no categories or is a solitary bottle of a parentless category."
+    statement = "Resolves substitution options for an ingredient: every bottle sharing any of its categories, closest match first — the bottles sharing a category as specific as the ingredient's own most specific one, then the bottles as narrowly classified that share only a broader class, then the rest — each tier ordered by recipe count (most used first), unioned with substitution-friendly sibling categories for the secondary list; returns undefined when the ingredient has no categories or is a solitary bottle of a parentless category."
     rationale = "The convention-heavy core of the index: the substitution rules (shared categories, sanctioned generic-parent grouping, non-substitutable flavor islands) live here, and AGENTS.md devotes its longest sections to them."
 }
 
