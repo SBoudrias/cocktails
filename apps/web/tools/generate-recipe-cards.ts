@@ -7,7 +7,7 @@ import {
   glasswareShapes,
   preparationShapes,
   servedOnShapes,
-} from '../modules/recipe/recipeBadgeShapes.ts';
+} from '#/modules/recipe/recipeBadgeShapes.ts';
 import {
   CARD_FONT_SHA256,
   CARD_RENDERER,
@@ -17,7 +17,7 @@ import {
   type RecipeCardContent,
   type RecipeCardIngredient,
   type RecipeCardRecipe,
-} from '../modules/seo/recipeCard.ts';
+} from '#/modules/seo/recipeCard.ts';
 import { CARD_FONT_PATH, renderRecipeCard } from './recipeCardImage.ts';
 
 /**
