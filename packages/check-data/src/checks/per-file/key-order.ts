@@ -1,4 +1,4 @@
-import { formatter } from '../../infra/schemas.ts';
+import { getFormatter } from '../../infra/schemas.ts';
 import type { DataWithSchema } from '../../infra/types.ts';
 import { writeJSON } from '../../infra/write-json.ts';
 
@@ -11,7 +11,7 @@ export async function applyKeyOrdering(
   file: string,
 ): Promise<void> {
   const originalJson = JSON.stringify(data, null, 2);
-  const sortedData = formatter.format(data);
+  const sortedData = getFormatter().format(data);
   const sortedJson = JSON.stringify(sortedData, null, 2);
   if (originalJson !== sortedJson) {
     await writeJSON(file, data);

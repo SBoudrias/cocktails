@@ -2,28 +2,49 @@ import { describe, expect, it } from 'vitest';
 import { Report } from './report.ts';
 
 describe('Report', () => {
-  it('starts with exit code 0', () => {
+  it('starts empty with exit code 0', () => {
     const report = new Report();
+    expect(report.diagnostics()).toEqual([]);
     expect(report.getExitCode()).toBe(0);
   });
 
-  it('marks the run failed on fail', () => {
+  it('keeps every diagnostic in emission order', () => {
     const report = new Report();
-    report.fail('Validation failed for recipe.json');
+    report.add({
+      rule: 'servings',
+      severity: 'error',
+      message: 'under the one-drop floor',
+    });
+    report.add({
+      rule: 'canonicalization',
+      severity: 'fix',
+      message: 'Fixing "lime juice"',
+    });
+    expect(report.diagnostics()).toEqual([
+      { rule: 'servings', severity: 'error', message: 'under the one-drop floor' },
+      { rule: 'canonicalization', severity: 'fix', message: 'Fixing "lime juice"' },
+    ]);
+  });
+
+  it('marks the run failed on an error', () => {
+    const report = new Report();
+    report.add({
+      rule: 'file-integrity',
+      severity: 'error',
+      file: 'data/recipes/parity.json',
+      message: 'Validation failed for data/recipes/parity.json',
+    });
     expect(report.getExitCode()).toBe(1);
   });
 
-  it('stays successful on warn and change', () => {
+  it('stays successful on warns and fixes', () => {
     const report = new Report();
-    report.warn('possible misspelling');
-    report.change('Fixing name');
+    report.add({
+      rule: 'similar-names',
+      severity: 'warn',
+      message: 'possible misspelling',
+    });
+    report.add({ rule: 'key-order', severity: 'fix', message: 'Fixing key order' });
     expect(report.getExitCode()).toBe(0);
-  });
-
-  it('keeps fail detachable from the instance', () => {
-    const report = new Report();
-    const fail = report.fail;
-    fail('Invalid JSON in recipe.json');
-    expect(report.getExitCode()).toBe(1);
   });
 });

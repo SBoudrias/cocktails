@@ -1,5 +1,8 @@
 import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
+import { reporterFor } from '../../infra/report.ts';
+
+const report = reporterFor('batch-sized-servings');
 
 /**
  * Reports recipes whose per-serving volume is batch-sized: the communal
@@ -10,7 +13,7 @@ import { ctx } from '../../context/data-context.ts';
 export function reportBatchSizedServings(): void {
   logger.header('🍹 Checking for batch-sized servings...');
   for (const { message, file } of ctx.batchSizedServings) {
-    logger.warn(`${message} (${file})`);
+    report.warn(`${message} (${file})`, file);
   }
   logger.footer('Done!');
 }

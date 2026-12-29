@@ -4,8 +4,10 @@ import slugify from '@sindresorhus/slugify';
 import { logger } from '../../cli-util.ts';
 import { readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import { writeJSON } from '../../infra/write-json.ts';
+
+const report = reporterFor('duplicate-book-attribution');
 
 /** One recipe file, as the duplicate book-credit check reads it. */
 export interface BookCreditEntry {
@@ -183,14 +185,16 @@ export async function reportDuplicateBookAttributions(): Promise<void> {
     report.fail(
       `Removed the "${redundant.name}" book attribution from ${redundant.file} ` +
         `— the recipe already lives under that book's source. Review the diff.`,
+      fullFile,
     );
   }
 
   for (const duplicate of findDuplicateBookCredits(recipes)) {
-    logger.warn(
+    report.warn(
       `Book "${duplicate.name}" is credited both as a ref and as an attribution in ` +
         `${duplicate.file}: keep one representation — ` +
         `the ref carries the page number, the attribution the documented-by card.`,
+      path.join(PACKAGE_ROOT, duplicate.file),
     );
   }
 

@@ -2,10 +2,12 @@ import path from 'node:path';
 import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
 import { REPO_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import { isApprovedOverlap, normalizeName } from './approved-overlaps.ts';
 import { findInconsistentBarLocations, findSimilarBarNames } from './bar-locations.ts';
 import { findInvalidLocationFormats } from './location-format.ts';
+
+const report = reporterFor('bar-locations');
 
 /**
  * Reports bar locations that don't follow the location convention, bars
@@ -27,6 +29,7 @@ export function reportBarLocations(): void {
       : ` Unknown region "${issue.region}" — use a 2-letter state/province code or a known country name.`;
     report.fail(
       `Bar "${issue.name}" has a non-standard location "${issue.location}" in ${path.relative(REPO_ROOT, issue.exampleFile)}.${suggestion}`,
+      issue.exampleFile,
     );
   }
   logger.footer('Done!');
@@ -48,10 +51,10 @@ export function reportBarLocations(): void {
           `"${variant.location ?? 'no location'}" (${variant.count} use(s), e.g. ${path.relative(REPO_ROOT, variant.exampleFile)})`,
       )
       .join(', ');
-    logger.warn(
-      `Bar "${name}" is credited with inconsistent locations:`,
-      summary,
-      `Standardize the location across attributions and entity files. ` +
+    report.warn(
+      `Bar "${name}" is credited with inconsistent locations:
+${summary}
+Standardize the location across attributions and entity files. ` +
         `If these are genuinely different venues, register the name in the "bar" list of approved-overlaps.json.`,
     );
   }
@@ -67,10 +70,11 @@ export function reportBarLocations(): void {
   )) {
     if (isApprovedOverlap(ctx.approvedOverlaps, 'bar', shortName, longName)) continue;
 
-    logger.warn(
-      `Similar bar names — possible duplicate:`,
-      `"${shortName}" vs "${longName}" (adds: ${extras.join(', ')})`,
-      `Review whether these are the same venue recorded at two precisions. ` +
+    report.warn(
+      `Similar bar names — possible duplicate:
+"${shortName}" vs "${longName}" (adds: ${extras.join(', ')})
+` +
+        `Review whether these are the same venue recorded at two precisions. ` +
         `If genuinely different venues, register both names in the "bar" list of approved-overlaps.json.`,
     );
   }

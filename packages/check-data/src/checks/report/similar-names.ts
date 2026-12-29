@@ -2,7 +2,7 @@ import path from 'node:path';
 import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
 import { APPROVED_OVERLAPS_PATH, REPO_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import {
   isApprovedOverlap,
   normalizeName,
@@ -10,6 +10,8 @@ import {
 } from './approved-overlaps.ts';
 import { findSimilarIngredientPairs } from './ingredient-similarity.ts';
 import { areSimilarNames } from './name-similarity.ts';
+
+const report = reporterFor('similar-names');
 
 /**
  * Similar-name checks: author and bar names that look like misspellings of
@@ -35,7 +37,7 @@ export function reportSimilarNames(): void {
       ...ctx.ingredientNames.map((name) => [normalizeName(name), name] as const),
     ]),
   )) {
-    logger.warn(`Approved overlaps registry: ${message}`);
+    report.warn(`Approved overlaps registry: ${message}`);
   }
 
   // Check for similar author and bar names (possible misspellings)
@@ -47,10 +49,11 @@ export function reportSimilarNames(): void {
       if (areSimilarNames(a, b) && !isApprovedOverlap(approvedOverlaps, 'author', a, b)) {
         const filesA = authorNameUsages.get(a)!;
         const filesB = authorNameUsages.get(b)!;
-        logger.warn(
-          `Similar author names — possible misspelling:`,
-          `"${a}" (${filesA.length} recipe(s)) vs "${b}" (${filesB.length} recipe(s))`,
-          `Review and standardize spelling. If genuinely different people, this is a false positive.`,
+        report.warn(
+          `Similar author names — possible misspelling:
+"${a}" (${filesA.length} recipe(s)) vs "${b}" (${filesB.length} recipe(s))
+` +
+            `Review and standardize spelling. If genuinely different people, this is a false positive.`,
         );
       }
     }
@@ -66,10 +69,11 @@ export function reportSimilarNames(): void {
         const displayB = Array.from(casingsB.keys())[0] ?? b;
         const countA = Array.from(casingsA.values()).flat().length;
         const countB = Array.from(casingsB.values()).flat().length;
-        logger.warn(
-          `Similar bar names — possible misspelling:`,
-          `"${displayA}" (${countA} recipe(s)) vs "${displayB}" (${countB} recipe(s))`,
-          `Review and standardize spelling. If genuinely different bars, this is a false positive.`,
+        report.warn(
+          `Similar bar names — possible misspelling:
+"${displayA}" (${countA} recipe(s)) vs "${displayB}" (${countB} recipe(s))
+` +
+            `Review and standardize spelling. If genuinely different bars, this is a false positive.`,
         );
       }
     }

@@ -2,7 +2,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { logger } from '../../cli-util.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
+
+const report = reporterFor('book-chapters');
 
 function isChapterFolder(folder: string): boolean {
   return /^\d+_.+$/.test(folder);
