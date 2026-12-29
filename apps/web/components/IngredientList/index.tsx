@@ -52,17 +52,8 @@ function IngredientLine({
   );
 }
 
-export default function IngredientList({
-  ingredients,
-  defaultServings = 1,
-  preferredUnit: controlledUnit,
-  onUnitChange,
-  servings: controlledServings,
-  onServingsChange,
-  controls = 'all',
-  getIngredientHref = getRecipeIngredientUrl,
-}: {
-  ingredients: Recipe['ingredients'];
+type IngredientListProps = {
+  ingredients?: Recipe['ingredients'];
   defaultServings?: number;
   preferredUnit?: Unit;
   onUnitChange?: (unit: Unit) => void;
@@ -72,7 +63,23 @@ export default function IngredientList({
   getIngredientHref?: (
     ingredient: Recipe['ingredients'][number],
   ) => ReturnType<typeof getRecipeIngredientUrl> | undefined;
-}) {
+};
+
+export default function IngredientList({ ingredients, ...props }: IngredientListProps) {
+  if (ingredients === undefined || ingredients.length === 0) return null;
+  return <IngredientListBody ingredients={ingredients} {...props} />;
+}
+
+function IngredientListBody({
+  ingredients,
+  defaultServings = 1,
+  preferredUnit: controlledUnit,
+  onUnitChange,
+  servings: controlledServings,
+  onServingsChange,
+  controls = 'all',
+  getIngredientHref = getRecipeIngredientUrl,
+}: IngredientListProps & { ingredients: Recipe['ingredients'] }) {
   const [storedUnit, setStoredUnit] = useLocalStorage<Unit>('preferred_unit', 'oz');
   const preferredUnit = controlledUnit ?? storedUnit;
   const handleUnitChange = onUnitChange ?? setStoredUnit;

@@ -1,15 +1,16 @@
 import {
   getIngredient,
   getIngredientRecipeCounts,
+  getIngredientRefs,
   getRecipesForIngredient,
   getSubstitutesForIngredient,
   getTaxonomySubstitutes,
 } from '@cocktails/data/ingredients';
 import { getIngredientPageParams } from '@cocktails/data/params';
-import uniqBy from 'lodash/uniqBy';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import CategoryCards from '#/components/card/CategoryCards';
+import DescriptionCard from '#/components/card/DescriptionCard';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
 import WebsiteListCard from '#/components/card/WebsiteListCard';
@@ -19,7 +20,6 @@ import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import SubstitutionSection from '#/components/SubstitutionSection';
-import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 import {
   getIngredientQuantityPicker,
@@ -69,7 +69,6 @@ export async function generateMetadata({
   }
 }
 
-// oxlint-disable-next-line complexity -- the ingredient page assembles itself from four parallel loaders, splits the refs into videos and websites, and emits three JSON-LD blocks; its branches are the null guards of one page render, and the JSX half is a component split, not a logic one
 export default async function IngredientPage({ params }: { params: Promise<Params> }) {
   const { type, slug } = await params;
 
@@ -84,18 +83,8 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   );
   const hasSubstitutes = substitution !== undefined || taxonomyOptions.length > 0;
 
-  const allRefs = [
-    ...ingredient.refs,
-    ...ingredient.categories.flatMap((c) => c.refs ?? []),
-  ];
-  const [firstVideo, ...additionalVideos] = uniqBy(
-    allRefs.filter((ref) => ref.type === 'youtube'),
-    'videoId',
-  );
-  const websites = uniqBy(
-    allRefs.filter((ref) => ref.type === 'website'),
-    'url',
-  );
+  const { videos, websites } = getIngredientRefs(ingredient);
+  const [firstVideo, ...additionalVideos] = videos;
 
   const preparation = getIngredientPreparationJsonLd(ingredient);
 
@@ -132,27 +121,15 @@ export default async function IngredientPage({ params }: { params: Promise<Param
         }
         footer={<FixBugCard fixUrl={getIngredientEditUrl(ingredient)} m={1} />}
       >
-        {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
-        {ingredient.description && (
-          <Card m={1}>
-            <CardContent>
-              <p>{ingredient.description}</p>
-            </CardContent>
-          </Card>
-        )}
+        <Video video={firstVideo} />
+        <DescriptionCard text={ingredient.description} />
         <CategoryCards categories={ingredient.categories} />
-        {ingredient.ingredients.length > 0 && (
-          <IngredientList ingredients={ingredient.ingredients} />
-        )}
-        {Array.isArray(ingredient.instructions) && ingredient.instructions.length > 0 && (
-          <InstructionList instructions={ingredient.instructions} />
-        )}
+        <IngredientList ingredients={ingredient.ingredients} />
+        <InstructionList instructions={ingredient.instructions} />
         <IngredientCalculators ingredient={ingredient} />
         <IngredientCalculatorTiles ingredient={ingredient} />
-        {additionalVideos.length > 0 && (
-          <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
-        )}
-        {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
+        <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
+        <WebsiteListCard refs={websites} m={1} />
       </SearchableRecipePage>
     </>
   );

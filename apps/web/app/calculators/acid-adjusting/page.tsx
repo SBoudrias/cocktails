@@ -25,7 +25,7 @@ export default async function CalculatorsPage() {
       </Suspense>
       <Card m={1}>
         <CardContent>
-          <Video id="dcw6IJSice4" />
+          <Video video={{ videoId: 'dcw6IJSice4' }} />
         </CardContent>
       </Card>
       <TechniqueRecipes

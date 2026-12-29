@@ -862,6 +862,19 @@ describe('IngredientPage', () => {
       );
     });
 
+    it('renders no empty sections for a bottle with no description, preparation or refs', async () => {
+      const { container } = await setupApp(getPage(TEST_JUICE.slug));
+
+      // Test Juice carries no description, no ingredients of its own, no
+      // instructions and no refs: each section owns its empty state, so none
+      // of them leaves an empty heading, card or list behind.
+      expect(screen.queryByText('Ingredients')).not.toBeInTheDocument();
+      expect(screen.queryByText('Instructions')).not.toBeInTheDocument();
+      expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
+      expect(screen.queryByText('Also documented at')).not.toBeInTheDocument();
+      expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
+    });
+
     it('chips a bottle’s categories in one flat run, whatever taxonomy classifies them', async () => {
       await setupApp(getPage(TEST_CLASSIFIED.slug));
 

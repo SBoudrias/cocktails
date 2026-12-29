@@ -38,7 +38,7 @@ export default function JuiceClarificationCalculatorPage() {
       <Card m={1}>
         <CardContent>
           <p className="mb-4 text-sm">Juice clarification technique by Kate McGraw.</p>
-          <Video id="_5iicQymdTU" start={193} />
+          <Video video={{ videoId: '_5iicQymdTU', start: 193 }} />
         </CardContent>
       </Card>
     </>

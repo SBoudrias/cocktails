@@ -11,7 +11,7 @@ import type {
   TaxonomySubstitutionOptions,
 } from '../types/Ingredient.ts';
 import type { Recipe } from '../types/Recipe.ts';
-import type { Ref } from '../types/Ref.ts';
+import type { Ref, WebsiteRef, YoutubeRef } from '../types/Ref.ts';
 import type { Taxonomy, TaxonomyRef } from '../types/Taxonomy.ts';
 import {
   getCategory,
@@ -79,6 +79,33 @@ export const getIngredient = memo(
   },
   (...args) => args.join('/'),
 );
+
+/**
+ * The refs an ingredient page renders: the bottle's own refs followed by the
+ * refs its categories carry, split into the videos (deduplicated by video id —
+ * a video cited twice is still one embed) and the websites (deduplicated by
+ * url). Empty lists when the bottle and its categories cite nothing.
+ */
+export function getIngredientRefs(ingredient: {
+  refs: Ref[];
+  categories: readonly Category[];
+}): { videos: YoutubeRef[]; websites: WebsiteRef[] } {
+  const allRefs = [
+    ...ingredient.refs,
+    ...ingredient.categories.flatMap((category) => category.refs),
+  ];
+
+  return {
+    videos: uniqBy(
+      allRefs.filter((ref): ref is YoutubeRef => ref.type === 'youtube'),
+      'videoId',
+    ),
+    websites: uniqBy(
+      allRefs.filter((ref): ref is WebsiteRef => ref.type === 'website'),
+      'url',
+    ),
+  };
+}
 
 export const getAllIngredients = memo(async (): Promise<RootIngredient[]> => {
   const types = await fs.readdir(INGREDIENT_ROOT);

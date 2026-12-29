@@ -102,9 +102,7 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
             ingredients={recipe.ingredients}
             fatIngredients={fatIngredients}
           />
-          {Array.isArray(recipe.instructions) && recipe.instructions.length > 0 && (
-            <InstructionList title="The build" instructions={recipe.instructions} />
-          )}
+          <InstructionList title="The build" instructions={recipe.instructions} />
         </RecipePreparation>
         <RecipeAttributionList recipe={recipe} />
         <SourceAboutCard
@@ -114,8 +112,8 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           sourceUrl={getSourceUrl(recipe.source)}
           m={1}
         />
-        {videos.length > 0 && <VideoListCard refs={videos} m={1} />}
-        {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
+        <VideoListCard refs={videos} m={1} />
+        <WebsiteListCard refs={websites} m={1} />
         <FixBugCard fixUrl={getRecipeEditUrl(recipe)} m={1} />
       </div>
     </>

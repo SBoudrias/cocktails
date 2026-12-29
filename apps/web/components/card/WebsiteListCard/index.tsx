@@ -17,10 +17,12 @@ export default function WebsiteListCard({
   title = 'Also documented at',
   m,
 }: {
-  refs: WebsiteRef[];
+  refs?: WebsiteRef[];
   title?: string;
   m?: CardMargin;
 }) {
+  if (refs === undefined || refs.length === 0) return null;
+
   return (
     <Card m={m}>
       <CardHeader>

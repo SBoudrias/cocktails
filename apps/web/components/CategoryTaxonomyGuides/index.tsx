@@ -73,10 +73,7 @@ export default function CategoryTaxonomyGuides({
               {websites.length > 0 && <Citations refs={websites} />}
             </>
           ),
-          below:
-            videos.length > 0 ? (
-              <VideoListCard title="Videos" refs={videos} m={1} />
-            ) : undefined,
+          below: <VideoListCard title="Videos" refs={videos} m={1} />,
         };
       })}
     />

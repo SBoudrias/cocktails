@@ -12,6 +12,7 @@ import { getRecipeByCategory } from '@cocktails/data/recipes';
 import uniqBy from 'lodash/uniqBy';
 import type { Metadata } from 'next';
 import { notFound, unstable_rethrow } from 'next/navigation';
+import DescriptionCard from '#/components/card/DescriptionCard';
 import FixBugCard from '#/components/card/FixBugCard';
 import VideoListCard from '#/components/card/VideoListCard';
 import WebsiteListCard from '#/components/card/WebsiteListCard';
@@ -23,7 +24,6 @@ import CategoryTaxonomyGuides from '#/components/CategoryTaxonomyGuides';
 import { getCategoryTaxonomyGuides } from '#/components/CategoryTaxonomyGuides/load';
 import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
-import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 import {
   getCategoryQuantityPicker,
@@ -108,14 +108,13 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         listHeader={`Recipes using ${category.name}`}
         footer={<FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} m={1} />}
       >
-        {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
+        <Video video={firstVideo} />
         {/* A cover's description leads its guide card instead. */}
-        {guides.length === 0 && category.description && (
-          <Card m={1}>
-            <CardContent>
-              <p className="text-base leading-snug">{category.description}</p>
-            </CardContent>
-          </Card>
+        {guides.length === 0 && (
+          <DescriptionCard
+            text={category.description}
+            textClassName="text-base leading-snug"
+          />
         )}
         <CategoryBottlesDrawerProvider>
           {hierarchy && <CategoryHierarchy data={hierarchy} />}
@@ -131,10 +130,8 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
             recipeCounts={recipeCounts}
           />
         </CategoryBottlesDrawerProvider>
-        {additionalVideos.length > 0 && (
-          <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
-        )}
-        {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
+        <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
+        <WebsiteListCard refs={websites} m={1} />
       </SearchableRecipePage>
     </>
   );

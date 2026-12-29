@@ -14,7 +14,7 @@ export default function InstructionList({
   titleAside,
   action,
 }: {
-  instructions: readonly Instruction[];
+  instructions?: readonly Instruction[];
   title?: string;
   /** What sits beside the title, inside the heading: a chip naming the
    * ingredient the section is about. The heading's own text stays the
@@ -23,6 +23,8 @@ export default function InstructionList({
   action?: ReactNode;
 }) {
   const headingId = useId();
+
+  if (instructions === undefined || instructions.length === 0) return null;
 
   return (
     <section aria-labelledby={headingId} className="my-2">

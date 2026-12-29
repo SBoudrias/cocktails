@@ -7,6 +7,7 @@ import { CATEGORY_ROOT, INGREDIENT_ROOT, TAXONOMY_ROOT } from './constants';
 import {
   getIngredient,
   getIngredientRecipeCounts,
+  getIngredientRefs,
   getSubstitutesForIngredient,
 } from './ingredients';
 import { getAllRecipes } from './recipes';
@@ -597,6 +598,51 @@ describe('getSubstitutesForIngredient', () => {
       'miyo-plum-liqueur',
     ]);
     expect(substitution?.relatedCategories).toEqual([]);
+  });
+});
+
+describe('getIngredientRefs', () => {
+  it("merges the ingredient's refs with its categories', each video and website once", () => {
+    const ingredient = {
+      ...wholeMilk,
+      refs: [
+        { type: 'youtube', videoId: 'bottle-video', channel: 'test-channel' },
+        { type: 'website', name: 'Bottle review', url: 'https://example.com/review' },
+        { type: 'book', title: 'Test book', page: 12 },
+      ],
+      categories: [
+        {
+          name: 'Test category',
+          slug: 'test-category',
+          parents: [],
+          type: 'category' as const,
+          refs: [
+            // The same video and website the bottle already cites.
+            { type: 'youtube', videoId: 'bottle-video', channel: 'test-channel' },
+            { type: 'website', name: 'Bottle review', url: 'https://example.com/review' },
+            { type: 'youtube', videoId: 'category-video', channel: 'test-channel' },
+            { type: 'website', name: 'Category list', url: 'https://example.com/list' },
+          ],
+        },
+      ],
+    } satisfies RootIngredient;
+
+    const refs = getIngredientRefs(ingredient);
+
+    // The bottle's own refs lead, then its categories'; book refs are neither
+    // a video nor a website.
+    expect(refs.videos.map((video) => video.videoId)).toEqual([
+      'bottle-video',
+      'category-video',
+    ]);
+    expect(refs.websites.map((website) => website.url)).toEqual([
+      'https://example.com/review',
+      'https://example.com/list',
+    ]);
+  });
+
+  it('gives empty lists for an ingredient whose categories carry no refs', () => {
+    expect(getIngredientRefs(wholeMilk)).toEqual({ videos: [], websites: [] });
   });
 });
 
