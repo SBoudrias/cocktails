@@ -3,6 +3,14 @@ import { describe, expect, it } from 'vitest';
 import { findSimilarIngredientPairs } from './ingredient-similarity.ts';
 import { areSimilarNames } from './name-similarity.ts';
 
+/** Orders two strings by code unit: a plain `<` / `>` compare, 0 when equal. */
+function byCodeUnit(a: string, b: string): number {
+  if (a === b) {
+    return 0;
+  }
+  return a < b ? -1 : 1;
+}
+
 describe('findSimilarIngredientPairs', () => {
   it('finds pairs that differ by a single letter', () => {
     expect(findSimilarIngredientPairs(['Solo 1971 Mezcal', 'Yola 1971 Mezcal'])).toEqual([
@@ -38,7 +46,6 @@ describe('findSimilarIngredientPairs', () => {
       'coconut oil',
       'coconut mix',
     ]);
-    const byCodeUnit = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
     const normalized = pairs
       .map(({ a, b }) => [a, b].toSorted(byCodeUnit))
       .toSorted((a, b) => byCodeUnit(a.join(','), b.join(',')));
@@ -77,8 +84,7 @@ describe('findSimilarIngredientPairs properties', () => {
     maxLength: 9,
   });
 
-  const pairKey = (a: string, b: string) =>
-    [a, b].toSorted((x, y) => (x < y ? -1 : x > y ? 1 : 0)).join('\u0000');
+  const pairKey = (a: string, b: string) => [a, b].toSorted(byCodeUnit).join('\u0000');
 
   // Invariant: bucketing names by digit-stripped length only skips pairs that
   // cannot be similar — the result is exactly the brute-force scan of every

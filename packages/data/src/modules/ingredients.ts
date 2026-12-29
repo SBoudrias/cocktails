@@ -5,6 +5,7 @@ import uniqBy from 'lodash/uniqBy';
 import { match } from 'ts-pattern';
 import type { Category } from '../types/Category.ts';
 import type {
+  RecipeIngredient,
   RootIngredient,
   TaxonomySubstitutionOption,
   TaxonomySubstitutionOptions,
@@ -469,6 +470,16 @@ export const getTaxonomySubstitutes = memo(
   (ingredient) => ingredient.slug,
 );
 
+/** An ingredient's techniques, one or many in the data, as a list. */
+const techniquesOf = (ingredient: RecipeIngredient) => {
+  if (ingredient.technique == null) {
+    return [];
+  }
+  return Array.isArray(ingredient.technique)
+    ? ingredient.technique
+    : [ingredient.technique];
+};
+
 const getRecipesByIngredientSlug = memo(async (): Promise<Map<string, Recipe[]>> => {
   const allRecipes = await getAllRecipes();
   const bySlug = new Map<string, Recipe[]>();
@@ -479,13 +490,7 @@ const getRecipesByIngredientSlug = memo(async (): Promise<Map<string, Recipe[]>>
     for (const ingredient of recipe.ingredients) {
       citedSlugs.add(ingredient.slug);
 
-      const techniques =
-        ingredient.technique == null
-          ? []
-          : Array.isArray(ingredient.technique)
-            ? ingredient.technique
-            : [ingredient.technique];
-      for (const technique of techniques) {
+      for (const technique of techniquesOf(ingredient)) {
         if (technique.technique === 'fat-wash') {
           citedSlugs.add(slugify(technique.fat));
         }

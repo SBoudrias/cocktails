@@ -52,6 +52,7 @@
   ],
   "rules": {
     "array-callback-return": "error",
+    "arrow-body-style": "error",
     // Function-shape limits, strict for app code: cyclomatic complexity counts
     // branches, max-depth counts nested blocks, max-params counts positional
     // arguments — branch soup, nesting, positional soup. App code is where a
@@ -81,6 +82,7 @@
     "no-extra-bind": "error",
     "no-fallthrough": "error",
     "no-implied-eval": "error",
+    "no-nested-ternary": "error",
     "no-new-wrappers": "error",
     "no-prototype-builtins": "error",
     "no-regex-spaces": "error",
@@ -113,6 +115,7 @@
 
     "typescript/await-thenable": ["error", { "allowMixedPromiseArrays": true }],
     "typescript/ban-ts-comment": "error",
+    "typescript/ban-types": "error",
     "typescript/consistent-indexed-object-style": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/no-deprecated": "error",
@@ -135,6 +138,7 @@
       { "ignorePrimitives": { "string": true } }
     ],
     "typescript/prefer-optional-chain": "error",
+    "typescript/prefer-readonly": "error",
     "typescript/return-await": ["error", "error-handling-correctness-only"],
 
     "oxc/approx-constant": "error",
@@ -213,6 +217,7 @@
     "unicorn/no-array-fill-with-reference-type": "error",
     "unicorn/no-hex-escape": "error",
     "unicorn/no-instanceof-builtins": "error",
+    "unicorn/no-lonely-if": "error",
     "unicorn/no-magic-array-flat-depth": "error",
     "unicorn/no-typeof-undefined": "error",
     "unicorn/no-unnecessary-slice-end": "error",

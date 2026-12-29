@@ -132,13 +132,15 @@ describe('findTaxonomyProblems', () => {
       smugglersCove,
       {
         ...minimalistTiki,
-        nodes: minimalistTiki.nodes.map((node) =>
-          node.name === 'Aged Jamaican rum' && node.parents
-            ? { ...node, parents: ['Unaged cane juice rum'] }
-            : node.parents?.[0] === 'Rum' && node.name === 'Unaged cane juice rum'
-              ? { ...node, parents: ['Aged Jamaican rum'] }
-              : node,
-        ),
+        nodes: minimalistTiki.nodes.map((node) => {
+          if (node.name === 'Aged Jamaican rum' && node.parents) {
+            return { ...node, parents: ['Unaged cane juice rum'] };
+          }
+          if (node.parents?.[0] === 'Rum' && node.name === 'Unaged cane juice rum') {
+            return { ...node, parents: ['Aged Jamaican rum'] };
+          }
+          return node;
+        }),
       },
     ]);
 

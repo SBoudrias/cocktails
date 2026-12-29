@@ -7,6 +7,14 @@ import { LabeledField } from '#/components/ui/labeled-field';
 
 const DEFAULT_JUICE_WEIGHT = 100;
 
+/** Why the current Brix value is rejected, or undefined when it is fine. */
+function currentBrixError(currentBrix: number, isValid: boolean): string | undefined {
+  if (isValid) {
+    return undefined;
+  }
+  return currentBrix >= 100 ? 'Must be less than 100' : 'Must be lower than target Brix';
+}
+
 export default function BrixCalculator() {
   const [juiceWeightValue, setJuiceWeight] = useState<string | number>(
     DEFAULT_JUICE_WEIGHT,
@@ -57,13 +65,7 @@ export default function BrixCalculator() {
                 setCurrentBrix(event.target.value);
               }}
               error={!isCurrentBrixValid}
-              helperText={
-                !isCurrentBrixValid
-                  ? currentBrix >= 100
-                    ? 'Must be less than 100'
-                    : 'Must be lower than target Brix'
-                  : undefined
-              }
+              helperText={currentBrixError(currentBrix, isCurrentBrixValid)}
               className="min-w-0 flex-1"
             />
             <LabeledField

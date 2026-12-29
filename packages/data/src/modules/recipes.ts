@@ -447,9 +447,10 @@ export const getRecipesPerSource = memo(
     return {
       'youtube-channel': youtubeChannelRecipes,
       ...Object.fromEntries(
-        Object.entries(bySourceType).map(([type, recipes]) => {
-          return [type, Object.groupBy(recipes, (recipe) => recipe.source.slug)];
-        }),
+        Object.entries(bySourceType).map(([type, recipes]) => [
+          type,
+          Object.groupBy(recipes, (recipe) => recipe.source.slug),
+        ]),
       ),
     };
   },
@@ -528,12 +529,14 @@ export const getMilkClarifiedRecipes = memo(async (): Promise<Recipe[]> => {
  * A technique's lines on an ingredient: the data allows one (`technique`) or
  * many (`technique`), and both spellings carry the same markers.
  */
-const techniquesOf = (ingredient: RecipeIngredient) =>
-  Array.isArray(ingredient.technique)
+const techniquesOf = (ingredient: RecipeIngredient) => {
+  if (ingredient.technique == null) {
+    return [];
+  }
+  return Array.isArray(ingredient.technique)
     ? ingredient.technique
-    : ingredient.technique
-      ? [ingredient.technique]
-      : [];
+    : [ingredient.technique];
+};
 
 /** A recipe that acid-adjusts one of its juices on the line — the technique
  * the acid-adjusting and super-juice calculators exist for. The marker is

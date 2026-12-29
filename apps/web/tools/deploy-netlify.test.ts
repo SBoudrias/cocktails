@@ -39,8 +39,12 @@ function mockFetch(
   route: (method: string, url: string, init?: RequestInit) => Promise<Response>,
 ) {
   return vi.fn(async (input: string | URL | Request, init?: RequestInit) => {
-    const url =
-      typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    let url: string;
+    if (typeof input === 'string') {
+      url = input;
+    } else {
+      url = input instanceof URL ? input.href : input.url;
+    }
     const method = init?.method ?? 'GET';
     return route(method, url, init);
   });

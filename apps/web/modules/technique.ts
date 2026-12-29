@@ -71,9 +71,11 @@ export function formatIngredientName(ingredient: RecipeIngredient): string {
   // Handle array of techniques
   if (Array.isArray(ingredient.technique)) {
     // Apply techniques in sequence, starting with the base name
-    return ingredient.technique.reduce((currentName, technique) => {
-      return formatSingleTechnique(technique, currentName, ingredient);
-    }, name);
+    return ingredient.technique.reduce(
+      (currentName, technique) =>
+        formatSingleTechnique(technique, currentName, ingredient),
+      name,
+    );
   }
 
   // Handle single technique (backward compatibility)

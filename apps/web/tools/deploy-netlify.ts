@@ -231,7 +231,7 @@ export class AdaptiveLimiter {
   private readonly minLimit: number;
   private limit: number;
   private active = 0;
-  private waiters: (() => void)[] = [];
+  private readonly waiters: (() => void)[] = [];
 
   constructor(maxLimit: number, minLimit: number) {
     this.maxLimit = maxLimit;
