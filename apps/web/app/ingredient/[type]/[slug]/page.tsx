@@ -16,6 +16,7 @@ import WebsiteListCard from '#/components/card/WebsiteListCard';
 import CategoryChips from '#/components/CategoryChips';
 import IngredientList from '#/components/IngredientList';
 import InstructionList from '#/components/InstructionList';
+import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import SubstitutionSection from '#/components/SubstitutionSection';
 import { Card, CardContent } from '#/components/ui/card';
@@ -25,6 +26,11 @@ import {
   toBakedRecipeListItems,
 } from '#/modules/recipeListItem';
 import { ingredientDescription, ingredientTitle } from '#/modules/seoMetadata';
+import {
+  getIngredientBreadcrumbJsonLd,
+  getIngredientJsonLd,
+  getIngredientPreparationJsonLd,
+} from '#/modules/structuredData/ingredient';
 import { getIngredientEditUrl } from '#/modules/url';
 import IngredientCalculators from './IngredientCalculators';
 import IngredientCalculatorTiles from './IngredientCalculatorTiles';
@@ -90,56 +96,63 @@ export default async function IngredientPage({ params }: { params: Promise<Param
     'url',
   );
 
+  const preparation = getIngredientPreparationJsonLd(ingredient);
+
   return (
-    <SearchableRecipePage
-      title={ingredient.name}
-      recipes={toBakedRecipeListItems(relatedRecipes, {
-        pickQuantity: getIngredientQuantityPicker(ingredient),
-      })}
-      catalogKey={
-        relatedRecipes.length > 0
-          ? `ingredient/${ingredient.type}/${ingredient.slug}`
-          : undefined
-      }
-      recipeCount={relatedRecipes.length}
-      listHeader={`Recipes using ${ingredient.name}`}
-      underTitle={
-        <>
-          <CategoryChips categories={ingredient.categories} />
-          {hasSubstitutes && (
-            <SubstitutionSection
-              ingredientName={ingredient.name}
-              substitutes={substitution?.substitutes ?? []}
-              relatedCategories={substitution?.relatedCategories ?? []}
-              taxonomyOptions={taxonomyOptions}
-              recipeCounts={recipeCounts}
-            />
-          )}
-        </>
-      }
-      footer={<FixBugCard fixUrl={getIngredientEditUrl(ingredient)} m={1} />}
-    >
-      {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
-      {ingredient.description && (
-        <Card m={1}>
-          <CardContent>
-            <p>{ingredient.description}</p>
-          </CardContent>
-        </Card>
-      )}
-      <CategoryCards categories={ingredient.categories} />
-      {ingredient.ingredients.length > 0 && (
-        <IngredientList ingredients={ingredient.ingredients} />
-      )}
-      {Array.isArray(ingredient.instructions) && ingredient.instructions.length > 0 && (
-        <InstructionList instructions={ingredient.instructions} />
-      )}
-      <IngredientCalculators ingredient={ingredient} />
-      <IngredientCalculatorTiles ingredient={ingredient} />
-      {additionalVideos.length > 0 && (
-        <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
-      )}
-      {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
-    </SearchableRecipePage>
+    <>
+      <JsonLd data={getIngredientJsonLd(ingredient, relatedRecipes)} />
+      {preparation && <JsonLd data={preparation} />}
+      <JsonLd data={getIngredientBreadcrumbJsonLd(ingredient)} />
+      <SearchableRecipePage
+        title={ingredient.name}
+        recipes={toBakedRecipeListItems(relatedRecipes, {
+          pickQuantity: getIngredientQuantityPicker(ingredient),
+        })}
+        catalogKey={
+          relatedRecipes.length > 0
+            ? `ingredient/${ingredient.type}/${ingredient.slug}`
+            : undefined
+        }
+        recipeCount={relatedRecipes.length}
+        listHeader={`Recipes using ${ingredient.name}`}
+        underTitle={
+          <>
+            <CategoryChips categories={ingredient.categories} />
+            {hasSubstitutes && (
+              <SubstitutionSection
+                ingredientName={ingredient.name}
+                substitutes={substitution?.substitutes ?? []}
+                relatedCategories={substitution?.relatedCategories ?? []}
+                taxonomyOptions={taxonomyOptions}
+                recipeCounts={recipeCounts}
+              />
+            )}
+          </>
+        }
+        footer={<FixBugCard fixUrl={getIngredientEditUrl(ingredient)} m={1} />}
+      >
+        {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
+        {ingredient.description && (
+          <Card m={1}>
+            <CardContent>
+              <p>{ingredient.description}</p>
+            </CardContent>
+          </Card>
+        )}
+        <CategoryCards categories={ingredient.categories} />
+        {ingredient.ingredients.length > 0 && (
+          <IngredientList ingredients={ingredient.ingredients} />
+        )}
+        {Array.isArray(ingredient.instructions) && ingredient.instructions.length > 0 && (
+          <InstructionList instructions={ingredient.instructions} />
+        )}
+        <IngredientCalculators ingredient={ingredient} />
+        <IngredientCalculatorTiles ingredient={ingredient} />
+        {additionalVideos.length > 0 && (
+          <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
+        )}
+        {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
+      </SearchableRecipePage>
+    </>
   );
 }

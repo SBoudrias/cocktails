@@ -18,9 +18,11 @@ import { getRecipeUrl, getSourceUrl } from '#/modules/url';
 /**
  * One ingredient line: its quantity in the app's default imperial unit, its
  * name as the page renders it (techniques included: "bacon fat–washed
- * Bourbon"), and the optional marker when the data marks it optional.
+ * Bourbon"), and the optional marker when the data marks it optional. Shared
+ * with the ingredient pages, whose house blends phrase their components the
+ * same way (`getIngredientPreparationJsonLd`).
  */
-function formatIngredientLine(ingredient: Recipe['ingredients'][number]): string {
+export function formatIngredientLine(ingredient: Recipe['ingredients'][number]): string {
   const quantity = formatQuantity(ingredient.quantity, 'oz');
   const name = formatIngredientName(ingredient);
 
