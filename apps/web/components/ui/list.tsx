@@ -13,8 +13,18 @@ export function List({ className, ...props }: React.ComponentProps<'ul'>) {
 // A list section header: horizontal padding and vertical margin so it
 // collapses with the enclosing list and any preceding card or section.
 // Sticky headers override this to vertical padding so their pinned glass
-// backdrop pads the label cleanly.
-export function ListSubheader({ className, ...props }: React.ComponentProps<'div'>) {
+// backdrop pads the label cleanly. A caption sits under the label as a quiet
+// helper line (what the group holds), outside the element a group's
+// aria-labelledby points at so the group's name stays the label alone.
+export function ListSubheader({
+  className,
+  caption,
+  children,
+  ...props
+}: React.ComponentProps<'div'> & {
+  /** A quiet helper line under the label. */
+  caption?: string;
+}) {
   return (
     <div
       className={cn(
@@ -22,7 +32,12 @@ export function ListSubheader({ className, ...props }: React.ComponentProps<'div
         className,
       )}
       {...props}
-    />
+    >
+      {children}
+      {caption && (
+        <span className="mt-0.5 block text-xs leading-[1.35] font-normal">{caption}</span>
+      )}
+    </div>
   );
 }
 

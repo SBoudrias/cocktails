@@ -21,9 +21,14 @@ import { stuckGlass } from '#/modules/stuckGlass';
  */
 export default function StickyGroupHeader({
   id,
+  caption,
   children,
 }: {
+  /** The id the enclosing group's aria-labelledby points at: set on the label
+   * alone, so the group's accessible name ignores the caption. */
   id: string;
+  /** A quiet helper line under the label. */
+  caption?: string;
   children: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -31,7 +36,6 @@ export default function StickyGroupHeader({
 
   return (
     <div
-      id={id}
       ref={ref}
       // position: sticky inside the group; the rows scroll under it. The
       // background and bottom seam come separately (useStuck): the header stays
@@ -40,7 +44,9 @@ export default function StickyGroupHeader({
       className={cn('sticky z-1', stuck && 'border-b')}
       style={{ top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
-      <ListSubheader className="my-0 pt-3 pb-2">{children}</ListSubheader>
+      <ListSubheader className="my-0 pt-3 pb-2" caption={caption}>
+        <span id={id}>{children}</span>
+      </ListSubheader>
     </div>
   );
 }
