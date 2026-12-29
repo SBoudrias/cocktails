@@ -1,5 +1,6 @@
 {
   "$schema": "../../schemas/category.schema.json",
   "name": "Whiskey",
-  "categoryType": "spirit"
+  "categoryType": "spirit",
+  "description": "Whiskey styles by grain, aging and place of production: bourbon, rye and corn whiskey from the United States, Irish and Japanese whiskey, and Scotch — single malt, single grain and the blends."
 }

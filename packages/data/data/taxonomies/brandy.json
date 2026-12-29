@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Brandy",
-  "description": "Brandy is a spirit distilled from wine, fermented fruit, or the grape skins and seeds left after winemaking. This guide groups it by fruit and barrel aging, with a branch for related spirits made with herbs, vegetables or nuts.",
+  "description": "Anders Erickson’s brandy guide groups it by fruit and barrel aging, with a branch for related spirits made with herbs, vegetables or nuts.",
   "refs": [
     {
       "type": "youtube",

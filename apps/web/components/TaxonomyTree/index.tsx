@@ -20,13 +20,12 @@ export type TaxonomyTreeItem = {
 
 /**
  * One section of the taxonomy tree: a sticky header over its block of node
- * boxes. When `category` is set (a covered category like Rum, Tequila,
- * Mezcal, or Whiskey), the header's right edge links to that category page
- * with its bottle count; otherwise the right edge stays empty.
+ * boxes. When `bottleCount` is set (the covered category the section hangs
+ * under, e.g. Rum), the header's right edge carries it; otherwise the right
+ * edge stays empty.
  */
 export type TaxonomyTreeSection = {
   title: string;
-  category?: Category;
   bottleCount?: number;
   items: TaxonomyTreeItem[];
 };
@@ -186,22 +185,13 @@ function TreeSection({
   );
 }
 
-/** A section header's bottle count, linking to its own category page. */
-function SectionCategoryLink({
-  category,
-  bottleCount,
-}: {
-  category: Category;
-  bottleCount: number;
-}) {
+/** A section header's bottle count: the covered category's own, which the
+ * page it sits on is. */
+function SectionBottleCount({ bottleCount }: { bottleCount: number }) {
   return (
-    <Link
-      href={getCategoryUrl(category)}
-      className="-my-1 -mr-1 flex min-h-8 shrink-0 items-center gap-0.5 rounded-md p-1 text-xs font-normal text-muted-foreground tabular-nums transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-    >
+    <span className="-my-1 -mr-1 flex min-h-8 shrink-0 items-center gap-0.5 p-1 text-xs font-normal text-muted-foreground tabular-nums">
       {bottleCount} {bottleCount === 1 ? 'bottle' : 'bottles'}
-      <ChevronRight className="size-3.5" aria-hidden="true" />
-    </Link>
+    </span>
   );
 }
 
@@ -222,14 +212,11 @@ export default function TaxonomyTree({ sections }: { sections: TaxonomyTreeSecti
     <List className="mt-0 mb-4">
       {sections.map((section) => (
         <TreeSection
-          key={section.category?.slug ?? section.title}
+          key={section.title}
           title={section.title}
           right={
-            section.category && (
-              <SectionCategoryLink
-                category={section.category}
-                bottleCount={section.bottleCount ?? 0}
-              />
+            section.bottleCount !== undefined && (
+              <SectionBottleCount bottleCount={section.bottleCount} />
             )
           }
           items={section.items}

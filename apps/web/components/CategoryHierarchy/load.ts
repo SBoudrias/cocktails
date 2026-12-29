@@ -1,6 +1,7 @@
-import type { Category, TaxonomyRef } from '@cocktails/data';
+import type { Category } from '@cocktails/data';
 import {
   getCategoryTaxonomies,
+  getCoveredCategories,
   getDirectChildCategories,
   getMappedCategories,
   getSiblingGroups,
@@ -34,59 +35,39 @@ export type CategoryWithCount = {
 };
 
 /** Everything the hierarchy card draws. */
-export type CategoryHierarchyData =
-  | {
-      kind: 'cover';
-      /** Taxonomies that cover this top-level spirit (e.g. Smuggler's Cove &
-       * Minimalist Tiki on Rum, Agave on Tequila/Mezcal). */
-      coveringTaxonomies: TaxonomyRef[];
-    }
-  | {
-      kind: 'tree';
-      category: Category;
-      /** Bottles the category classifies, its child categories included. */
-      bottleCount: number;
-      /** The ancestor trails above the category, one per parent path. */
-      chains: Category[][];
-      /** The direct subcategories, in taxonomy node order (alpha fallback), with their counts. */
-      children: CategoryWithCount[];
-      /** Sibling counts per parent whose children substitute for each other. */
-      siblingGroups: {
-        parent: Category;
-        siblingCount: number;
-        /** The taxonomy whose page lists the siblings, set when the parent is
-         * the top-level spirit (a taxonomy cover, not a class of its own). */
-        taxonomy?: TaxonomyRef;
-      }[];
-      taxonomies: TaxonomyRef[];
-      mappings: Awaited<ReturnType<typeof getMappedCategories>>;
-    };
+export type CategoryHierarchyData = {
+  category: Category;
+  /** Bottles the category classifies, its child categories included. */
+  bottleCount: number;
+  /** The ancestor trails above the category, one per parent path. */
+  chains: Category[][];
+  /** The direct subcategories, in taxonomy node order (alpha fallback), with their counts. */
+  children: CategoryWithCount[];
+  /** Sibling counts per parent whose children substitute for each other. */
+  siblingGroups: { parent: Category; siblingCount: number }[];
+  /** The taxonomies the category belongs to, each linking to its cover's
+   * page, where the taxonomy's tree is drawn. */
+  taxonomies: { slug: string; name: string; cover: Category }[];
+  mappings: Awaited<ReturnType<typeof getMappedCategories>>;
+};
 
 /**
  * What the hierarchy card needs, loaded by the page: a category's lineage in
  * the category tree, the taxonomies it belongs to and what the other
  * taxonomies call it. Undefined when the category sits alone — no parents, no
  * children, no siblings, no taxonomy and no mapping — the page then draws no
- * card at all.
+ * card at all; and undefined on a cover category (Rum, Tequila, Mezcal, Gin,
+ * Whiskey…), whose page draws the taxonomies covering it, tree and all, in
+ * place of the card.
  */
 export async function getCategoryHierarchy(
   category: Category,
   bottleCount: number,
 ): Promise<CategoryHierarchyData | undefined> {
   const allTaxonomies = await getTaxonomies();
-  const coveringTaxonomies: TaxonomyRef[] = allTaxonomies
-    .filter((taxonomy) => taxonomy.covers?.includes(category.name))
-    .map(({ name, slug }) => ({ name, slug }))
-    .toSorted((a, b) => a.name.localeCompare(b.name));
 
-  // A top-level spirit covered by one or more taxonomies (Rum, Tequila,
-  // Mezcal, Gin, Whiskey) renders as a simple "Taxonomy systems" list rather
-  // than a hierarchy tree, so skip the child/sibling/mapping queries.
-  if (coveringTaxonomies.length > 0) {
-    return {
-      kind: 'cover',
-      coveringTaxonomies,
-    };
+  if (allTaxonomies.some((taxonomy) => taxonomy.covers?.includes(category.name))) {
+    return undefined;
   }
 
   const [childCategories, rawSiblingGroups, taxonomies, mappings] = await Promise.all([
@@ -97,12 +78,25 @@ export async function getCategoryHierarchy(
   ]);
 
   const chains = ancestorChains(category);
+  const ancestors = new Set(chains.flat().map(({ slug }) => slug));
+  const taxonomyLinks = await Promise.all(
+    taxonomies.map(async (taxonomy) => {
+      const found = allTaxonomies.find((candidate) => candidate.slug === taxonomy.slug);
+      const covers = found ? await getCoveredCategories(found) : [];
+      return {
+        ...taxonomy,
+        // The covered category the taxonomy files this one under: the page
+        // whose tree lists it. A taxonomy of one spirit has a single cover.
+        cover: covers.find((cover) => ancestors.has(cover.slug)) ?? covers[0] ?? category,
+      };
+    }),
+  );
   const siblingGroups = rawSiblingGroups.flatMap(({ parent, siblings }) => {
     // A category one level deep in the hierarchy has the top-level spirit
-    // (Rum, Gin…) as its parent: that page is the "Taxonomy systems" cover
-    // card, so the box points at the taxonomy page instead. A cover can hold
-    // several taxonomies, so pick the one that classifies this category and
-    // count the siblings it lists there.
+    // (Rum, Gin…) as its parent, whose page draws the taxonomy's tree: the
+    // box links there and counts the siblings that taxonomy lists, not the
+    // loose categories beside them. A cover can hold several taxonomies, so
+    // pick the one that classifies this category.
     const taxonomy = allTaxonomies.find(
       (candidate) =>
         candidate.covers?.includes(parent.name) &&
@@ -114,7 +108,7 @@ export async function getCategoryHierarchy(
     const taxonomySiblings = siblings.filter(({ slug }) => nodeSlugs.has(slug));
     return taxonomySiblings.length === 0
       ? []
-      : [{ parent, siblingCount: taxonomySiblings.length, taxonomy }];
+      : [{ parent, siblingCount: taxonomySiblings.length }];
   });
 
   if (
@@ -154,13 +148,12 @@ export async function getCategoryHierarchy(
     .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
 
   return {
-    kind: 'tree',
     category,
     bottleCount,
     chains,
     children,
     siblingGroups,
-    taxonomies,
+    taxonomies: taxonomyLinks,
     mappings,
   };
 }

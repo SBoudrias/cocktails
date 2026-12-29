@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Fortified & aromatized wines",
-  "description": "A working shelf, not one appellation: the three fortified wine appellations a bar keeps — Jerez, Porto (Douro) and Madeira — beside the aromatized wines of Regulation (EU) 251/2014 (vermouth, quinquina) and the mistelles (pineau, pommeau), which are not fortified wine in EU law. Each branch carries its own authority’s classes — the Consejo Regulador’s for sherry, the IVDP’s for port, IVBAM’s for madeira — and the vermouth styles are trade words, not law.",
+  "description": "Each branch carries its own authority’s classes — the Consejo Regulador’s for sherry, the IVDP’s for port, IVBAM’s for madeira — and the vermouth styles are trade words, not law.",
   "refs": [
     {
       "type": "website",

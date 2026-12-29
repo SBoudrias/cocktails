@@ -1,17 +1,24 @@
 import type { RootIngredient, Taxonomy } from '@cocktails/data';
+import { getCoveredCategories } from '@cocktails/data/categories';
+import type * as CategoriesModule from '@cocktails/data/categories';
 import { getIngredientsForTaxonomy } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getTaxonomyListUrl, getTaxonomyUrl } from '#/modules/url';
+import { getCategoryUrl, getTaxonomyListUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
-import { bottle } from '#/testing/mockIngredient';
+import { bottle, category } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
 import TaxonomyListPage from './page';
 
 vi.mock('@cocktails/data/taxonomies', () => ({
   getTaxonomies: vi.fn(),
+}));
+
+vi.mock('@cocktails/data/categories', async (importOriginal) => ({
+  ...(await importOriginal<typeof CategoriesModule>()),
+  getCoveredCategories: vi.fn(),
 }));
 
 vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
@@ -21,6 +28,18 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
 
 const jamaicanRum = bottle('Test Jamaican Rum');
 const demeraraRum = bottle('Test Demerara Rum');
+
+// The cover categories the rows group under: the taxonomy file names them,
+// the loader resolves them.
+const rum = category('Rum');
+const tequila = category('Tequila');
+const mezcal = category('Mezcal');
+const coversByTaxonomy = new Map([
+  ['test-minimalist-tiki', [rum]],
+  ['test-smugglers-cove', [rum]],
+  ['test-agave', [tequila, mezcal]],
+  ['test-unused-taxonomy', [rum]],
+]);
 
 // Covers both Tequila and Mezcal, so its row shows under each.
 const agave: Taxonomy = {
@@ -87,6 +106,9 @@ beforeEach(() => {
   vi.mocked(getIngredientsForTaxonomy).mockImplementation(
     async (taxonomy) => bottlesByTaxonomy.get(taxonomy.slug) ?? [],
   );
+  vi.mocked(getCoveredCategories).mockImplementation(
+    async (taxonomy) => coversByTaxonomy.get(taxonomy.slug) ?? [],
+  );
 });
 
 /** A taxonomy's row, looked up by the name its row opens with. */
@@ -97,24 +119,24 @@ describe('TaxonomyListPage', () => {
   it('groups the rows under the spirits the taxonomies cover', async () => {
     await setupApp(await TaxonomyListPage());
 
-    const rum = screen.getByRole('group', { name: 'Rum' });
+    const rumGroup = screen.getByRole('group', { name: 'Rum' });
     for (const taxonomy of testTaxonomies.filter((taxonomy) => taxonomy !== agave)) {
-      expect(rowOf(rum, taxonomy)).toHaveAttribute('href', getTaxonomyUrl(taxonomy));
+      // Each row points at the cover page, which draws the taxonomy's tree.
+      expect(rowOf(rumGroup, taxonomy)).toHaveAttribute('href', getCategoryUrl(rum));
     }
     // Agave covers Tequila and Mezcal, not Rum.
     expect(
-      within(rum).queryByRole('link', { name: /test agave/i }),
+      within(rumGroup).queryByRole('link', { name: /test agave/i }),
     ).not.toBeInTheDocument();
   });
 
-  it('lists a taxonomy under every spirit it covers', async () => {
+  it('lists a taxonomy under every spirit it covers, each row at its cover', async () => {
     await setupApp(await TaxonomyListPage());
 
-    for (const cover of agave.covers ?? []) {
-      expect(rowOf(screen.getByRole('group', { name: cover }), agave)).toHaveAttribute(
-        'href',
-        getTaxonomyUrl(agave),
-      );
+    for (const cover of [tequila, mezcal]) {
+      expect(
+        rowOf(screen.getByRole('group', { name: cover.name }), agave),
+      ).toHaveAttribute('href', getCategoryUrl(cover));
     }
   });
 
@@ -147,7 +169,8 @@ describe('TaxonomyListPage', () => {
     });
 
     // Sorted by name, each taxonomy named once: Agave covers two spirits
-    // (two rows on the page) but is one list entry.
+    // (two rows on the page) but is one list entry, pointing at the first
+    // cover page, where its tree is drawn.
     expect(page['mainEntity']).toEqual({
       '@type': 'ItemList',
       numberOfItems: testTaxonomies.length,
@@ -156,7 +179,7 @@ describe('TaxonomyListPage', () => {
           '@type': 'ListItem',
           position: 1,
           name: agave.name,
-          url: `https://indexoti.ca${getTaxonomyUrl(agave)}`,
+          url: `https://indexoti.ca${getCategoryUrl(tequila)}`,
         },
         ...testTaxonomies
           .filter((taxonomy) => taxonomy !== agave)
@@ -165,7 +188,7 @@ describe('TaxonomyListPage', () => {
             '@type': 'ListItem',
             position: index + 2,
             name: taxonomy.name,
-            url: `https://indexoti.ca${getTaxonomyUrl(taxonomy)}`,
+            url: `https://indexoti.ca${getCategoryUrl(rum)}`,
           })),
       ],
     });

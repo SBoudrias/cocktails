@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Amaro",
-  "description": "Amaro is the Italian family of bittersweet herbal liqueurs, poured as digestifs and increasingly built into cocktails, with the bitter apéritifs drunk before dinner as its lighter branch. This guide splits the shelf into flavour families after Amaro Aficionado's tasting groups — a practical tasting shelf, not a standard or a legal class — and each family substitutes within itself: light for light, fernet for fernet, rabarbaro for rabarbaro.",
+  "description": "The classes follow Amaro Aficionado's tasting groups — a practical tasting shelf, not a standard or a legal class — and each family substitutes within itself: light for light, fernet for fernet, rabarbaro for rabarbaro.",
   "refs": [
     {
       "type": "website",

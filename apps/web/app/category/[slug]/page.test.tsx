@@ -3,6 +3,7 @@ import {
   getCategory,
   getCategoryTaxonomies,
   getCategoryTaxonomy,
+  getCoveredCategories,
   getDirectChildCategories,
   getMappedCategories,
   getSiblingGroups,
@@ -12,6 +13,7 @@ import {
   getCategoryBottleCounts,
   getIngredientRecipeCounts,
   getIngredientsForCategory,
+  getTaxonomyNodeCounts,
 } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
@@ -22,12 +24,7 @@ import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import {
-  getCategoryEditUrl,
-  getCategoryUrl,
-  getIngredientUrl,
-  getTaxonomyUrl,
-} from '#/modules/url';
+import { getCategoryEditUrl, getCategoryUrl, getIngredientUrl } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
@@ -45,6 +42,7 @@ vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   getCategory: vi.fn(),
   getCategoryTaxonomies: vi.fn(),
   getCategoryTaxonomy: vi.fn(),
+  getCoveredCategories: vi.fn(),
   getDirectChildCategories: vi.fn(),
   getMappedCategories: vi.fn(),
   getSiblingGroups: vi.fn(),
@@ -54,6 +52,7 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   getCategoryBottleCounts: vi.fn(),
   getIngredientsForCategory: vi.fn(),
   getIngredientRecipeCounts: vi.fn(),
+  getTaxonomyNodeCounts: vi.fn(),
 }));
 vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
@@ -142,6 +141,107 @@ const longParenthesisedCategory = category(
   { parents: [parentCategory] },
 );
 
+/**
+ * A taxonomy cover (the Rum shape): the top-level spirit whose page draws the
+ * taxonomies covering it. Two taxonomies classify it — the Smuggler's Cove
+ * and Minimalist Tiki shape — each with its own caption, its own tree and its
+ * own sources; a third covers a second spirit too (the Agave shape), its tree
+ * splitting by cover.
+ */
+const coverRum = category('Test cover rum', {
+  description: 'Test cover rum description',
+});
+const coverMolasses = category('Test cover molasses rums', { parents: [coverRum] });
+const coverAged = category('Test cover aged rum', { parents: [coverMolasses] });
+const coverFreshCane = category('Test cover fresh cane rums', { parents: [coverRum] });
+const coverAgricole = category('Test cover agricole', { parents: [coverFreshCane] });
+const coverAncestral = category('Test cover ancestral', { parents: [coverMolasses] });
+const coverWhiskey = category('Test cover whiskey');
+const coverBourbon = category('Test cover bourbon', { parents: [coverWhiskey] });
+
+const coverTaxonomy = {
+  name: "Test Smuggler's Cove",
+  slug: 'test-smugglers-cove',
+  description: 'Test Smuggler caption: rum by the form of the cane.',
+  covers: [coverRum.name],
+  refs: [],
+  nodes: [
+    {
+      name: coverMolasses.name,
+      slug: coverMolasses.slug,
+      categoryType: 'spirit' as const,
+      parents: [coverRum.name],
+    },
+    {
+      name: coverAged.name,
+      slug: coverAged.slug,
+      categoryType: 'spirit' as const,
+      parents: [coverMolasses.name],
+    },
+    {
+      name: coverFreshCane.name,
+      slug: coverFreshCane.slug,
+      categoryType: 'spirit' as const,
+      parents: [coverRum.name],
+    },
+  ],
+};
+const tikiTaxonomy = {
+  name: 'Test Minimalist Tiki',
+  slug: 'test-minimalist-tiki',
+  description: 'Test Tiki caption: rum by flavour profile.',
+  covers: [coverRum.name],
+  refs: [
+    {
+      type: 'website' as const,
+      name: 'Test tiki article',
+      url: 'https://example.com/tiki',
+    },
+  ],
+  nodes: [
+    {
+      name: coverAgricole.name,
+      slug: coverAgricole.slug,
+      categoryType: 'spirit' as const,
+      parents: [coverRum.name],
+    },
+  ],
+};
+const agaveTaxonomy = {
+  name: 'Test Agave',
+  slug: 'test-agave',
+  description: 'Test agave caption.',
+  covers: [coverRum.name, coverWhiskey.name],
+  refs: [],
+  nodes: [
+    {
+      name: coverAncestral.name,
+      slug: coverAncestral.slug,
+      categoryType: 'spirit' as const,
+      parents: [coverRum.name],
+    },
+    {
+      name: coverBourbon.name,
+      slug: coverBourbon.slug,
+      categoryType: 'spirit' as const,
+      parents: [coverWhiskey.name],
+    },
+  ],
+};
+
+const guideCategoriesBySlug = new Map(
+  [
+    coverRum,
+    coverMolasses,
+    coverAged,
+    coverFreshCane,
+    coverAgricole,
+    coverAncestral,
+    coverWhiskey,
+    coverBourbon,
+  ].map((entry) => [entry.slug, entry] as const),
+);
+
 const categoriesBySlug = new Map([
   [testCategory.slug, testCategory],
   [bigCategory.slug, bigCategory],
@@ -149,6 +249,7 @@ const categoriesBySlug = new Map([
   [deepLeafGin.slug, deepLeafGin],
   [longNamedCategory.slug, longNamedCategory],
   [longParenthesisedCategory.slug, longParenthesisedCategory],
+  ...guideCategoriesBySlug,
 ]);
 
 vi.mocked(getCategory).mockImplementation(async (slug) => {
@@ -204,11 +305,13 @@ beforeEach(() => {
   vi.mocked(getDirectChildCategories).mockResolvedValue([]);
   vi.mocked(getSiblingGroups).mockResolvedValue([]);
   vi.mocked(getCategoryTaxonomies).mockResolvedValue([]);
+  vi.mocked(getCoveredCategories).mockResolvedValue([]);
   vi.mocked(getMappedCategories).mockResolvedValue([]);
   vi.mocked(getIngredientsForCategory).mockResolvedValue(testMembers);
   vi.mocked(getRecipeByCategory).mockResolvedValue(testRecipes);
   vi.mocked(getCategoryTaxonomy).mockResolvedValue(undefined);
   vi.mocked(getCategoryBottleCounts).mockResolvedValue(new Map());
+  vi.mocked(getTaxonomyNodeCounts).mockResolvedValue(new Map());
   vi.mocked(getTaxonomies).mockResolvedValue([]);
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
 });
@@ -564,20 +667,36 @@ describe('CategoryPage', () => {
       ]);
     });
 
-    it('links every taxonomy the category belongs to', async () => {
-      const taxonomies = [
-        { name: 'Test taxonomy', slug: 'test-taxonomy' },
-        { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
-      ];
-      vi.mocked(getCategoryTaxonomies).mockResolvedValue(taxonomies);
+    it('links every taxonomy the category belongs to, each at the cover page drawing its tree', async () => {
+      const taxonomy = {
+        name: 'Test taxonomy',
+        slug: 'test-taxonomy',
+        covers: [rootGin.name],
+        nodes: [],
+        refs: [],
+      };
+      const otherTaxonomy = {
+        name: 'Test Minimalist Tiki',
+        slug: 'test-minimalist-tiki',
+        covers: [rootGin.name],
+        nodes: [],
+        refs: [],
+      };
+      vi.mocked(getTaxonomies).mockResolvedValue([taxonomy, otherTaxonomy]);
+      vi.mocked(getCategoryTaxonomies).mockResolvedValue([
+        { name: taxonomy.name, slug: taxonomy.slug },
+        { name: otherTaxonomy.name, slug: otherTaxonomy.slug },
+      ]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([rootGin]);
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      for (const taxonomy of taxonomies) {
-        expect(
-          within(hierarchyGroup()).getByRole('link', { name: taxonomy.name }),
-        ).toHaveAttribute('href', getTaxonomyUrl(taxonomy));
-      }
+      expect(
+        within(hierarchyGroup()).getByRole('link', { name: taxonomy.name }),
+      ).toHaveAttribute('href', getCategoryUrl(rootGin));
+      expect(
+        within(hierarchyGroup()).getByRole('link', { name: otherTaxonomy.name }),
+      ).toHaveAttribute('href', getCategoryUrl(rootGin));
     });
 
     it('links no taxonomy for a loose category', async () => {
@@ -691,51 +810,95 @@ describe('CategoryPage', () => {
       ).not.toBeInTheDocument();
     });
 
-    it('renders a simple "Taxonomy systems" list card with no hierarchy furniture on a taxonomy cover category', async () => {
-      const scTaxonomy = {
-        name: "Test Smuggler's Cove",
-        slug: 'test-smugglers-cove',
-        covers: [bigCategory.name],
-        nodes: [],
-        refs: [],
-      };
-      const mtTaxonomy = {
-        name: 'Test Minimalist Tiki',
-        slug: 'test-minimalist-tiki',
-        covers: [bigCategory.name],
-        nodes: [],
-        refs: [],
-      };
-      vi.mocked(getTaxonomies).mockResolvedValue([scTaxonomy, mtTaxonomy]);
+    it('draws the taxonomy covering a cover category in place of the hierarchy card', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy]);
       vi.mocked(getCategoryTaxonomies).mockResolvedValue([
-        { name: mtTaxonomy.name, slug: mtTaxonomy.slug },
-        { name: scTaxonomy.name, slug: scTaxonomy.slug },
+        { name: coverTaxonomy.name, slug: coverTaxonomy.slug },
       ]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
       vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
 
-      await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
+      await setupApp(await getCategoryPage(coverRum.slug));
 
-      const card = screen.getByRole('group', { name: 'Taxonomy systems' });
-      expect(card).toHaveAttribute('data-slot', 'card');
-      expect(within(card).getByRole('link', { name: mtTaxonomy.name })).toHaveAttribute(
-        'href',
-        getTaxonomyUrl(mtTaxonomy),
-      );
-      expect(within(card).getByRole('link', { name: scTaxonomy.name })).toHaveAttribute(
-        'href',
-        getTaxonomyUrl(scTaxonomy),
-      );
+      // The guide's caption names the classification and says where it comes
+      // from: the page has no title of its own to name it.
+      expect(screen.getByText(coverTaxonomy.description)).toBeInTheDocument();
+      expect(screen.getByText(coverTaxonomy.name)).toBeInTheDocument();
 
-      // Plain list only: no Hierarchy card, no active-category button, no
-      // breadcrumbs, no subcategories, and no duplicate taxonomy links.
-      expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
-      expect(within(card).queryByRole('button')).not.toBeInTheDocument();
+      // Its tree, sectioned under the cover itself with its bottle count, its
+      // rows at their category pages.
+      const section = screen.getByRole('group', { name: coverRum.name });
+      expect(section).toHaveTextContent('Test cover molasses rums');
       expect(
-        within(card).queryByRole('list', { name: `${bigCategory.name} subcategories` }),
+        within(section).getByRole('link', { name: /Test cover aged rum/ }),
+      ).toHaveAttribute('href', getCategoryUrl(coverAged));
+      expect(section).toHaveTextContent('Test cover fresh cane rums');
+
+      // No hierarchy card, no cover list: the tree is the classification.
+      expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: 'Taxonomy systems' }),
       ).not.toBeInTheDocument();
-      expect(within(card).getAllByRole('link', { name: scTaxonomy.name })).toHaveLength(
-        1,
+      // The section header names the page it is on: no link back to itself.
+      expect(
+        within(section).queryByRole('link', { name: coverRum.name }),
+      ).not.toBeInTheDocument();
+    });
+
+    it('switches between the two classifications covering the spirit', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
+      vi.mocked(getCategoryTaxonomies).mockResolvedValue([
+        { name: tikiTaxonomy.name, slug: tikiTaxonomy.slug },
+        { name: coverTaxonomy.name, slug: coverTaxonomy.slug },
+      ]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
+
+      const { user } = await setupApp(await getCategoryPage(coverRum.slug));
+
+      // The fuller classification leads, its caption and tree shown; the
+      // other one is in the page but out of the accessibility tree.
+      const switcher = screen.getByRole('radiogroup', {
+        name: 'Classified two ways',
+      });
+      expect(within(switcher).getAllByRole('radio')).toHaveLength(2);
+      expect(screen.getByText(coverTaxonomy.description)).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: /Test cover molasses rums/ }),
+      ).toBeInTheDocument();
+      expect(
+        screen.queryByRole('link', { name: /Test cover agricole/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByText(tikiTaxonomy.description)).not.toBeVisible();
+
+      await user.click(screen.getByRole('radio', { name: tikiTaxonomy.name }));
+
+      expect(screen.getByText(tikiTaxonomy.description)).toBeVisible();
+      expect(screen.getByRole('link', { name: /Test cover agricole/ })).toHaveAttribute(
+        'href',
+        getCategoryUrl(coverAgricole),
       );
+      expect(screen.queryByText(coverTaxonomy.description)).not.toBeVisible();
+      // Each guide carries its own sources.
+      expect(
+        screen.getByRole('link', { name: 'https://example.com/tiki' }),
+      ).toBeInTheDocument();
+    });
+
+    it('draws only the section its own cover roots of a taxonomy spanning two covers', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([agaveTaxonomy]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum, coverWhiskey]);
+
+      await setupApp(await getCategoryPage(coverRum.slug));
+
+      const section = screen.getByRole('group', { name: coverRum.name });
+      expect(
+        within(section).getByRole('link', { name: /Test cover ancestral/ }),
+      ).toHaveAttribute('href', getCategoryUrl(coverAncestral));
+      expect(
+        screen.queryByRole('link', { name: /Test cover bourbon/ }),
+      ).not.toBeInTheDocument();
+      // One guide: no switch to make.
+      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
     });
 
     it('chips what the other taxonomy calls the category using singular/plural equivalent labels in source order', async () => {
@@ -825,12 +988,11 @@ describe('CategoryPage', () => {
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
 
-    it('links to the taxonomy page and counts only its siblings when the parent is the top-level spirit', async () => {
-      // One level deep, the parent is the spirit root (Rum, Gin…), whose page is
-      // the "Taxonomy systems" cover card: the siblings are listed on the
-      // taxonomy's own page, so the box points there. The cover holds two
-      // taxonomies and a loose category: only the taxonomy the box links to is
-      // counted.
+    it('links to the cover page and counts only its siblings when the parent is the top-level spirit', async () => {
+      // One level deep, the parent is the spirit root (Rum, Gin…): its page
+      // draws the taxonomy covering it, so the box points there and counts the
+      // siblings that taxonomy lists. The cover holds two taxonomies and a
+      // loose category: only the taxonomy the box links to is counted.
       const taxonomySibling = category('Test taxonomy sibling gin');
       const otherTaxonomySibling = category('Test other taxonomy sibling gin');
       const looseSibling = category('Test loose sibling gin');
@@ -872,7 +1034,7 @@ describe('CategoryPage', () => {
 
       // The taxonomy's own sibling only, not the cover's three children.
       const box = within(hierarchy).getByRole('link', { name: '1 nearby style' });
-      expect(box).toHaveAttribute('href', getTaxonomyUrl(taxonomyRef));
+      expect(box).toHaveAttribute('href', getCategoryUrl(rootGin));
     });
 
     it('names each parent when a multi-parent category has multiple sibling groups', async () => {
@@ -1333,6 +1495,41 @@ describe('CategoryPage', () => {
         })),
       });
       expect(linkedHrefs).toEqual(testMembers.map((member) => getIngredientUrl(member)));
+    });
+
+    it('emits the styles a cover page draws as its ItemList, in the order the trees render them', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
+
+      await setupApp(await getCategoryPage(coverRum.slug));
+
+      // One CollectionPage for the page — the taxonomy's own list is its
+      // mainEntity, not a second node competing with the cover's.
+      const jsonLd = getJsonLdDocument('CollectionPage');
+      expect(jsonLd).toMatchObject({
+        name: coverRum.name,
+        url: `https://indexoti.ca${getCategoryUrl(coverRum)}`,
+        description: coverRum.description,
+      });
+
+      // Depth-first through the fuller guide's tree first (the box before the
+      // subcategories hanging off its branch), then the other guide's: the
+      // page draws both.
+      const styles = [coverMolasses, coverAged, coverFreshCane, coverAgricole];
+      expect(jsonLd.mainEntity).toEqual({
+        '@type': 'ItemList',
+        numberOfItems: styles.length,
+        itemListElement: styles.map((style, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: style.name,
+          url: `https://indexoti.ca${getCategoryUrl(style)}`,
+        })),
+      });
+      expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
+        'CollectionPage',
+        'BreadcrumbList',
+      ]);
     });
 
     it('emits a BreadcrumbList from the home page to the category', async () => {

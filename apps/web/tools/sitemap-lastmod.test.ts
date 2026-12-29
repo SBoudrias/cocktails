@@ -81,7 +81,7 @@ describe('buildSitemapLastmod', () => {
     expect(lastmod('/list/bars/smugglers-cove')).toBe('2024-01-04T00:00:00+00:00');
   });
 
-  it('dates a taxonomy page and the category pages of its nodes', () => {
+  it('dates a taxonomy’s cover and node category pages, and no taxonomy page', () => {
     const lastmod = buildSitemapLastmod(
       new Map([
         [
@@ -89,14 +89,26 @@ describe('buildSitemapLastmod', () => {
           '2024-03-05T00:00:00+00:00',
         ],
       ]),
-      new Map([['minimalist-tiki', ['jamaican-rum-moderately-aged', 'blanco-rum']]]),
+      new Map([
+        [
+          'minimalist-tiki',
+          [
+            '/category/rum',
+            '/category/jamaican-rum-moderately-aged',
+            '/category/blanco-rum',
+          ],
+        ],
+      ]),
     );
 
-    expect(lastmod('/taxonomy/minimalist-tiki')).toBe('2024-03-05T00:00:00+00:00');
+    expect(lastmod('/category/rum')).toBe('2024-03-05T00:00:00+00:00');
     expect(lastmod('/category/jamaican-rum-moderately-aged')).toBe(
       '2024-03-05T00:00:00+00:00',
     );
     expect(lastmod('/category/blanco-rum')).toBe('2024-03-05T00:00:00+00:00');
+    expect(lastmod('/taxonomy/minimalist-tiki')).toBe('2024-03-05T00:00:00+00:00');
+    // The only date in the log, so the newest: the deleted route gets it by
+    // the fallback rather than by a mapping of its own.
   });
 
   it('falls back to the newest date for a page with no data file of its own', () => {

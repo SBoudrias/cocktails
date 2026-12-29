@@ -1,4 +1,4 @@
-import type { Category, TaxonomyRef } from '@cocktails/data';
+import type { Category } from '@cocktails/data';
 import { cn } from 'cn';
 import { BookOpen, ChevronRight } from 'lucide-react';
 import Link from 'next/link';
@@ -9,7 +9,7 @@ import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
 import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { Card } from '#/components/ui/card';
 import { Chip } from '#/components/ui/chip';
-import { getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
+import { getCategoryUrl } from '#/modules/url';
 import type { CategoryHierarchyData, CategoryWithCount } from './load';
 
 /** "1 bottle", "3 bottles": a bottle count with its unit. */
@@ -123,8 +123,13 @@ function PillSection({ label, categories }: { label: string; categories: Categor
   );
 }
 
-/** The taxonomies the category belongs to, each a jade link to its page. */
-function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
+/** The taxonomies the category belongs to, each a jade link to its cover's
+ * page, where the taxonomy's tree is drawn. */
+function TaxonomyLinks({
+  taxonomies,
+}: {
+  taxonomies: CategoryHierarchyData['taxonomies'];
+}) {
   if (taxonomies.length === 0) return null;
 
   return (
@@ -132,7 +137,7 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
       {taxonomies.map((taxonomy) => (
         <Link
           key={taxonomy.slug}
-          href={getTaxonomyUrl(taxonomy)}
+          href={getCategoryUrl(taxonomy.cover)}
           className="inline-flex max-w-full min-w-0 items-center gap-1 text-xs font-medium wrap-anywhere text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
@@ -147,27 +152,22 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
 /**
  * Sibling categories folded into one dashed box at the same level as the
  * current category: "N nearby styles" (with the parent named when a
- * multi-parent category has more than one sibling group), linking to where
- * the siblings are listed — the parent category page, or the taxonomy page
- * when the parent is the top-level spirit (whose page is the "Taxonomy
- * systems" cover card, one level deep).
+ * multi-parent category has more than one sibling group), linking to the
+ * parent category page, where the siblings are listed — the cover page
+ * itself when the parent is the top-level spirit, its tree holding them.
  */
 function SiblingBox({
   parent,
-  taxonomy,
   siblingCount,
   showParentName,
 }: {
   parent: Category;
-  /** Set when the parent is the top-level spirit: the siblings are listed on
-   * the taxonomy's page, not on the cover card the spirit's page renders. */
-  taxonomy?: TaxonomyRef;
   siblingCount: number;
   showParentName: boolean;
 }) {
   return (
     <Link
-      href={taxonomy ? getTaxonomyUrl(taxonomy) : getCategoryUrl(parent)}
+      href={getCategoryUrl(parent)}
       className="flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs wrap-anywhere text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="min-w-0 wrap-anywhere">
@@ -184,54 +184,8 @@ function SiblingBox({
   );
 }
 
-/** Plain card listing the taxonomy systems covering a top-level spirit. */
-function CoverTaxonomyCard({
-  coveringTaxonomies,
-}: {
-  coveringTaxonomies: TaxonomyRef[];
-}) {
-  const titleId = useId();
-
-  return (
-    <Card m={1} role="group" aria-labelledby={titleId} className="py-3">
-      <div className="mx-4 border-b py-2.5">
-        <span
-          id={titleId}
-          className="text-xs font-medium tracking-wider text-muted-foreground uppercase"
-        >
-          Taxonomy systems
-        </span>
-      </div>
-      <ul className="mx-4 divide-y divide-border/60 pt-1">
-        {coveringTaxonomies.map((taxonomy) => (
-          <li key={taxonomy.slug}>
-            <Link
-              href={getTaxonomyUrl(taxonomy)}
-              className="-mx-2 flex items-center gap-2.5 rounded-md px-2 py-2.5 text-sm text-foreground transition-colors outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
-            >
-              <BookOpen
-                className="size-4 shrink-0 text-(--primary-light)"
-                aria-hidden="true"
-              />
-              <span className="min-w-0 flex-1 wrap-anywhere">{taxonomy.name}</span>
-              <ChevronRight
-                className="size-4 shrink-0 text-muted-foreground"
-                aria-hidden="true"
-              />
-            </Link>
-          </li>
-        ))}
-      </ul>
-    </Card>
-  );
-}
-
 /** Hierarchy tree card for non-cover categories. */
-function TreeHierarchyCard({
-  data,
-}: {
-  data: Extract<CategoryHierarchyData, { kind: 'tree' }>;
-}) {
+function TreeHierarchyCard({ data }: { data: CategoryHierarchyData }) {
   const { category, bottleCount, chains, children, siblingGroups, taxonomies, mappings } =
     data;
 
@@ -277,15 +231,10 @@ function TreeHierarchyCard({
     </>
   );
 
-  const siblingBox = ({
-    parent,
-    siblingCount,
-    taxonomy,
-  }: (typeof siblingGroups)[number]) => (
+  const siblingBox = ({ parent, siblingCount }: (typeof siblingGroups)[number]) => (
     <SiblingBox
       key={parent.slug}
       parent={parent}
-      taxonomy={taxonomy}
       siblingCount={siblingCount}
       showParentName={siblingGroups.length > 1}
     />
@@ -365,21 +314,15 @@ function TreeHierarchyCard({
  * glass `<Card>` visually separating classification from the `.surface`
  * bottle and recipe lists below.
  *
- * On top-level spirit covers (like Rum, Tequila, Mezcal, Gin, Whiskey), this
- * renders as a simple "Taxonomy systems" list of the taxonomies applied to
- * that spirit (no hierarchy tree furniture). On all other categories, it
- * draws the hierarchy in node boxes: the ancestor path nested one hairline
+ * It draws the hierarchy in node boxes: the ancestor path nested one hairline
  * rail generation per level down to the highlighted current category box with
  * its bottle count (opening the bottle drawer when populated), every direct
  * subcategory on a rail below it with its bottle-count pill, the sibling
  * categories folded into one dashed box beside the current category, and
- * cross-taxonomy equivalent pills.
+ * cross-taxonomy equivalent pills. Top-level spirit covers (Rum, Tequila,
+ * Mezcal, Gin, Whiskey) draw no card at all: their page draws the taxonomies
+ * covering them instead.
  */
 export default function CategoryHierarchy({ data }: { data: CategoryHierarchyData }) {
-  return match(data)
-    .with({ kind: 'cover' }, ({ coveringTaxonomies }) => (
-      <CoverTaxonomyCard coveringTaxonomies={coveringTaxonomies} />
-    ))
-    .with({ kind: 'tree' }, (treeData) => <TreeHierarchyCard data={treeData} />)
-    .exhaustive();
+  return <TreeHierarchyCard data={data} />;
 }
