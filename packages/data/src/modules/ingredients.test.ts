@@ -366,25 +366,6 @@ const catalogueRecipes: Recipe[] = [
     attributions: [],
     refs: [],
   },
-  {
-    name: 'White Jamaica Gold drink',
-    slug: 'white-jamaica-gold-drink',
-    preparation: 'stirred',
-    served_on: 'up',
-    glassware: 'coupe',
-    ingredients: [
-      {
-        ...wholeMilk,
-        name: 'White Jamaica Gold',
-        slug: 'white-jamaica-gold',
-        type: 'spirit',
-        quantity: { amount: 1, unit: 'oz' },
-      },
-    ],
-    source,
-    attributions: [],
-    refs: [],
-  },
 ];
 
 describe('getRecipesForIngredient', () => {
@@ -569,16 +550,19 @@ describe('getSubstitutesForIngredient', () => {
     // White Jamaica Light declares a narrow style (White rum (Jamaica), two
     // levels deep) and the broad class above it (White rum, one level deep).
     // Its neighbors fall in the three tiers: White Jamaica Gold shares the
-    // narrow style itself; White Trinidad Light is its sibling style — just
-    // as deep, but sharing only the broad class; White rum Mixed stands in
-    // the broad class alone, and is the most used of the three.
+    // narrow style itself (no recipe uses it yet); White Trinidad Light is
+    // its sibling style — just as deep, but sharing only the broad class, with
+    // one recipe; White rum Mixed stands in the broad class alone and is the
+    // most used, with two. The recipe count alone would order them the other
+    // way round, and the name would put the gold bottle second.
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'white-jamaica-light'),
     );
     const recipeCounts = await getIngredientRecipeCounts();
 
+    expect(recipeCounts.get('white-jamaica-gold') ?? 0).toBe(0);
     expect(recipeCounts.get('white-rum-mixed')).toBeGreaterThan(
-      recipeCounts.get('white-jamaica-gold') ?? 0,
+      recipeCounts.get('white-trinidad-light') ?? 0,
     );
     expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual([
       'white-jamaica-gold',

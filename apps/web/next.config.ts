@@ -10,6 +10,7 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   reactCompiler: true,
   typedRoutes: true,
+  turbopack: { root: '/Users/simon.boudrias' },
   experimental: {
     cpus: 8,
     staticGenerationMaxConcurrency: 4,
