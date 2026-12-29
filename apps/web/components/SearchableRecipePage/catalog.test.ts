@@ -51,7 +51,10 @@ describe('loadCatalog', () => {
     sharedJsonServer.use(
       http.get(sharedJsonUrl('/data/catalog.json'), () => HttpResponse.error()),
     );
-    await expect(loadCatalog()).rejects.toThrow(TypeError);
+    // Node's fetch rejects with "fetch failed" (a TypeError), happy-dom's
+    // with its own NetworkError naming the fetch: match the failure, not the
+    // error class, so the test reads the same in either environment.
+    await expect(loadCatalog()).rejects.toThrow(/fetch/i);
 
     sharedJsonServer.use(serveJson('/data/catalog.json', catalog));
     await expect(loadCatalog()).resolves.toEqual(catalog);
