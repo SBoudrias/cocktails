@@ -254,6 +254,7 @@
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
 
     "repo/no-conflict-markers": "error",
+    "repo/prefer-node-promises": "error",
     "tailwindcss/no-conflicting-classes": "error",
     "tailwindcss/no-unknown-classes": "error",
     "tailwindcss/no-dynamic-classes": "error",
