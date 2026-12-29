@@ -10,6 +10,20 @@ const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
 const TAP_SLOP_PX = 8;
 
 /**
+ * Dots share the rail's height evenly, so the group under the pointer is
+ * arithmetic on a fresh rect. Clamped and ignoring X like the native iOS
+ * index: past either end, or far left of the bar, the drag stays on the
+ * nearest dot. Undefined when the rail has no height to map onto.
+ */
+function indexAt(rail: HTMLElement, clientY: number, indexes: string[]) {
+  const { top, height } = rail.getBoundingClientRect();
+  if (height === 0) return undefined;
+
+  const position = Math.floor(((clientY - top) / height) * indexes.length);
+  return indexes[clamp(position, indexes.length - 1)];
+}
+
+/**
  * The floating index rail: a fixed strip of dots along the right edge of the
  * viewport, one per group — the native iOS A–Z bar's shape, with position
  * markers instead of letters (small enough never to crowd the row carets;
@@ -49,17 +63,9 @@ export default function IndexBar({
 
   if (indexes.length <= 1) return null;
 
-  // Dots share the rail's height evenly, so the group under the pointer is
-  // arithmetic on a fresh rect. Clamped and ignoring X like the native iOS
-  // index: past either end, or far left of the bar, the drag stays on the
-  // nearest dot. Pointermove fires many times per dot: only scroll when the
-  // group changes
+  // Pointermove fires many times per dot: only scroll when the group changes
   const scrubTo = (rail: HTMLElement, clientY: number) => {
-    const { top, height } = rail.getBoundingClientRect();
-    if (height === 0) return;
-
-    const position = Math.floor(((clientY - top) / height) * indexes.length);
-    const index = indexes[clamp(position, indexes.length - 1)];
+    const index = indexAt(rail, clientY, indexes);
     if (!index || index === dragIndexRef.current) return;
 
     dragIndexRef.current = index;
@@ -85,10 +91,7 @@ export default function IndexBar({
     if (start == null || dragIndexRef.current != null) return;
     if (Math.hypot(e.clientX - start.x, e.clientY - start.y) >= TAP_SLOP_PX) return;
 
-    const { top, height } = e.currentTarget.getBoundingClientRect();
-    if (height === 0) return;
-    const position = Math.floor(((e.clientY - top) / height) * indexes.length);
-    const index = indexes[clamp(position, indexes.length - 1)];
+    const index = indexAt(e.currentTarget, e.clientY, indexes);
     if (!index) return;
     setAnnouncement(index);
     onIndexSelect(index, { focus: false });
