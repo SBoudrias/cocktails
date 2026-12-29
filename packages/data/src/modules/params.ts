@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Source } from '../types/Source.ts';
-import { isChapterFolder } from './chapters';
 import { CATEGORY_ROOT, INGREDIENT_ROOT, RECIPE_ROOT } from './constants';
+import { walkRecipeFiles } from './recipe-files';
 import { getTaxonomyNodes } from './taxonomies';
 
 export async function getRecipePageParams(): Promise<
@@ -12,48 +12,13 @@ export async function getRecipePageParams(): Promise<
     recipe: string;
   }[]
 > {
-  const types = await fs.readdir(RECIPE_ROOT);
-  const nested = await Promise.all(
-    types.map(async (type) => {
-      const sourceSlugs = await fs.readdir(path.join(RECIPE_ROOT, type));
-      const perSource = await Promise.all(
-        sourceSlugs.map(async (sourceSlug) => {
-          const sourcePath = path.join(RECIPE_ROOT, type, sourceSlug);
-          const entries = await fs.readdir(sourcePath, { withFileTypes: true });
-          const perEntry = await Promise.all(
-            entries.map(async (entry) => {
-              if (entry.name === '_source.json') return [];
+  const recipeFiles = await walkRecipeFiles();
 
-              if (entry.isDirectory() && isChapterFolder(entry.name)) {
-                const chapterFiles = await fs.readdir(path.join(sourcePath, entry.name));
-                return chapterFiles
-                  .filter((filename) => filename.endsWith('.json'))
-                  .map((filename) => ({
-                    type: type as Source['type'],
-                    source: sourceSlug,
-                    recipe: path.basename(filename, '.json'),
-                  }));
-              }
-              if (entry.isFile() && entry.name.endsWith('.json')) {
-                return [
-                  {
-                    type: type as Source['type'],
-                    source: sourceSlug,
-                    recipe: path.basename(entry.name, '.json'),
-                  },
-                ];
-              }
-              return [];
-            }),
-          );
-          return perEntry.flat();
-        }),
-      );
-      return perSource.flat();
-    }),
-  );
-
-  return nested.flat();
+  return recipeFiles.map(({ sourceType, sourceSlug, recipeSlug }) => ({
+    type: sourceType,
+    source: sourceSlug,
+    recipe: recipeSlug,
+  }));
 }
 
 export async function getIngredientPageParams(): Promise<
