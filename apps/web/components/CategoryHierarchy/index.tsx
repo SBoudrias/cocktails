@@ -9,7 +9,7 @@ import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
 import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { Card } from '#/components/ui/card';
 import { Chip } from '#/components/ui/chip';
-import { getCategoryGuideUrl, getCategoryUrl } from '#/modules/url';
+import { getCategoryUrl } from '#/modules/url';
 import type { CategoryHierarchyData, CategoryWithCount } from './load';
 
 /** "1 bottle", "3 bottles": a bottle count with its unit. */
@@ -137,7 +137,7 @@ function TaxonomyLinks({
       {taxonomies.map((taxonomy) => (
         <Link
           key={taxonomy.slug}
-          href={getCategoryGuideUrl(taxonomy.cover, taxonomy)}
+          href={getCategoryUrl(taxonomy.cover, { guide: taxonomy })}
           className="inline-flex max-w-full min-w-0 items-center gap-1 text-xs font-medium wrap-anywhere text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />

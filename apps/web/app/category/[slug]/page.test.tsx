@@ -1,4 +1,3 @@
-import { format } from 'node:url';
 import type { Category, Recipe } from '@cocktails/data';
 import {
   getCategory,
@@ -26,12 +25,7 @@ import { createAgent } from '@ui-sdk/react/agent';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import {
-  getCategoryEditUrl,
-  getCategoryGuideUrl,
-  getCategoryUrl,
-  getIngredientUrl,
-} from '#/modules/url';
+import { getCategoryEditUrl, getCategoryUrl, getIngredientUrl } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
@@ -701,10 +695,10 @@ describe('CategoryPage', () => {
       // the guide the cover happens to open on.
       expect(
         within(hierarchyGroup()).getByRole('link', { name: taxonomy.name }),
-      ).toHaveAttribute('href', format(getCategoryGuideUrl(rootGin, taxonomy)));
+      ).toHaveAttribute('href', getCategoryUrl(rootGin, { guide: taxonomy }));
       expect(
         within(hierarchyGroup()).getByRole('link', { name: otherTaxonomy.name }),
-      ).toHaveAttribute('href', format(getCategoryGuideUrl(rootGin, otherTaxonomy)));
+      ).toHaveAttribute('href', getCategoryUrl(rootGin, { guide: otherTaxonomy }));
     });
 
     it('links no taxonomy for a loose category', async () => {
