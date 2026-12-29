@@ -150,101 +150,93 @@ export const ctx: DataContext = {
 /**
  * Collects every data index the checks need: youtube channels and sources,
  * author/bar entities (failing on credits with no entity file), categories
- * (with sentence-casing autofix), and ingredients.
+ * (with sentence-casing autofix), ingredients, the two review registries and
+ * the taxonomies. One function per phase; each writes its own slice of
+ * {@link ctx}.
  */
 export async function loadContext(): Promise<void> {
-  const {
-    categorySlugs,
-    canonicalNames,
-    categoryTypes,
-    youtubeChannelSlugs,
-    sourceSlugsByType,
-    authorEntitySlugs,
-    barEntitySlugs,
-    barLocationUsages,
-    categoryCanonicalNames,
-    allCategories,
-    ingredientFolders,
-    ingredientFiles,
-    ingredients,
-  } = ctx;
-
   logger.header('📦 Collecting category and ingredient data');
-  const [
-    youtubeEntries,
-    bookEntries,
-    podcastEntries,
-    authorFiles,
-    barFiles,
-    recipeFiles,
-    categoryFiles,
-    ingredientFilesList,
-    approvedOverlapsRaw,
-    taxonomyParityExemptionsRaw,
-  ] = await Promise.all([
-    fs.readdir(path.join(PACKAGE_ROOT, 'data/recipes/youtube-channel'), {
+  await collectSourceSlugs();
+  await collectAuthorAndBarEntities();
+  await collectCategories();
+  await collectIngredients();
+  await loadRegistries();
+  await collectTaxonomies();
+}
+
+/** Slugs of the source folders of one recipe type. */
+async function readSourceSlugs(sourceType: string): Promise<Set<string>> {
+  const entries = await fs.readdir(
+    path.join(PACKAGE_ROOT, `data/recipes/${sourceType}`),
+    {
       withFileTypes: true,
-    }),
-    fs.readdir(path.join(PACKAGE_ROOT, 'data/recipes/book'), { withFileTypes: true }),
-    fs.readdir(path.join(PACKAGE_ROOT, 'data/recipes/podcast'), { withFileTypes: true }),
+    },
+  );
+  return new Set(
+    entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name),
+  );
+}
+
+/** The youtube channels, books and podcasts a recipe ref can name. */
+async function collectSourceSlugs(): Promise<void> {
+  const youtubeChannels = await readSourceSlugs('youtube-channel');
+  for (const slug of youtubeChannels) ctx.youtubeChannelSlugs.add(slug);
+  logger.item(`Found ${ctx.youtubeChannelSlugs.size} youtube channels`);
+  ctx.sourceSlugsByType.set('youtube-channel', new Set(youtubeChannels));
+
+  for (const sourceType of ['book', 'podcast'] as const) {
+    ctx.sourceSlugsByType.set(sourceType, await readSourceSlugs(sourceType));
+  }
+}
+
+/**
+ * Entity files backing the author/bar list pages. Every attribution source
+ * must resolve to one — entities are credited in recipes before anything is
+ * known about them, so a credit with no file fails the run with the exact
+ * file to add (name-only is fine; links and descriptions are added only once
+ * verified, never generated here).
+ */
+async function collectAuthorAndBarEntities(): Promise<void> {
+  logger.header('👥 Collecting author and bar entities');
+  const [authorFiles, barFiles, recipeFiles] = await Promise.all([
     Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/authors/*.json'))),
     Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/bars/*.json'))),
     Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/recipes/**/*.json'))),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/categories/*.json'))),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/ingredients/**/*.json'))),
-    fs.readFile(APPROVED_OVERLAPS_PATH, 'utf8').then(
-      (content) => ({ ok: true as const, content }),
-      (error: unknown) => ({ ok: false as const, error }),
-    ),
-    fs.readFile(TAXONOMY_PARITY_EXEMPTIONS_PATH, 'utf8').then(
-      (content) => ({ ok: true as const, content }),
-      (error: unknown) => ({ ok: false as const, error }),
-    ),
   ]);
-
-  const [barRawContents, recipeRawContents, categoryRawContents, ingredientRawContents] =
-    await Promise.all([
-      Promise.all(barFiles.map(readDataFile)),
-      Promise.all(recipeFiles.map(readDataFile)),
-      Promise.all(categoryFiles.map(readDataFile)),
-      Promise.all(ingredientFilesList.map(readDataFile)),
-    ]);
-
-  for (const entry of youtubeEntries) {
-    if (entry.isDirectory()) youtubeChannelSlugs.add(entry.name);
-  }
-  logger.item(`Found ${youtubeChannelSlugs.size} youtube channels`);
-
-  sourceSlugsByType.set('youtube-channel', new Set(youtubeChannelSlugs));
-  for (const [sourceType, entries] of [
-    ['book', bookEntries],
-    ['podcast', podcastEntries],
-  ] as const) {
-    const slugs = new Set<string>();
-    for (const entry of entries) {
-      if (entry.isDirectory()) slugs.add(entry.name);
-    }
-    sourceSlugsByType.set(sourceType, slugs);
-  }
-
-  // Entity files backing the author/bar list pages. Every attribution source
-  // must resolve to one — entities are credited in recipes before anything is
-  // known about them, so a credit with no file fails the run with the exact
-  // file to add (name-only is fine; links and descriptions are added only
-  // once verified, never generated here).
-  logger.header('👥 Collecting author and bar entities');
   for (const entityFile of authorFiles) {
-    authorEntitySlugs.add(path.basename(entityFile, '.json'));
+    ctx.authorEntitySlugs.add(path.basename(entityFile, '.json'));
   }
   for (const entityFile of barFiles) {
-    barEntitySlugs.add(path.basename(entityFile, '.json'));
+    ctx.barEntitySlugs.add(path.basename(entityFile, '.json'));
   }
 
+  await collectBarLocations(barFiles);
+  await reportMissingEntities(recipeFiles);
+  logger.footer();
+}
+
+/** Bar entity name/location pairs, for the bar location and casing checks. */
+async function collectBarLocations(barFiles: readonly string[]): Promise<void> {
+  const barRawContents = await Promise.all(barFiles.map(readDataFile));
   for (const [i, barFile] of barFiles.entries()) {
     const bar: BarEntity = JSON.parse(barRawContents[i]!);
-    barLocationUsages.push({ name: bar.name, location: bar.location, filepath: barFile });
+    ctx.barLocationUsages.push({
+      name: bar.name,
+      location: bar.location,
+      filepath: barFile,
+    });
   }
+}
 
+/**
+ * Missing entities fail the run instead of being created silently: writing
+ * name-only stubs on every run left generated files lying around on clean
+ * trees, and the pre-commit hook swept them into unrelated commits (#549,
+ * #551). The fail message names the exact file to add — name-only is fine,
+ * richer fields (links, description, sources) only once verified.
+ */
+async function reportMissingEntities(recipeFiles: readonly string[]): Promise<void> {
+  const recipeRawContents = await Promise.all(recipeFiles.map(readDataFile));
   const recipeAttributions: RecipeAttributions[] = recipeFiles.map((recipeFile, i) => {
     const recipe: { attributions?: Attribution[] } = JSON.parse(recipeRawContents[i]!);
     return {
@@ -253,19 +245,18 @@ export async function loadContext(): Promise<void> {
     };
   });
 
-  // Missing entities fail the run instead of being created silently: writing
-  // name-only stubs on every run left generated files lying around on clean
-  // trees, and the pre-commit hook swept them into unrelated commits (#549,
-  // #551). The fail message names the exact file to add — name-only is fine,
-  // richer fields (links, description, sources) only once verified.
   const missingEntities = findMissingEntities(recipeAttributions, {
-    authors: authorEntitySlugs,
-    bars: barEntitySlugs,
+    authors: ctx.authorEntitySlugs,
+    bars: ctx.barEntitySlugs,
   });
   for (const entity of missingEntities.values()) {
-    (entity.kind === 'author' ? authorEntitySlugs : barEntitySlugs).add(entity.slug);
+    (entity.kind === 'author' ? ctx.authorEntitySlugs : ctx.barEntitySlugs).add(
+      entity.slug,
+    );
   }
-  logger.item(`Found ${authorEntitySlugs.size} authors, ${barEntitySlugs.size} bars`);
+  logger.item(
+    `Found ${ctx.authorEntitySlugs.size} authors, ${ctx.barEntitySlugs.size} bars`,
+  );
   for (const entity of missingEntities.values()) {
     report.fail(
       `Missing ${entity.kind} entity for the attribution(s) in ${entity.recipeFiles.join(', ')}: ` +
@@ -273,136 +264,195 @@ export async function loadContext(): Promise<void> {
         `{"$schema": "../../schemas/${entity.kind}.schema.json", "name": "..."}`,
     );
   }
-  logger.footer('Done!');
+}
 
+/** Loose category files, indexed by slug. */
+async function collectCategories(): Promise<void> {
+  const categoryFiles = await Array.fromAsync(
+    fs.glob(path.join(PACKAGE_ROOT, 'data/categories/*.json')),
+  );
+  const categoryRawContents = await Promise.all(categoryFiles.map(readDataFile));
   for (const [i, categoryFile] of categoryFiles.entries()) {
-    const slug = path.basename(categoryFile, '.json');
-    categorySlugs.add(slug);
+    ctx.categorySlugs.add(path.basename(categoryFile, '.json'));
     const data: CategoryData = JSON.parse(categoryRawContents[i]!);
-
-    // Auto-fix category names to the sentence-case convention. Casing changes
-    // don't affect the slug, so references resolve and get canonicalized by
-    // the per-file pass below.
-    const normalizedCasing = normalizeCategoryCasing(data.name);
-    if (normalizedCasing !== data.name) {
-      logger.change(
-        `Fixing category name casing "${data.name}" → "${normalizedCasing}" in ${path.basename(categoryFile)}`,
-      );
-      data.name = normalizedCasing;
-      await writeJSON(categoryFile, data);
-    }
-
-    canonicalNames.set(slugify(data.name), data.name);
-    categoryCanonicalNames.set(slugify(data.name), data.name);
-    if (data.categoryType) {
-      categoryTypes.set(slugify(data.name), data.categoryType);
-      allCategories.push({
-        name: data.name,
-        categoryType: data.categoryType,
-        description: data.description,
-        substitutable: data.substitutable,
-        parents: data.parents,
-        refs: data.refs,
-        filepath: categoryFile,
-      });
-    }
+    await addCategory(categoryFile, data);
   }
-  logger.item(`Found ${categorySlugs.size} categories`);
+  logger.item(`Found ${ctx.categorySlugs.size} categories`);
+}
 
+/**
+ * One loose category file: its canonical name, and its class — a category
+ * with no categoryType is a bare ingredient class, no sorting or redundancy
+ * check to feed.
+ */
+async function addCategory(categoryFile: string, data: CategoryData): Promise<void> {
+  await fixCategoryCasing(categoryFile, data);
+  const slug = slugify(data.name);
+  ctx.canonicalNames.set(slug, data.name);
+  ctx.categoryCanonicalNames.set(slug, data.name);
+  if (!data.categoryType) return;
+  ctx.categoryTypes.set(slug, data.categoryType);
+  ctx.allCategories.push({
+    name: data.name,
+    categoryType: data.categoryType,
+    description: data.description,
+    substitutable: data.substitutable,
+    parents: data.parents,
+    refs: data.refs,
+    filepath: categoryFile,
+  });
+}
+
+/**
+ * Auto-fix category names to the sentence-case convention. Casing changes
+ * don't affect the slug, so references resolve and get canonicalized by the
+ * per-file pass below.
+ */
+async function fixCategoryCasing(
+  categoryFile: string,
+  data: CategoryData,
+): Promise<void> {
+  const normalizedCasing = normalizeCategoryCasing(data.name);
+  if (normalizedCasing === data.name) return;
+  logger.change(
+    `Fixing category name casing "${data.name}" → "${normalizedCasing}" in ${path.basename(categoryFile)}`,
+  );
+  data.name = normalizedCasing;
+  await writeJSON(categoryFile, data);
+}
+
+/** Ingredient files, indexed by slug. */
+async function collectIngredients(): Promise<void> {
+  const ingredientFilesList = await Array.fromAsync(
+    fs.glob(path.join(PACKAGE_ROOT, 'data/ingredients/**/*.json')),
+  );
+  const ingredientRawContents = await Promise.all(ingredientFilesList.map(readDataFile));
   for (const [i, ingredientFile] of ingredientFilesList.entries()) {
     const data: IngredientData = JSON.parse(ingredientRawContents[i]!);
-    const folderType = path.basename(path.dirname(ingredientFile));
-    const ingredientSlug = slugify(data.name);
-
-    const existingIngredientFile = ingredientFiles.get(ingredientSlug);
-    if (existingIngredientFile) {
-      report.fail(
-        `Duplicate ingredient slug "${ingredientSlug}" in ${ingredientFile} and ${existingIngredientFile}`,
-      );
-      continue;
-    }
-
-    canonicalNames.set(ingredientSlug, data.name);
-    ingredientFolders.set(ingredientSlug, folderType);
-    ingredientFiles.set(ingredientSlug, ingredientFile);
-    ingredients.push({
-      name: data.name,
-      type: data.type,
-      slug: ingredientSlug,
-      filepath: ingredientFile,
-    });
+    addIngredient(ingredientFile, data);
   }
-  logger.item(`Collected ${canonicalNames.size} canonical names`);
-  logger.footer('Done!');
+  ctx.ingredientNames = ctx.ingredients.map((ingredient) => ingredient.name);
+  ctx.ingredientFilesByName = new Map(
+    ctx.ingredients.map((ingredient) => [ingredient.name, ingredient.filepath] as const),
+  );
+  logger.item(`Collected ${ctx.canonicalNames.size} canonical names`);
+  logger.footer();
+}
 
-  // Names of authors and bars known to be valid, so their similar-name
-  // overlaps are suppressed. Loaded from packages/data/approved-overlaps.json.
+/** One ingredient file: its canonical name, folder type and filepath. */
+function addIngredient(ingredientFile: string, data: IngredientData): void {
+  const ingredientSlug = slugify(data.name);
+  const existingIngredientFile = ctx.ingredientFiles.get(ingredientSlug);
+  if (existingIngredientFile) {
+    report.fail(
+      `Duplicate ingredient slug "${ingredientSlug}" in ${ingredientFile} and ${existingIngredientFile}`,
+    );
+    return;
+  }
+
+  ctx.canonicalNames.set(ingredientSlug, data.name);
+  ctx.ingredientFolders.set(ingredientSlug, path.basename(path.dirname(ingredientFile)));
+  ctx.ingredientFiles.set(ingredientSlug, ingredientFile);
+  ctx.ingredients.push({
+    name: data.name,
+    type: data.type,
+    slug: ingredientSlug,
+    filepath: ingredientFile,
+  });
+}
+
+/**
+ * The two reviewed registries the checks read. A missing or invalid file fails
+ * the run and leaves the context on its empty default, so the other checks
+ * still report what they found.
+ */
+async function loadRegistries(): Promise<void> {
+  await loadApprovedOverlaps();
+  await loadTaxonomyParityExemptions();
+}
+
+/**
+ * Names of authors and bars known to be valid, so their similar-name overlaps
+ * are suppressed. Loaded from packages/data/approved-overlaps.json.
+ */
+async function loadApprovedOverlaps(): Promise<void> {
   try {
-    if (!approvedOverlapsRaw.ok) throw approvedOverlapsRaw.error;
-    ctx.approvedOverlaps = JSON.parse(approvedOverlapsRaw.content);
+    ctx.approvedOverlaps = JSON.parse(await fs.readFile(APPROVED_OVERLAPS_PATH, 'utf8'));
   } catch (error) {
     report.fail(`Could not read approved overlaps registry: ${(error as Error).message}`);
   }
+}
 
-  // Reviewed no-fit bottle exemptions for sibling taxonomy parity. Loaded from
-  // packages/data/taxonomy-parity-exemptions.json.
+/**
+ * Reviewed no-fit bottle exemptions for sibling taxonomy parity. Loaded from
+ * packages/data/taxonomy-parity-exemptions.json.
+ */
+async function loadTaxonomyParityExemptions(): Promise<void> {
   try {
-    if (!taxonomyParityExemptionsRaw.ok) throw taxonomyParityExemptionsRaw.error;
     const parsed = parseTaxonomyParityExemptions(
-      JSON.parse(taxonomyParityExemptionsRaw.content),
+      JSON.parse(await fs.readFile(TAXONOMY_PARITY_EXEMPTIONS_PATH, 'utf8')),
     );
     if (!parsed.ok) {
       report.fail(`Invalid taxonomy parity exemptions registry: ${parsed.error}`);
-    } else {
-      ctx.taxonomyParityExemptions = parsed.exemptions;
+      return;
     }
+    ctx.taxonomyParityExemptions = parsed.exemptions;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     report.fail(`Could not read taxonomy parity exemptions registry: ${message}`);
   }
+}
 
-  ctx.ingredientNames = ingredients.map((ingredient) => ingredient.name);
-  ctx.ingredientFilesByName = new Map(
-    ingredients.map((ingredient) => [ingredient.name, ingredient.filepath] as const),
-  );
-
-  // Taxonomy definitions: one taxonomy per file. Read raw, like
-  // the rest of the corpus — the check reports what it reads. Their nodes are
-  // categories: registered in the same indexes as the loose category files so
-  // every category rule sees them (the taxonomy check reports a node that a
-  // loose file duplicates).
+/**
+ * Taxonomy definitions: one taxonomy per file, read raw like the rest of the
+ * corpus — the check reports what it reads.
+ */
+async function collectTaxonomies(): Promise<void> {
   logger.header('🗂️ Collecting taxonomies');
   const taxonomyFiles = await Array.fromAsync(
     fs.glob(path.join(PACKAGE_ROOT, 'data/taxonomies/*.json')),
   );
   const taxonomyRawContents = await Promise.all(taxonomyFiles.map(readDataFile));
   for (const [i, taxonomyFile] of taxonomyFiles.entries()) {
-    const definition: Omit<TaxonomyLike, 'slug'> = JSON.parse(taxonomyRawContents[i]!);
-    const taxonomy: TaxonomyLike = {
-      ...definition,
-      slug: path.basename(taxonomyFile, '.json'),
-    };
-    ctx.taxonomies.push(taxonomy);
-
-    for (const node of taxonomy.nodes) {
-      const nodeSlug = slugify(node.name);
-      categorySlugs.add(nodeSlug);
-      canonicalNames.set(nodeSlug, node.name);
-      categoryCanonicalNames.set(nodeSlug, node.name);
-      if (!node.categoryType) continue;
-      categoryTypes.set(nodeSlug, node.categoryType);
-      allCategories.push({
-        name: node.name,
-        categoryType: node.categoryType,
-        description: node.description,
-        substitutable: node.substitutable,
-        parents: node.parents,
-        refs: node.refs,
-        filepath: taxonomyFile,
-        taxonomySlug: taxonomy.slug,
-      });
-    }
+    addTaxonomy(taxonomyFile, taxonomyRawContents[i]!);
   }
   logger.item(`Found ${ctx.taxonomies.length} taxonomies`);
-  logger.footer('Done!');
+  logger.footer();
+}
+
+/** One taxonomy file: its definition and its nodes, registered as categories. */
+function addTaxonomy(taxonomyFile: string, rawContent: string): void {
+  const definition: Omit<TaxonomyLike, 'slug'> = JSON.parse(rawContent);
+  const taxonomy: TaxonomyLike = {
+    ...definition,
+    slug: path.basename(taxonomyFile, '.json'),
+  };
+  ctx.taxonomies.push(taxonomy);
+  registerTaxonomyNodes(taxonomy, taxonomyFile);
+}
+
+/**
+ * A taxonomy's nodes are categories: registered in the same indexes as the
+ * loose category files so every category rule sees them (the taxonomy check
+ * reports a node that a loose file duplicates).
+ */
+function registerTaxonomyNodes(taxonomy: TaxonomyLike, taxonomyFile: string): void {
+  for (const node of taxonomy.nodes) {
+    const nodeSlug = slugify(node.name);
+    ctx.categorySlugs.add(nodeSlug);
+    ctx.canonicalNames.set(nodeSlug, node.name);
+    ctx.categoryCanonicalNames.set(nodeSlug, node.name);
+    if (!node.categoryType) continue;
+    ctx.categoryTypes.set(nodeSlug, node.categoryType);
+    ctx.allCategories.push({
+      name: node.name,
+      categoryType: node.categoryType,
+      description: node.description,
+      substitutable: node.substitutable,
+      parents: node.parents,
+      refs: node.refs,
+      filepath: taxonomyFile,
+      taxonomySlug: taxonomy.slug,
+    });
+  }
 }
