@@ -1,4 +1,4 @@
-import fs from 'node:fs';
+import fs from 'node:fs/promises';
 import lodashMemoize from 'lodash/memoize';
 import { DATA_ROOT } from './constants';
 
@@ -26,23 +26,34 @@ declare global {
 const caches: Cache[] = globalThis.__cocktailsDataCaches ?? [];
 globalThis.__cocktailsDataCaches = caches;
 
+/**
+ * Clear every registered cache when a data JSON file changes under the dev
+ * server. `fs.watch`'s promise form is an async iterator over the same events
+ * — one `for await` per watched tree, started once per process.
+ */
+async function watchDataFiles() {
+  try {
+    for await (const { filename } of fs.watch(DATA_ROOT, { recursive: true })) {
+      if (typeof filename !== 'string' || !filename.endsWith('.json')) continue;
+
+      for (const cache of caches) cache.clear();
+      // oxlint-disable-next-line no-console -- dev-only file watcher notice
+      console.log(`[cocktails/data] ${filename} changed, cache cleared`);
+    }
+  } catch (error) {
+    // Watching is only a dev convenience; never break data loading over it.
+    console.warn('[cocktails/data] dev file watching failed:', error);
+  }
+}
+
 function watchDataFilesInDev() {
   if (process.env.NODE_ENV !== 'development') return;
   if (globalThis.__cocktailsDataWatcherActive) return;
   globalThis.__cocktailsDataWatcherActive = true;
 
-  try {
-    fs.watch(DATA_ROOT, { recursive: true }, (_event, filename) => {
-      if (typeof filename !== 'string' || !filename.endsWith('.json')) return;
-
-      for (const cache of caches) cache.clear();
-      // oxlint-disable-next-line no-console -- dev-only file watcher notice
-      console.log(`[cocktails/data] ${filename} changed, cache cleared`);
-    });
-  } catch (error) {
-    // Watching is only a dev convenience; never break data loading over it.
-    console.warn('[cocktails/data] dev file watching failed:', error);
-  }
+  // The iterator never resolves on its own: it holds the watcher open for the
+  // life of the process, so this is a detached promise, not an await.
+  void watchDataFiles();
 }
 
 export default function memo<T extends (...args: never[]) => unknown>(

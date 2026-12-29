@@ -10,6 +10,7 @@
  * `scan-conflicts.ts`, the last step of the root lint script.
  */
 import { findConflictMarkers } from './detect.ts';
+import { preferNodePromises } from './preferNodePromises.ts';
 
 // Minimal shape of the oxlint rule context this rule uses; see
 // node_modules/oxlint/dist/plugins-dev.d.ts for the full interface.
@@ -61,5 +62,6 @@ export default {
   meta: { name: 'repo' },
   rules: {
     'no-conflict-markers': noConflictMarkers,
+    'prefer-node-promises': preferNodePromises,
   },
 };
