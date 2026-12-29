@@ -1706,11 +1706,7 @@ describe('IngredientPage', () => {
           url: `https://indexoti.ca${getRecipeUrl(recipe)}`,
         })),
       });
-      expect(
-        (jsonLd.mainEntity as { itemListElement: { url: string }[] }).itemListElement.map(
-          ({ url }) => url.replace('https://indexoti.ca', ''),
-        ),
-      ).toEqual(linkedHrefs);
+      expect(juiceRecipes.map(getRecipeUrl)).toEqual(linkedHrefs);
     });
 
     it('emits a BreadcrumbList from the home page through the leading category to the bottle', async () => {
