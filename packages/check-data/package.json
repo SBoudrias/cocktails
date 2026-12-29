@@ -5,7 +5,8 @@
   "bin": "./src/check-data.ts",
   "type": "module",
   "scripts": {
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "parity": "node tools/parity.ts"
   },
   "dependencies": {
     "@cocktails/conversion": "workspace:*",
