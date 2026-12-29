@@ -19,6 +19,7 @@ import { CategoryBottlesDrawerProvider } from '#/components/CategoryBottlesDrawe
 import CategoryHierarchy from '#/components/CategoryHierarchy';
 import { getCategoryHierarchy } from '#/components/CategoryHierarchy/load';
 import CategoryMembers from '#/components/CategoryMembers';
+import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
@@ -27,6 +28,7 @@ import {
   toBakedRecipeListItems,
 } from '#/modules/recipeListItem';
 import { categoryDescription, categoryTitle } from '#/modules/seoMetadata';
+import { getCategoryBreadcrumbJsonLd, getCategoryJsonLd } from '#/modules/structuredData';
 import { getCategoryEditUrl } from '#/modules/url';
 
 type Params = { slug: string };
@@ -87,36 +89,40 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   const hierarchy = await getCategoryHierarchy(category, members.length);
 
   return (
-    <SearchableRecipePage
-      title={category.name}
-      recipes={toBakedRecipeListItems(relatedRecipes, {
-        pickQuantity: getCategoryQuantityPicker(category, childCategories),
-      })}
-      catalogKey={relatedRecipes.length > 0 ? `category/${category.slug}` : undefined}
-      recipeCount={relatedRecipes.length}
-      listHeader={`Recipes using ${category.name}`}
-      footer={<FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} m={1} />}
-    >
-      {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
-      {category.description && (
-        <Card m={1}>
-          <CardContent>
-            <p>{category.description}</p>
-          </CardContent>
-        </Card>
-      )}
-      <CategoryBottlesDrawerProvider>
-        {hierarchy && <CategoryHierarchy data={hierarchy} />}
-        <CategoryMembers
-          category={category}
-          members={members}
-          recipeCounts={recipeCounts}
-        />
-      </CategoryBottlesDrawerProvider>
-      {additionalVideos.length > 0 && (
-        <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
-      )}
-      {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
-    </SearchableRecipePage>
+    <>
+      <JsonLd data={getCategoryJsonLd(category, members)} />
+      <JsonLd data={getCategoryBreadcrumbJsonLd(category)} />
+      <SearchableRecipePage
+        title={category.name}
+        recipes={toBakedRecipeListItems(relatedRecipes, {
+          pickQuantity: getCategoryQuantityPicker(category, childCategories),
+        })}
+        catalogKey={relatedRecipes.length > 0 ? `category/${category.slug}` : undefined}
+        recipeCount={relatedRecipes.length}
+        listHeader={`Recipes using ${category.name}`}
+        footer={<FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} m={1} />}
+      >
+        {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
+        {category.description && (
+          <Card m={1}>
+            <CardContent>
+              <p>{category.description}</p>
+            </CardContent>
+          </Card>
+        )}
+        <CategoryBottlesDrawerProvider>
+          {hierarchy && <CategoryHierarchy data={hierarchy} />}
+          <CategoryMembers
+            category={category}
+            members={members}
+            recipeCounts={recipeCounts}
+          />
+        </CategoryBottlesDrawerProvider>
+        {additionalVideos.length > 0 && (
+          <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
+        )}
+        {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
+      </SearchableRecipePage>
+    </>
   );
 }

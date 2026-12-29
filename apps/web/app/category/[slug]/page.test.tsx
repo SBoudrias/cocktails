@@ -22,7 +22,13 @@ import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryEditUrl, getCategoryUrl, getTaxonomyUrl } from '#/modules/url';
+import {
+  getCategoryEditUrl,
+  getCategoryUrl,
+  getIngredientUrl,
+  getTaxonomyUrl,
+} from '#/modules/url';
+import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import {
@@ -1285,6 +1291,90 @@ describe('CategoryPage', () => {
 
       expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
       expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('structured data', () => {
+    it('emits the category as a CollectionPage whose ItemList is the member bottles the page links', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const jsonLd = getJsonLdDocument('CollectionPage');
+
+      expect(jsonLd).toMatchObject({
+        '@context': 'https://schema.org',
+        name: TEST_CATEGORY.name,
+        url: `https://indexoti.ca${getCategoryUrl(testCategory)}`,
+        description: testCategory.description,
+        isPartOf: {
+          '@type': 'WebSite',
+          '@id': 'https://indexoti.ca/#website',
+          name: 'Indexotica',
+          url: 'https://indexoti.ca/',
+        },
+      });
+
+      // The items are the member bottles, in the page's own order: the most
+      // used first, each at the very url its row links to.
+      const membersGroup = screen.getByRole('group', {
+        name: `Examples of ${testCategory.name}`,
+      });
+      const linkedHrefs = within(membersGroup)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+
+      expect(jsonLd.mainEntity).toEqual({
+        '@type': 'ItemList',
+        numberOfItems: testMembers.length,
+        itemListElement: testMembers.map((member, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: member.name,
+          url: `https://indexoti.ca${getIngredientUrl(member)}`,
+        })),
+      });
+      expect(linkedHrefs).toEqual(testMembers.map((member) => getIngredientUrl(member)));
+    });
+
+    it('emits a BreadcrumbList from the home page to the category', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      expect(getJsonLdDocument('BreadcrumbList')).toEqual({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Indexotica',
+            item: 'https://indexoti.ca/',
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: TEST_CATEGORY.name,
+            item: `https://indexoti.ca${getCategoryUrl(testCategory)}`,
+          },
+        ],
+      });
+    });
+
+    it('leaves the description out of the collection page when the category has none', async () => {
+      await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
+
+      expect(getJsonLdDocument('CollectionPage')).not.toHaveProperty('description');
+    });
+
+    it('emits no ItemList when the category lists no bottle', async () => {
+      vi.mocked(getIngredientsForCategory).mockResolvedValue([]);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const jsonLd = getJsonLdDocument('CollectionPage');
+      expect(jsonLd).not.toHaveProperty('mainEntity');
+      expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
+        'CollectionPage',
+        'BreadcrumbList',
+      ]);
     });
   });
 });
