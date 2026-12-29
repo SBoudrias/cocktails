@@ -15,8 +15,8 @@ import { Button } from '#/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
 import { Skeleton } from '#/components/ui/skeleton';
 import { useSharedJson } from '#/hooks/useSharedJson';
-import { getCatalogList, getLoadedCatalog, loadCatalog } from '#/modules/catalog';
 import type { QuantityRecipeListItem, RecipeListItem } from '#/modules/recipeListItem';
+import { getCatalogList, getLoadedCatalog, loadCatalog } from './catalog';
 
 function renderRecipe(recipe: RecipeListItem | QuantityRecipeListItem) {
   const quantity = 'quantity' in recipe ? recipe.quantity : undefined;

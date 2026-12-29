@@ -18,7 +18,7 @@ import {
   type SuperJuiceCitrus,
   calculateSuperJuice,
   superJuiceCitrusParser,
-} from '#/modules/superJuice';
+} from './superJuice';
 
 const DEFAULT_PEEL_WEIGHT = 100;
 

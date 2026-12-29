@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { normalizeSearchText } from '#/modules/normalizeSearchText';
 import { fuzzySearch } from './fuzzySearch';
-import { normalizeSearchText } from './normalizeSearchText';
 
 describe('fuzzySearch', () => {
   const items = [

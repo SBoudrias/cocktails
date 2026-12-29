@@ -1,12 +1,12 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
+import type { Catalog } from '#/modules/buildCatalog';
 import {
   failJson,
   serveJson,
   sharedJsonServer,
   sharedJsonUrl,
 } from '#/testing/sharedJsonServer';
-import type { Catalog } from './buildCatalog';
 import { getCatalogList, getLoadedCatalog, loadCatalog } from './catalog';
 
 const catalog: Catalog = {

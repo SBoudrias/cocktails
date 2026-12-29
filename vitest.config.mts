@@ -4,6 +4,18 @@ import { coverageConfigDefaults, defineConfig } from 'vitest/config';
 
 const __dirname = path.dirname(new URL(import.meta.url).pathname);
 
+// Web-app tests that sit beside the code they cover, outside apps/web/modules/,
+// yet exercise node-side code (the data loaders, the catalog fetch) rather
+// than the DOM. The unit project owns them and the dom project drops them, so
+// each still runs once, in node. Brackets in route folders are escaped: an
+// include pattern is a glob, and `[type]` unescaped would be a character class.
+const colocatedNodeTests = [
+  'apps/web/app/list/recently-added/groupByAddedDay.test.ts',
+  'apps/web/components/calculators/SuperJuiceCalculator/superJuice.test.ts',
+  'apps/web/components/SearchableRecipePage/catalog.test.ts',
+  'apps/web/components/search/SearchableList/fuzzySearch.test.ts',
+];
+
 export default defineConfig({
   test: {
     root: __dirname,
@@ -45,7 +57,11 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          include: ['packages/**/*.test.ts', 'apps/web/modules/**/*.test.ts'],
+          include: [
+            'packages/**/*.test.ts',
+            'apps/web/modules/**/*.test.ts',
+            ...colocatedNodeTests,
+          ],
           environment: 'node',
           setupFiles: [path.join(__dirname, 'apps/web/testing/mswSetup.ts')],
         },
@@ -56,7 +72,12 @@ export default defineConfig({
           name: 'dom',
           include: ['apps/web/**/*.test.{ts,tsx}'],
           // Node-environment tests of the web app belong to the unit project.
-          exclude: ['**/node_modules', '**/.worktrees', 'apps/web/modules/**'],
+          exclude: [
+            '**/node_modules',
+            '**/.worktrees',
+            'apps/web/modules/**',
+            ...colocatedNodeTests,
+          ],
           environment: 'happy-dom',
           environmentOptions: {
             happyDOM: { settings: { enableIframePageLoading: false } },

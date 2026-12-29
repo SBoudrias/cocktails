@@ -11,7 +11,6 @@ import WebsiteListCard from '#/components/card/WebsiteListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
-import { getFatWashIngredientFiles } from '#/modules/fatWashIngredients';
 import { recipeCardContent, recipeCardImage } from '#/modules/recipeCard';
 import { recipeDescription, recipeTitle, socialMetadata } from '#/modules/seoMetadata';
 import {
@@ -19,6 +18,7 @@ import {
   getRecipeJsonLd,
 } from '#/modules/structuredData/recipe';
 import { getRecipeEditUrl, getSourceUrl } from '#/modules/url';
+import { getFatWashIngredientFiles } from './fatWashIngredients';
 import RecipeAttributionList from './RecipeAttributionList';
 import RecipeBadges from './RecipeBadges';
 import RecipePreparation from './RecipePreparation';

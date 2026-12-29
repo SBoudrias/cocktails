@@ -4,7 +4,7 @@ import { useQueryState } from 'nuqs';
 import { match } from 'ts-pattern';
 import { InstructionSteps } from '#/components/calculators/InstructionSteps';
 import { Card, CardContent } from '#/components/ui/card';
-import { superJuiceCitrusParser } from '#/modules/superJuice';
+import { superJuiceCitrusParser } from './superJuice';
 
 /**
  * The super-juice instructions as their own card: a client component

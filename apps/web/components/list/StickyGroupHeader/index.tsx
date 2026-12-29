@@ -4,7 +4,7 @@ import { cn } from 'cn';
 import { useRef } from 'react';
 import { ListSubheader } from '#/components/ui/list';
 import { useStuck } from '#/hooks/useStuck';
-import { stuckGlass } from '#/modules/stuckGlass';
+import { stuckGlass } from '../stuckGlass';
 
 /**
  * A group header that sticks below the fixed app bar: transparent while it

@@ -8,10 +8,10 @@ import { P, match } from 'ts-pattern';
 import IndexedList from '#/components/IndexedList';
 import { LinkListItem, LinkList, LinkRow } from '#/components/list/LinkList';
 import VirtualGroupedList from '#/components/list/VirtualGroupedList';
-import { fuzzySearch } from '#/modules/fuzzySearch';
 import { byNameListConfig } from '#/modules/lists/by-name';
 import { groupItems } from '#/modules/lists/groupItems';
 import type { ListConfig } from '#/modules/lists/type';
+import { fuzzySearch } from './fuzzySearch';
 
 /**
  * Where a list row links: the entity pages the catalog lists lead to, as the
