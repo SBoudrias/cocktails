@@ -260,7 +260,7 @@ import { getAllSources, getSource } from '@cocktails/data/sources';
 ### Taxonomy Files
 
 - Path: `packages/data/data/taxonomies/[slug].json`
-- A new taxonomy brings its own test file, `packages/data/src/modules/taxonomies/[slug].test.ts`, holding that taxonomy's shape and node counts: the shared `taxonomies.test.ts` and `ingredients-catalogue.test.ts` read the taxonomy list from the data directory, so no shared test list is edited
+- Adding a taxonomy edits no test: `packages/data/src/modules/taxonomies.test.ts` reads the taxonomy list from the data directory and only asserts what holds for any taxonomy (loader, node slugs, cover nesting, mapping), and the taxonomy's own structure is `yarn check-data`'s job
 
 # Architecture spec (AEL)
 
