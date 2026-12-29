@@ -101,6 +101,9 @@ const STARS: readonly (readonly [number, number, number, number])[] = [
   [1090, 60, 1.6, 0.5],
 ];
 
+/** Grapheme boundaries for the one case a line must be cut mid-word. */
+const graphemesOf = new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+
 const esc = (text: string) =>
   text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
@@ -550,7 +553,7 @@ async function truncateIngredientLine(
 
   // A single word longer than the card: shorten it a grapheme at a time.
   const graphemes = Array.from(
-    new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(words[0] ?? ''),
+    graphemesOf.segment(words[0] ?? ''),
     (part) => part.segment,
   );
   for (let keep = graphemes.length - 1; keep > 0; keep -= 1) {
