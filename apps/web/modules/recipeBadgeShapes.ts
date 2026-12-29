@@ -36,6 +36,7 @@ function cube(cx: number, y: number, a: number) {
 
 // Closed polygon through `points`, scaled and turned `deg` clockwise around
 // (cx, cy), then moved by `shift` to recenter it on the grid.
+// oxlint-disable-next-line max-params -- the six arguments are one polygon's placement (points, angle, center, scale, shift); folding them into an options object would only move the same six numbers to each card shape's call site
 function rotated(
   points: [number, number][],
   deg: number,

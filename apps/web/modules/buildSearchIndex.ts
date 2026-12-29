@@ -117,6 +117,7 @@ const MIN_ENTITY_REFERENCES = 3;
  * own page lists (a category counts its child categories' recipes too, a
  * source counts every recipe it carries).
  */
+// oxlint-disable-next-line complexity -- one walk that counts author/bar credits over every attribution (deduped per recipe) and then the cited categories, ingredients and sources against MIN_ENTITY_REFERENCES; the branches are the two counts and the `??` first-wins merges, and the fix is one helper per entity kind
 export async function toSearchIndexEntityItems(
   recipes: Recipe[],
 ): Promise<(SearchIndexEntityEntry & { href: string })[]> {

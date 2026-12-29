@@ -69,6 +69,7 @@ export async function generateMetadata({
   }
 }
 
+// oxlint-disable-next-line complexity -- the ingredient page assembles itself from four parallel loaders, splits the refs into videos and websites, and emits three JSON-LD blocks; its branches are the null guards of one page render, and the JSX half is a component split, not a logic one
 export default async function IngredientPage({ params }: { params: Promise<Params> }) {
   const { type, slug } = await params;
 

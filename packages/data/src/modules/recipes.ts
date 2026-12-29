@@ -217,6 +217,7 @@ async function getRecentlyAddedRecipesFromGit({
   return recent;
 }
 
+// oxlint-disable-next-line complexity -- the GitHub REST fallback for "recently added": page over commits, then over their files, with a guard per malformed API field and three early exits on the limit; the guards are all against untrusted JSON shapes and are the reason the function is one function
 async function getRecentlyAddedRecipesFromGitHub(
   recipeRelPath: string,
 ): Promise<RecentRecipeEntry[]> {
