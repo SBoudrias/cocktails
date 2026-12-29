@@ -55,11 +55,12 @@ execFileAsync('git', ['status']);`,
 const stat = (path) => path;
 stat('recipes.json');`,
     },
-    // A computed member access names no API of the module.
+    // A computed member access names no API of the module. The identifier is
+    // `promisify`, so only the computed guard keeps this case quiet.
     `import util from 'node:util';
 import { readFile } from 'node:fs';
-const name = 'promisify';
-util[name](readFile);`,
+const promisify = 'promisify';
+util[promisify](readFile);`,
   ],
   invalid: [
     {
