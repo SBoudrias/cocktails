@@ -48,6 +48,7 @@ const MAX_UPLOAD_RETRIES = 6;
 const MAX_RATE_LIMIT_RETRIES = 60;
 
 const DIFFED_STATES = new Set(['prepared', 'uploading', 'uploaded', 'ready']);
+const READY_STATES = new Set(['ready']);
 
 export interface DeployNetlifyOptions {
   dir: string;
@@ -283,25 +284,40 @@ export class AdaptiveLimiter {
   }
 }
 
-async function apiRequest(
-  fetchImpl: typeof fetch,
-  sleepImpl: (ms: number) => Promise<void>,
-  url: string,
-  token: string,
-  init: {
-    method: string;
-    contentType?: string;
-    body?: BodyInit;
-    timeoutMs?: number;
-  },
-): Promise<unknown> {
+/** The fetch, sleep and auth every Netlify API call in this script shares. */
+interface ApiClient {
+  fetchImpl: typeof fetch;
+  sleepImpl: (ms: number) => Promise<void>;
+  token: string;
+}
+
+/** One Netlify API call: where, how, and with what body. */
+interface ApiRequest {
+  url: string;
+  method: string;
+  contentType?: string;
+  body?: BodyInit;
+  timeoutMs?: number;
+}
+
+function toError(error: unknown): Error {
+  return error instanceof Error ? error : new Error(String(error), { cause: error });
+}
+
+/** Seconds since a `performance.now()` mark, to one decimal. */
+function elapsedSec(since: number): string {
+  return ((performance.now() - since) / 1_000).toFixed(1);
+}
+
+async function apiRequest(client: ApiClient, request: ApiRequest): Promise<unknown> {
+  const { fetchImpl, sleepImpl, token } = client;
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
     Accept: 'application/json',
     'User-Agent': USER_AGENT,
   };
-  if (init.contentType) {
-    headers['Content-Type'] = init.contentType;
+  if (request.contentType) {
+    headers['Content-Type'] = request.contentType;
   }
 
   for (let attempt = 0; ; attempt++) {
@@ -310,10 +326,10 @@ async function apiRequest(
     let lastError: Error;
 
     try {
-      const response = await fetchImpl(url, {
-        method: init.method,
-        body: init.body,
-        signal: AbortSignal.timeout(init.timeoutMs ?? REQUEST_TIMEOUT_MS),
+      const response = await fetchImpl(request.url, {
+        method: request.method,
+        body: request.body,
+        signal: AbortSignal.timeout(request.timeoutMs ?? REQUEST_TIMEOUT_MS),
         headers,
       });
       const text = await response.text();
@@ -323,11 +339,10 @@ async function apiRequest(
       status = response.status;
       rateLimitWaitMs = parseRateLimitWaitMs(response.headers);
       lastError = new Error(
-        `Netlify API ${init.method} ${url} failed (${status}): ${text}`,
+        `Netlify API ${request.method} ${request.url} failed (${status}): ${text}`,
       );
     } catch (error) {
-      lastError =
-        error instanceof Error ? error : new Error(String(error), { cause: error });
+      lastError = toError(error);
     }
 
     const retryable = match(status)
@@ -346,21 +361,22 @@ async function apiRequest(
   }
 }
 
+interface DeployPollOptions {
+  siteId: string;
+  deployId: string;
+  targetStates: ReadonlySet<string>;
+  pollIntervalMs: number;
+  deadlineMs: number;
+}
+
 async function pollDeployUntil(
-  fetchImpl: typeof fetch,
-  sleepImpl: (ms: number) => Promise<void>,
-  token: string,
-  siteId: string,
-  deployId: string,
-  targetStates: ReadonlySet<string>,
-  pollIntervalMs: number,
-  deadlineMs: number,
+  client: ApiClient,
+  options: DeployPollOptions,
 ): Promise<DeployResponse> {
-  const url = `${API_BASE}/sites/${encodeURIComponent(siteId)}/deploys/${encodeURIComponent(deployId)}`;
+  const { deployId, targetStates, pollIntervalMs, deadlineMs } = options;
+  const url = `${API_BASE}/sites/${encodeURIComponent(options.siteId)}/deploys/${encodeURIComponent(deployId)}`;
   while (Date.now() < deadlineMs) {
-    const deploy = parseDeployResponse(
-      await apiRequest(fetchImpl, sleepImpl, url, token, { method: 'GET' }),
-    );
+    const deploy = parseDeployResponse(await apiRequest(client, { url, method: 'GET' }));
     if (deploy.state === 'error') {
       throw new Error(
         `Netlify deploy ${deployId} entered error state: ${deploy.error_message ?? 'unknown error'}`,
@@ -369,7 +385,7 @@ async function pollDeployUntil(
     if (targetStates.has(deploy.state)) {
       return deploy;
     }
-    await sleepImpl(pollIntervalMs);
+    await client.sleepImpl(pollIntervalMs);
   }
   throw new Error(
     `Timed out waiting for Netlify deploy ${deployId} to reach ${Array.from(targetStates).join('/')}`,
@@ -377,18 +393,373 @@ async function pollDeployUntil(
 }
 
 async function cancelDeployBestEffort(
-  fetchImpl: typeof fetch,
-  token: string,
+  client: ApiClient,
   deployId: string,
 ): Promise<void> {
-  await fetchImpl(`${API_BASE}/deploys/${encodeURIComponent(deployId)}/cancel`, {
-    method: 'POST',
-    signal: AbortSignal.timeout(15_000),
-    headers: {
-      Authorization: `Bearer ${token}`,
-      'User-Agent': USER_AGENT,
+  await client
+    .fetchImpl(`${API_BASE}/deploys/${encodeURIComponent(deployId)}/cancel`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(15_000),
+      headers: {
+        Authorization: `Bearer ${client.token}`,
+        'User-Agent': USER_AGENT,
+      },
+    })
+    .catch(() => {});
+}
+
+/**
+ * The cooldown and backoff fields of the upload run: the 429 path writes
+ * them, every worker reads the cooldown before its next attempt.
+ */
+interface RateLimitPacing {
+  /** Attempts start after this timestamp, stamped per rate-limit window. */
+  cooldownUntil: number;
+  /** The window a 429 has already paid for, so a burst steps down once. */
+  lastBackoffWindowUntil: number;
+  consecutiveRateLimitWindows: number;
+  loggedFirst429Headers: boolean;
+  successStreak: number;
+}
+
+/** The counters the deploy result reports, shared by every worker. */
+interface UploadProgress {
+  uploaded: number;
+  retries: number;
+  rateLimits: number;
+}
+
+/** Everything one upload worker needs for the whole run. */
+interface UploadContext {
+  client: ApiClient;
+  log: (line: string) => void;
+  deployId: string;
+  fileCount: number;
+  deadlineMs: number;
+  uploadStart: number;
+  limiter: AdaptiveLimiter;
+  pacing: RateLimitPacing;
+  progress: UploadProgress;
+  workerStarted: Set<number>;
+}
+
+/** What one PUT of a file came back as, before the retry decision is made. */
+type UploadOutcome =
+  | { kind: 'uploaded' }
+  | {
+      kind: 'failed';
+      status: number | undefined;
+      rateLimitWaitMs: number | null;
+      rateLimitInfo: string;
+      error: Error;
+    };
+
+/** Count a file Netlify accepted, and pace recovery off the success streak. */
+function recordUploaded(ctx: UploadContext): void {
+  const { progress, pacing, limiter } = ctx;
+  progress.uploaded++;
+  pacing.successStreak++;
+  if (pacing.successStreak >= 200) {
+    pacing.consecutiveRateLimitWindows = 0;
+  }
+  if (pacing.successStreak >= RECOVERY_STREAK) {
+    pacing.successStreak = 0;
+    limiter.increase();
+  }
+  const { uploaded } = progress;
+  if (uploaded % 1_000 === 0 || uploaded === ctx.fileCount) {
+    const elapsed = Math.max(0.1, (performance.now() - ctx.uploadStart) / 1_000);
+    const rate = (uploaded / elapsed).toFixed(1);
+    ctx.log(
+      `netlify-deploy: uploaded ${uploaded}/${ctx.fileCount} (${elapsed.toFixed(1)}s, ${rate} files/s, concurrency=${limiter.currentLimit}, rateLimits=${progress.rateLimits})`,
+    );
+  }
+}
+
+/**
+ * One PUT of a file's bytes: take a permit, send, release. An accepted file
+ * is counted while the permit is still held, so the limiter's additive
+ * increase wakes waiters before this worker's slot frees up.
+ */
+async function attemptUpload(
+  entry: HashedEntry,
+  ctx: UploadContext,
+  body: Buffer<ArrayBuffer>,
+): Promise<UploadOutcome> {
+  const fileUrl = `${API_BASE}/deploys/${encodeURIComponent(ctx.deployId)}/files/${encodeDeployPath(entry.relPath)}`;
+  let status: number | undefined;
+  let rateLimitWaitMs: number | null = null;
+  let rateLimitInfo = '';
+
+  await ctx.limiter.acquire();
+  try {
+    const response = await ctx.client.fetchImpl(fileUrl, {
+      method: 'PUT',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      headers: {
+        Authorization: `Bearer ${ctx.client.token}`,
+        Accept: 'application/json',
+        'Content-Type': 'application/octet-stream',
+        'User-Agent': USER_AGENT,
+      },
+      body,
+    });
+    if (response.ok) {
+      recordUploaded(ctx);
+      return { kind: 'uploaded' };
+    }
+    status = response.status;
+    rateLimitWaitMs = parseRateLimitWaitMs(response.headers);
+    if (status === 429) {
+      rateLimitInfo = formatRateLimitHeaders(
+        response.headers,
+        !ctx.pacing.loggedFirst429Headers,
+      );
+      ctx.pacing.loggedFirst429Headers = true;
+    }
+    const detail = await response.text().catch(() => '');
+    return {
+      kind: 'failed',
+      status,
+      rateLimitWaitMs,
+      rateLimitInfo,
+      error: new Error(`Upload failed for ${entry.relPath} (HTTP ${status}): ${detail}`),
+    };
+  } catch (error) {
+    return {
+      kind: 'failed',
+      status,
+      rateLimitWaitMs,
+      rateLimitInfo,
+      error: toError(error),
+    };
+  } finally {
+    ctx.limiter.release();
+  }
+}
+
+/**
+ * Pay for an HTTP 429: step concurrency down and move the cooldown forward.
+ * Several in-flight workers can hit 429 in the same burst; only the first one
+ * past the current window steps down, the others just stretch the cooldown
+ * when Netlify said how long to wait.
+ */
+function applyRateLimit(
+  ctx: UploadContext,
+  rateLimitWaitMs: number | null,
+  rateLimitInfo: string,
+): void {
+  const now = Date.now();
+  if (now >= ctx.pacing.lastBackoffWindowUntil) {
+    ctx.pacing.consecutiveRateLimitWindows++;
+    const pauseMs =
+      rateLimitWaitMs ??
+      Math.min(10_000, 1_000 * Math.min(4, ctx.pacing.consecutiveRateLimitWindows));
+    const nextCooldownUntil = now + pauseMs;
+    ctx.pacing.lastBackoffWindowUntil = nextCooldownUntil;
+    ctx.pacing.cooldownUntil = Math.max(ctx.pacing.cooldownUntil, nextCooldownUntil);
+    ctx.pacing.successStreak = 0;
+    const nextLimit = ctx.limiter.decrease();
+    ctx.log(
+      `netlify-deploy: HTTP 429 at ${ctx.progress.uploaded}/${ctx.fileCount} (${rateLimitInfo}) — pausing ${(pauseMs / 1_000).toFixed(1)}s, concurrency -> ${nextLimit}`,
+    );
+    return;
+  }
+  if (rateLimitWaitMs !== null) {
+    ctx.pacing.cooldownUntil = Math.max(ctx.pacing.cooldownUntil, now + rateLimitWaitMs);
+  }
+}
+
+/**
+ * Upload one file: wait out any cooldown, put it, then classify what came
+ * back and either finish, wait and try again, or give up on it.
+ */
+async function uploadOne(
+  entry: HashedEntry,
+  ctx: UploadContext,
+  workerId: number,
+): Promise<void> {
+  if (!ctx.workerStarted.has(workerId)) {
+    ctx.workerStarted.add(workerId);
+    if (workerId > 0) {
+      await ctx.client.sleepImpl(workerId * 25);
+    }
+  }
+  const body = await readFile(entry.fullPath);
+  let transientAttempts = 0;
+  let rateLimitAttempts = 0;
+  let sleptCooldownUntil = 0;
+
+  while (true) {
+    const nowBeforeReq = Date.now();
+    if (nowBeforeReq >= ctx.deadlineMs) {
+      throw new Error(
+        `Timed out uploading files to Netlify deploy ${ctx.deployId} after ${ctx.progress.uploaded}/${ctx.fileCount} files`,
+      );
+    }
+
+    if (
+      ctx.pacing.cooldownUntil > nowBeforeReq &&
+      ctx.pacing.cooldownUntil > sleptCooldownUntil
+    ) {
+      const targetCooldown = ctx.pacing.cooldownUntil;
+      // Stagger worker wakeups so they don't hit Netlify in a synchronized burst.
+      const staggerMs = (workerId % ctx.limiter.currentLimit) * 60;
+      await ctx.client.sleepImpl(targetCooldown - nowBeforeReq + staggerMs);
+      sleptCooldownUntil = targetCooldown;
+    }
+
+    const outcome = await attemptUpload(entry, ctx, body);
+    if (outcome.kind === 'uploaded') {
+      return;
+    }
+
+    const action = match(outcome.status)
+      .with(400, 401, 403, 404, 422, () => 'abort' as const)
+      .with(429, () => 'rate-limit' as const)
+      .with(undefined, 408, P.number.gte(500), () => 'retry' as const)
+      .otherwise(() => 'abort' as const);
+
+    if (action === 'abort') {
+      throw outcome.error;
+    }
+
+    if (action === 'rate-limit') {
+      rateLimitAttempts++;
+      if (rateLimitAttempts > MAX_RATE_LIMIT_RETRIES) {
+        throw outcome.error;
+      }
+      ctx.progress.retries++;
+      ctx.progress.rateLimits++;
+      applyRateLimit(ctx, outcome.rateLimitWaitMs, outcome.rateLimitInfo);
+      continue;
+    }
+
+    transientAttempts++;
+    if (transientAttempts > MAX_UPLOAD_RETRIES) {
+      throw outcome.error;
+    }
+    ctx.progress.retries++;
+    await ctx.client.sleepImpl(Math.min(30_000, 500 * 2 ** (transientAttempts - 1)));
+  }
+}
+
+/** Upload every file Netlify asked for, and report what the run cost. */
+async function uploadFiles(
+  entries: readonly HashedEntry[],
+  options: {
+    client: ApiClient;
+    log: (line: string) => void;
+    deployId: string;
+    concurrency: number;
+    deadlineMs: number;
+  },
+): Promise<{ uploadedFiles: number; retries: number; rateLimits: number }> {
+  const uploadStart = performance.now();
+  const limiter = new AdaptiveLimiter(
+    options.concurrency,
+    Math.min(options.concurrency, MIN_CONCURRENCY),
+  );
+  const ctx: UploadContext = {
+    client: options.client,
+    log: options.log,
+    deployId: options.deployId,
+    fileCount: entries.length,
+    deadlineMs: options.deadlineMs,
+    uploadStart,
+    limiter,
+    pacing: {
+      cooldownUntil: 0,
+      lastBackoffWindowUntil: 0,
+      consecutiveRateLimitWindows: 0,
+      loggedFirst429Headers: false,
+      successStreak: 0,
     },
-  }).catch(() => {});
+    progress: { uploaded: 0, retries: 0, rateLimits: 0 },
+    workerStarted: new Set(),
+  };
+
+  await mapWithConcurrency(entries, options.concurrency, (entry, _index, workerId) =>
+    uploadOne(entry, ctx, workerId),
+  );
+
+  const { progress } = ctx;
+  options.log(
+    `netlify-deploy: uploaded ${entries.length} files in ${elapsedSec(uploadStart)}s (retries=${progress.retries}, rateLimits=${progress.rateLimits})`,
+  );
+  return {
+    uploadedFiles: progress.uploaded,
+    retries: progress.retries,
+    rateLimits: progress.rateLimits,
+  };
+}
+
+/** POSIX relative path of a file under the deploy root. */
+function toRelPath(absoluteRoot: string, fullPath: string): string {
+  return path.relative(absoluteRoot, fullPath).split(path.sep).join('/');
+}
+
+/** Every file under the deploy root, refusing anything Netlify cannot take. */
+async function listDeployFiles(absoluteRoot: string, dir: string): Promise<string[]> {
+  const fullPaths = await listFilesRecursive(absoluteRoot);
+  if (fullPaths.length === 0) {
+    throw new Error(`Refusing to deploy empty directory: ${dir}`);
+  }
+  for (const fullPath of fullPaths) {
+    const relPath = toRelPath(absoluteRoot, fullPath);
+    if (relPath.includes('#') || relPath.includes('?')) {
+      throw new Error(
+        `Invalid filename "${relPath}": Netlify deploys cannot contain # or ? characters`,
+      );
+    }
+  }
+  return fullPaths;
+}
+
+/** SHA-1 every file, so identical files upload once. */
+async function hashDeployFiles(
+  absoluteRoot: string,
+  fullPaths: readonly string[],
+): Promise<HashedEntry[]> {
+  return mapWithConcurrency(
+    fullPaths,
+    DEFAULT_HASH_CONCURRENCY,
+    async (fullPath): Promise<HashedEntry> => {
+      const relPath = toRelPath(absoluteRoot, fullPath);
+      const content = await readFile(fullPath);
+      const sha1 = createHash('sha1').update(content).digest('hex');
+      return { relPath, fullPath, sha1 };
+    },
+  );
+}
+
+/** The deploy's file manifest, plus one representative per unique SHA-1. */
+function indexBySha(entries: readonly HashedEntry[]): {
+  files: Record<string, string>;
+  bySha: Map<string, HashedEntry>;
+} {
+  const files: Record<string, string> = {};
+  const bySha = new Map<string, HashedEntry>();
+  for (const entry of entries) {
+    files[`/${entry.relPath}`] = entry.sha1;
+    if (!bySha.has(entry.sha1)) {
+      bySha.set(entry.sha1, entry);
+    }
+  }
+  return { files, bySha };
+}
+
+/** The entries Netlify's required list asks for, in the order it asked. */
+function entriesToUpload(
+  required: readonly string[] | undefined,
+  bySha: ReadonlyMap<string, HashedEntry>,
+): HashedEntry[] {
+  const toUpload: HashedEntry[] = [];
+  for (const sha of new Set(required)) {
+    const entry = bySha.get(sha);
+    if (entry) toUpload.push(entry);
+  }
+  return toUpload;
 }
 
 /**
@@ -414,56 +785,26 @@ export async function deployNetlify(
 
   const startedAt = performance.now();
   const deadlineMs = Date.now() + timeoutMs;
-  const elapsedSec = (since: number) => ((performance.now() - since) / 1_000).toFixed(1);
+  const client: ApiClient = { fetchImpl, sleepImpl, token };
 
   const absoluteRoot = path.resolve(dir);
-  const fullPaths = await listFilesRecursive(absoluteRoot);
-
-  if (fullPaths.length === 0) {
-    throw new Error(`Refusing to deploy empty directory: ${dir}`);
-  }
-
-  for (const fullPath of fullPaths) {
-    const relPath = path.relative(absoluteRoot, fullPath).split(path.sep).join('/');
-    if (relPath.includes('#') || relPath.includes('?')) {
-      throw new Error(
-        `Invalid filename "${relPath}": Netlify deploys cannot contain # or ? characters`,
-      );
-    }
-  }
+  const fullPaths = await listDeployFiles(absoluteRoot, dir);
 
   const hashStart = performance.now();
-  const entries = await mapWithConcurrency(
-    fullPaths,
-    DEFAULT_HASH_CONCURRENCY,
-    async (fullPath): Promise<HashedEntry> => {
-      const relPath = path.relative(absoluteRoot, fullPath).split(path.sep).join('/');
-      const content = await readFile(fullPath);
-      const sha1 = createHash('sha1').update(content).digest('hex');
-      return { relPath, fullPath, sha1 };
-    },
-  );
-
-  const files: Record<string, string> = {};
-  const bySha = new Map<string, HashedEntry>();
-  for (const entry of entries) {
-    files[`/${entry.relPath}`] = entry.sha1;
-    if (!bySha.has(entry.sha1)) {
-      bySha.set(entry.sha1, entry);
-    }
-  }
+  const entries = await hashDeployFiles(absoluteRoot, fullPaths);
+  const { files, bySha } = indexBySha(entries);
   log(
     `netlify-deploy: hashed ${entries.length} files (${bySha.size} unique) in ${elapsedSec(hashStart)}s`,
   );
 
+  const diffStart = performance.now();
   const createUrl = new URL(`${API_BASE}/sites/${encodeURIComponent(siteId)}/deploys`);
   if (message) {
     createUrl.searchParams.set('title', message);
   }
-
-  const diffStart = performance.now();
   const created = parseDeployResponse(
-    await apiRequest(fetchImpl, sleepImpl, createUrl.href, token, {
+    await apiRequest(client, {
+      url: createUrl.href,
       method: 'POST',
       contentType: 'application/json',
       body: JSON.stringify({
@@ -490,190 +831,35 @@ export async function deployNetlify(
 
     const diffed = DIFFED_STATES.has(created.state)
       ? created
-      : await pollDeployUntil(
-          fetchImpl,
-          sleepImpl,
-          token,
+      : await pollDeployUntil(client, {
           siteId,
           deployId,
-          DIFFED_STATES,
+          targetStates: DIFFED_STATES,
           pollIntervalMs,
           deadlineMs,
-        );
+        });
 
-    const requiredShas = Array.from(new Set(diffed.required ?? []));
-    const toUpload: HashedEntry[] = [];
-    for (const sha of requiredShas) {
-      const entry = bySha.get(sha);
-      if (entry) toUpload.push(entry);
-    }
+    const toUpload = entriesToUpload(diffed.required, bySha);
     log(
       `netlify-deploy: diffed in ${elapsedSec(diffStart)}s — ${toUpload.length} unique files to upload (concurrency=${concurrency})`,
     );
 
-    const uploadStart = performance.now();
-    const minConcurrency = Math.min(concurrency, MIN_CONCURRENCY);
-    const limiter = new AdaptiveLimiter(concurrency, minConcurrency);
-    let uploadedCount = 0;
-    let retries = 0;
-    let rateLimits = 0;
-    let cooldownUntil = 0;
-    let lastBackoffWindowUntil = 0;
-    let consecutiveRateLimitWindows = 0;
-    let loggedFirst429Headers = false;
-    let successStreak = 0;
-    const workerStarted = new Set<number>();
-
-    await mapWithConcurrency(toUpload, concurrency, async (entry, _index, workerId) => {
-      if (!workerStarted.has(workerId)) {
-        workerStarted.add(workerId);
-        if (workerId > 0) {
-          await sleepImpl(workerId * 25);
-        }
-      }
-      const fileUrl = `${API_BASE}/deploys/${encodeURIComponent(deployId)}/files/${encodeDeployPath(entry.relPath)}`;
-      const body = await readFile(entry.fullPath);
-
-      let transientAttempts = 0;
-      let rateLimitAttempts = 0;
-      let sleptCooldownUntil = 0;
-
-      while (true) {
-        const nowBeforeReq = Date.now();
-        if (nowBeforeReq >= deadlineMs) {
-          throw new Error(
-            `Timed out uploading files to Netlify deploy ${deployId} after ${uploadedCount}/${toUpload.length} files`,
-          );
-        }
-
-        if (cooldownUntil > nowBeforeReq && cooldownUntil > sleptCooldownUntil) {
-          const targetCooldown = cooldownUntil;
-          // Stagger worker wakeups so they don't hit Netlify in a synchronized burst.
-          const staggerMs = (workerId % limiter.currentLimit) * 60;
-          await sleepImpl(targetCooldown - nowBeforeReq + staggerMs);
-          sleptCooldownUntil = targetCooldown;
-        }
-
-        let status: number | undefined;
-        let rateLimitWaitMs: number | null = null;
-        let rateLimitInfo = '';
-        let lastError: Error;
-
-        await limiter.acquire();
-        try {
-          const response = await fetchImpl(fileUrl, {
-            method: 'PUT',
-            signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-            headers: {
-              Authorization: `Bearer ${token}`,
-              Accept: 'application/json',
-              'Content-Type': 'application/octet-stream',
-              'User-Agent': USER_AGENT,
-            },
-            body,
-          });
-          if (response.ok) {
-            uploadedCount++;
-            successStreak++;
-            if (successStreak >= 200) {
-              consecutiveRateLimitWindows = 0;
-            }
-            if (successStreak >= RECOVERY_STREAK) {
-              successStreak = 0;
-              limiter.increase();
-            }
-            if (uploadedCount % 1_000 === 0 || uploadedCount === toUpload.length) {
-              const elapsed = Math.max(0.1, (performance.now() - uploadStart) / 1_000);
-              const rate = (uploadedCount / elapsed).toFixed(1);
-              log(
-                `netlify-deploy: uploaded ${uploadedCount}/${toUpload.length} (${elapsed.toFixed(1)}s, ${rate} files/s, concurrency=${limiter.currentLimit}, rateLimits=${rateLimits})`,
-              );
-            }
-            return;
-          }
-          status = response.status;
-          rateLimitWaitMs = parseRateLimitWaitMs(response.headers);
-          if (status === 429) {
-            rateLimitInfo = formatRateLimitHeaders(
-              response.headers,
-              !loggedFirst429Headers,
-            );
-            loggedFirst429Headers = true;
-          }
-          const detail = await response.text().catch(() => '');
-          lastError = new Error(
-            `Upload failed for ${entry.relPath} (HTTP ${status}): ${detail}`,
-          );
-        } catch (error) {
-          lastError =
-            error instanceof Error ? error : new Error(String(error), { cause: error });
-        } finally {
-          limiter.release();
-        }
-
-        const action = match(status)
-          .with(400, 401, 403, 404, 422, () => 'abort' as const)
-          .with(429, () => 'rate-limit' as const)
-          .with(undefined, 408, P.number.gte(500), () => 'retry' as const)
-          .otherwise(() => 'abort' as const);
-
-        if (action === 'abort') {
-          throw lastError;
-        }
-
-        if (action === 'rate-limit') {
-          rateLimitAttempts++;
-          if (rateLimitAttempts > MAX_RATE_LIMIT_RETRIES) {
-            throw lastError;
-          }
-          retries++;
-          rateLimits++;
-          const now = Date.now();
-          // Multiple in-flight workers can hit 429 in the same burst; only step
-          // down concurrency and advance the backoff window once per cooldown.
-          if (now >= lastBackoffWindowUntil) {
-            consecutiveRateLimitWindows++;
-            const pauseMs =
-              rateLimitWaitMs ??
-              Math.min(10_000, 1_000 * Math.min(4, consecutiveRateLimitWindows));
-            const nextCooldownUntil = now + pauseMs;
-            lastBackoffWindowUntil = nextCooldownUntil;
-            cooldownUntil = Math.max(cooldownUntil, nextCooldownUntil);
-            successStreak = 0;
-            const nextLimit = limiter.decrease();
-            log(
-              `netlify-deploy: HTTP 429 at ${uploadedCount}/${toUpload.length} (${rateLimitInfo}) — pausing ${(pauseMs / 1_000).toFixed(1)}s, concurrency -> ${nextLimit}`,
-            );
-          } else if (rateLimitWaitMs !== null) {
-            cooldownUntil = Math.max(cooldownUntil, now + rateLimitWaitMs);
-          }
-          continue;
-        }
-
-        transientAttempts++;
-        if (transientAttempts > MAX_UPLOAD_RETRIES) {
-          throw lastError;
-        }
-        retries++;
-        await sleepImpl(Math.min(30_000, 500 * 2 ** (transientAttempts - 1)));
-      }
+    const uploads = await uploadFiles(toUpload, {
+      client,
+      log,
+      deployId,
+      concurrency,
+      deadlineMs,
     });
 
-    log(
-      `netlify-deploy: uploaded ${toUpload.length} files in ${elapsedSec(uploadStart)}s (retries=${retries}, rateLimits=${rateLimits})`,
-    );
-
     const readyStart = performance.now();
-    const ready = await pollDeployUntil(
-      fetchImpl,
-      sleepImpl,
-      token,
+    const ready = await pollDeployUntil(client, {
       siteId,
       deployId,
-      new Set(['ready']),
+      targetStates: READY_STATES,
       pollIntervalMs,
       deadlineMs,
-    );
+    });
     const deployUrl = ready.deploy_ssl_url ?? ready.deploy_url ?? '';
     if (!deployUrl) {
       throw new Error(
@@ -689,12 +875,12 @@ export async function deployNetlify(
       deployUrl,
       totalFiles: entries.length,
       uniqueFiles: bySha.size,
-      uploadedFiles: toUpload.length,
-      retries,
-      rateLimits,
+      uploadedFiles: uploads.uploadedFiles,
+      retries: uploads.retries,
+      rateLimits: uploads.rateLimits,
     };
   } catch (error) {
-    await cancelDeployBestEffort(fetchImpl, token, deployId);
+    await cancelDeployBestEffort(client, deployId);
     throw error;
   }
 }
