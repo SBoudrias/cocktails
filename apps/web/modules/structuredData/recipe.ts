@@ -1,18 +1,18 @@
 import type { Attribution, Recipe } from '@cocktails/data';
 import { match, P } from 'ts-pattern';
-import { buildFatWashSteps, getFatWashIngredients } from '#/modules/fatWash';
-import { formatInstruction, type Instruction } from '#/modules/instructions';
-import {
-  buildMilkClarificationSteps,
-  formatMilkAmount,
-} from '#/modules/milkClarification';
-import { formatQuantity } from '#/modules/quantity';
+import { formatInstruction, type Instruction } from '#/modules/recipe/instructions';
+import { formatQuantity } from '#/modules/recipe/quantity';
+import { formatIngredientName } from '#/modules/recipe/technique';
 import {
   getAbsoluteUrl,
   getOrganizationNode,
   SITE_NAME,
 } from '#/modules/structuredData/shared';
-import { formatIngredientName } from '#/modules/technique';
+import { buildFatWashSteps, getFatWashIngredients } from '#/modules/techniques/fatWash';
+import {
+  buildMilkClarificationSteps,
+  formatMilkAmount,
+} from '#/modules/techniques/milkClarification';
 import { getRecipeUrl, getSourceUrl } from '#/modules/url';
 
 /**

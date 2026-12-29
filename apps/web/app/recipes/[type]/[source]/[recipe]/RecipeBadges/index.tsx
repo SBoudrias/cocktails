@@ -3,7 +3,7 @@ import {
   glasswareShapes,
   preparationShapes,
   servedOnShapes,
-} from '#/modules/recipeBadgeShapes';
+} from '#/modules/recipe/recipeBadgeShapes';
 import RecipeIcon from './RecipeIcon';
 import styles from './style.module.css';
 

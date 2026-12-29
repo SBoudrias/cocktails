@@ -4,7 +4,7 @@ import { match } from 'ts-pattern';
 import BrandIcon from '#/components/icons/BrandIcon';
 import { LinkListItem } from '#/components/list/LinkList';
 import { List } from '#/components/ui/list';
-import type { EntitySuggestion } from '#/modules/entitySuggestions';
+import type { EntitySuggestion } from '#/modules/search/entitySuggestions';
 import { isEntityUrl } from '#/modules/url';
 import styles from './style.module.css';
 

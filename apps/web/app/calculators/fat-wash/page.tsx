@@ -6,8 +6,8 @@ import { Suspense } from 'react';
 import AppHeader from '#/components/AppHeader';
 import FatWashCalculator from '#/components/calculators/FatWashCalculator';
 import TechniqueRecipes from '#/components/calculators/TechniqueRecipes';
-import { FAT_TYPES, getFatWashIngredients } from '#/modules/fatWash';
-import { toRecipeListItems } from '#/modules/recipeListItem';
+import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
+import { FAT_TYPES, getFatWashIngredients } from '#/modules/techniques/fatWash';
 
 export const metadata: Metadata = {
   title: 'Fat Wash Calculator',

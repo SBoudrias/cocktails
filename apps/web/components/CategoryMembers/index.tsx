@@ -4,7 +4,7 @@ import { CategoryBottlesSheet } from '#/components/CategoryBottlesDrawer';
 import { LinkListItem } from '#/components/list/LinkList';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
 import { List, ListSubheader } from '#/components/ui/list';
-import { ingredientHasData } from '#/modules/hasData';
+import { ingredientHasData } from '#/modules/catalog/hasData';
 import { getIngredientUrl } from '#/modules/url';
 
 /**

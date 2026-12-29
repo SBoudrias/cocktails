@@ -4,8 +4,8 @@ import type { ReactNode } from 'react';
 import { useCallback } from 'react';
 import SearchableList from '#/components/search/SearchableList';
 import { useSearchIndex } from '#/hooks/useSearchIndex';
+import { getIndexedSearchText } from '#/modules/catalog/searchIndex';
 import type { ListConfig } from '#/modules/lists/type';
-import { getIndexedSearchText } from '#/modules/searchIndex';
 
 /**
  * A searchable list of recipes. Pages ship display fields only; the search

@@ -292,14 +292,14 @@ ael.Operation(ref.component("web"), "search_index") {
 
 impl.Bind(ref.component("web").operation("search_index")) {
     code = [
-        impl.symbol("buildSearchIndex", file = "apps/web/modules/buildSearchIndex.ts", purpose = "Entry point assembling the index from data loaders."),
-        impl.symbol("getSerializedSearchIndex", file = "apps/web/modules/buildSearchIndex.ts", purpose = "Serializes the index deterministically for the static asset.")
+        impl.symbol("buildSearchIndex", file = "apps/web/modules/search/buildSearchIndex.ts", purpose = "Entry point assembling the index from data loaders."),
+        impl.symbol("getSerializedSearchIndex", file = "apps/web/modules/search/buildSearchIndex.ts", purpose = "Serializes the index deterministically for the static asset.")
     ]
     verified_by = [
-        impl.symbol("getserializedsearchindex::covers_every_recipe_and_entity_and_is_byte_identical_when_the_input_order_changes", file = "apps/web/modules/buildSearchIndex.test.ts", purpose = "Guards coverage of every recipe and entity and the byte-identical ordering."),
-        impl.symbol("buildsearchindex::keys_entries_by_href_with_the_fields_global_search_renders_and_matches_on", file = "apps/web/modules/buildSearchIndex.test.ts", purpose = "Guards the href keying and the exact field set."),
-        impl.symbol("tosearchindexentityitems::carries_every_entity_kind_keyed_by_its_page_href", file = "apps/web/modules/buildSearchIndex.test.ts", purpose = "Guards that no entity kind is dropped."),
-        impl.symbol("buildsearchindex::orders_keys_by_code_unit_not_by_locale", file = "apps/web/modules/buildSearchIndex.test.ts", purpose = "Guards the locale-independent key ordering.")
+        impl.symbol("getserializedsearchindex::covers_every_recipe_and_entity_and_is_byte_identical_when_the_input_order_changes", file = "apps/web/modules/search/buildSearchIndex.test.ts", purpose = "Guards coverage of every recipe and entity and the byte-identical ordering."),
+        impl.symbol("buildsearchindex::keys_entries_by_href_with_the_fields_global_search_renders_and_matches_on", file = "apps/web/modules/search/buildSearchIndex.test.ts", purpose = "Guards the href keying and the exact field set."),
+        impl.symbol("tosearchindexentityitems::carries_every_entity_kind_keyed_by_its_page_href", file = "apps/web/modules/search/buildSearchIndex.test.ts", purpose = "Guards that no entity kind is dropped."),
+        impl.symbol("buildsearchindex::orders_keys_by_code_unit_not_by_locale", file = "apps/web/modules/search/buildSearchIndex.test.ts", purpose = "Guards the locale-independent key ordering.")
     ]
 }
 

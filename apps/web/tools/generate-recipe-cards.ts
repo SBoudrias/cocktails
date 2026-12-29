@@ -7,7 +7,7 @@ import {
   glasswareShapes,
   preparationShapes,
   servedOnShapes,
-} from '../modules/recipeBadgeShapes.ts';
+} from '../modules/recipe/recipeBadgeShapes.ts';
 import {
   CARD_FONT_SHA256,
   CARD_RENDERER,
@@ -17,14 +17,14 @@ import {
   type RecipeCardContent,
   type RecipeCardIngredient,
   type RecipeCardRecipe,
-} from '../modules/recipeCard.ts';
+} from '../modules/seo/recipeCard.ts';
 import { CARD_FONT_PATH, renderRecipeCard } from './recipeCardImage.ts';
 
 /**
  * Draw the per-recipe share card of every recipe into the export, before
  * `next build` copies public/ into out/.
  *
- * Each card is named by a hash of what it draws (modules/recipeCard.ts), so
+ * Each card is named by a hash of what it draws (modules/seo/recipeCard.ts), so
  * a page's `og:image` points at exactly the card its recipe produced, and a
  * card URL never changes meaning. Rendering all 2,684 costs the build about
  * half a minute here and a couple of minutes on a CI runner; a cache carries
@@ -270,7 +270,7 @@ async function main(): Promise<void> {
     .digest('hex');
   if (fontHash !== CARD_FONT_SHA256) {
     throw new Error(
-      `the card font at ${path.relative(repoRoot, CARD_FONT_PATH)} hashes to ${fontHash}, not the ${CARD_FONT_SHA256} the card names are computed with — update CARD_FONT_SHA256 in apps/web/modules/recipeCard.ts and bump TEMPLATE_VERSION`,
+      `the card font at ${path.relative(repoRoot, CARD_FONT_PATH)} hashes to ${fontHash}, not the ${CARD_FONT_SHA256} the card names are computed with — update CARD_FONT_SHA256 in apps/web/modules/seo/recipeCard.ts and bump TEMPLATE_VERSION`,
     );
   }
 
@@ -280,7 +280,7 @@ async function main(): Promise<void> {
   const installed = `sharp@${sharp.versions.sharp}`;
   if (installed !== CARD_RENDERER) {
     throw new Error(
-      `${installed} would draw the cards, which are named for ${CARD_RENDERER} — update CARD_RENDERER in apps/web/modules/recipeCard.ts, look at a card again and bump TEMPLATE_VERSION`,
+      `${installed} would draw the cards, which are named for ${CARD_RENDERER} — update CARD_RENDERER in apps/web/modules/seo/recipeCard.ts, look at a card again and bump TEMPLATE_VERSION`,
     );
   }
 

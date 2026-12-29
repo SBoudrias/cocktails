@@ -2,7 +2,7 @@ import { type ReactNode, useId } from 'react';
 import InstructionText from '#/components/InstructionText';
 import { LinkListItem } from '#/components/list/LinkList';
 import { ListSubheader } from '#/components/ui/list';
-import { formatInstruction, type Instruction } from '#/modules/instructions';
+import { formatInstruction, type Instruction } from '#/modules/recipe/instructions';
 
 // The instructions block the recipe and ingredient pages share: a subheader
 // (with an optional trailing action like a calculator link) above a surface

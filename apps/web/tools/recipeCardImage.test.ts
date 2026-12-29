@@ -2,14 +2,14 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { CARD_FONT_SHA256, CARD_RENDERER } from '../modules/recipeCard.ts';
+import { CARD_FONT_SHA256, CARD_RENDERER } from '../modules/seo/recipeCard.ts';
 import { CARD_FONT_PATH, cardFontMissingGlyphs } from './recipeCardImage.ts';
 
 describe('the card name pins its own inputs', () => {
   // The hash covers the face and the rasteriser, so a card drawn by another
   // one gets a new name instead of silently repainting the old URL. These
   // fail the moment either moves, which is the reminder to look at a card
-  // again and bump TEMPLATE_VERSION (modules/recipeCard.ts).
+  // again and bump TEMPLATE_VERSION (modules/seo/recipeCard.ts).
   it('hashes the committed font file', () => {
     const digest = createHash('sha256')
       .update(readFileSync(CARD_FONT_PATH))

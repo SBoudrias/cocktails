@@ -1,8 +1,8 @@
 import { getAllRecipes } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
 import JsonLd from '#/components/JsonLd';
-import { getRecipeSource } from '#/modules/getRecipeSource';
 import { groupByName } from '#/modules/lists/groupByName';
+import { getRecipeSource } from '#/modules/recipe/getRecipeSource';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,

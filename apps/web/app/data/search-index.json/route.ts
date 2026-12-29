@@ -1,4 +1,4 @@
-import { getSerializedSearchIndex } from '#/modules/buildSearchIndex';
+import { getSerializedSearchIndex } from '#/modules/search/buildSearchIndex';
 
 export const dynamic = 'force-static';
 

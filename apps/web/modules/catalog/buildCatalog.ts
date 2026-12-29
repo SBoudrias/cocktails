@@ -9,12 +9,12 @@ import {
   getRecipesByBar,
 } from '@cocktails/data/recipes';
 import { getRecipeStyles, getRecipesByStyle } from '@cocktails/data/styles';
-import { getRecipeSource } from '#/modules/getRecipeSource';
+import { getRecipeSource } from '#/modules/recipe/getRecipeSource';
 import {
   getAuthorSourcePicker,
   getCategoryQuantityPicker,
   getIngredientQuantityPicker,
-} from '#/modules/recipeListItem';
+} from '#/modules/recipe/recipeListItem';
 import { getRecipeUrl } from '#/modules/url';
 
 /**

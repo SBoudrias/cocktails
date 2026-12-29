@@ -5,7 +5,7 @@ import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildCatalog } from '#/modules/buildCatalog';
+import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import BarRecipesPage, { generateMetadata } from './page';

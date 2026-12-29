@@ -1,5 +1,6 @@
 import type { RecipeIngredient } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
+import { formatInstruction, strong } from '#/modules/recipe/instructions';
 import {
   buildFatWashSteps,
   FAT_TYPES,
@@ -11,7 +12,6 @@ import {
   normalizeFatType,
   parseFatWashSearchParams,
 } from './fatWash';
-import { formatInstruction, strong } from './instructions';
 
 describe('FAT_TYPES & getFatTypeOptions', () => {
   it('keeps canonical fats alphabetically sorted with Other fat last', () => {

@@ -1,6 +1,6 @@
-import type { Catalog } from '#/modules/buildCatalog';
-import type { QuantityRecipeListItem } from '#/modules/recipeListItem';
-import { createSharedJson } from '#/modules/sharedJson';
+import type { Catalog } from '#/modules/catalog/buildCatalog';
+import { createSharedJson } from '#/modules/catalog/sharedJson';
+import type { QuantityRecipeListItem } from '#/modules/recipe/recipeListItem';
 import { isRecipeUrl } from '#/modules/url';
 
 export const { load: loadCatalog, getLoaded: getLoadedCatalog } =

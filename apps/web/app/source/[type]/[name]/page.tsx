@@ -6,8 +6,8 @@ import { notFound, unstable_rethrow } from 'next/navigation';
 import SourceAboutCard from '#/components/card/SourceAboutCard';
 import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
-import { toRecipeListItems } from '#/modules/recipeListItem';
-import { sourceDescription, sourceTitle } from '#/modules/seoMetadata';
+import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
+import { sourceDescription, sourceTitle } from '#/modules/seo/seoMetadata';
 import {
   getSourceBreadcrumbJsonLd,
   getSourceJsonLd,

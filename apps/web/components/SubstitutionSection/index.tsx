@@ -12,7 +12,7 @@ import SubstitutionLists, { RelatedCategoriesList } from '#/components/Substitut
 import { DROP_IN_SUBSTITUTES } from '#/components/SubstitutionLists/labels';
 import { renderTaxonomyOption } from '#/components/TaxonomyOptionsList';
 import { List } from '#/components/ui/list';
-import { ingredientHasData } from '#/modules/hasData';
+import { ingredientHasData } from '#/modules/catalog/hasData';
 import { getIngredientUrl } from '#/modules/url';
 
 /**

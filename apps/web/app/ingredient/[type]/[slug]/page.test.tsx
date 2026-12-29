@@ -16,7 +16,7 @@ import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildCatalog } from '#/modules/buildCatalog';
+import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import {
   getCategoryUrl,
   getIngredientEditUrl,

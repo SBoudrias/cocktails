@@ -5,7 +5,7 @@ import {
   preparationShapes,
   servedOnShapes,
   type Shape,
-} from './recipeBadgeShapes.ts';
+} from '../recipe/recipeBadgeShapes.ts';
 import type { SocialImage } from './seoMetadata.ts';
 
 /**

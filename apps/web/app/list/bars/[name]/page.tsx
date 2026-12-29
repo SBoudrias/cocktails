@@ -5,8 +5,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BarAboutCard } from '#/components/card/EntityAboutCard';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
-import { toBakedRecipeListItems } from '#/modules/recipeListItem';
-import { barDescription, barTitle } from '#/modules/seoMetadata';
+import { toBakedRecipeListItems } from '#/modules/recipe/recipeListItem';
+import { barDescription, barTitle } from '#/modules/seo/seoMetadata';
 
 type Props = {
   params: Promise<{ name: string }>;

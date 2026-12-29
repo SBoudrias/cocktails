@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, vi } from 'vitest';
-import { resetSharedJson } from '#/modules/sharedJson';
+import { resetSharedJson } from '#/modules/catalog/sharedJson';
 import { sharedJsonServer } from './sharedJsonServer';
 
 /**

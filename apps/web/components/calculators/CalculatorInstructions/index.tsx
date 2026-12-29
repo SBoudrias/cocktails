@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import InstructionText from '#/components/InstructionText';
 import { List, ListRow, ListSubheader } from '#/components/ui/list';
-import { formatInstruction, type Instruction } from '#/modules/instructions';
+import { formatInstruction, type Instruction } from '#/modules/recipe/instructions';
 
 /**
  * The numbered instructions the technique calculators render below their

@@ -1,4 +1,4 @@
-import { getSerializedCatalog } from '#/modules/buildCatalog';
+import { getSerializedCatalog } from '#/modules/catalog/buildCatalog';
 
 export const dynamic = 'force-static';
 

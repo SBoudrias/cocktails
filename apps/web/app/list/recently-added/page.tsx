@@ -2,7 +2,7 @@ import { getRecentlyAddedRecipeEntries } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
 import JsonLd from '#/components/JsonLd';
-import { getRecipeSource } from '#/modules/getRecipeSource';
+import { getRecipeSource } from '#/modules/recipe/getRecipeSource';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,

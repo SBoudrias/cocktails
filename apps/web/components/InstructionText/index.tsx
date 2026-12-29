@@ -1,5 +1,5 @@
 import { P, match } from 'ts-pattern';
-import type { Instruction } from '#/modules/instructions';
+import type { Instruction } from '#/modules/recipe/instructions';
 
 /** Renders one instruction step, bolding the emphasized measurement and
  * ingredient spans (see `strong`) so they pop at a glance. */

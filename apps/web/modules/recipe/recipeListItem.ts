@@ -1,5 +1,5 @@
 import type { Author, Chapter, Recipe, RecipeIngredient } from '@cocktails/data';
-import { getRecipeSource } from '#/modules/getRecipeSource';
+import { getRecipeSource } from '#/modules/recipe/getRecipeSource';
 import { getRecipeUrl } from '#/modules/url';
 
 /**

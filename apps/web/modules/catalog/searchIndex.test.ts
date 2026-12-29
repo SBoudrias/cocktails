@@ -1,12 +1,12 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
+import type { SearchIndex } from '#/modules/search/buildSearchIndex';
 import {
   failJson,
   serveJson,
   sharedJsonServer,
   sharedJsonUrl,
 } from '#/testing/sharedJsonServer';
-import type { SearchIndex } from './buildSearchIndex';
 import {
   getIndexedSearchText,
   getLoadedSearchIndex,

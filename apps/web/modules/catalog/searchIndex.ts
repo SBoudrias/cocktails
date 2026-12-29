@@ -1,6 +1,6 @@
-import type { SearchIndex } from '#/modules/buildSearchIndex';
-import { normalizeSearchText } from '#/modules/normalizeSearchText';
-import { createSharedJson } from '#/modules/sharedJson';
+import { createSharedJson } from '#/modules/catalog/sharedJson';
+import type { SearchIndex } from '#/modules/search/buildSearchIndex';
+import { normalizeSearchText } from '#/modules/search/normalizeSearchText';
 
 export const { load: loadSearchIndex, getLoaded: getLoadedSearchIndex } =
   createSharedJson<SearchIndex>('data/search-index.json');

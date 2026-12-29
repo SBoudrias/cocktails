@@ -6,13 +6,13 @@ import Link from 'next/link';
 import { match } from 'ts-pattern';
 import InstructionList from '#/components/InstructionList';
 import type { Unit } from '#/components/Quantity/Selector';
+import { scaleQuantity } from '#/modules/recipe/scaling';
+import { formatRecipeTechniqueName } from '#/modules/recipe/technique';
 import {
   buildMilkClarificationSteps,
   formatMilkAmount,
   getMilkClarificationContext,
-} from '#/modules/milkClarification';
-import { scaleQuantity } from '#/modules/scaling';
-import { formatRecipeTechniqueName } from '#/modules/technique';
+} from '#/modules/techniques/milkClarification';
 import { getMilkClarificationCalculatorUrl } from '#/modules/url';
 
 /**

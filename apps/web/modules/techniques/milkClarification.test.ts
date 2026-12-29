@@ -1,6 +1,6 @@
 import type { Recipe } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
-import { formatInstruction, strong } from './instructions';
+import { formatInstruction, strong } from '#/modules/recipe/instructions';
 import {
   buildMilkClarificationSteps,
   getBatchVolumeMilliliters,

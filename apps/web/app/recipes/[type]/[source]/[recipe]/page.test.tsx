@@ -8,7 +8,7 @@ import { getRecipe } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { recipeCardContent, recipeCardImage } from '#/modules/recipeCard';
+import { recipeCardContent, recipeCardImage } from '#/modules/seo/recipeCard';
 import {
   getAuthorRecipesUrl,
   getBarRecipesUrl,

@@ -5,9 +5,9 @@ import { getAllRecipes, getRecipeByCategory } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
 import slugify from '@sindresorhus/slugify';
 import { P, match } from 'ts-pattern';
-import { normalizeEntityText } from '#/modules/entitySuggestions';
-import { getRecipeSource } from '#/modules/getRecipeSource';
-import { getRecipeSearchText } from '#/modules/searchText';
+import { getRecipeSource } from '#/modules/recipe/getRecipeSource';
+import { normalizeEntityText } from '#/modules/search/entitySuggestions';
+import { getRecipeSearchText } from '#/modules/search/searchText';
 import {
   getAuthorRecipesUrl,
   getBarRecipesUrl,

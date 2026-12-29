@@ -189,30 +189,30 @@
     },
     "operation.web::search_index": {
       "signatures": {
-        "apps::web::modules::buildSearchIndex::buildSearchIndex": {
-          "file": "apps/web/modules/buildSearchIndex.ts",
+        "apps::web::modules::search::buildSearchIndex::buildSearchIndex": {
+          "file": "apps/web/modules/search/buildSearchIndex.ts",
           "signature_hash": "1eb0ee3af0b236a2faa700143f4ec5f729070eed72bcb2ad29cb8532e9f96876"
         },
-        "apps::web::modules::buildSearchIndex::getSerializedSearchIndex": {
-          "file": "apps/web/modules/buildSearchIndex.ts",
+        "apps::web::modules::search::buildSearchIndex::getSerializedSearchIndex": {
+          "file": "apps/web/modules/search/buildSearchIndex.ts",
           "signature_hash": "1b051af1c53aaf4504f9246aded7a9bd9d225723af9b23d76e7297ed52581d29"
         }
       },
       "verifier_symbols": {
-        "apps::web::modules::buildSearchIndex.test::buildsearchindex::keys_entries_by_href_with_the_fields_global_search_renders_and_matches_on": {
-          "file": "apps/web/modules/buildSearchIndex.test.ts",
+        "apps::web::modules::search::buildSearchIndex.test::buildsearchindex::keys_entries_by_href_with_the_fields_global_search_renders_and_matches_on": {
+          "file": "apps/web/modules/search/buildSearchIndex.test.ts",
           "body_hash": "0d9e0ce084b38d9540cb0bc70d4d2bc9756a2446d43dcc142ed276f041cc282e"
         },
-        "apps::web::modules::buildSearchIndex.test::buildsearchindex::orders_keys_by_code_unit_not_by_locale": {
-          "file": "apps/web/modules/buildSearchIndex.test.ts",
+        "apps::web::modules::search::buildSearchIndex.test::buildsearchindex::orders_keys_by_code_unit_not_by_locale": {
+          "file": "apps/web/modules/search/buildSearchIndex.test.ts",
           "body_hash": "7daa4034f97ad540e208ce123d2ca270ce4aafd36d75dc19b0c6799bfca0e844"
         },
-        "apps::web::modules::buildSearchIndex.test::getserializedsearchindex::covers_every_recipe_and_entity_and_is_byte_identical_when_the_input_order_changes": {
-          "file": "apps/web/modules/buildSearchIndex.test.ts",
+        "apps::web::modules::search::buildSearchIndex.test::getserializedsearchindex::covers_every_recipe_and_entity_and_is_byte_identical_when_the_input_order_changes": {
+          "file": "apps/web/modules/search/buildSearchIndex.test.ts",
           "body_hash": "357078ed029b615b286ff98960dccc74d9da43487e65b8a0c4fccaca1acde8f4"
         },
-        "apps::web::modules::buildSearchIndex.test::tosearchindexentityitems::carries_every_entity_kind_keyed_by_its_page_href": {
-          "file": "apps/web/modules/buildSearchIndex.test.ts",
+        "apps::web::modules::search::buildSearchIndex.test::tosearchindexentityitems::carries_every_entity_kind_keyed_by_its_page_href": {
+          "file": "apps/web/modules/search/buildSearchIndex.test.ts",
           "body_hash": "53b40052baa81e3d8517dfb47ef0ab6f2a927eff7845e2661cedb3df451ff456"
         }
       }

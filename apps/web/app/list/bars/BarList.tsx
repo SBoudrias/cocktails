@@ -9,7 +9,7 @@ import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group';
 import useLocalStorage from '#/hooks/useLocalStorage';
 import { byLocationListConfig } from '#/modules/lists/by-location';
 import { byNameListConfig } from '#/modules/lists/by-name';
-import { getBarSearchText } from '#/modules/searchText';
+import { getBarSearchText } from '#/modules/search/searchText';
 import { getBarRecipesUrl } from '#/modules/url';
 
 type Bar = { name: string; location?: string; recipeCount: number };

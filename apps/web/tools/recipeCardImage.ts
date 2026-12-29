@@ -5,13 +5,13 @@ import path from 'node:path';
 import sharp from 'sharp';
 import type { OverlayOptions } from 'sharp';
 import { match } from 'ts-pattern';
-import type { Shape } from '../modules/recipeBadgeShapes.ts';
+import type { Shape } from '../modules/recipe/recipeBadgeShapes.ts';
 import {
   RECIPE_CARD_HEIGHT as HEIGHT,
   RECIPE_CARD_SITE,
   RECIPE_CARD_WIDTH as WIDTH,
   type RecipeCardContent,
-} from '../modules/recipeCard.ts';
+} from '../modules/seo/recipeCard.ts';
 
 /**
  * Draws one recipe share card: a 1200×630 JPEG of the badges-row design —

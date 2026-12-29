@@ -1,8 +1,8 @@
 'use client';
 
 import { useSharedJson } from '#/hooks/useSharedJson';
-import type { SearchIndex } from '#/modules/buildSearchIndex';
-import { loadSearchIndex, getLoadedSearchIndex } from '#/modules/searchIndex';
+import { loadSearchIndex, getLoadedSearchIndex } from '#/modules/catalog/searchIndex';
+import type { SearchIndex } from '#/modules/search/buildSearchIndex';
 
 /**
  * The search index, or `undefined` until it has loaded. It loads when the

@@ -10,7 +10,7 @@ import type { ComponentProps, ReactNode } from 'react';
 import { createElement } from 'react';
 import { VirtuosoMockContext } from 'react-virtuoso';
 import { beforeEach, expect, vi } from 'vitest';
-import { getPendingSharedJsonLoads } from '#/modules/sharedJson';
+import { getPendingSharedJsonLoads } from '#/modules/catalog/sharedJson';
 
 vi.mock('next/router', async () => import('next-router-mock'));
 vi.mock('next/navigation', async () => import('next-router-mock/navigation'));

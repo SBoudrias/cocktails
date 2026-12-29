@@ -1,4 +1,4 @@
-import type { RecipeListItem } from '#/modules/recipeListItem';
+import type { RecipeListItem } from '#/modules/recipe/recipeListItem';
 
 /**
  * Get the chapter display name for a recipe card.

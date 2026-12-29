@@ -3,7 +3,7 @@ import { Calculator } from 'lucide-react';
 import Link from 'next/link';
 import InstructionList from '#/components/InstructionList';
 import { Chip } from '#/components/ui/chip';
-import { buildFatWashSteps, getFatWashIngredients } from '#/modules/fatWash';
+import { buildFatWashSteps, getFatWashIngredients } from '#/modules/techniques/fatWash';
 import { getFatWashCalculatorUrl, getIngredientUrl } from '#/modules/url';
 
 /**

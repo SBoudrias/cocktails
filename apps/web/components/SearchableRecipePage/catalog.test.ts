@@ -1,6 +1,6 @@
 import { http, HttpResponse } from 'msw';
 import { describe, expect, it, vi } from 'vitest';
-import type { Catalog } from '#/modules/buildCatalog';
+import type { Catalog } from '#/modules/catalog/buildCatalog';
 import {
   failJson,
   serveJson,

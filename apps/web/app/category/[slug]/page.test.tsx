@@ -24,7 +24,7 @@ import { screen, within } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildCatalog } from '#/modules/buildCatalog';
+import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import { getCategoryEditUrl, getCategoryUrl, getIngredientUrl } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
