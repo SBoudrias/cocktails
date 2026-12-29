@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Underberg",
   "type": "liqueur",
-  "categories": ["Italian bitter apéritif"]
+  "categories": ["Amaro (Fernet)"]
 }

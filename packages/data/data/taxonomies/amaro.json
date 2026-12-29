@@ -1,0 +1,62 @@
+{
+  "$schema": "../../schemas/taxonomy.schema.json",
+  "name": "Amaro",
+  "description": "Amaro is the Italian family of bittersweet herbal liqueurs, poured as digestifs and increasingly built into cocktails, with the bitter apéritifs drunk before dinner as its lighter branch. This guide splits the shelf into flavour families after Amaro Aficionado's tasting groups — a practical tasting shelf, not a standard or a legal class — and each family substitutes within itself: light for light, fernet for fernet, rabarbaro for rabarbaro.",
+  "refs": [
+    {
+      "type": "website",
+      "name": "Amaro Aficionado — 23 Types of Italian Amaro",
+      "url": "https://amaroaficionado.com/guides/types-of-amaro"
+    },
+    {
+      "type": "website",
+      "name": "Amaro Aficionado — Amaro Flavor Profile Map",
+      "url": "https://amaroaficionado.com/flavor-map"
+    }
+  ],
+  "covers": ["Amaro", "Bitter apéritif"],
+  "nodes": [
+    {
+      "name": "Amaro (bittersweet)",
+      "categoryType": "liqueur",
+      "description": "The sweet, caramel-edged heart of the shelf: medium-bodied amari with orange peel and herbs over a gentle bitterness, from the classics (Averna, Lucano, Meletti, Montenegro, Nonino, Ramazzotti) to newer bottles like Amante 1530 and Forthave Marseille. The bottles swap for each other in a Black Manhattan or over ice, and this is the family a recipe means when it just says amaro.",
+      "parents": ["Amaro"]
+    },
+    {
+      "name": "Amaro (alpine)",
+      "categoryType": "liqueur",
+      "description": "Mountain amari, bitter with gentian, juniper and alpine herbs and barely sweet. Braulio and Varnelli Amaro Sibilla are the reference bottles, with the lighter Lo-Fi Gentian beside them. Resinous and piney, they swap for each other when a drink wants that mountain grip, and not for a bittersweet amaro.",
+      "parents": ["Amaro"]
+    },
+    {
+      "name": "Amaro (carciofo and rabarbaro)",
+      "categoryType": "liqueur",
+      "description": "The vegetable bitters, named for what leads them: artichoke (carciofo) in Cynar, Chinese rhubarb (rabarbaro) in Amaro Sfumato and Amaro Zucca. Earthy, smoky and low in sugar, they are the family for a highball or a splash over ice, and they stand in for each other there rather than for the sweet amari.",
+      "parents": ["Amaro"]
+    },
+    {
+      "name": "Amaro (vino amaro)",
+      "categoryType": "liqueur",
+      "description": "Amaro built on a wine base: lower in alcohol and softer than the spirit-based families, at 16–20% ABV — Cardamaro, built on Moscato, and Amaro Pasubio. Gentler and closer to an aperitivo, they swap for each other in a low-proof drink, where a fernet or an alpine would dominate.",
+      "parents": ["Amaro"]
+    },
+    {
+      "name": "Amaro (Fernet)",
+      "categoryType": "liqueur",
+      "description": "The bracing end of the shelf: intensely bitter and herbaceous, with a cooling mint-eucalyptus finish. Fernet-Branca defines the style, with Branca Menta, Luxardo Fernet, Fernet Menta, Fernet Vallet, Elisir Novasalus and Underberg beside it. A rinse or a bar spoon adds grip to a drink, a full ounce makes a Toronto; swap within the family and never for a bittersweet amaro.",
+      "parents": ["Amaro"]
+    },
+    {
+      "name": "Amaro (citrus and spice)",
+      "categoryType": "liqueur",
+      "description": "Orange-forward bitters: CioCiaro and Amer Picon lead with bitter orange over gentian and cinchona, with China China Amer's orange peel and quinine and the spiced, Mexican Amargo-Vallet Angostura beside them. Brighter than the bittersweet classics and sweeter than a fernet, they swap for each other when a drink wants an orange-bitter edge to its herbs.",
+      "parents": ["Amaro"]
+    },
+    {
+      "name": "Italian bitter apéritif",
+      "categoryType": "liqueur",
+      "description": "The Italian red and orange bitters drunk before dinner, 11–24% ABV: Campari, Aperol, Select Aperitivo, Cappelletti Vino Aperitivo, Gran Classico Bitter, Martini Riserva Speciale Bitter and St. George Bruto Americano, with the clear Luxardo Bitter Bianco apart by colour. Lighter and sweeter than the amari, they stand in for one another in a Spritz or a highball.",
+      "parents": ["Bitter apéritif"]
+    }
+  ]
+}

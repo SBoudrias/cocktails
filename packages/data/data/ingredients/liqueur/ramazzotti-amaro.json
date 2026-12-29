@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Ramazzotti Amaro",
   "type": "liqueur",
-  "categories": ["Amaro"]
+  "categories": ["Amaro (bittersweet)"]
 }

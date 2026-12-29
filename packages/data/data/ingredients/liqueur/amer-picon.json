@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Amer Picon",
   "type": "liqueur",
-  "categories": ["Amaro"],
+  "categories": ["Amaro (citrus and spice)"],
   "refs": [
     {
       "type": "youtube",

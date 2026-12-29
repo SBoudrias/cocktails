@@ -2,7 +2,7 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Amaro Angelino",
   "type": "liqueur",
-  "categories": ["Amaro"],
+  "categories": ["Amaro (bittersweet)"],
   "refs": [
     {
       "type": "youtube",

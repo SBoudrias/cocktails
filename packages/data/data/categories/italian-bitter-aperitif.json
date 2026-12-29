@@ -1,6 +1,0 @@
-{
-  "$schema": "../../schemas/category.schema.json",
-  "name": "Italian bitter apéritif",
-  "categoryType": "liqueur",
-  "parents": ["Bitter apéritif"]
-}

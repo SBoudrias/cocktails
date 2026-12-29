@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Amaro di Angostura",
   "type": "liqueur",
-  "categories": ["Amaro"]
+  "categories": ["Amaro (bittersweet)"]
 }
