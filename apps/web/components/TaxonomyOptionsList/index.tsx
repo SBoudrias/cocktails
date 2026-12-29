@@ -15,7 +15,6 @@ import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
 export function renderTaxonomyOption(
   option: TaxonomySubstitutionOption,
   recipeCounts?: Map<string, number>,
-  secondary?: string,
 ) {
   return match(option)
     .with({ type: 'category' }, ({ category, bottleCount }) => (
@@ -23,7 +22,6 @@ export function renderTaxonomyOption(
         key={`category/${category.slug}`}
         href={getCategoryUrl(category)}
         primary={category.name}
-        secondary={secondary}
         count={bottleCount}
       />
     ))
@@ -32,7 +30,6 @@ export function renderTaxonomyOption(
         key={`bottle/${bottle.slug}`}
         href={ingredientHasData(bottle) ? getIngredientUrl(bottle) : undefined}
         primary={bottle.name}
-        secondary={secondary}
         count={recipeCounts?.get(bottle.slug) ?? 0}
       />
     ))
