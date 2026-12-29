@@ -1,8 +1,8 @@
 import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import type { SearchIndex } from '#/modules/buildSearchIndex';
-import { preloadSearchIndex } from '#/modules/searchIndex';
+import { preloadSearchIndex } from '#/modules/catalog/searchIndex';
+import type { SearchIndex } from '#/modules/search/buildSearchIndex';
 import { failJson, sharedJsonServer, sharedJsonUrl } from '#/testing/sharedJsonServer';
 import { useSearchIndex } from './useSearchIndex';
 

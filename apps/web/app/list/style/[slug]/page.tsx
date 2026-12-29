@@ -8,8 +8,11 @@ import { notFound } from 'next/navigation';
 import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
-import { toBakedRecipeListItems, toRecipeListItems } from '#/modules/recipeListItem';
-import { styleDescription, styleTitle } from '#/modules/seoMetadata';
+import {
+  toBakedRecipeListItems,
+  toRecipeListItems,
+} from '#/modules/recipe/recipeListItem';
+import { styleDescription, styleTitle } from '#/modules/seo/seoMetadata';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,

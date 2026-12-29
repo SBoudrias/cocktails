@@ -6,7 +6,7 @@ import {
   parseAsStringLiteral,
 } from 'nuqs/server';
 import { match } from 'ts-pattern';
-import { strong, type Instruction } from './instructions';
+import { strong, type Instruction } from '#/modules/recipe/instructions';
 
 /** Published starting percentages (fat volume as % of spirit volume), sorted
  * alphabetically with the catch-all "Other fat" last:

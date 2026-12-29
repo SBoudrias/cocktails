@@ -28,8 +28,8 @@ import Video from '#/components/Video';
 import {
   getCategoryQuantityPicker,
   toBakedRecipeListItems,
-} from '#/modules/recipeListItem';
-import { categoryDescription, categoryTitle } from '#/modules/seoMetadata';
+} from '#/modules/recipe/recipeListItem';
+import { categoryDescription, categoryTitle } from '#/modules/seo/seoMetadata';
 import {
   getCategoryBreadcrumbJsonLd,
   getCategoryJsonLd,

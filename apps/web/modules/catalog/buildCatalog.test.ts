@@ -6,7 +6,7 @@ import {
   getAuthorSourcePicker,
   getCategoryQuantityPicker,
   getIngredientQuantityPicker,
-} from '#/modules/recipeListItem';
+} from '#/modules/recipe/recipeListItem';
 import { getRecipeUrl } from '#/modules/url';
 import { buildCatalog, getSerializedCatalog } from './buildCatalog';
 

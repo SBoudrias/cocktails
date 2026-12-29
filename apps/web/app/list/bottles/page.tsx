@@ -4,9 +4,9 @@ import JsonLd from '#/components/JsonLd';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
-import { toIngredientListItems } from '#/modules/ingredientListItem';
 import { byNameListConfig } from '#/modules/lists/by-name';
 import { groupItems } from '#/modules/lists/groupItems';
+import { toIngredientListItems } from '#/modules/lists/ingredientListItem';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,

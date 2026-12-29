@@ -6,7 +6,7 @@ import { renderToString } from 'react-dom/server';
 import { vi, beforeEach, describe, it } from 'vitest';
 // The app's client setup: enables nuqs history sync, as in the browser.
 import '#/instrumentation-client';
-import { buildSearchIndex, toSearchIndexItems } from '#/modules/buildSearchIndex';
+import { buildSearchIndex, toSearchIndexItems } from '#/modules/search/buildSearchIndex';
 import { getRecipeListUrl, getRecipeUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
 import { getJsonLdDocument } from '#/testing/jsonLd';

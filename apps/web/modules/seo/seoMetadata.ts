@@ -37,7 +37,7 @@ export type SocialImage = {
  * The brand card every link preview falls back to (tools/generate-share-card.ts,
  * committed as a PNG): 1200×630 is the size the card renderers expect — the
  * summary_large_image twitter card and og:image alike. A recipe page swaps in
- * its own card (modules/recipeCard.ts), drawn at build time from the recipe.
+ * its own card (modules/seo/recipeCard.ts), drawn at build time from the recipe.
  */
 export const SITE_SOCIAL_IMAGE: SocialImage = {
   // Relative to metadataBase, which already carries the origin and the

@@ -1,7 +1,7 @@
 import type { RootIngredient } from '@cocktails/data';
 import { CalculatorTileRow } from '#/components/list/CalculatorTiles';
 import { ListSubheader } from '#/components/ui/list';
-import { getIngredientCalculators } from '#/modules/ingredientCalculators';
+import { getIngredientCalculators } from '#/modules/techniques/ingredientCalculators';
 
 /**
  * The ingredient page's calculators as a row of small square tiles: the

@@ -2,8 +2,8 @@ import { tryConvertVolume } from '@cocktails/conversion';
 import type { Recipe, RecipeTechnique } from '@cocktails/data';
 import { P, match } from 'ts-pattern';
 import type { Unit } from '#/components/Quantity/Selector';
-import { formatQuantity } from '#/modules/quantity';
-import { strong, type Instruction } from './instructions';
+import { strong, type Instruction } from '#/modules/recipe/instructions';
+import { formatQuantity } from '#/modules/recipe/quantity';
 
 function isAppliedToTheServing(ingredient: Recipe['ingredients'][number]) {
   return match(ingredient.technique)

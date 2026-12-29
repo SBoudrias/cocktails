@@ -2,7 +2,7 @@ import { useId } from 'react';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import ListDrawer from '#/components/ListDrawer';
 import { List, ListSubheader } from '#/components/ui/list';
-import type { RecipeListItem } from '#/modules/recipeListItem';
+import type { RecipeListItem } from '#/modules/recipe/recipeListItem';
 
 /**
  * The recipes that use a calculator's technique, on the calculator's own

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeSearchText } from '#/modules/normalizeSearchText';
+import { normalizeSearchText } from '#/modules/search/normalizeSearchText';
 import { fuzzySearch } from './fuzzySearch';
 
 describe('fuzzySearch', () => {

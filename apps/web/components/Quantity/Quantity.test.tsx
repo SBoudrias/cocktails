@@ -1,7 +1,7 @@
 import { getAllRecipes } from '@cocktails/data/recipes';
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { calculateScaleFactor, scaleQuantity } from '#/modules/scaling';
+import { calculateScaleFactor, scaleQuantity } from '#/modules/recipe/scaling';
 import Quantity from './index';
 
 // Scaling a batch down can leave an amount below its unit's smallest

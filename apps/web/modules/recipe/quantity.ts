@@ -2,7 +2,10 @@ import { tryConvertVolume } from '@cocktails/conversion';
 import type { RecipeIngredient } from '@cocktails/data';
 import { match } from 'ts-pattern';
 import type { Unit } from '#/components/Quantity/Selector';
-import { roundToFriendlyFraction, roundToFriendlyMl } from '#/modules/friendly-rounding';
+import {
+  roundToFriendlyFraction,
+  roundToFriendlyMl,
+} from '#/modules/recipe/friendly-rounding';
 
 const displayFraction: Record<number, string> = {
   0.125: '⅛',

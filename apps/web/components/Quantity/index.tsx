@@ -1,7 +1,7 @@
 'use client';
 
 import type { RecipeIngredient } from '@cocktails/data';
-import { formatQuantityParts } from '#/modules/quantity';
+import { formatQuantityParts } from '#/modules/recipe/quantity';
 import styles from './style.module.css';
 
 export default function Quantity({

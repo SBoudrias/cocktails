@@ -9,7 +9,7 @@ import {
   NEARBY_STYLES,
 } from '#/components/SubstitutionLists/labels';
 import TaxonomyOptionsList from '#/components/TaxonomyOptionsList';
-import { ingredientHasData } from '#/modules/hasData';
+import { ingredientHasData } from '#/modules/catalog/hasData';
 import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
 
 /** A bottle with no taxonomy mapping has no mapping options. */

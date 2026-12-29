@@ -4,7 +4,7 @@ import { Suspense } from 'react';
 import AppHeader from '#/components/AppHeader';
 import MilkClarificationCalculator from '#/components/calculators/MilkClarificationCalculator';
 import TechniqueRecipes from '#/components/calculators/TechniqueRecipes';
-import { toRecipeListItems } from '#/modules/recipeListItem';
+import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
 
 export const metadata: Metadata = {
   title: 'Milk Clarification Calculator',

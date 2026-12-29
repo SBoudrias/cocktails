@@ -6,7 +6,7 @@ import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
 import { byNameListConfig } from '#/modules/lists/by-name';
 import { groupItems } from '#/modules/lists/groupItems';
-import { getAuthorSearchText } from '#/modules/searchText';
+import { getAuthorSearchText } from '#/modules/search/searchText';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,

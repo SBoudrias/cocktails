@@ -1,5 +1,5 @@
 import type { BaseIngredient, Category } from '@cocktails/data';
-import { getIngredientOrCategorySearchText } from '#/modules/searchText';
+import { getIngredientOrCategorySearchText } from '#/modules/search/searchText';
 import { getIngredientUrl } from '#/modules/url';
 
 /**

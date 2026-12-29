@@ -13,7 +13,7 @@ import {
 } from '#/components/ui/card';
 import { LabeledField } from '#/components/ui/labeled-field';
 import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group';
-import { formatAmount } from '#/modules/formatAmount';
+import { formatAmount } from '#/modules/recipe/formatAmount';
 import {
   type SuperJuiceCitrus,
   calculateSuperJuice,

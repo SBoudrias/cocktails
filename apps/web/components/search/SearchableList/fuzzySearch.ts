@@ -1,5 +1,5 @@
 import uFuzzy from '@leeoniya/ufuzzy';
-import { normalizeSearchText } from '#/modules/normalizeSearchText';
+import { normalizeSearchText } from '#/modules/search/normalizeSearchText';
 
 const uf = new uFuzzy();
 

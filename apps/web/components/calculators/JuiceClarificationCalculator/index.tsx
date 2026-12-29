@@ -8,7 +8,7 @@ import { match } from 'ts-pattern';
 import { Button } from '#/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
 import { LabeledField } from '#/components/ui/labeled-field';
-import { formatAmount } from '#/modules/formatAmount';
+import { formatAmount } from '#/modules/recipe/formatAmount';
 
 const DEFAULT_JUICE_WEIGHT = 250;
 const MINIMUM_CONTEXTUAL_JUICE_WEIGHT = DEFAULT_JUICE_WEIGHT;

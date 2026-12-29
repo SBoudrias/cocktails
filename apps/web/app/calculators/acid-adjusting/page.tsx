@@ -6,7 +6,7 @@ import AcidAdjustingCalculator from '#/components/calculators/AcidAdjustingCalcu
 import TechniqueRecipes from '#/components/calculators/TechniqueRecipes';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
-import { toRecipeListItems } from '#/modules/recipeListItem';
+import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
 
 export const metadata: Metadata = {
   title: 'Acid Adjusting Calculator',

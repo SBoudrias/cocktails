@@ -4,7 +4,7 @@ import {
   recipeCardContent,
   recipeCardFileName,
   recipeCardImage,
-} from '#/modules/recipeCard';
+} from '#/modules/seo/recipeCard';
 import { bottle } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 

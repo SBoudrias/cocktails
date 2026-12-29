@@ -15,15 +15,18 @@ import { LabeledField } from '#/components/ui/labeled-field';
 import { ListSubheader } from '#/components/ui/list';
 import { Select } from '#/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group';
+import { formatAmount } from '#/modules/recipe/formatAmount';
+import {
+  roundToFriendlyFraction,
+  roundToFriendlyMl,
+} from '#/modules/recipe/friendly-rounding';
 import {
   buildFatWashSteps,
   FAT_TYPES,
   getDefaultFatWashPercentage,
   getFatTypeOptions,
   parseFatWashSearchParams,
-} from '#/modules/fatWash';
-import { formatAmount } from '#/modules/formatAmount';
-import { roundToFriendlyFraction, roundToFriendlyMl } from '#/modules/friendly-rounding';
+} from '#/modules/techniques/fatWash';
 
 // A full 750 ml bottle as the starting point.
 const DEFAULT_SPIRIT_VOLUME = 750;

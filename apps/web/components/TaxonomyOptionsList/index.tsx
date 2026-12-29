@@ -5,7 +5,7 @@ import type {
 import { match } from 'ts-pattern';
 import { type HeaderMode, LinkList, LinkListItem } from '#/components/list/LinkList';
 import { EQUIVALENTS_CAPTION } from '#/components/SubstitutionLists/labels';
-import { ingredientHasData } from '#/modules/hasData';
+import { ingredientHasData } from '#/modules/catalog/hasData';
 import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
 
 /**

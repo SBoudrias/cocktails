@@ -11,8 +11,12 @@ import WebsiteListCard from '#/components/card/WebsiteListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
-import { recipeCardContent, recipeCardImage } from '#/modules/recipeCard';
-import { recipeDescription, recipeTitle, socialMetadata } from '#/modules/seoMetadata';
+import { recipeCardContent, recipeCardImage } from '#/modules/seo/recipeCard';
+import {
+  recipeDescription,
+  recipeTitle,
+  socialMetadata,
+} from '#/modules/seo/seoMetadata';
 import {
   getRecipeBreadcrumbJsonLd,
   getRecipeJsonLd,

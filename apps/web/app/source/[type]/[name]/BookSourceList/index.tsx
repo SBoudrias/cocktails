@@ -14,7 +14,7 @@ import { ToggleGroup, ToggleGroupItem } from '#/components/ui/toggle-group';
 import useLocalStorage from '#/hooks/useLocalStorage';
 import { createByChapterListConfig } from '#/modules/lists/by-chapter';
 import { byNameListConfig } from '#/modules/lists/by-name';
-import type { RecipeListItem } from '#/modules/recipeListItem';
+import type { RecipeListItem } from '#/modules/recipe/recipeListItem';
 
 type GroupMode = 'chapter' | 'alphabetical';
 

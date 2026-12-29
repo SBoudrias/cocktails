@@ -1,5 +1,5 @@
 import { match } from 'ts-pattern';
-import type { Shape } from '#/modules/recipeBadgeShapes';
+import type { Shape } from '#/modules/recipe/recipeBadgeShapes';
 import styles from './style.module.css';
 
 /**

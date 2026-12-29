@@ -3,7 +3,7 @@
 import { useQueryState } from 'nuqs';
 import type { ReactNode } from 'react';
 import AppBar from '#/components/AppBar';
-import { preloadSearchIndex } from '#/modules/searchIndex';
+import { preloadSearchIndex } from '#/modules/catalog/searchIndex';
 import SearchInput from './SearchInput';
 
 // The search variant of the app header: the searchbox where the title sat,

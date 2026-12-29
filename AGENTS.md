@@ -166,6 +166,8 @@ apps/web/
 └── public/            # Static assets
 ```
 
+`apps/web/modules/` holds what the pages compute that is not a component and not a route, one folder per capability: `catalog/` is the client-side data layer (the catalog and search index built at build time, the shared once-per-session fetch, the ingredient-has-data predicate), `search/` everything a typed query touches (index build, haystack text, text normalization, entity suggestions), `recipe/` the recipe as the pages render it (list-item projection, quantities, scaling, rounding, instruction spans, technique labels, badge geometry), `techniques/` the calculators' math and published tables (fat wash, milk clarification, ingredient calculators), `seo/` titles, descriptions, social tags and the share card, and `lists/` one file per grouping or sort with the shared groupers and the `ListConfig` type. `url.ts` stays at the root: it is the site's URL vocabulary, not a capability. A new capability starts a folder instead of a 45th flat file; a folder is only a path prefix — no `index.ts`, no barrel, import the file by its full path.
+
 Page-type structured data lives in its own module under `apps/web/modules/structuredData/` — `shared.ts` for the site origin, name and organization node, one file per page type beside it — so adding JSON-LD to a new page type adds a file, not an edit to a shared one.
 
 ### `packages/data/` - Data Layer

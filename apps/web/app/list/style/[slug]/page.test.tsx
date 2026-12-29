@@ -6,7 +6,7 @@ import {
 } from '@cocktails/data/styles';
 import { screen } from '@testing-library/react';
 import { beforeEach, vi, describe, expect, it } from 'vitest';
-import { buildCatalog } from '#/modules/buildCatalog';
+import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import { getRecipeUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';

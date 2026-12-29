@@ -24,8 +24,8 @@ import Video from '#/components/Video';
 import {
   getIngredientQuantityPicker,
   toBakedRecipeListItems,
-} from '#/modules/recipeListItem';
-import { ingredientDescription, ingredientTitle } from '#/modules/seoMetadata';
+} from '#/modules/recipe/recipeListItem';
+import { ingredientDescription, ingredientTitle } from '#/modules/seo/seoMetadata';
 import {
   getIngredientBreadcrumbJsonLd,
   getIngredientJsonLd,

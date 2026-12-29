@@ -5,8 +5,11 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AuthorAboutCard } from '#/components/card/EntityAboutCard';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
-import { getAuthorSourcePicker, toBakedRecipeListItems } from '#/modules/recipeListItem';
-import { authorDescription, authorTitle } from '#/modules/seoMetadata';
+import {
+  getAuthorSourcePicker,
+  toBakedRecipeListItems,
+} from '#/modules/recipe/recipeListItem';
+import { authorDescription, authorTitle } from '#/modules/seo/seoMetadata';
 
 type Props = {
   params: Promise<{ name: string }>;

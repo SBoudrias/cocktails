@@ -10,8 +10,8 @@ import { Alert } from '#/components/ui/alert';
 import { Card, CardContent } from '#/components/ui/card';
 import { LabeledField } from '#/components/ui/labeled-field';
 import { Select } from '#/components/ui/select';
-import { formatAmount } from '#/modules/formatAmount';
-import { buildMilkClarificationSteps } from '#/modules/milkClarification';
+import { formatAmount } from '#/modules/recipe/formatAmount';
+import { buildMilkClarificationSteps } from '#/modules/techniques/milkClarification';
 
 const DEFAULT_BATCH_VOLUME = 1000;
 const DEFAULT_MILK_RATIO = 0.25;

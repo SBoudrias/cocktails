@@ -5,8 +5,8 @@ import type {
   Recipe,
   RecipeIngredient,
 } from '@cocktails/data';
+import { formatIngredientName, formatRecipeTechnique } from '#/modules/recipe/technique';
 import { normalizeSearchText } from './normalizeSearchText.ts';
-import { formatIngredientName, formatRecipeTechnique } from './technique.ts';
 
 /**
  * Returns the search-normalized text (accents folded, see

@@ -1,6 +1,6 @@
 import type { Chapter, Recipe } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
-import { toRecipeListItems } from '#/modules/recipeListItem';
+import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
 import {
   compareByPage,
   compareChapterHeaders,

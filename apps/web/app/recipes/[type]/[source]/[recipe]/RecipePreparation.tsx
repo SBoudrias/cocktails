@@ -6,7 +6,7 @@ import IngredientList from '#/components/IngredientList';
 import MilkClarificationInstructions from '#/components/MilkClarificationInstructions';
 import type { Unit } from '#/components/Quantity/Selector';
 import useLocalStorage from '#/hooks/useLocalStorage';
-import { calculateScaleFactor } from '#/modules/scaling';
+import { calculateScaleFactor } from '#/modules/recipe/scaling';
 
 /**
  * Coordinates the preferred unit and serving scale between the recipe's

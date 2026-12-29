@@ -23,7 +23,7 @@ import {
   SITE_TITLE,
   TITLE_TEMPLATE,
   socialMetadata,
-} from '#/modules/seoMetadata';
+} from '#/modules/seo/seoMetadata';
 import nightSkyStrip from '../../../public/night-sky-strip.webp';
 import tikiBeachDivider from '../../../public/tiki-beach-divider.webp';
 import tikiLeavesTop from '../../../public/tiki-leaves-top.webp';
