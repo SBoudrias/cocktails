@@ -74,13 +74,9 @@ const LAYOUT = {
   divider: { x: 72, width: 1056, gapAbove: 32 },
   /** The divider stops short of the badge row when the name above it wrapped. */
   dividerShortWidth: 630,
-  // The badges sit 20px further right than the mockup so a long bottle name
-  // has room on the left: the widest ingredient line in the catalog measures
-  // ~633px on the runner's rasteriser against ~600px on a Mac (the same
-  // face, a few percent wider), and the block must hold both.
-  ingredients: { dotX: 80, x: 94, size: 27, pitch: 36, gapAbove: 55, maxWidth: 624 },
+  ingredients: { dotX: 80, x: 94, size: 27, pitch: 36, gapAbove: 55, maxWidth: 604 },
   badges: {
-    centers: [800, 960, 1120],
+    centers: [780, 940, 1100],
     cy: 388,
     radius: 62,
     iconSize: 78,
@@ -503,10 +499,14 @@ function sceneSvg(
  * The ingredient lines, sized to the room they have beside the badges: the
  * largest of the block's sizes at which every line fits. A name that wrapped
  * to two lines pushes the block down, so it gets the compact set instead (a
- * sixth line has to stay off the card's bottom edge). A line that still
- * overflows at the smallest size is reported by the generator, not cut: a
- * card that lists a different ingredient than the recipe is worse than a
- * failed build.
+ * sixth line has to stay off the card's bottom edge).
+ *
+ * The ladder runs down to 16px because the runner's rasteriser sets the same
+ * face a few percent wider than a Mac's: the widest line in the catalog
+ * (a 64-character bottle name) measures ~600px here and ~633px there, and
+ * 16px holds both in the 604px beside the badges. A line that still does not
+ * fit is cut with an ellipsis — visibly shortened, never replaced by another
+ * ingredient, and never left to overflow the badges.
  */
 async function fitIngredientLines(
   lines: string[],
@@ -523,16 +523,20 @@ async function fitIngredientLines(
     }
   }
 
-  // A bottle name can be longer than the card is wide (one catalog line runs
-  // to 64 characters): the line is cut with an ellipsis — visibly shortened,
-  // never replaced by a different ingredient.
   const size = sizes.at(-1)!;
+  const rendered = await Promise.all(
+    lines.map((text) => renderLine(text, { size, color: COLOR.ingredient })),
+  );
+
+  // Only the lines that overflow are cut; the ones that fit stay whole.
   return {
     size,
     pitch,
     rendered: await Promise.all(
-      lines.map((text) =>
-        truncateIngredientLine(text, size, LAYOUT.ingredients.maxWidth),
+      rendered.map((line, index) =>
+        inkWidth(line) <= LAYOUT.ingredients.maxWidth
+          ? line
+          : truncateIngredientLine(lines[index]!, line, size),
       ),
     ),
   };
@@ -541,9 +545,12 @@ async function fitIngredientLines(
 /** The line cut at a word with an ellipsis: the longest prefix that fits. */
 async function truncateIngredientLine(
   text: string,
+  whole: RenderedLine,
   size: number,
-  maxWidth: number,
 ): Promise<RenderedLine> {
+  if (inkWidth(whole) <= LAYOUT.ingredients.maxWidth) return whole;
+
+  const maxWidth = LAYOUT.ingredients.maxWidth;
   const style: TextStyle = { size, color: COLOR.ingredient };
   const words = text.split(' ');
   for (let keep = words.length - 1; keep > 0; keep -= 1) {
