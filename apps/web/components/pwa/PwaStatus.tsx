@@ -61,9 +61,9 @@ export default function PwaStatus() {
     };
 
     const onUpdateFound = () => {
-      installing?.removeEventListener('statechange', onStateChange);
+      if (installing) installing.removeEventListener('statechange', onStateChange);
       installing = registration?.installing;
-      installing?.addEventListener('statechange', onStateChange);
+      if (installing) installing.addEventListener('statechange', onStateChange);
     };
 
     const watchRegistration = async () => {
@@ -76,7 +76,7 @@ export default function PwaStatus() {
         if (ready.waiting && navigator.serviceWorker.controller) {
           showUpdateToast(ready.waiting);
         }
-        ready.addEventListener('updatefound', onUpdateFound);
+        registration.addEventListener('updatefound', onUpdateFound);
       } catch {
         // Registration is production-only; this listener is a no-op there.
       }
@@ -85,8 +85,8 @@ export default function PwaStatus() {
 
     return () => {
       cancelled = true;
-      registration?.removeEventListener('updatefound', onUpdateFound);
-      installing?.removeEventListener('statechange', onStateChange);
+      if (registration) registration.removeEventListener('updatefound', onUpdateFound);
+      if (installing) installing.removeEventListener('statechange', onStateChange);
     };
   }, []);
 
