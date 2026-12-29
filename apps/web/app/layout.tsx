@@ -18,7 +18,12 @@ import FullscreenHelper from '#/components/layout/FullscreenHelper';
 import AppToasts from '#/components/pwa/AppToasts';
 import PullToUpdate from '#/components/pwa/PullToUpdate';
 import PwaStatus from '#/components/pwa/PwaStatus';
-import { SITE_TITLE, TITLE_TEMPLATE } from '#/modules/seoMetadata';
+import {
+  SITE_SOCIAL_IMAGE,
+  SITE_TITLE,
+  TITLE_TEMPLATE,
+  socialMetadata,
+} from '#/modules/seoMetadata';
 import nightSkyStrip from '../../../public/night-sky-strip.webp';
 import tikiBeachDivider from '../../../public/tiki-beach-divider.webp';
 import tikiLeavesTop from '../../../public/tiki-leaves-top.webp';
@@ -57,22 +62,6 @@ const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://indexoti.ca';
 // actually stops crawlers from picking preview URLs up.
 const isPreview = basePath.includes('/pr-preview/');
 
-// The brand card every link preview falls back to (tools/generate-share-card.ts,
-// committed as a PNG): 1200×630 is the size the card renderers expect — the
-// summary_large_image twitter card and og:image alike. Pages do not carry art
-// of their own: the export is static, so there is no endpoint to draw a card
-// per recipe at request time.
-const socialImage = {
-  // Relative to metadataBase, which already carries the origin and the
-  // basePath: a leading `/` would be joined onto that pathname again (Next
-  // resolves image URLs with path.posix.join), doubling the preview's
-  // /pr-preview/pr-N prefix.
-  url: 'share-card.png',
-  width: 1200,
-  height: 630,
-  alt: 'Indexotica: Tiki & Cocktails',
-};
-
 export const metadata: Metadata = {
   // A plain string, not `new URL(...)`: metadataBase accepts either, and
   // building a URL object from the env-derived basePath reads as a runtime
@@ -90,18 +79,9 @@ export const metadata: Metadata = {
   },
   description,
   alternates: { canonical: './' },
-  openGraph: {
-    siteName: 'Indexotica',
-    type: 'website',
-    locale: 'en_US',
-    // './' resolves against the page's own route, so each page's og:url is
-    // its canonical URL (`alternates.canonical` above, same value).
-    url: './',
-    images: [socialImage],
-  },
-  // The wide card, for the wide art the site now ships: a `summary` card would
-  // show the 1200×630 card as a thumbnail beside the text.
-  twitter: { card: 'summary_large_image', images: [socialImage] },
+  // The brand card every link preview falls back to. A recipe page carries
+  // its own instead (see the recipe route's generateMetadata).
+  ...socialMetadata([SITE_SOCIAL_IMAGE]),
   icons: {
     // Setting `icons` in metadata overrides Next's automatic app/favicon.ico
     // <link> emission, so declare the basePath-scoped favicon explicitly

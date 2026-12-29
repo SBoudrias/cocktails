@@ -92,10 +92,29 @@ jobs:
 
       - uses: SBoudrias/fast-setup-node@4d209a1da790e72079015f71c547eff79331b630 # v1
 
+      # The recipe share cards the build draws (apps/web/tools/generate-recipe-cards.ts):
+      # the shared action holds the cache key, so this run and PR previews
+      # restore the same entry. A restored set turns every unchanged recipe
+      # into a file copy; only the recipes whose hash moved are drawn, and a
+      # full miss costs the draw time alone.
+      - name: Restore recipe cards 🎴
+        id: cards
+        uses: ./.github/actions/recipe-card-cache
+
       - name: Build with Next.js 🏗️
         run: yarn workspace @cocktails/web build
         env:
           GITHUB_TOKEN: ${{ github.token }}
+
+      # Only main saves: a PR push would otherwise write its own 90 MB entry
+      # on every push, churning the repository's 10 GB cache budget for a set
+      # the next main build renders anyway.
+      - name: Save recipe cards 🎴
+        if: steps.cards.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: .cache/recipe-cards
+          key: ${{ steps.cards.outputs.cache-primary-key }}
 
       # Prune the __next._full.txt payloads: static export emits each route
       # as a .html plus several .txt RSC payload variants. Browser-session

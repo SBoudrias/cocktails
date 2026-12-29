@@ -1,6 +1,10 @@
 import type { Recipe } from '@cocktails/data';
+import {
+  glasswareShapes,
+  preparationShapes,
+  servedOnShapes,
+} from '#/modules/recipeBadgeShapes';
 import RecipeIcon from './RecipeIcon';
-import { glasswareShapes, preparationShapes, servedOnShapes } from './shapes';
 import styles from './style.module.css';
 
 export default function RecipeBadges({

@@ -25,6 +25,55 @@ const DESCRIPTION_MAX_LENGTH = 155;
 /** The site's own title: the home page, and the default for untitled pages. */
 export const SITE_TITLE = 'Indexotica: Tiki & Cocktails';
 
+/** A social card image, as the openGraph and twitter metadata carry it. */
+export type SocialImage = {
+  /** Relative to metadataBase, which carries the origin and the basePath. */
+  url: string;
+  width: number;
+  height: number;
+  alt: string;
+};
+
+/**
+ * The brand card every link preview falls back to (tools/generate-share-card.ts,
+ * committed as a PNG): 1200×630 is the size the card renderers expect — the
+ * summary_large_image twitter card and og:image alike. A recipe page swaps in
+ * its own card (modules/recipeCard.ts), drawn at build time from the recipe.
+ */
+export const SITE_SOCIAL_IMAGE: SocialImage = {
+  // Relative to metadataBase, which already carries the origin and the
+  // basePath: a leading `/` would be joined onto that pathname again (Next
+  // resolves image URLs with path.posix.join), doubling the preview's
+  // /pr-preview/pr-N prefix.
+  url: 'share-card.png',
+  width: 1200,
+  height: 630,
+  alt: 'Indexotica: Tiki & Cocktails',
+};
+
+/**
+ * The openGraph and twitter metadata for a page's social image. Next replaces
+ * a parent's metadata objects wholesale rather than merging their fields, so
+ * a page that overrides the image restates these too — one factory keeps the
+ * two in step.
+ */
+export function socialMetadata(images: SocialImage[]) {
+  return {
+    openGraph: {
+      siteName: 'Indexotica',
+      type: 'website' as const,
+      locale: 'en_US',
+      // './' resolves against the page's own route, so each page's og:url is
+      // its canonical URL (`alternates.canonical` in the layout).
+      url: './',
+      images,
+    },
+    // The wide card, for the wide art the site ships: a `summary` card would
+    // show the 1200×630 card as a thumbnail beside the text.
+    twitter: { card: 'summary_large_image' as const, images },
+  };
+}
+
 /** The root layout's `title.template`, so child pages leave the brand out. */
 export const TITLE_TEMPLATE = `%s${TITLE_SUFFIX}`;
 

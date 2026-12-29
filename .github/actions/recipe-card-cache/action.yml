@@ -1,0 +1,31 @@
+name: Restore recipe cards
+description: >
+  Restore the per-recipe share card cache the web build draws
+  (apps/web/tools/generate-recipe-cards.ts). One place for the key so every
+  workflow that builds the export hits the same entry: an unchanged recipe is
+  a file copy, only the recipes whose hash moved are drawn, and a full miss
+  costs draw time alone.
+
+  The key is the manifest hash — every recipe file, the card template, the
+  icon shapes, the font and yarn.lock (which pins sharp) — so a merge that
+  changes none of them restores the exact entry and saves nothing.
+
+outputs:
+  cache-hit:
+    description: '`true` when the exact key was restored, `false` on a partial or empty restore.'
+    value: ${{ steps.restore.outputs.cache-hit }}
+  cache-primary-key:
+    description: The key this run looked for; what a save should write under.
+    value: ${{ steps.restore.outputs.cache-primary-key }}
+
+runs:
+  using: composite
+  steps:
+    - name: Restore recipe cards 🎴
+      id: restore
+      uses: actions/cache/restore@v4
+      with:
+        path: .cache/recipe-cards
+        key: recipe-cards-${{ runner.os }}-${{ hashFiles('packages/data/data/recipes/**/*.json', 'apps/web/modules/recipeCard.ts', 'apps/web/modules/recipeCardImage.ts', 'apps/web/modules/recipeBadgeShapes.ts', 'apps/web/tools/recipe-card-font/SpaceGrotesk.ttf', 'yarn.lock') }}
+        restore-keys: |
+          recipe-cards-${{ runner.os }}-

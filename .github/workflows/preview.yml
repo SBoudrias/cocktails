@@ -178,6 +178,14 @@ jobs:
 
       - uses: SBoudrias/fast-setup-node@4d209a1da790e72079015f71c547eff79331b630 # v1
 
+      # The same action deploy.yml restores from (and the only one that
+      # saves): a PR that touched no recipe hits main's entry outright, and
+      # one that did restores that set and draws only the recipes whose hash
+      # moved. A preview never saves — a 90 MB entry per PR push would churn
+      # the repository's 10 GB cache budget for a set main renders anyway.
+      - name: Restore recipe cards 🎴
+        uses: ./.github/actions/recipe-card-cache
+
       - name: Build with preview basePath 🏗️
         run: yarn workspace @cocktails/web build
         env:
