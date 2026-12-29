@@ -33,10 +33,12 @@ export default function VideoListCard({
   title = 'Video',
   m,
 }: {
-  refs: YoutubeRef[];
+  refs?: YoutubeRef[];
   title?: string;
   m?: CardMargin;
 }) {
+  if (refs === undefined || refs.length === 0) return null;
+
   return (
     <Card m={m}>
       <CardHeader>
@@ -44,9 +46,7 @@ export default function VideoListCard({
       </CardHeader>
       <CardContent>
         {refs.length < 2 ? (
-          refs.map((ref) => (
-            <Video key={refKey(ref)} id={ref.videoId} start={ref.start} />
-          ))
+          refs.map((ref) => <Video key={refKey(ref)} video={ref} />)
         ) : (
           <Carousel
             aria-label={title}
@@ -59,7 +59,7 @@ export default function VideoListCard({
               <CarouselContent>
                 {refs.map((ref) => (
                   <CarouselItem key={refKey(ref)}>
-                    <Video id={ref.videoId} start={ref.start} />
+                    <Video video={ref} />
                   </CarouselItem>
                 ))}
               </CarouselContent>

@@ -817,5 +817,9 @@ describe('RecipePage', () => {
       'BreadcrumbList',
     ]);
     expect(documents[0]).not.toHaveProperty('recipeInstructions');
+
+    // No instruction section either: the list owns its empty state.
+    expect(screen.queryByRole('region', { name: 'The build' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Also documented at')).not.toBeInTheDocument();
   });
 });

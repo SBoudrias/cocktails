@@ -43,7 +43,7 @@ export default function YoutubeAboutCard({
       </CardHeader>
       {videoRef && (
         <CardContent>
-          <Video id={videoRef.videoId} start={videoRef.start} />
+          <Video video={videoRef} />
         </CardContent>
       )}
       <CardContent>
