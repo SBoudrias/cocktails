@@ -4,6 +4,7 @@ import type {
   TaxonomySubstitutionOptions,
 } from '@cocktails/data';
 import { useId } from 'react';
+import { match } from 'ts-pattern';
 import { LinkListItem } from '#/components/list/LinkList';
 import StickyGroupHeader from '#/components/list/StickyGroupHeader';
 import ListDrawer from '#/components/ListDrawer';
@@ -19,7 +20,8 @@ import { getIngredientUrl } from '#/modules/url';
  * bottles and mapping equivalents render inline, no trigger, no drawer.
  * Above it the page keeps a preview of the first group only and moves the
  * rest into the sheet. The nearby styles are not part of that count: they
- * are a short list of category links and always sit on the page.
+ * are a different kind of link — category pages, not bottles — and stay on
+ * the page whatever the size of the bottle lists.
  */
 const INLINE_LIMIT = 6;
 
@@ -56,10 +58,10 @@ function renderSubstitute(substitute: RootIngredient, recipeCounts: Map<string, 
  *   the sheet scrolls. The sheet's content stays mounted while closed
  *   (keepMounted), so every bottle link remains in the static export's HTML
  *   for crawlers.
- * - The nearby styles — the substitution-friendly related categories, a few
- *   category links — always render on the page itself, below the bottle
- *   lists and outside the drawer: they are too short to hide behind a
- *   trigger, and the loosest swap is no part of the bottle lists.
+ * - The nearby styles — the substitution-friendly related categories —
+ *   always render on the page itself, below the bottle lists and outside the
+ *   drawer: they are category links rather than bottles, the loosest swap,
+ *   and the drawer keeps only the bottle lists.
  *
  * Renders nothing when the caller passes no substitution content (a
  * solitary bottle whose categories hold no other members and sit nowhere
@@ -145,6 +147,18 @@ export default function SubstitutionSection({
 
   if (previewGroup === undefined) return null;
 
+  const drawerDescription = match({
+    hasDropIns: substitutes.length > 0,
+    hasEquivalents: equivalents.length > 0,
+  })
+    .with(
+      { hasDropIns: true, hasEquivalents: true },
+      () =>
+        `Closest drop-ins first, then the other guides' equivalents for ${ingredientName}.`,
+    )
+    .with({ hasDropIns: true }, () => `Closest drop-ins first for ${ingredientName}.`)
+    .otherwise(() => `Equivalents from other guides for ${ingredientName}.`);
+
   return (
     <>
       <List>
@@ -158,11 +172,7 @@ export default function SubstitutionSection({
               <li>
                 <ListDrawer
                   title="Substitutions"
-                  description={
-                    equivalents.length > 0
-                      ? `Closest drop-ins first, then the other guides' equivalents for ${ingredientName}.`
-                      : `Closest drop-ins first for ${ingredientName}.`
-                  }
+                  description={drawerDescription}
                   closeLabel="Close substitutions"
                   trigger={`See all ${bottleCount} substitutions`}
                   triggerClassName="flex w-full items-center justify-center gap-1 px-4 py-3 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"

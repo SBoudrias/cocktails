@@ -1206,7 +1206,7 @@ describe('IngredientPage', () => {
     });
 
     it('keeps the nearby styles on the page, outside the substitution drawer', async () => {
-      // The related categories are a short list of category links: they
+      // The related categories are category links, not bottles: they
       // render on the page itself, never behind the see-all trigger.
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
@@ -1305,14 +1305,21 @@ describe('IngredientPage', () => {
           name: `See all ${taxonomyOnlyOptions.length} substitutions`,
         }),
       ).toBeInTheDocument();
+
+      // No drop-in bottle: the sheet describes the equivalents it holds,
+      // without claiming drop-ins the bottle does not have.
+      const sheet = screen.getAllByRole('dialog', { hidden: true })[0]!;
+      expect(sheet).toHaveTextContent(
+        `Equivalents from other guides for ${TEST_TAXONOMY_ONLY.name}.`,
+      );
     });
 
     it('keeps a lone drop-in and its nearby styles inline, no drawer', async () => {
       await setupApp(getPage(TEST_ONE_DROP_IN.slug));
 
-      // One drop-in bottle and six nearby styles: the nearby styles are a
-      // short list of category links and no part of the count that decides
-      // the drawer, so every group renders on the page itself.
+      // One drop-in bottle and six nearby styles: the nearby styles are no
+      // part of the count that decides the drawer, so every group renders on
+      // the page itself.
       const substitutionGroup = screen.getByRole('group', {
         name: 'Drop-in substitutes',
       });
