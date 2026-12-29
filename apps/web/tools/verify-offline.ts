@@ -210,8 +210,8 @@ const MIME: Record<string, string> = {
 let servingRoots = [outDir];
 let online = true;
 
-const server = http.createServer((req, res) => {
-  void (async () => {
+const server = http.createServer(async (req, res) => {
+  try {
     if (!online) {
       req.socket.destroy();
       return;
@@ -250,7 +250,11 @@ const server = http.createServer((req, res) => {
       }
     }
     res.writeHead(404).end('not found');
-  })().catch(() => res.destroy());
+  } catch {
+    // A request that fails mid-reply (a client that hung up): the socket is
+    // gone, so there is nobody left to answer.
+    res.destroy();
+  }
 });
 await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
 const port = (server.address() as { port: number }).port;

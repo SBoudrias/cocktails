@@ -129,6 +129,26 @@ async function cacheFirst(request) {
   return response;
 }
 
+// Offline, in order: the page if it was visited before (ignoring the query
+// string), then a precached route page — navigations use clean URLs
+// (/list/recipes) while precached pages are stored at their file form
+// (/list/recipes.html; the home page at the scope root) — and otherwise the
+// offline fallback page. A real network response, 404 included, is always
+// passed through as-is: only an offline miss (undefined) falls back.
+async function navigationResponse(request, page, offline) {
+  const response = await networkFirst(request, { ignoreSearch: true });
+  if (response) return response;
+  const cached = await caches.match(page);
+  if (cached) return cached;
+  return (await caches.match(offline)) ?? Response.error();
+}
+
+// Anything else the worker handles: the network's answer, or an error
+// response when the network is gone.
+async function networkResponse(request) {
+  return (await networkFirst(request)) ?? Response.error();
+}
+
 // The update toast (components/pwa/pwa-toasts) sends this when the user
 // picks "Update": the waiting worker stops waiting and starts controlling
 // the page on the reload that follows.
@@ -151,13 +171,6 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
-    // Offline, in order: the page if it was visited before (ignoring the
-    // query string), then a precached route page — navigations use clean
-    // URLs (/list/recipes) while precached pages are stored at their file
-    // form (/list/recipes.html; the home page at the scope root) — and
-    // otherwise the offline fallback page. A real network response, 404
-    // included, is always passed through as-is: only an offline miss
-    // (undefined) falls back.
     const offline = new URL('offline.html', scope).href;
     const scopePath = scope.pathname.replace(/\/+$/, '');
     const cleanPath = url.pathname.replace(/\/+$/, '');
@@ -165,18 +178,7 @@ self.addEventListener('fetch', (event) => {
       cleanPath === scopePath
         ? new URL('./', scope).href
         : new URL(`${cleanPath}.html`, scope).href;
-    event.respondWith(
-      networkFirst(request, { ignoreSearch: true }).then((response) => {
-        if (response) return response;
-        return caches
-          .match(page)
-          .then(
-            (cached) =>
-              cached ??
-              caches.match(offline).then((fallback) => fallback ?? Response.error()),
-          );
-      }),
-    );
+    event.respondWith(navigationResponse(request, page, offline));
     return;
   }
 
@@ -185,7 +187,5 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  event.respondWith(
-    networkFirst(request).then((response) => response ?? Response.error()),
-  );
+  event.respondWith(networkResponse(request));
 });

@@ -721,8 +721,8 @@ function getPage(slug: string) {
 
 // happy-dom creates an animation's finished promise eagerly, where a
 // browser only creates it when read: cancelling the drawer's settle
-// animation at teardown rejects a promise nobody holds. Attach a handler
-// at cancel time so the rejection is always handled. The method can sit
+// animation at teardown rejects a promise nobody holds. Handle the
+// rejection at cancel time so it never goes unhandled. The method can sit
 // on any prototype in the chain, so walk to its owner.
 {
   let owner: object | null = window.Animation?.prototype ?? null;
@@ -734,10 +734,19 @@ function getPage(slug: string) {
     Object.defineProperty(window.Animation.prototype, 'cancel', {
       configurable: true,
       value(this: Animation) {
-        this.finished?.catch(() => {});
+        void handleRejection(this.finished);
         return animationCancel.value?.call(this);
       },
     });
+  }
+}
+
+/** Attach the handler the canceller's own rejection has nobody to take. */
+async function handleRejection(promise: Promise<unknown> | undefined) {
+  try {
+    await promise;
+  } catch {
+    // The cancellation rejects `finished`: swallowing it is the handler.
   }
 }
 

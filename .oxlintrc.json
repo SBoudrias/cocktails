@@ -165,6 +165,8 @@
     "import/no-mutable-exports": "error",
     "import/no-self-import": "error",
 
+    "promise/prefer-await-to-callbacks": "error",
+    "promise/prefer-await-to-then": "error",
     "promise/no-multiple-resolved": "error",
     "promise/no-return-in-finally": "error",
 

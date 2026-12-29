@@ -47,35 +47,46 @@ export default function PwaStatus() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
 
+    let cancelled = false;
     let registration: ServiceWorkerRegistration | undefined;
-    const onUpdateFound = () => {
-      const installing = registration?.installing;
-      if (!installing) return;
-      installing.addEventListener('statechange', () => {
-        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-          // A controller exists only on a second visit: this is an update
-          // for someone already running the app, not the first install.
-          const waiting = registration?.waiting ?? installing;
-          if (waiting) showUpdateToast(waiting);
-        }
-      });
+    let installing: ServiceWorker | null | undefined;
+
+    const onStateChange = () => {
+      if (installing?.state !== 'installed') return;
+      // A controller exists only on a second visit: this is an update for
+      // someone already running the app, not the first install.
+      if (!navigator.serviceWorker.controller) return;
+      const waiting = registration?.waiting ?? installing;
+      if (waiting) showUpdateToast(waiting);
     };
 
-    void navigator.serviceWorker.ready
-      .then((ready) => {
+    const onUpdateFound = () => {
+      if (installing) installing.removeEventListener('statechange', onStateChange);
+      installing = registration?.installing;
+      if (installing) installing.addEventListener('statechange', onStateChange);
+    };
+
+    const watchRegistration = async () => {
+      try {
+        const ready = await navigator.serviceWorker.ready;
+        // The unmount may have run while the registration was pending.
+        if (cancelled) return;
         registration = ready;
         // An update may already be waiting when this mounts.
         if (ready.waiting && navigator.serviceWorker.controller) {
           showUpdateToast(ready.waiting);
         }
-        ready.addEventListener('updatefound', onUpdateFound);
-      })
-      .catch(() => {
+        registration.addEventListener('updatefound', onUpdateFound);
+      } catch {
         // Registration is production-only; this listener is a no-op there.
-      });
+      }
+    };
+    void watchRegistration();
 
     return () => {
-      registration?.removeEventListener('updatefound', onUpdateFound);
+      cancelled = true;
+      if (registration) registration.removeEventListener('updatefound', onUpdateFound);
+      if (installing) installing.removeEventListener('statechange', onStateChange);
     };
   }, []);
 

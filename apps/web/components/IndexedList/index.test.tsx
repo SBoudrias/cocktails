@@ -51,8 +51,8 @@ function stubObserverWithGroups() {
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      constructor(callback: typeof reportIntersections) {
-        reportIntersections = callback;
+      constructor(report: typeof reportIntersections) {
+        reportIntersections = report;
       }
       observe() {}
       disconnect() {}

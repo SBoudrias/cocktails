@@ -414,7 +414,11 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(`::error::lighthouse: ${error instanceof Error ? error.message : error}`);
+try {
+  await main();
+} catch (error) {
+  console.error(
+    `::error::lighthouse: ${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exit(1);
-});
+}

@@ -5,8 +5,8 @@ import { useStuck } from './useStuck';
 // The hook measures inside the rAF the browser would run on scroll; a
 // microtask stub keeps it async like the real one, and act() flushes it.
 beforeEach(() => {
-  vi.stubGlobal('requestAnimationFrame', (cb: FrameRequestCallback) => {
-    queueMicrotask(() => cb(0));
+  vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
+    queueMicrotask(() => frame(0));
     return 1;
   });
   vi.stubGlobal('cancelAnimationFrame', () => {});

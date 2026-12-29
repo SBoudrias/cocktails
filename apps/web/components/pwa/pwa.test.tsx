@@ -56,6 +56,10 @@ function stubDeployArriving() {
     state: 'installing',
     postMessage: vi.fn(),
     addEventListener: (_: string, listener: () => void) => statechange.push(listener),
+    removeEventListener: (_: string, listener: () => void) => {
+      const at = statechange.indexOf(listener);
+      if (at !== -1) statechange.splice(at, 1);
+    },
   };
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,

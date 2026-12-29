@@ -43,28 +43,38 @@ export function createSharedJson<T>(path: string): SharedJsonResource<T> {
   let cached: Promise<T> | undefined;
   let loaded: T | undefined;
 
+  /** Fetch and parse the resource, remembering the value. */
+  async function fetchOnce(): Promise<T> {
+    const response = await fetch(getUrl());
+    if (!response.ok) {
+      throw new Error(`Request failed: ${response.status}`);
+    }
+    const value: T = await response.json();
+    loaded = value;
+    return value;
+  }
+
+  /**
+   * One fetch, whose failure drops the cache so the next `load()` retries.
+   * The `await` sits in the `try` so the drop lands after `load()` has
+   * cached this promise, even if `fetch` throws before suspending.
+   */
+  async function loadOnce(): Promise<T> {
+    try {
+      return await fetchOnce();
+    } catch (error) {
+      cached = undefined;
+      throw error;
+    }
+  }
+
   /**
    * Fetch the resource once per page session. Concurrent and later callers
    * share the same promise; a failed fetch is forgotten so the next call
    * retries. The browser's HTTP cache covers repeat sessions.
    */
   function load(): Promise<T> {
-    cached ??= fetch(getUrl())
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Request failed: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then((value: T) => {
-        loaded = value;
-        return value;
-      })
-      .catch((error: unknown) => {
-        cached = undefined;
-        throw error;
-      });
-
+    cached ??= loadOnce();
     return cached;
   }
 

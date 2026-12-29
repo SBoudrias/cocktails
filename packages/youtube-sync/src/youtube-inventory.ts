@@ -575,7 +575,9 @@ async function main(): Promise<void> {
   logger.success(`Inventory written to ${outputDir}`);
 }
 
-main().catch((error) => {
+try {
+  await main();
+} catch (error) {
   console.error('\n❌ Fatal error:', getErrorMessage(error));
   process.exit(1);
-});
+}

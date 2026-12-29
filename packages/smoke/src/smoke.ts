@@ -193,7 +193,11 @@ async function main() {
   console.log(`\nSmoke passed at ${base}`);
 }
 
-main().catch((error) => {
-  console.error(`::error::smoke: ${error instanceof Error ? error.message : error}`);
+try {
+  await main();
+} catch (error) {
+  console.error(
+    `::error::smoke: ${error instanceof Error ? error.message : String(error)}`,
+  );
   process.exit(1);
-});
+}
