@@ -178,6 +178,18 @@ jobs:
 
       - uses: SBoudrias/fast-setup-node@4d209a1da790e72079015f71c547eff79331b630 # v1
 
+      # A preview only restores the cards main saved — it never writes a
+      # 90 MB entry of its own (deploy.yml owns the save). Whatever the PR did
+      # not change comes back as a file copy; the recipes whose hash moved,
+      # and only those, are drawn.
+      - name: Restore recipe cards
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/recipe-cards
+          key: pr-recipe-cards-${{ github.event.number }}-${{ hashFiles('packages/data/data/recipes/**/*.json', 'apps/web/modules/recipeCard.ts', 'apps/web/modules/recipeCardImage.ts', 'yarn.lock') }}
+          restore-keys: |
+            recipe-cards-
+
       - name: Build with preview basePath 🏗️
         run: yarn workspace @cocktails/web build
         env:

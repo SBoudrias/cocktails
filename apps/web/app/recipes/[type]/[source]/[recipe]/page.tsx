@@ -12,7 +12,8 @@ import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
 import { getFatWashIngredientFiles } from '#/modules/fatWashIngredients';
-import { recipeDescription, recipeTitle } from '#/modules/seoMetadata';
+import { recipeCardContent, recipeCardImage } from '#/modules/recipeCard';
+import { recipeDescription, recipeTitle, socialMetadata } from '#/modules/seoMetadata';
 import {
   getRecipeBreadcrumbJsonLd,
   getRecipeJsonLd,
@@ -37,6 +38,12 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
     return {
       title: recipeTitle(recipe),
       description: recipeDescription(recipe),
+      // The recipe's own build-time card, in place of the layout's brand card
+      // (tools/generate-recipe-cards.ts draws one per recipe and the build
+      // refuses to emit the page without it). A drawn card is not a photo of
+      // the drink, so it stays out of the Recipe JSON-LD, whose `image` asks
+      // for the completed dish.
+      ...socialMetadata([recipeCardImage(recipeCardContent(recipe))]),
     };
   } catch (error) {
     unstable_rethrow(error);

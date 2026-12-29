@@ -1,0 +1,615 @@
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import sharp from 'sharp';
+import type { OverlayOptions } from 'sharp';
+import type { Shape } from './recipeBadgeShapes.ts';
+import {
+  RECIPE_CARD_HEIGHT as HEIGHT,
+  RECIPE_CARD_SITE,
+  RECIPE_CARD_WIDTH as WIDTH,
+  type RecipeCardContent,
+} from './recipeCard.ts';
+
+/**
+ * Draws one recipe share card: a 1200×630 JPEG of the badges-row design —
+ * the drink's name, source and first ingredient lines on the left, the
+ * preparation / serve / glassware badges on the right, over the app's night
+ * sky. Built for tools/generate-recipe-cards.ts; nothing here runs in the
+ * browser or in a request.
+ *
+ * Two renderers, on purpose:
+ * - the scene (sky, stars, divider, badge bubbles and the app's own icon
+ *   geometry) is one SVG rasterised by sharp;
+ * - every line of text is sharp's own text input with the committed Space
+ *   Grotesk file. librsvg text is not used: its font lookup goes through the
+ *   machine's own fonts (CoreText on macOS, fontconfig on Linux), so the same
+ *   card would render in a different face on a developer's laptop than on
+ *   the runner that builds the deploy. The text input takes `fontfile`
+ *   directly instead, and the fontconfig file written below lists that one
+ *   directory and nothing else — the face is the one committed in the repo
+ *   on every machine, and a character it lacks fails the build instead of
+ *   silently rendering as a gap.
+ */
+
+/** The committed face: Space Grotesk (SIL Open Font License 1.1), the app's own. */
+export const CARD_FONT_PATH = path.join(
+  import.meta.dirname,
+  '..',
+  'tools',
+  'recipe-card-font',
+  'SpaceGrotesk.ttf',
+);
+
+/** The app's night sky and its warm accents (app/globals.css). */
+const COLOR = {
+  sky: { top: '#0D1A2A', middle: '#0A1420', bottom: '#070E18' },
+  foreground: '#e8f4f4',
+  coral: '#FBAE8C',
+  muted: '#93A6B8',
+  ingredient: '#C6D3E0',
+  gold: '#e8b84d',
+  goldLight: '#ffd580',
+  goldDark: '#c89a2f',
+  jade: '#a8cfaa',
+  ice: '#8dd4ed',
+  copper: '#d4883d',
+  paper: '#152535',
+  /** The wordmark: the coral at 80% over the sky the card ends on. */
+  url: '#CA8E75',
+};
+
+/** Layout, in pixels from the card's top-left; baselines, not boxes. */
+const LAYOUT = {
+  wordmark: { x: 72, baseline: 104, size: 24, letterSpacing: 6 },
+  name: {
+    x: 72,
+    baseline: 210,
+    maxWidth: 1056,
+    oneLineSizes: [86, 76, 66, 56],
+    twoLineSizes: [66, 56, 50, 44],
+  },
+  source: { x: 72, size: 26, gapAboveName: 58 },
+  divider: { x: 72, width: 1056, gapAbove: 32 },
+  /** The divider stops short of the badge row when the name above it wrapped. */
+  dividerShortWidth: 630,
+  ingredients: { dotX: 80, x: 94, size: 27, pitch: 36, gapAbove: 55, maxWidth: 604 },
+  badges: {
+    centers: [780, 940, 1100],
+    cy: 388,
+    radius: 62,
+    iconSize: 78,
+    captionSize: 22,
+    captionGap: 96,
+    captionMaxWidth: 152,
+  },
+  url: { right: 1128, baseline: 574, size: 24 },
+} as const;
+
+/** The card's stars, as [x, y, radius, opacity]. */
+const STARS: readonly (readonly [number, number, number, number])[] = [
+  [980, 78, 3, 0.55],
+  [1130, 152, 2.2, 0.4],
+  [700, 46, 2, 0.35],
+  [1160, 520, 2.6, 0.3],
+  [82, 566, 2, 0.25],
+  [1090, 60, 1.6, 0.5],
+];
+
+const esc = (text: string) =>
+  text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
+
+// --- the face -------------------------------------------------------------
+
+/**
+ * Point fontconfig at the committed face and nothing else, before libvips
+ * renders a glyph. sharp's bundled fontconfig has no default config file on
+ * macOS (the text render fails outright), and on Linux the default one hands
+ * the card whichever sans the runner ships; naming a config that lists the
+ * one directory fixes both.
+ */
+function configureFonts(): void {
+  const dir = path.join(tmpdir(), 'indexotica-recipe-card-fonts');
+  const cache = path.join(dir, 'cache');
+  mkdirSync(cache, { recursive: true });
+  const config = path.join(dir, 'fonts.conf');
+  writeFileSync(
+    config,
+    `<?xml version="1.0"?>
+<!DOCTYPE fontconfig SYSTEM "fonts.dtd">
+<fontconfig>
+  <dir>${path.dirname(CARD_FONT_PATH)}</dir>
+  <cachedir>${cache}</cachedir>
+</fontconfig>
+`,
+  );
+  process.env.FONTCONFIG_FILE = config;
+}
+
+configureFonts();
+
+/** Codepoints the committed face has a glyph for, read from its cmap once. */
+let coveredCodepoints: Set<number> | undefined;
+
+function fontCodepoints(): Set<number> {
+  if (coveredCodepoints) return coveredCodepoints;
+
+  const font = readFileSync(CARD_FONT_PATH);
+  const tables = font.readUInt16BE(4);
+  let cmap = 0;
+  for (let i = 0; i < tables; i += 1) {
+    const record = 12 + i * 16;
+    if (font.toString('ascii', record, record + 4) === 'cmap') {
+      cmap = font.readUInt32BE(record + 8);
+    }
+  }
+
+  const codepoints = new Set<number>();
+  const subtables = font.readUInt16BE(cmap + 2);
+  for (let i = 0; i < subtables; i += 1) {
+    const subtable = cmap + font.readUInt32BE(cmap + 4 + i * 8 + 4);
+    const format = font.readUInt16BE(subtable);
+    if (format === 4) {
+      const segments = font.readUInt16BE(subtable + 6) / 2;
+      const ends = subtable + 14;
+      const starts = ends + segments * 2 + 2;
+      const deltas = starts + segments * 2;
+      const ranges = deltas + segments * 2;
+      for (let s = 0; s < segments; s += 1) {
+        const start = font.readUInt16BE(starts + s * 2);
+        const end = font.readUInt16BE(ends + s * 2);
+        const delta = font.readInt16BE(deltas + s * 2);
+        const rangeOffset = font.readUInt16BE(ranges + s * 2);
+        for (let cp = start; cp <= end && cp !== 0xffff; cp += 1) {
+          if (rangeOffset === 0) {
+            if ((cp + delta) & 0xffff) codepoints.add(cp);
+            continue;
+          }
+          const glyph = ranges + s * 2 + rangeOffset + (cp - start) * 2;
+          if (font.readUInt16BE(glyph) !== 0) codepoints.add(cp);
+        }
+      }
+    } else if (format === 12) {
+      const groups = font.readUInt32BE(subtable + 12);
+      for (let g = 0; g < groups; g += 1) {
+        const group = subtable + 16 + g * 12;
+        const start = font.readUInt32BE(group);
+        const end = font.readUInt32BE(group + 4);
+        for (let cp = start; cp <= end; cp += 1) codepoints.add(cp);
+      }
+    }
+  }
+
+  coveredCodepoints = codepoints;
+  return codepoints;
+}
+
+/** The characters of `text` the committed face has no glyph for. */
+export function cardFontMissingGlyphs(text: string): string[] {
+  const covered = fontCodepoints();
+  // Code points, not graphemes: the face has per-glyph coverage, so a
+  // composed character is only drawable when its every part is.
+  return [...new Set(text)].filter((char) => !covered.has(char.codePointAt(0) ?? 0));
+}
+
+/**
+ * A character the card would draw as a gap: fail rather than print it. The
+ * data is validated against the recipe schema, but nothing there knows the
+ * face's coverage, so a recipe whose name carries a glyph Space Grotesk does
+ * not have is caught here, by name.
+ */
+function assertFontCovers(text: string): void {
+  const missing = cardFontMissingGlyphs(text);
+  if (missing.length > 0) {
+    throw new Error(
+      `the card face has no glyph for ${missing.map((char) => JSON.stringify(char)).join(', ')} in ${JSON.stringify(text)} — the card would print a gap`,
+    );
+  }
+}
+
+// --- text layers ----------------------------------------------------------
+
+/**
+ * An invisible anchor glyph in front of every line. libvips sizes a text
+ * image to its ink, so a line with no tall glyph ("up") would otherwise sit
+ * higher than its neighbours and its baseline would be unknowable; the paren
+ * gives every line the same fixed top above the baseline, so each one can be
+ * placed exactly on it. `alpha` is Pango markup, and 1% coverage is
+ * invisible on the card.
+ */
+const ANCHOR = '<span alpha="1%">(</span>';
+
+type TextStyle = { size: number; bold?: boolean; color: string; letterSpacing?: number };
+
+type RenderedLine = {
+  data: Buffer;
+  width: number;
+  height: number;
+  /** Ink bounds of the visible glyphs; the invisible anchor is excluded. */
+  inkLeft: number;
+  inkRight: number;
+  /** The baseline's row within the image. */
+  baselineRow: number;
+};
+
+async function textImage(
+  markup: string,
+  size: number,
+  bold: boolean,
+): Promise<{ data: Buffer; width: number; height: number }> {
+  const image = await sharp({
+    text: {
+      text: markup,
+      font: `Space Grotesk${bold ? ' Bold' : ''} ${size}`,
+      fontfile: CARD_FONT_PATH,
+      rgba: true,
+    },
+  })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  return { data: image.data, width: image.info.width, height: image.info.height };
+}
+
+const baselineRows = new Map<string, number>();
+
+/** Rows from the anchored image's top down to the baseline, probed with an `H`. */
+async function baselineRow(size: number, bold: boolean): Promise<number> {
+  const key = `${size}|${bold}`;
+  const cached = baselineRows.get(key);
+  if (cached !== undefined) return cached;
+
+  const probe = await textImage(`${ANCHOR}H`, size, bold);
+  let row = probe.height;
+  for (let y = probe.height - 1; y >= 0 && row === probe.height; y -= 1) {
+    for (let x = 0; x < probe.width; x += 1) {
+      if (probe.data[(y * probe.width + x) * 4 + 3]! > 128) {
+        row = y + 1; // the `H` sits on the baseline: the row after its ink
+        break;
+      }
+    }
+  }
+  baselineRows.set(key, row);
+  return row;
+}
+
+async function renderLine(text: string, style: TextStyle): Promise<RenderedLine> {
+  assertFontCovers(text);
+
+  const escaped = esc(text);
+  const inside =
+    style.letterSpacing === undefined
+      ? escaped
+      : `<span letter_spacing="${style.letterSpacing * 1024}">${escaped}</span>`;
+  const markup = `${ANCHOR}<span foreground="${style.color}">${inside}</span>`;
+  const { data, width, height } = await textImage(
+    markup,
+    style.size,
+    style.bold ?? false,
+  );
+
+  let inkLeft = width;
+  let inkRight = -1;
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      // 1% of a pixel: the anchor, whose column is never part of the text.
+      if (data[(y * width + x) * 4 + 3]! > 16) {
+        if (x < inkLeft) inkLeft = x;
+        if (x > inkRight) inkRight = x;
+      }
+    }
+  }
+  if (inkRight < 0) {
+    inkLeft = 0;
+    inkRight = Math.max(width - 1, 0);
+  }
+
+  return {
+    data,
+    width,
+    height,
+    inkLeft,
+    inkRight,
+    baselineRow: await baselineRow(style.size, style.bold ?? false),
+  };
+}
+
+/** The line's visible width. */
+const inkWidth = (line: RenderedLine) => line.inkRight - line.inkLeft + 1;
+
+type Placement = { baseline: number; align: 'left' | 'center' | 'right'; at: number };
+
+/** Where a line's image goes so its ink lands on the requested baseline and x. */
+function place(line: RenderedLine, { baseline, align, at }: Placement): OverlayOptions {
+  const left =
+    align === 'left'
+      ? at - line.inkLeft
+      : align === 'center'
+        ? Math.round(at - (line.inkLeft + line.inkRight + 1) / 2)
+        : at - (line.inkRight + 1);
+
+  return {
+    input: line.data,
+    raw: { width: line.width, height: line.height, channels: 4 },
+    left,
+    top: Math.round(baseline - line.baselineRow),
+  };
+}
+
+/**
+ * The name, fitted: the largest size at which it reads on one line; when no
+ * size manages that, the largest at which it splits into two balanced lines,
+ * which never grows past the one-line sizes (a two-line name at 86px would
+ * swallow the badges). Real widths decide, not a character-count guess.
+ */
+async function fitName(name: string): Promise<{ size: number; lines: RenderedLine[] }> {
+  const style = (size: number): TextStyle => ({
+    size,
+    bold: true,
+    color: COLOR.foreground,
+    letterSpacing: -1,
+  });
+
+  for (const size of LAYOUT.name.oneLineSizes) {
+    const single = await renderLine(name, style(size));
+    if (inkWidth(single) <= LAYOUT.name.maxWidth) return { size, lines: [single] };
+  }
+
+  const words = name.split(' ');
+  for (const size of LAYOUT.name.twoLineSizes) {
+    if (words.length < 2) break;
+    // Two lines: the split whose widest line is narrowest.
+    let best: { lines: RenderedLine[]; width: number } | undefined;
+    for (let cut = 1; cut < words.length; cut += 1) {
+      const lines = [
+        await renderLine(words.slice(0, cut).join(' '), style(size)),
+        await renderLine(words.slice(cut).join(' '), style(size)),
+      ];
+      const width = Math.max(inkWidth(lines[0]!), inkWidth(lines[1]!));
+      if (width <= LAYOUT.name.maxWidth && (best === undefined || width < best.width)) {
+        best = { lines, width };
+      }
+    }
+    if (best) return { size, lines: best.lines };
+  }
+
+  // Nothing fitted at any size (a single unbreakable word longer than the
+  // card): the smallest size, so the generator's own overflow report names it.
+  const size = LAYOUT.name.twoLineSizes.at(-1)!;
+  return { size, lines: [await renderLine(name, style(size))] };
+}
+
+// --- the scene ------------------------------------------------------------
+
+/** The app's moonlit-glass icon: outline, drink gradient, ice, in the card's palette. */
+function iconSvg(shape: Shape, id: string, size: number, x: number, y: number): string {
+  const scale = size / 24;
+  const liquid = shape.liquid ?? shape.body;
+  const strokeWidth = (value: number) => (value / scale).toFixed(3);
+  const materialFill =
+    shape.material === 'silver'
+      ? `fill="${COLOR.jade}" fill-opacity="0.30"`
+      : shape.material === 'copper'
+        ? `fill="${COLOR.copper}" fill-opacity="0.85"`
+        : shape.material === 'ceramic'
+          ? `fill="${COLOR.goldDark}" fill-opacity="0.45"`
+          : `fill="${COLOR.foreground}" fill-opacity="0.07"`;
+  const level = shape.level;
+  const hasDrink = level !== undefined && liquid !== undefined;
+
+  return `<g transform="translate(${x} ${y}) scale(${scale})">
+    <defs>
+      <linearGradient id="${id}-drink" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="${COLOR.goldLight}"/>
+        <stop offset="1" stop-color="${COLOR.goldDark}"/>
+      </linearGradient>
+      ${hasDrink ? `<clipPath id="${id}-clip"><path d="${liquid}"/></clipPath>` : ''}
+    </defs>
+    ${shape.body ? `<path d="${shape.body}" ${materialFill}/>` : ''}
+    ${
+      hasDrink
+        ? `<g clip-path="url(#${id}-clip)"><rect y="${level}" width="24" height="${24 - level}" fill="url(#${id}-drink)" opacity="0.94"/><path d="M0 ${level} H24" fill="none" stroke="${COLOR.goldLight}" stroke-width="${strokeWidth(0.7)}"/></g>`
+        : ''
+    }
+    ${shape.ice ? `<path d="${shape.ice}" fill="${COLOR.ice}" fill-opacity="0.28" stroke="${COLOR.ice}" stroke-width="${strokeWidth(1.1)}"/>` : ''}
+    ${shape.body ? `<path d="${shape.body}" fill="none" stroke="${COLOR.foreground}" stroke-width="${strokeWidth(1.3)}"/>` : ''}
+    ${shape.parts ? `<path d="${shape.parts}" fill="none" stroke="${COLOR.foreground}" stroke-width="${strokeWidth(1.3)}"/>` : ''}
+    ${
+      shape.facets
+        ? `<path d="${shape.facets}" fill="none" stroke="${shape.material === 'ceramic' ? COLOR.sky.middle : COLOR.foreground}" stroke-width="${strokeWidth(0.9)}" stroke-opacity="0.85"/>`
+        : ''
+    }
+    ${shape.motion ? `<path d="${shape.motion}" fill="none" stroke="${COLOR.ice}" stroke-width="${strokeWidth(1.1)}"/>` : ''}
+    ${shape.solid ? `<path d="${shape.solid}" fill="${COLOR.gold}"/>` : ''}
+  </g>`;
+}
+
+/** The night sky, stars, divider, ingredient bullets and the badges' bubbles. */
+function sceneSvg(
+  content: RecipeCardContent,
+  divider: { y: number; width: number },
+  ingredientTop: number,
+  ingredientPitch: number,
+): string {
+  const { centers, cy, radius, iconSize } = LAYOUT.badges;
+
+  const stars = STARS.map(
+    ([x, y, r, opacity]) =>
+      `<circle cx="${x}" cy="${y}" r="${r}" fill="${COLOR.goldLight}" opacity="${opacity}"/>`,
+  ).join('');
+
+  const dots = content.ingredientLines
+    .map(
+      (_, index) =>
+        `<circle cx="${LAYOUT.ingredients.dotX}" cy="${ingredientTop + index * ingredientPitch - 9}" r="2.6" fill="${COLOR.goldLight}" opacity="0.9"/>`,
+    )
+    .join('');
+
+  const badges = content.badges
+    .map(
+      (
+        badge,
+        index,
+      ) => `<circle cx="${centers[index]!}" cy="${cy}" r="${radius}" fill="${COLOR.paper}" fill-opacity="0.75" stroke="${COLOR.ice}" stroke-opacity="0.35"/>
+  ${iconSvg(badge.shape, `badge-${index}`, iconSize, centers[index]! - iconSize / 2, cy - iconSize / 2)}`,
+    )
+    .join('');
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+  <defs>
+    <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="${COLOR.sky.top}"/>
+      <stop offset="55%" stop-color="${COLOR.sky.middle}"/>
+      <stop offset="100%" stop-color="${COLOR.sky.bottom}"/>
+    </linearGradient>
+  </defs>
+  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#sky)"/>
+  ${stars}
+  <rect x="${LAYOUT.divider.x}" y="${divider.y}" width="${divider.width}" height="1" fill="${COLOR.foreground}" fill-opacity="0.12"/>
+  ${dots}
+  ${badges}
+</svg>`;
+}
+
+// --- the card -------------------------------------------------------------
+
+/**
+ * The ingredient lines, sized to the room they have beside the badges: the
+ * largest of the block's sizes at which every line fits. A name that wrapped
+ * to two lines pushes the block down, so it gets the compact set instead (a
+ * sixth line has to stay off the card's bottom edge). A line that still
+ * overflows at the smallest size is reported by the generator, not cut: a
+ * card that lists a different ingredient than the recipe is worse than a
+ * failed build.
+ */
+async function fitIngredientLines(
+  lines: string[],
+  compact: boolean,
+): Promise<{ size: number; pitch: number; rendered: RenderedLine[] }> {
+  const sizes = compact ? [24, 21, 18] : [LAYOUT.ingredients.size, 24, 21, 18];
+  const pitch = compact ? 32 : LAYOUT.ingredients.pitch;
+  let rendered: RenderedLine[] = [];
+  for (const size of sizes) {
+    rendered = [];
+    for (const text of lines) {
+      rendered.push(await renderLine(text, { size, color: COLOR.ingredient }));
+    }
+    if (rendered.every((line) => inkWidth(line) <= LAYOUT.ingredients.maxWidth)) {
+      return { size, pitch, rendered };
+    }
+  }
+  const widest = rendered.reduce((a, b) => (inkWidth(b) > inkWidth(a) ? b : a));
+  throw new Error(
+    `an ingredient line is ${inkWidth(widest)}px wide even at ${sizes.at(-1)}px, wider than the ${LAYOUT.ingredients.maxWidth}px beside the badges — cut it down or give the block more room`,
+  );
+}
+
+/**
+ * Renders one card: the JPEG bytes, exactly 1200×630 and opaque (the sky
+ * covers every pixel), drawn only from `content`.
+ */
+export async function renderRecipeCard(content: RecipeCardContent): Promise<Buffer> {
+  const layers: OverlayOptions[] = [];
+
+  const wordmark = await renderLine('INDEXOTICA', {
+    size: LAYOUT.wordmark.size,
+    color: COLOR.coral,
+    letterSpacing: LAYOUT.wordmark.letterSpacing,
+  });
+  layers.push(
+    place(wordmark, {
+      baseline: LAYOUT.wordmark.baseline,
+      align: 'left',
+      at: LAYOUT.wordmark.x,
+    }),
+  );
+
+  const name = await fitName(content.name);
+  const namePitch = Math.round(name.size * 1.12);
+  name.lines.forEach((line, index) => {
+    layers.push(
+      place(line, {
+        baseline: LAYOUT.name.baseline + index * namePitch,
+        align: 'left',
+        at: LAYOUT.name.x,
+      }),
+    );
+  });
+
+  const lastBaseline = LAYOUT.name.baseline + (name.lines.length - 1) * namePitch;
+  const sourceBaseline = lastBaseline + LAYOUT.source.gapAboveName;
+  const source = await renderLine(content.source, {
+    size: LAYOUT.source.size,
+    color: COLOR.muted,
+  });
+  layers.push(
+    place(source, { baseline: sourceBaseline, align: 'left', at: LAYOUT.source.x }),
+  );
+
+  const dividerY = sourceBaseline + LAYOUT.divider.gapAbove;
+  const ingredientTop = dividerY + 1 + LAYOUT.ingredients.gapAbove;
+
+  const ingredients = await fitIngredientLines(
+    content.ingredientLines,
+    name.lines.length > 1,
+  );
+  ingredients.rendered.forEach((line, index) => {
+    layers.push(
+      place(line, {
+        baseline: ingredientTop + index * ingredients.pitch,
+        align: 'left',
+        at: LAYOUT.ingredients.x,
+      }),
+    );
+  });
+
+  const { centers, cy, captionSize, captionGap, captionMaxWidth } = LAYOUT.badges;
+  for (const [index, badge] of content.badges.entries()) {
+    const caption = await renderLine(badge.caption, {
+      size: captionSize,
+      color: COLOR.muted,
+    });
+    if (inkWidth(caption) > captionMaxWidth) {
+      throw new Error(
+        `the badge caption ${JSON.stringify(badge.caption)} is ${inkWidth(caption)}px wide, wider than the ${captionMaxWidth}px under its bubble`,
+      );
+    }
+    layers.push(
+      place(caption, {
+        baseline: cy + captionGap,
+        align: 'center',
+        at: centers[index]!,
+      }),
+    );
+  }
+
+  const url = await renderLine(RECIPE_CARD_SITE, {
+    size: LAYOUT.url.size,
+    color: COLOR.url,
+    letterSpacing: 1,
+  });
+  layers.push(
+    place(url, { baseline: LAYOUT.url.baseline, align: 'right', at: LAYOUT.url.right }),
+  );
+
+  const divider = {
+    y: dividerY,
+    width: name.lines.length > 1 ? LAYOUT.dividerShortWidth : LAYOUT.divider.width,
+  };
+  const card = await sharp(
+    Buffer.from(sceneSvg(content, divider, ingredientTop, ingredients.pitch)),
+  )
+    .composite(layers)
+    .removeAlpha()
+    .jpeg({ quality: 80, mozjpeg: true })
+    .toBuffer();
+
+  // Verify what would be written: a card of the wrong size is cropped or
+  // letterboxed by every link preview, silently.
+  const meta = await sharp(card).metadata();
+  if (meta.format !== 'jpeg' || meta.width !== WIDTH || meta.height !== HEIGHT) {
+    throw new Error(
+      `card verification failed: expected a ${WIDTH}x${HEIGHT} JPEG, got ${meta.width}x${meta.height} ${meta.format ?? 'unknown'}`,
+    );
+  }
+  return card;
+}

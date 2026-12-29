@@ -18,6 +18,11 @@ node_modules
 out/
 apps/web/deploy/
 
+# recipe share cards: drawn at build time into the export by
+# apps/web/tools/generate-recipe-cards.ts, cached between builds
+.cache/
+apps/web/public/recipe-cards/
+
 .turbo/
 
 # production

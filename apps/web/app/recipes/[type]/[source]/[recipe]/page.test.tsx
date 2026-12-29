@@ -8,6 +8,7 @@ import { getRecipe } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { recipeCardContent, recipeCardImage } from '#/modules/recipeCard';
 import {
   getAuthorRecipesUrl,
   getBarRecipesUrl,
@@ -316,6 +317,18 @@ describe('RecipePage', () => {
     expect(metadata.description).toBe(
       'Test Attributed Drink cocktail recipe from Test Channel: Test Gin. Shaken, served up.',
     );
+  });
+
+  it('gives the recipe its own card as the social image, in place of the brand card', async () => {
+    const metadata = await generateMetadata({
+      params: getRecipePageParams(attributedRecipe),
+    });
+    const card = recipeCardImage(recipeCardContent(attributedRecipe));
+
+    expect(metadata.openGraph?.images).toEqual([card]);
+    expect(metadata.twitter).toEqual({ card: 'summary_large_image', images: [card] });
+    // The card the build draws for this recipe, not the layout's brand card.
+    expect(card.url).toMatch(/^recipe-cards\/[\da-f]{8}\.jpg$/u);
   });
 
   it('keeps a recipe with many bottles inside the description budget', async () => {
