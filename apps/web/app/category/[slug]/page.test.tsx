@@ -21,6 +21,7 @@ import type * as RecipesModule from '@cocktails/data/recipes';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
+import { createAgent } from '@ui-sdk/react/agent';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
@@ -820,14 +821,15 @@ describe('CategoryPage', () => {
 
       await setupApp(await getCategoryPage(coverRum.slug));
 
-      // The guide's caption names the classification and says where it comes
-      // from: the page has no title of its own to name it.
-      expect(screen.getByText(coverTaxonomy.description)).toBeInTheDocument();
-      expect(screen.getByText(coverTaxonomy.name)).toBeInTheDocument();
+      const section = screen.getByRole('region', { name: `${coverRum.name} styles` });
+      expect(section).toHaveTextContent(coverRum.description ?? '');
+      expect(section).toHaveTextContent(coverTaxonomy.description);
+      expect(section).toHaveTextContent('Styles');
+      expect(section).toHaveTextContent(`${testMembers.length} bottles`);
+      expect(section).toHaveClass('surface', 'rounded-[20px_8px_20px_8px]');
+      expect(section).not.toHaveAttribute('data-slot', 'card');
+      expect(screen.getAllByText(coverRum.description ?? '')).toHaveLength(1);
 
-      // Its tree, sectioned under the cover itself with its bottle count, its
-      // rows at their category pages.
-      const section = screen.getByRole('group', { name: coverRum.name });
       expect(section).toHaveTextContent('Test cover molasses rums');
       expect(
         within(section).getByRole('link', { name: /Test cover aged rum/ }),
@@ -855,12 +857,19 @@ describe('CategoryPage', () => {
 
       const { user } = await setupApp(await getCategoryPage(coverRum.slug));
 
-      // The fuller classification leads, its caption and tree shown; the
-      // other one is in the page but out of the accessibility tree.
-      const switcher = screen.getByRole('radiogroup', {
-        name: 'Classified two ways',
+      const switcher = screen.getByRole('tablist', {
+        name: `${coverRum.name} classification`,
       });
-      expect(within(switcher).getAllByRole('radio')).toHaveLength(2);
+      expect(
+        within(switcher)
+          .getAllByRole('tab')
+          .map((tab) => tab.textContent),
+      ).toEqual([coverTaxonomy.name, tikiTaxonomy.name]);
+      expect(screen.queryByText('Classified two ways')).not.toBeInTheDocument();
+      expect(screen.getByRole('tab', { name: coverTaxonomy.name })).toHaveAttribute(
+        'aria-selected',
+        'true',
+      );
       expect(screen.getByText(coverTaxonomy.description)).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: /Test cover molasses rums/ }),
@@ -870,7 +879,7 @@ describe('CategoryPage', () => {
       ).not.toBeInTheDocument();
       expect(screen.queryByText(tikiTaxonomy.description)).not.toBeVisible();
 
-      await user.click(screen.getByRole('radio', { name: tikiTaxonomy.name }));
+      await user.click(screen.getByRole('tab', { name: tikiTaxonomy.name }));
 
       expect(screen.getByText(tikiTaxonomy.description)).toBeVisible();
       expect(screen.getByRole('link', { name: /Test cover agricole/ })).toHaveAttribute(
@@ -880,8 +889,96 @@ describe('CategoryPage', () => {
       expect(screen.queryByText(coverTaxonomy.description)).not.toBeVisible();
       // Each guide carries its own sources.
       expect(
-        screen.getByRole('link', { name: 'https://example.com/tiki' }),
-      ).toBeInTheDocument();
+        within(screen.getByRole('tabpanel', { name: tikiTaxonomy.name })).getByRole(
+          'link',
+          { name: 'Test tiki article' },
+        ),
+      ).toHaveAttribute('href', tikiTaxonomy.refs[0]?.url);
+
+      await user.keyboard('{ArrowLeft}');
+      expect(screen.getByRole('tab', { name: coverTaxonomy.name })).toHaveFocus();
+      expect(screen.getByRole('tabpanel', { name: coverTaxonomy.name })).toBeVisible();
+      expect(screen.getByText(tikiTaxonomy.description)).not.toBeVisible();
+      expect(
+        screen.queryByRole('link', { name: 'Test tiki article' }),
+      ).not.toBeInTheDocument();
+      await user.keyboard('{End}');
+      expect(screen.getByRole('tab', { name: tikiTaxonomy.name })).toHaveFocus();
+      await user.keyboard('{Home}');
+      expect(screen.getByRole('tab', { name: coverTaxonomy.name })).toHaveFocus();
+
+      const agent = createAgent();
+      const components = agent
+        .snapshot()
+        .filter(
+          (entry) =>
+            !entry.offPage && entry.component !== 'closed' && entry.component !== 'more',
+        );
+      for (const entry of components) {
+        expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+      }
+      expect(components.map((entry) => entry.label)).toContain(
+        `${coverRum.name} classification`,
+      );
+      const tabs = components.find(
+        (entry) => entry.label === `${coverRum.name} classification`,
+      );
+      const choice = tabs?.items?.find((item) => item.label === tikiTaxonomy.name);
+      expect(choice).toBeDefined();
+      const result = await agent.act({
+        steps: [
+          {
+            ref: `${coverRum.name} classification`,
+            action: 'setValue',
+            args: [choice?.value],
+          },
+        ],
+      });
+      expect(result.ok, result.error?.message).toBe(true);
+      expect(screen.getByRole('tabpanel', { name: tikiTaxonomy.name })).toBeVisible();
+    });
+
+    it('gives parent and leaf styles the same quiet box and count treatment', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
+      vi.mocked(getTaxonomyNodeCounts).mockResolvedValue(
+        new Map([
+          [coverMolasses.slug, 3],
+          [coverAged.slug, 2],
+          [coverFreshCane.slug, 1],
+        ]),
+      );
+
+      await setupApp(await getCategoryPage(coverRum.slug));
+
+      const styles = screen.getByRole('region', { name: `${coverRum.name} styles` });
+      const parent = within(styles).getByRole('link', {
+        name: /Test cover molasses rums/,
+      });
+      const leaf = within(styles).getByRole('link', { name: /Test cover aged rum/ });
+      expect(parent.className).toBe(leaf.className);
+      expect(parent).toHaveClass(
+        'border-border/70',
+        'from-transparent',
+        'to-transparent',
+      );
+      expect(within(parent).getByText('3')).toHaveClass('text-muted-foreground');
+      expect(within(leaf).getByText('2')).toHaveClass('text-muted-foreground');
+    });
+
+    it('draws a cover without a description directly from its styles header', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([agaveTaxonomy]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum, coverWhiskey]);
+
+      await setupApp(await getCategoryPage(coverWhiskey.slug));
+
+      const styles = screen.getByRole('region', { name: `${coverWhiskey.name} styles` });
+      expect(styles).toHaveTextContent('Styles');
+      expect(styles).toHaveTextContent(agaveTaxonomy.description);
+      expect(
+        within(styles).getByRole('link', { name: /Test cover bourbon/ }),
+      ).toHaveAttribute('href', getCategoryUrl(coverBourbon));
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     });
 
     it('draws only the section its own cover roots of a taxonomy spanning two covers', async () => {
@@ -890,7 +987,7 @@ describe('CategoryPage', () => {
 
       await setupApp(await getCategoryPage(coverRum.slug));
 
-      const section = screen.getByRole('group', { name: coverRum.name });
+      const section = screen.getByRole('region', { name: `${coverRum.name} styles` });
       expect(
         within(section).getByRole('link', { name: /Test cover ancestral/ }),
       ).toHaveAttribute('href', getCategoryUrl(coverAncestral));
@@ -898,7 +995,7 @@ describe('CategoryPage', () => {
         screen.queryByRole('link', { name: /Test cover bourbon/ }),
       ).not.toBeInTheDocument();
       // One guide: no switch to make.
-      expect(screen.queryByRole('radiogroup')).not.toBeInTheDocument();
+      expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     });
 
     it('chips what the other taxonomy calls the category using singular/plural equivalent labels in source order', async () => {

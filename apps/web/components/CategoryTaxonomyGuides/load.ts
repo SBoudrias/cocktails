@@ -9,7 +9,7 @@ import {
   getTaxonomyNodeCounts,
 } from '@cocktails/data/ingredients';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
-import type { TaxonomyTreeItem, TaxonomyTreeSection } from '#/components/TaxonomyTree';
+import type { TaxonomyTreeItem } from '#/components/TaxonomyTree';
 
 /** A taxonomy's node paired with the tree box the page draws for it. */
 type NodeTreeItem = {
@@ -17,52 +17,48 @@ type NodeTreeItem = {
   treeItem: TaxonomyTreeItem;
 };
 
-/** A taxonomy's rendered sections, its own cover ones tagged with the cover
- * they hang under so the cover page can take its own. */
-type BuiltSection = TaxonomyTreeSection & { coverSlug?: string };
+/** The root rows of a taxonomy under one cover, the cover tagged so the page
+ * can take its own. */
+type CoverSection = { coverSlug?: string; items: TaxonomyTreeItem[] };
 
 /** One taxonomy covering a category, as that category's page draws it: the
- * guide's caption, the taxonomy's share of the tree and its sources. */
+ * guide's caption, its classes under this cover and its sources. */
 export type CategoryTaxonomyGuide = {
   taxonomy: { name: string; slug: string };
   /** What the taxonomy file says about the classification: who made it, from
    * what. Undefined when the file carries no description. */
   caption?: string;
-  /** The taxonomy's section of the tree for this cover, e.g. the Tequila one
-   * of the Agave tree on the Tequila page. */
-  sections: TaxonomyTreeSection[];
+  /** The taxonomy's own classes under this cover — the Tequila rows of the
+   * Agave tree on the Tequila page — as the tree's top-level rows. */
+  items: TaxonomyTreeItem[];
   /** The guide's sources — the videos and websites it cites. */
   refs: Ref[];
 };
 
 /**
- * Group a taxonomy's root nodes into rendered sections:
+ * Group a taxonomy's root nodes by the covered category they hang under:
  *
  * - Every covered category (e.g. Rum on Smuggler's Cove, Tequila and Mezcal
- *   on Agave, Whiskey on Whiskey) becomes a sticky section header. All
- *   taxonomy nodes — including meta-categories like Molasses and evaporated
- *   cane rums and Fresh cane juice rums — stay as rows inside the section with
- *   their descendants stepped in underneath them, so every level of nesting
- *   stays visible.
+ *   on Agave, Whiskey on Whiskey) takes the nodes that name it as a parent.
+ *   All taxonomy nodes — including meta-categories like Molasses and
+ *   evaporated cane rums and Fresh cane juice rums — stay as rows with their
+ *   descendants stepped in underneath them, so every level of nesting stays
+ *   visible.
  * - Any root node not naming a covered category falls back to a trailing
- *   section.
+ *   section of its own.
  */
 function buildSections({
   rootNodes,
   coveredCategories,
-  coverCounts,
-  fallbackHeader,
 }: {
   rootNodes: NodeTreeItem[];
   coveredCategories: Category[];
-  coverCounts: Map<string, number>;
-  fallbackHeader: string;
-}): BuiltSection[] {
+}): CoverSection[] {
   if (coveredCategories.length === 0) {
-    return [{ title: fallbackHeader, items: rootNodes.map(({ treeItem }) => treeItem) }];
+    return [{ items: rootNodes.map(({ treeItem }) => treeItem) }];
   }
 
-  const sections: BuiltSection[] = [];
+  const sections: CoverSection[] = [];
   const matchedSlugs = new Set<string>();
 
   for (const cover of coveredCategories) {
@@ -73,22 +69,13 @@ function buildSections({
         return treeItem;
       });
 
-    if (items.length > 0) {
-      sections.push({
-        title: cover.name,
-        coverSlug: cover.slug,
-        bottleCount: coverCounts.get(cover.slug) ?? 0,
-        items,
-      });
-    }
+    if (items.length > 0) sections.push({ coverSlug: cover.slug, items });
   }
 
   const unmatched = rootNodes
     .filter(({ treeItem }) => !matchedSlugs.has(treeItem.category.slug))
     .map(({ treeItem }) => treeItem);
-  if (unmatched.length > 0) {
-    sections.push({ title: fallbackHeader, items: unmatched });
-  }
+  if (unmatched.length > 0) sections.push({ items: unmatched });
 
   return sections;
 }
@@ -147,7 +134,7 @@ function applyBottleCounts(items: TaxonomyTreeItem[], counts: Map<string, number
  * taxonomy's own node list trails the node's own children in alphabetical
  * order.
  */
-async function buildTaxonomySections(taxonomy: Taxonomy): Promise<BuiltSection[]> {
+async function buildTaxonomySections(taxonomy: Taxonomy): Promise<CoverSection[]> {
   const [nodeCategories, nodeCounts, coveredCategories] = await Promise.all([
     Promise.all(
       taxonomy.nodes.map(async (node) => ({
@@ -186,9 +173,9 @@ async function buildTaxonomySections(taxonomy: Taxonomy): Promise<BuiltSection[]
   const nodes = builtNodes.map(({ entry }) => entry);
   const categoriesToCount = [
     ...new Map(
-      [...coveredCategories, ...builtNodes.flatMap(({ discovered }) => discovered)].map(
-        (category) => [category.slug, category] as const,
-      ),
+      builtNodes
+        .flatMap(({ discovered }) => discovered)
+        .map((category) => [category.slug, category] as const),
     ).values(),
   ];
   const extraCounts =
@@ -217,22 +204,15 @@ async function buildTaxonomySections(taxonomy: Taxonomy): Promise<BuiltSection[]
     extraCounts,
   );
 
-  const coverLabel = taxonomy.covers?.join(', ');
-
-  return buildSections({
-    rootNodes,
-    coveredCategories,
-    coverCounts: extraCounts,
-    fallbackHeader: coverLabel ? `${coverLabel} categories` : 'Categories',
-  });
+  return buildSections({ rootNodes, coveredCategories });
 }
 
 /**
  * The taxonomies that cover a category (Rum's Smuggler's Cove and Minimalist
  * Tiki, Tequila's Agave), each as the cover page draws it: the taxonomy's
- * caption, its section of the tree under this cover and the sources it cites.
- * Ordered by the size of the classification, the fuller guide first. Empty for
- * a category no taxonomy covers — the page then draws no tree at all.
+ * caption, its classes under this cover and the sources it cites. Ordered by
+ * the size of the classification, the fuller guide first. Empty for a
+ * category no taxonomy covers — the page then draws no tree at all.
  */
 export async function getCategoryTaxonomyGuides(
   category: Category,
@@ -244,7 +224,7 @@ export async function getCategoryTaxonomyGuides(
   return Promise.all(
     covering.map(async (taxonomy) => {
       const sections = await buildTaxonomySections(taxonomy);
-      // The tree splits by cover: this page takes the section its own cover
+      // The tree splits by cover: this page takes the rows its own cover
       // roots, and a taxonomy whose roots name no cover at all still lists
       // them here rather than nowhere.
       const own = sections.filter((section) => section.coverSlug === category.slug);
@@ -254,7 +234,7 @@ export async function getCategoryTaxonomyGuides(
       return {
         taxonomy: { name: taxonomy.name, slug: taxonomy.slug },
         caption: taxonomy.description,
-        sections: kept.map(({ coverSlug: _coverSlug, ...section }) => section),
+        items: kept.flatMap((section) => section.items),
         refs: taxonomy.refs,
       };
     }),

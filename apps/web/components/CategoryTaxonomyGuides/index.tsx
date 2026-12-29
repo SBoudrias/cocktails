@@ -1,35 +1,49 @@
-import type { YoutubeRef } from '@cocktails/data';
+import type { Category, WebsiteRef, YoutubeRef } from '@cocktails/data';
 import uniqBy from 'lodash/uniqBy';
+import { Globe } from 'lucide-react';
 import VideoListCard from '#/components/card/VideoListCard';
-import WebsiteListCard from '#/components/card/WebsiteListCard';
 import TaxonomyTree from '#/components/TaxonomyTree';
-import { Card, CardContent } from '#/components/ui/card';
 import GuidesSwitch from './GuidesSwitch';
 import type { CategoryTaxonomyGuide } from './load';
 
-/**
- * A cover category's taxonomy guides: the caption that says who made the
- * classification and from what, the tree of the classes it holds — the
- * section of it this cover roots — then the guide's sources. A cover two
- * taxonomies classify (Rum) switches between them; one with a single guide
- * draws it straight away.
- */
+function Citations({ refs }: { refs: WebsiteRef[] }) {
+  return (
+    <ul className="mx-4 mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t pt-2.5">
+      {refs.map((ref) => (
+        <li key={ref.url} className="min-w-0">
+          <a
+            href={ref.url}
+            target="_blank"
+            rel="noreferrer noopener"
+            className="inline-flex max-w-full items-center gap-1.5 text-xs wrap-anywhere text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+          >
+            <Globe className="size-3.5 shrink-0" aria-hidden="true" />
+            <span className="min-w-0 wrap-anywhere">{ref.name}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export default function CategoryTaxonomyGuides({
+  category,
+  bottleCount,
   guides,
   playedVideoIds,
 }: {
+  category: Category;
+  bottleCount: number;
   guides: CategoryTaxonomyGuide[];
-  /** The videos the page already plays above the tree: a guide citing one of
-   * them again does not repeat it. */
   playedVideoIds: ReadonlySet<string>;
 }) {
   if (guides.length === 0) return null;
 
-  // The guide's name rides the caption on a cover with no switch to say it.
-  const named = guides.length === 1;
-
   return (
     <GuidesSwitch
+      categoryName={category.name}
+      description={category.description}
+      bottleCount={bottleCount}
       guides={guides.map((guide) => {
         const videos = uniqBy(
           guide.refs.filter(
@@ -39,7 +53,7 @@ export default function CategoryTaxonomyGuides({
           'videoId',
         );
         const websites = uniqBy(
-          guide.refs.filter((ref) => ref.type === 'website'),
+          guide.refs.filter((ref): ref is WebsiteRef => ref.type === 'website'),
           'url',
         );
 
@@ -49,22 +63,20 @@ export default function CategoryTaxonomyGuides({
           content: (
             <>
               {guide.caption !== undefined && (
-                <Card m={1}>
-                  <CardContent className="py-3">
-                    {named && (
-                      <div className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
-                        {guide.taxonomy.name}
-                      </div>
-                    )}
-                    <p className="leading-snug text-foreground/80">{guide.caption}</p>
-                  </CardContent>
-                </Card>
+                <p className="mx-4 pt-2.5 pb-3 text-xs leading-snug text-muted-foreground">
+                  {guide.caption}
+                </p>
               )}
-              <TaxonomyTree sections={guide.sections} />
-              {videos.length > 0 && <VideoListCard title="Videos" refs={videos} m={1} />}
-              {websites.length > 0 && <WebsiteListCard refs={websites} m={1} />}
+              <div className="px-4">
+                <TaxonomyTree items={guide.items} />
+              </div>
+              {websites.length > 0 && <Citations refs={websites} />}
             </>
           ),
+          below:
+            videos.length > 0 ? (
+              <VideoListCard title="Videos" refs={videos} m={1} />
+            ) : undefined,
         };
       })}
     />
