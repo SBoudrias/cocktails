@@ -1,0 +1,6 @@
+{
+  "$schema": "../../schemas/author.schema.json",
+  "name": "Lonnie Finley",
+  "links": ["https://www.idrinkican.com"],
+  "description": "Founder of I Drink I Can and bartender at Bar Keeper in Los Angeles; bar consultant on The Further Mis-Adventures of Cliff Booth"
+}
