@@ -3,7 +3,7 @@ import path from 'node:path';
 import { logger } from '../../cli-util.ts';
 import { readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import type { DataWithSchema, Ingredient } from '../../infra/types.ts';
 import { checkAttributions } from './attributions.ts';
 import { checkAuthorSources } from './author-sources.ts';
@@ -13,6 +13,8 @@ import { applyKeyOrdering } from './key-order.ts';
 import { createMissingMetadata } from './metadata-creation.ts';
 import { checkRefs } from './refs.ts';
 import { checkServings } from './servings.ts';
+
+const report = reporterFor('validate-files');
 
 /**
  * The per-file validation pass: walks every data file, runs the integrity
@@ -40,7 +42,10 @@ export async function validateFiles(): Promise<void> {
       if (!readResult.ok) throw readResult.error;
       data = JSON.parse(readResult.content);
     } catch (error) {
-      report.fail(`Invalid JSON in ${sourceFile} ${(error as Error).message}`);
+      report.fail(
+        `Invalid JSON in ${sourceFile} ${(error as Error).message}`,
+        sourceFile,
+      );
       continue;
     }
 

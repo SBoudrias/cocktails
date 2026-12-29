@@ -4,10 +4,12 @@ import {
   type SortableIngredient,
 } from '@cocktails/ingredient-sorting';
 import slugify from '@sindresorhus/slugify';
-import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
+import { reporterFor } from '../../infra/report.ts';
 import type { FileCheckInput, Ingredient } from '../../infra/types.ts';
 import { writeJSON } from '../../infra/write-json.ts';
+
+const report = reporterFor('canonicalization');
 
 function addCategoryType(
   ingredient: Ingredient,
@@ -60,9 +62,10 @@ export async function canonicalizeFile({
     for (const ingredient of ingredients) {
       const ingredientSlug = slugify(ingredient.name);
       if (ingredient.type !== 'category' && ctx.categorySlugs.has(ingredientSlug)) {
-        logger.change(
+        report.fix(
           `Fixing "${ingredient.name}" in ${path.basename(file)}: ` +
             `type "${ingredient.type}" → "category"`,
+          file,
         );
         ingredient.type = 'category';
         fileModified = true;
@@ -74,8 +77,9 @@ export async function canonicalizeFile({
       const ingredientSlug = slugify(ingredient.name);
       const canonical = ctx.canonicalNames.get(ingredientSlug);
       if (canonical && canonical !== ingredient.name) {
-        logger.change(
+        report.fix(
           `Fixing "${ingredient.name}" → "${canonical}" in ${path.basename(file)}`,
+          file,
         );
         ingredient.name = canonical;
         fileModified = true;
@@ -89,8 +93,9 @@ export async function canonicalizeFile({
       for (const [i, category] of categories.entries()) {
         const canonical = ctx.categoryCanonicalNames.get(slugify(category));
         if (canonical && canonical !== category) {
-          logger.change(
+          report.fix(
             `Fixing category "${category}" → "${canonical}" in ${path.basename(file)}`,
+            file,
           );
           categories[i] = canonical;
           fileModified = true;
@@ -128,8 +133,9 @@ export async function canonicalizeFile({
     for (const [i, parent] of parents.entries()) {
       const canonical = ctx.categoryCanonicalNames.get(slugify(parent));
       if (canonical && canonical !== parent) {
-        logger.change(
+        report.fix(
           `Fixing parent "${parent}" → "${canonical}" in ${path.basename(file)}`,
+          file,
         );
         parents[i] = canonical;
         fileModified = true;

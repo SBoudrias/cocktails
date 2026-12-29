@@ -1,14 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
-import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
 import { renameCachedDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
-import { ajv } from '../../infra/schemas.ts';
+import { reporterFor } from '../../infra/report.ts';
+import { getAjv } from '../../infra/schemas.ts';
 import type { DataWithSchema } from '../../infra/types.ts';
 import { writeJSON } from '../../infra/write-json.ts';
+
+const report = reporterFor('file-integrity');
 
 /**
  * Schema, filename and folder integrity: validates the file against its
@@ -24,15 +25,18 @@ export async function checkFileIntegrity(
   data: DataWithSchema,
 ): Promise<{ schemaPath: string; isValid: boolean | Promise<unknown> } | null> {
   if (!data.$schema) {
-    report.fail(`$schema not defined in ${sourceFile}`);
+    report.fail(`$schema not defined in ${sourceFile}`, sourceFile);
     return null;
   }
 
   const schemaBasename = path.basename(data.$schema);
-  const validate = ajv.getSchema(schemaBasename);
+  const validate = getAjv().getSchema(schemaBasename);
 
   if (!validate) {
-    report.fail(`Schema not found for ${sourceFile} at ${data.$schema ?? 'undefined'}`);
+    report.fail(
+      `Schema not found for ${sourceFile} at ${data.$schema ?? 'undefined'}`,
+      sourceFile,
+    );
     return null;
   }
 
@@ -41,8 +45,9 @@ export async function checkFileIntegrity(
     path.resolve(PACKAGE_ROOT, 'schemas', schemaBasename),
   );
   if (data.$schema !== expectedSchemaPath) {
-    logger.change(
+    report.fix(
       `Fixing $schema in ${path.basename(sourceFile)}: "${data.$schema}" → "${expectedSchemaPath}"`,
+      sourceFile,
     );
     // TODO: checkFileIntegrity fixes the parsed data the caller still holds; the per-file
     // checks share that in-place design. Review the architecture — the check should return
@@ -56,7 +61,7 @@ export async function checkFileIntegrity(
 
   const isValid = validate(data);
   if (!isValid) {
-    report.fail(`Validation failed for ${sourceFile}`);
+    report.fail(`Validation failed for ${sourceFile}`, sourceFile);
     console.error(validate.errors);
   }
 
@@ -67,7 +72,10 @@ export async function checkFileIntegrity(
     const expectedName = slugify(data.name);
     if (basename !== expectedName) {
       const newPath = path.join(path.dirname(sourceFile), `${expectedName}.json`);
-      logger.change(`Renaming ${path.basename(sourceFile)} to ${path.basename(newPath)}`);
+      report.fix(
+        `Renaming ${path.basename(sourceFile)} to ${path.basename(newPath)}`,
+        sourceFile,
+      );
       await fs.rename(sourceFile, newPath);
       renameCachedDataFile(sourceFile, newPath);
     }
@@ -80,6 +88,7 @@ export async function checkFileIntegrity(
       report.fail(
         `Ingredient "${data.name}" duplicates category "${ingredientSlug}". ` +
           `Remove the ingredient file and use type: "category" in recipes instead.`,
+        sourceFile,
       );
     }
 
@@ -91,8 +100,9 @@ export async function checkFileIntegrity(
         data.type,
         path.basename(sourceFile),
       );
-      logger.change(
+      report.fix(
         `Moving "${path.basename(sourceFile)}" from "${folderType}/" to "${data.type}/"`,
+        sourceFile,
       );
       await fs.mkdir(path.dirname(correctPath), { recursive: true });
       await fs.rename(sourceFile, correctPath);

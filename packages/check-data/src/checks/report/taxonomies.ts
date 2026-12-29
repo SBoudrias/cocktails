@@ -5,8 +5,10 @@ import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
 import { deleteCachedDataFile, readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import { writeJSON } from '../../infra/write-json.ts';
+
+const report = reporterFor('taxonomies');
 
 /** A taxonomy node, as the check reads it off a taxonomy file. */
 interface TaxonomyNodeLike {
@@ -304,6 +306,7 @@ async function fixDuplicateCategoryFiles(): Promise<void> {
       if (conflicts.length > 0) {
         report.fail(
           `Category file ${path.relative(PACKAGE_ROOT, category.filepath)} duplicates node "${node.name}" in ${taxonomy.slug}.json but disagrees with it on ${conflicts.join(', ')}: make the two agree, then the file is dropped`,
+          category.filepath,
         );
         continue;
       }
@@ -321,8 +324,9 @@ async function fixDuplicateCategoryFiles(): Promise<void> {
             candidate.name === node.name ? merged : candidate,
           );
           await writeJSON(taxonomyFile, taxonomyData);
-          logger.change(
+          report.fix(
             `Moved ${carried.join(', ')} from ${path.basename(category.filepath)} to node "${node.name}" in ${taxonomy.slug}.json`,
+            taxonomyFile,
           );
         }
       }
@@ -332,8 +336,9 @@ async function fixDuplicateCategoryFiles(): Promise<void> {
       ctx.allCategories = ctx.allCategories.filter(
         (candidate) => candidate.filepath !== category.filepath,
       );
-      logger.change(
+      report.fix(
         `Dropped ${path.relative(PACKAGE_ROOT, category.filepath)}: ${taxonomy.slug}.json defines the category`,
+        category.filepath,
       );
     }
   }

@@ -20,9 +20,11 @@ import {
   PACKAGE_ROOT,
   TAXONOMY_PARITY_EXEMPTIONS_PATH,
 } from '../infra/paths.ts';
-import { report } from '../infra/report.ts';
+import { reporterFor } from '../infra/report.ts';
 import { writeJSON } from '../infra/write-json.ts';
 import { normalizeCategoryCasing } from './category-casing.ts';
+
+const report = reporterFor('data-context');
 
 interface Attribution {
   relation: string;
@@ -285,8 +287,9 @@ export async function loadContext(): Promise<void> {
     // the per-file pass below.
     const normalizedCasing = normalizeCategoryCasing(data.name);
     if (normalizedCasing !== data.name) {
-      logger.change(
+      report.fix(
         `Fixing category name casing "${data.name}" → "${normalizedCasing}" in ${path.basename(categoryFile)}`,
+        categoryFile,
       );
       data.name = normalizedCasing;
       await writeJSON(categoryFile, data);
@@ -318,6 +321,7 @@ export async function loadContext(): Promise<void> {
     if (existingIngredientFile) {
       report.fail(
         `Duplicate ingredient slug "${ingredientSlug}" in ${ingredientFile} and ${existingIngredientFile}`,
+        ingredientFile,
       );
       continue;
     }
@@ -341,7 +345,10 @@ export async function loadContext(): Promise<void> {
     if (!approvedOverlapsRaw.ok) throw approvedOverlapsRaw.error;
     ctx.approvedOverlaps = JSON.parse(approvedOverlapsRaw.content);
   } catch (error) {
-    report.fail(`Could not read approved overlaps registry: ${(error as Error).message}`);
+    report.fail(
+      `Could not read approved overlaps registry: ${(error as Error).message}`,
+      APPROVED_OVERLAPS_PATH,
+    );
   }
 
   // Reviewed no-fit bottle exemptions for sibling taxonomy parity. Loaded from
@@ -352,13 +359,19 @@ export async function loadContext(): Promise<void> {
       JSON.parse(taxonomyParityExemptionsRaw.content),
     );
     if (!parsed.ok) {
-      report.fail(`Invalid taxonomy parity exemptions registry: ${parsed.error}`);
+      report.fail(
+        `Invalid taxonomy parity exemptions registry: ${parsed.error}`,
+        TAXONOMY_PARITY_EXEMPTIONS_PATH,
+      );
     } else {
       ctx.taxonomyParityExemptions = parsed.exemptions;
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    report.fail(`Could not read taxonomy parity exemptions registry: ${message}`);
+    report.fail(
+      `Could not read taxonomy parity exemptions registry: ${message}`,
+      TAXONOMY_PARITY_EXEMPTIONS_PATH,
+    );
   }
 
   ctx.ingredientNames = ingredients.map((ingredient) => ingredient.name);

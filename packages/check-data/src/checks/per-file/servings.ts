@@ -1,8 +1,10 @@
 import path from 'node:path';
 import { tryConvertVolume } from '@cocktails/conversion';
 import { ctx } from '../../context/data-context.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import type { FileCheckInput } from '../../infra/types.ts';
+
+const report = reporterFor('servings');
 
 /**
  * Servings sanity: dividing a recipe's quantities by its servings count must
@@ -154,7 +156,7 @@ export function checkServings({ data, file, schemaPath }: FileCheckInput): void 
   };
 
   for (const message of validateServings(servingsRecipe)) {
-    report.fail(`${message} in ${path.basename(file)}`);
+    report.fail(`${message} in ${path.basename(file)}`, file);
   }
 
   for (const message of findBatchSizedServing(servingsRecipe)) {

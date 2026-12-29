@@ -1,7 +1,9 @@
 import path from 'node:path';
 import { ctx } from '../../context/data-context.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import type { FileCheckInput } from '../../infra/types.ts';
+
+const report = reporterFor('author-sources');
 
 /**
  * Validates the typed source refs on author entities — bars they worked at
@@ -17,6 +19,7 @@ export function checkAuthorSources({ data, file, schemaPath }: FileCheckInput): 
         report.fail(
           `Author "${data.name}" references unknown bar "${source.slug}" in ${path.basename(file)}. ` +
             `Use the slug of a bar entity file (name and location).`,
+          file,
         );
       }
       continue;
@@ -26,6 +29,7 @@ export function checkAuthorSources({ data, file, schemaPath }: FileCheckInput): 
     if (!slugs || !slugs.has(source.slug)) {
       report.fail(
         `Author "${data.name}" references unknown ${source.type} source "${source.slug}" in ${path.basename(file)}.`,
+        file,
       );
     }
   }

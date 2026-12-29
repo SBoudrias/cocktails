@@ -1,11 +1,13 @@
 import path from 'node:path';
 import { ctx } from '../../context/data-context.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import type { FileCheckInput } from '../../infra/types.ts';
 import {
   getMilkClarificationIngredientSlugs,
   validateMilkClarification,
 } from './milk-clarification.ts';
+
+const report = reporterFor('attributions');
 
 /**
  * Recipe-file pass: validates milk clarification against canonical names
@@ -27,7 +29,7 @@ export function checkAttributions({
       ctx.canonicalNames,
       ctx.ingredientFolders,
     )) {
-      report.fail(`${message} in ${path.basename(file)}`);
+      report.fail(`${message} in ${path.basename(file)}`, file);
     }
     for (const ingredientSlug of getMilkClarificationIngredientSlugs(data)) {
       ctx.referencedIngredientSlugs.add(ingredientSlug);
@@ -67,6 +69,7 @@ export function checkAttributions({
         report.fail(
           `Combined authors in ${path.basename(file)}: "${attribution.source}". ` +
             `Split into separate attributions, one per person.`,
+          file,
         );
       }
 

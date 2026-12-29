@@ -3,6 +3,9 @@ import path from 'node:path';
 import { logger } from '../../cli-util.ts';
 import { readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
+import { reporterFor } from '../../infra/report.ts';
+
+const report = reporterFor('duplicate-recipes');
 
 /** One recipe file, as the duplicate check reads it. */
 export interface RecipeEntry {
@@ -194,11 +197,11 @@ export async function reportDuplicateRecipes(): Promise<void> {
   });
 
   for (const pair of findDuplicateRecipePairs(recipes, index)) {
-    logger.warn(
-      `Possible duplicate recipe "${pair.name}":`,
-      `${pair.fileA} and ${pair.fileB} have the same ingredient spec and share ` +
-        `${pair.sharedAttributions.join(', ')}.`,
-      `Keep one canonical file and merge the other's refs into it.`,
+    report.warn(
+      `Possible duplicate recipe "${pair.name}":
+${pair.fileA} and ${pair.fileB} have the same ingredient spec and share ` +
+        `${pair.sharedAttributions.join(', ')}.
+Keep one canonical file and merge the other's refs into it.`,
     );
   }
 

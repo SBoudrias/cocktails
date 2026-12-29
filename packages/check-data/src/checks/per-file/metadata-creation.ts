@@ -2,9 +2,11 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import { ctx } from '../../context/data-context.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import type { FileCheckInput, Ingredient } from '../../infra/types.ts';
 import { writeJSON } from '../../infra/write-json.ts';
+
+const report = reporterFor('metadata-creation');
 
 /** An ingredient's techniques, one or many in the data, as a list. */
 function techniquesOf(ingredient: Ingredient) {
@@ -46,7 +48,7 @@ async function createMissingCategory(category: string, categoryType: string) {
     categoryType,
   });
   ctx.categorySlugs.add(categorySlug);
-  report.fail(`Created ${categoryPath} - review and set categoryType`);
+  report.fail(`Created ${categoryPath} - review and set categoryType`, categoryPath);
 }
 
 export async function createMissingMetadata(
@@ -90,6 +92,7 @@ export async function createMissingMetadata(
             `Ingredient "${ingredient.name}" in ${path.basename(file)} ` +
               `has type "${ingredient.type}" but the ingredient file is in folder "${existingFolderType}". ` +
               `Use type: "${existingFolderType}" in the recipe.`,
+            file,
           );
           continue;
         }
@@ -111,7 +114,10 @@ export async function createMissingMetadata(
         });
         ctx.ingredientFolders.set(ingredientSlug, ingredient.type);
         ctx.ingredientFiles.set(ingredientSlug, ingredientPath);
-        report.fail(`Created ${ingredientPath} - review and add details if needed`);
+        report.fail(
+          `Created ${ingredientPath} - review and add details if needed`,
+          ingredientPath,
+        );
       }
     }
 

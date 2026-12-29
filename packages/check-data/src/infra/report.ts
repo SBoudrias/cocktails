@@ -1,30 +1,63 @@
 import { logger } from '../cli-util.ts';
+import type { Diagnostic } from './diagnostic.ts';
+
+/** The logger line each severity prints as. */
+const PRINT: Record<Diagnostic['severity'], (message: string) => void> = {
+  error: (message) => logger.error(message),
+  warn: (message) => logger.warn(message),
+  fix: (message) => logger.change(message),
+};
 
 /**
- * Collects check outcomes for a run: `fail` messages mark the run as failed
- * (exit code 1), `warn` and `change` are informational only.
+ * The diagnostics of a run, in the order the checks emitted them: the exit
+ * code and the output both come from this list, not from the checks that
+ * filled it.
  */
 export class Report {
-  #failed = false;
+  readonly #diagnostics: Diagnostic[] = [];
 
-  /** Records a failure: logs it and marks the run as failed (exit code 1). */
-  fail = (message: string): void => {
-    logger.error(message);
-    this.#failed = true;
-  };
+  add(diagnostic: Diagnostic): void {
+    this.#diagnostics.push(diagnostic);
+  }
 
-  warn = (...messages: string[]): void => {
-    logger.warn(...messages);
-  };
+  /** Every diagnostic the run emitted, in emission order. */
+  diagnostics(): readonly Diagnostic[] {
+    return this.#diagnostics;
+  }
 
-  change = (...messages: string[]): void => {
-    logger.change(...messages);
-  };
-
+  /** 1 as soon as one diagnostic is an error, 0 otherwise. */
   getExitCode(): number {
-    return this.#failed ? 1 : 0;
+    return this.#diagnostics.some((diagnostic) => diagnostic.severity === 'error')
+      ? 1
+      : 0;
   }
 }
 
-/** The single report for the run; every check imports this instance. */
+/**
+ * The report of the run: the check adapters emit into it, and the CLI asks it
+ * for the exit code.
+ */
 export const report = new Report();
+
+function emit(diagnostic: Diagnostic): void {
+  report.add(diagnostic);
+  PRINT[diagnostic.severity](diagnostic.message);
+}
+
+/**
+ * A check module's handle on the report: it stamps the module's rule id on
+ * every diagnostic and prints it where it always printed.
+ */
+export function reporterFor(rule: string) {
+  return {
+    fail(message: string, file?: string): void {
+      emit({ rule, severity: 'error', message, file });
+    },
+    warn(message: string, file?: string): void {
+      emit({ rule, severity: 'warn', message, file });
+    },
+    fix(message: string, file?: string): void {
+      emit({ rule, severity: 'fix', message, file });
+    },
+  };
+}

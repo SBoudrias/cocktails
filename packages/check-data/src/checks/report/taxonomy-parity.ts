@@ -4,8 +4,10 @@ import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
 import { readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
 import type { CategoryLike, TaxonomyLike } from './taxonomies.ts';
+
+const report = reporterFor('taxonomy-parity');
 
 /**
  * Registry of bottles manually reviewed and confirmed to fit none of a sibling

@@ -1,6 +1,8 @@
 import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
-import { report } from '../../infra/report.ts';
+import { reporterFor } from '../../infra/report.ts';
+
+const report = reporterFor('bar-casing');
 
 /**
  * Fails when one bar is credited under the same name with inconsistent
