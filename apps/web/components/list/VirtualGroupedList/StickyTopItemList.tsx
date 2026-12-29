@@ -23,7 +23,7 @@ export type VirtuosoContext = {
 // glass that keeps them from bleeding through. It also reports whichever group
 // virtuoso pins at the top so the index bar tracks the visible header (not
 // rangeChanged's startIndex, which leads by the 800px overscan buffer).
-function StickyTopItemList({
+export function StickyTopItemList({
   children,
   style,
   context,

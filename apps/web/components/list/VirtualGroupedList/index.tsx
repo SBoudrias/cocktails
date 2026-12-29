@@ -9,9 +9,12 @@ import { ListSubheader } from '#/components/ui/list';
 import { onAnyUserInput } from './onAnyUserInput';
 import { positions } from './positions';
 import type { VirtuosoContext } from './StickyTopItemList';
-import { virtuosoComponents } from './StickyTopItemList';
+import { StickyTopItemList } from './StickyTopItemList';
 import { useJumpFlight } from './useJumpFlight';
 import VirtuosoIndexBar from './VirtuosoIndexBar';
+
+// Virtuoso's `components` prop: the list's sticky top slot.
+const virtuosoComponents = { TopItemList: StickyTopItemList };
 
 // Same footprint as a two-line link row, until the row's data loads.
 const placeholder = (
