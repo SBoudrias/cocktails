@@ -7,8 +7,9 @@ const __dirname = path.dirname(new URL(import.meta.url).pathname);
 // Web-app tests that sit beside the code they cover, outside apps/web/modules/,
 // yet exercise node-side code (the data loaders, the catalog fetch) rather
 // than the DOM. The unit project owns them and the dom project drops them, so
-// each still runs once, in node. Brackets in route folders are escaped: an
-// include pattern is a glob, and `[type]` unescaped would be a character class.
+// each still runs once, in node. (These are glob patterns: a test under a
+// route folder would need its brackets escaped — `[type]` unescaped is a
+// character class.)
 const colocatedNodeTests = [
   'apps/web/app/list/recently-added/groupByAddedDay.test.ts',
   'apps/web/components/calculators/SuperJuiceCalculator/superJuice.test.ts',
