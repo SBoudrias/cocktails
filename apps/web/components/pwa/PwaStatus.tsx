@@ -61,18 +61,20 @@ export default function PwaStatus() {
       });
     };
 
-    void navigator.serviceWorker.ready
-      .then((ready) => {
+    const watchRegistration = async () => {
+      try {
+        const ready = await navigator.serviceWorker.ready;
         registration = ready;
         // An update may already be waiting when this mounts.
         if (ready.waiting && navigator.serviceWorker.controller) {
           showUpdateToast(ready.waiting);
         }
         ready.addEventListener('updatefound', onUpdateFound);
-      })
-      .catch(() => {
+      } catch {
         // Registration is production-only; this listener is a no-op there.
-      });
+      }
+    };
+    void watchRegistration();
 
     return () => {
       registration?.removeEventListener('updatefound', onUpdateFound);

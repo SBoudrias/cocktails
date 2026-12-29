@@ -10,7 +10,16 @@ export const { load: loadSearchIndex, getLoaded: getLoadedSearchIndex } =
  * Errors are swallowed here and surface on the next `loadSearchIndex` call.
  */
 export function preloadSearchIndex(): void {
-  loadSearchIndex().catch(() => {});
+  void preload();
+}
+
+/** The preload itself: a failure is kept out of `preloadSearchIndex`'s callers. */
+async function preload(): Promise<void> {
+  try {
+    await loadSearchIndex();
+  } catch {
+    // Swallowed on purpose: the failure surfaces on the next `loadSearchIndex`.
+  }
 }
 
 /**

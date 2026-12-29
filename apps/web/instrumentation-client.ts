@@ -31,8 +31,14 @@ const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
  * A service worker that fails to register costs offline support, not the
  * page: report the failure and let the app run without it.
  */
-function logRegistrationFailure(error: unknown) {
-  console.error('service worker registration failed', error);
+async function registerServiceWorker() {
+  try {
+    await navigator.serviceWorker.register(`${basePath}/sw.js`, {
+      updateViaCache: 'none',
+    });
+  } catch (error) {
+    console.error('service worker registration failed', error);
+  }
 }
 
 if (
@@ -40,7 +46,5 @@ if (
   typeof navigator !== 'undefined' &&
   'serviceWorker' in navigator
 ) {
-  navigator.serviceWorker
-    .register(`${basePath}/sw.js`, { updateViaCache: 'none' })
-    .catch(logRegistrationFailure);
+  void registerServiceWorker();
 }

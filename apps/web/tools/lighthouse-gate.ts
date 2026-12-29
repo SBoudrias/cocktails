@@ -414,12 +414,11 @@ async function main() {
   }
 }
 
-/** Surface a fatal failure to the step summary and fail the step. */
-function failStep(error: unknown): never {
+try {
+  await main();
+} catch (error) {
   console.error(
     `::error::lighthouse: ${error instanceof Error ? error.message : String(error)}`,
   );
   process.exit(1);
 }
-
-main().catch(failStep);

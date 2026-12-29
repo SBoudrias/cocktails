@@ -165,14 +165,13 @@ export function usePullToUpdate(refreshApp: () => Promise<Verdict>) {
       timer = window.setTimeout(() => setPhase('idle'), 350);
     };
 
-    const runCheck = () => {
+    const runCheck = async () => {
       drop();
       setPhase('checking');
-      void refreshApp().then((verdict) => {
-        setPhase(verdict);
-        clearTimer();
-        timer = window.setTimeout(() => setPhase('idle'), VERDICT_MS);
-      });
+      const verdict = await refreshApp();
+      setPhase(verdict);
+      clearTimer();
+      timer = window.setTimeout(() => setPhase('idle'), VERDICT_MS);
     };
 
     const onTouchStart = (event: TouchEvent) => {
@@ -242,7 +241,7 @@ export function usePullToUpdate(refreshApp: () => Promise<Verdict>) {
       }
       finger.engaged = false;
       finger.cancelled = true;
-      if (finger.armed) runCheck();
+      if (finger.armed) void runCheck();
       else settle();
     };
 

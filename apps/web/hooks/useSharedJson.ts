@@ -33,16 +33,21 @@ export function useSharedJson<T>({
     if (!enabled) return;
 
     let active = true;
+    // Kept synchronous so the idle callback this is handed to returns what a
+    // requestIdleCallback callback should: the waiting happens inside.
     const loadNow = () => {
-      load()
-        .then((loaded) => {
-          if (!active) return;
-          setFailed(false);
-          setValue(loaded);
-        })
-        .catch(() => {
-          if (active) setFailed(true);
-        });
+      void loadIntoState();
+    };
+
+    const loadIntoState = async () => {
+      try {
+        const loaded = await load();
+        if (!active) return;
+        setFailed(false);
+        setValue(loaded);
+      } catch {
+        if (active) setFailed(true);
+      }
     };
 
     if (urgent) {

@@ -44,11 +44,22 @@ export function createSharedJson<T>(path: string): SharedJsonResource<T> {
   let loaded: T | undefined;
 
   /**
-   * Drop the cached promise when the fetch fails, so the next `load()` retries.
+   * Fetch and parse the resource, remembering the value. A failed fetch drops
+   * the cached promise so the next `load()` retries.
    */
-  function forgetFailedFetch(error: unknown): never {
-    cached = undefined;
-    throw error;
+  async function fetchOnce(): Promise<T> {
+    try {
+      const response = await fetch(getUrl());
+      if (!response.ok) {
+        throw new Error(`Request failed: ${response.status}`);
+      }
+      const value: T = await response.json();
+      loaded = value;
+      return value;
+    } catch (error) {
+      cached = undefined;
+      throw error;
+    }
   }
 
   /**
@@ -57,19 +68,7 @@ export function createSharedJson<T>(path: string): SharedJsonResource<T> {
    * retries. The browser's HTTP cache covers repeat sessions.
    */
   function load(): Promise<T> {
-    cached ??= fetch(getUrl())
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error(`Request failed: ${response.status}`);
-        }
-        return response.json();
-      })
-      .then((value: T) => {
-        loaded = value;
-        return value;
-      })
-      .catch(forgetFailedFetch);
-
+    cached ??= fetchOnce();
     return cached;
   }
 
