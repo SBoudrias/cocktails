@@ -40,6 +40,26 @@ readFile('recipes.json', () => {});`,
     `import fs from 'node:fs';
 const helper = { readFile: (path) => path };
 helper.readFile('recipes.json');`,
+    // A namespace util: `util.promisify(execFile)` is the promise form of a
+    // child_process callback API.
+    `import util from 'node:util';
+import { execFile } from 'node:child_process';
+const execFileAsync = util.promisify(execFile);
+execFileAsync('git', ['status']);`,
+    // A type-only import binds no runtime value, so a local of the same name
+    // is the author's own — bindings are tracked by name, without scope.
+    {
+      name: 'an import type binding does not shadow a local of the same name',
+      filename: 'local.ts',
+      code: `import type { stat } from 'node:fs';
+const stat = (path) => path;
+stat('recipes.json');`,
+    },
+    // A computed member access names no API of the module.
+    `import util from 'node:util';
+import { readFile } from 'node:fs';
+const name = 'promisify';
+util[name](readFile);`,
   ],
   invalid: [
     {
@@ -123,6 +143,18 @@ fs.mkdir('out', () => {});`,
         {
           messageId: 'preferPromiseApi',
           data: { api: 'fs.mkdir', promiseModule: 'node:fs/promises' },
+        },
+      ],
+    },
+    {
+      name: 'util.promisify of a namespace fs callback API',
+      code: `import util from 'node:util';
+import fs from 'node:fs';
+const readFileAsync = util.promisify(fs.readFile);`,
+      errors: [
+        {
+          messageId: 'promisifyPromiseModule',
+          data: { api: 'fs.readFile', promiseModule: 'node:fs/promises' },
         },
       ],
     },

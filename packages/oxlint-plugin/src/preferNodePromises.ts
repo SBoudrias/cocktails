@@ -26,10 +26,7 @@ import type { RuleTester } from 'oxlint/plugins-dev';
 // parameters are contextually typed with the real ESTree nodes. Hand-rolled
 // node shapes do not typecheck here: a visitor has to accept the parser's
 // node, `callee: Expression` and all.
-type LinterRule = Extract<
-  Parameters<InstanceType<typeof RuleTester>['run']>[1],
-  { create: unknown }
->;
+type LinterRule = Extract<Parameters<RuleTester['run']>[1], { create: unknown }>;
 type Visitors = ReturnType<LinterRule['create']>;
 type CallNode = Parameters<NonNullable<Visitors['CallExpression']>>[0];
 type ImportNode = Parameters<NonNullable<Visitors['ImportDeclaration']>>[0];
@@ -185,6 +182,7 @@ export const preferNodePromises: LinterRule = {
       }
       return (
         callee.type === 'MemberExpression' &&
+        !callee.computed &&
         callee.object.type === 'Identifier' &&
         utilNamespaces.has(callee.object.name) &&
         callee.property.type === 'Identifier' &&
@@ -207,9 +205,19 @@ export const preferNodePromises: LinterRule = {
 
     return {
       ImportDeclaration(node: ImportNode) {
+        // Bindings are tracked flat by name, without scope analysis, so a
+        // type-only import must never register: `import type { stat } from
+        // 'node:fs'` says nothing about a local `stat()` call.
+        if (node.importKind === 'type') return;
         const source = node.source.value;
 
         for (const specifier of node.specifiers) {
+          // Only a named specifier can be type-only on its own
+          // (`import { type stat } from 'node:fs'`); the default and
+          // namespace forms have no `importKind`.
+          if (specifier.type === 'ImportSpecifier' && specifier.importKind === 'type') {
+            continue;
+          }
           const local = specifier.local.name;
 
           if (source === 'node:util' || source === 'util') {
@@ -265,7 +273,11 @@ export const preferNodePromises: LinterRule = {
   },
 };
 
-/** The name an import specifier re-exports; string-named imports have none. */
+/**
+ * The name an import specifier asks for. Only identifier-named specifiers are
+ * matched — a string-named import (`import { "readFile" as read }`) names no
+ * API of its own.
+ */
 function importedName(name: ImportSpecifierNode['imported']): string | undefined {
   return name.type === 'Identifier' ? name.name : undefined;
 }
