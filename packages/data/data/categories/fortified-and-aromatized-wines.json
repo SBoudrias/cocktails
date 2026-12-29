@@ -1,0 +1,7 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "name": "Fortified & aromatized wines",
+  "categoryType": "wine",
+  "description": "A working shelf for the wine-based bottles a bar keeps beside the spirits: the three great fortified appellations (Jerez, Porto, Madeira), the aromatized wines under Regulation (EU) 251/2014 (vermouth, quinquina), and mistelles such as pineau and pommeau, which are not fortified wine in EU law. It is one shelf, not one appellation: a sherry, a port, a vermouth and a quinquina are different drinks, so the shelf's branches do not replace one another.",
+  "substitutable": false
+}

@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Cocchi Americano",
   "type": "wine",
-  "categories": ["Blanc vermouth"]
+  "categories": ["Quinquina"]
 }

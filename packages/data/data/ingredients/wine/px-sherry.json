@@ -2,5 +2,5 @@
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "PX sherry",
   "type": "wine",
-  "categories": ["Sherry"]
+  "categories": ["Pedro Ximénez"]
 }

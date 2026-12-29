@@ -1,5 +1,6 @@
 {
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Lustau Pedro Ximénez Sherry",
-  "type": "wine"
+  "type": "wine",
+  "categories": ["Pedro Ximénez"]
 }

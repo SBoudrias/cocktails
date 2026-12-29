@@ -49,6 +49,11 @@ describe('getTaxonomies', () => {
       { slug: 'agave', name: 'Agave', covers: ['Tequila', 'Mezcal'] },
       { slug: 'anise', name: 'Anise', covers: ['Anise'] },
       { slug: 'brandy', name: 'Brandy', covers: ['Brandy'] },
+      {
+        slug: 'fortified-and-aromatized-wines',
+        name: 'Fortified & aromatized wines',
+        covers: ['Fortified & aromatized wines'],
+      },
       { slug: 'gin', name: 'Gin', covers: ['Gin'] },
       { slug: 'minimalist-tiki', name: 'Minimalist Tiki', covers: ['Rum'] },
       { slug: 'orange-liqueur', name: 'Orange liqueur', covers: ['Orange liqueur'] },
@@ -667,5 +672,142 @@ describe('the orange liqueur taxonomy', () => {
 
     const cover = await getCategory('orange-liqueur');
     expect(cover.substitutable).toBeUndefined();
+  });
+});
+
+// The fortified shelf: the three appellations a bar keeps beside the
+// aromatized wines and mistelles — one cover over classes from four different
+// authorities, so each branch hangs off its own parent.
+describe('the fortified & aromatized wines taxonomy', () => {
+  const shelf = taxonomy('fortified-and-aromatized-wines');
+  const parentOf = (name: string) =>
+    shelf.nodes.find((node) => node.name === name)?.parents?.[0];
+  const substitutable = (name: string) =>
+    shelf.nodes.find((node) => node.name === name)?.substitutable;
+
+  it('covers Fortified & aromatized wines, a root category of its own', () => {
+    expect(shelf.covers).toEqual(['Fortified & aromatized wines']);
+  });
+
+  it('keeps the authored order: sherry, port, madeira, vermouth, quinquina, mistelle', () => {
+    expect(shelf.nodes.map((node) => node.name)).toMatchInlineSnapshot(`
+      [
+        "Sherry",
+        "Dry sherry",
+        "Sherry (Fino)",
+        "Sherry (Manzanilla)",
+        "Sherry (Amontillado)",
+        "Sherry (Oloroso)",
+        "Palo cortado",
+        "Sweet sherry",
+        "Pale cream",
+        "Medium",
+        "Sherry (cream)",
+        "Naturally sweet sherry",
+        "Pedro Ximénez",
+        "Moscatel",
+        "Port",
+        "Ruby port",
+        "Tawny port",
+        "White port",
+        "Madeira wine",
+        "Vermouth",
+        "Sweet vermouth",
+        "Blanc vermouth",
+        "Dry vermouth",
+        "Amber vermouth",
+        "Rosé vermouth",
+        "Quinquina",
+        "Mistelle",
+        "Pineau des Charentes",
+        "Pommeau",
+      ]
+    `);
+  });
+
+  it('hangs the three appellations, the aromatized wines and the mistelles off the cover', () => {
+    expect(childrenByParent('fortified-and-aromatized-wines')).toMatchInlineSnapshot(`
+      {
+        "Dry sherry": [
+          "Sherry (Fino)",
+          "Sherry (Manzanilla)",
+          "Sherry (Amontillado)",
+          "Sherry (Oloroso)",
+          "Palo cortado",
+        ],
+        "Fortified & aromatized wines": [
+          "Sherry",
+          "Port",
+          "Madeira wine",
+          "Vermouth",
+          "Quinquina",
+          "Mistelle",
+        ],
+        "Mistelle": [
+          "Pineau des Charentes",
+          "Pommeau",
+        ],
+        "Naturally sweet sherry": [
+          "Pedro Ximénez",
+          "Moscatel",
+        ],
+        "Port": [
+          "Ruby port",
+          "Tawny port",
+          "White port",
+        ],
+        "Sherry": [
+          "Dry sherry",
+          "Sweet sherry",
+          "Naturally sweet sherry",
+        ],
+        "Sweet sherry": [
+          "Pale cream",
+          "Medium",
+          "Sherry (cream)",
+        ],
+        "Vermouth": [
+          "Sweet vermouth",
+          "Blanc vermouth",
+          "Dry vermouth",
+          "Amber vermouth",
+          "Rosé vermouth",
+        ],
+      }
+    `);
+  });
+
+  it('splits dry, sweet and naturally sweet sherry under Sherry', () => {
+    expect(parentOf('Dry sherry')).toBe('Sherry');
+    expect(parentOf('Sweet sherry')).toBe('Sherry');
+    expect(parentOf('Naturally sweet sherry')).toBe('Sherry');
+  });
+
+  it('files the styles under their family, not under Sherry', () => {
+    expect(parentOf('Sherry (Fino)')).toBe('Dry sherry');
+    expect(parentOf('Sherry (Oloroso)')).toBe('Dry sherry');
+    expect(parentOf('Palo cortado')).toBe('Dry sherry');
+    expect(parentOf('Pale cream')).toBe('Sweet sherry');
+    expect(parentOf('Medium')).toBe('Sweet sherry');
+    expect(parentOf('Pedro Ximénez')).toBe('Naturally sweet sherry');
+    expect(parentOf('Moscatel')).toBe('Naturally sweet sherry');
+  });
+
+  it('keeps the vermouth styles under Vermouth and the mistelles under Mistelle', () => {
+    expect(parentOf('Sweet vermouth')).toBe('Vermouth');
+    expect(parentOf('Rosé vermouth')).toBe('Vermouth');
+    expect(parentOf('Pineau des Charentes')).toBe('Mistelle');
+    expect(parentOf('Pommeau')).toBe('Mistelle');
+  });
+
+  it('leaves madeira one flat node, its styles in the bottle names', () => {
+    expect(parentOf('Madeira wine')).toBe('Fortified & aromatized wines');
+  });
+
+  it('keeps the swaps that change the drink apart: Vermouth and Mistelle, not Sherry and Port', () => {
+    expect(substitutable('Vermouth')).toBe(false);
+    expect(substitutable('Mistelle')).toBe(false);
+    expect(substitutable('Sherry')).toBeUndefined();
+    expect(substitutable('Port')).toBeUndefined();
   });
 });

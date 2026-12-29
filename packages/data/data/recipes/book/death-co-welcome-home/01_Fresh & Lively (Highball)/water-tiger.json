@@ -31,7 +31,7 @@
     },
     {
       "name": "Carpano Bianco Vermouth",
-      "type": "liqueur",
+      "type": "wine",
       "quantity": {
         "amount": 0.75,
         "unit": "oz"

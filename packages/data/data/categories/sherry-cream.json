@@ -1,6 +1,0 @@
-{
-  "$schema": "../../schemas/category.schema.json",
-  "name": "Sherry (cream)",
-  "categoryType": "wine",
-  "parents": ["Sherry"]
-}

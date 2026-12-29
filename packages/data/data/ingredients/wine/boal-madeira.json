@@ -1,6 +1,6 @@
 {
   "$schema": "../../../schemas/ingredient.schema.json",
   "name": "Boal Madeira",
-  "type": "liqueur",
+  "type": "wine",
   "categories": ["Madeira wine"]
 }

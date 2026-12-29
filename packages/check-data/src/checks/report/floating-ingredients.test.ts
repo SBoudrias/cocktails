@@ -44,4 +44,51 @@ describe('findFloatingIngredients', () => {
       },
     ]);
   });
+
+  it('ignores every alcoholic type — a shelf bottle no recipe pours yet — and still watches the pantry', () => {
+    const floatingIngredients = findFloatingIngredients(
+      [
+        {
+          name: 'Lustau Palo Cortado Península',
+          type: 'wine',
+          slug: 'lustau-palo-cortado-peninsula',
+          filepath: '/ingredients/wine/lustau-palo-cortado-peninsula.json',
+        },
+        {
+          name: 'Orval',
+          type: 'beer',
+          slug: 'orval',
+          filepath: '/ingredients/beer/orval.json',
+        },
+        {
+          name: 'Unused bitter',
+          type: 'bitter',
+          slug: 'unused-bitter',
+          filepath: '/ingredients/bitter/unused-bitter.json',
+        },
+        {
+          name: 'Unused tincture',
+          type: 'tincture',
+          slug: 'unused-tincture',
+          filepath: '/ingredients/tincture/unused-tincture.json',
+        },
+        {
+          name: 'Unused syrup',
+          type: 'syrup',
+          slug: 'unused-syrup',
+          filepath: '/ingredients/syrup/unused-syrup.json',
+        },
+      ],
+      new Set(),
+    );
+
+    expect(floatingIngredients).toEqual([
+      {
+        name: 'Unused syrup',
+        type: 'syrup',
+        slug: 'unused-syrup',
+        filepath: '/ingredients/syrup/unused-syrup.json',
+      },
+    ]);
+  });
 });
