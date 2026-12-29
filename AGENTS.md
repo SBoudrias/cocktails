@@ -166,6 +166,8 @@ apps/web/
 └── public/            # Static assets
 ```
 
+Page-type structured data lives in its own module under `apps/web/modules/structuredData/` — `shared.ts` for the site origin, name and organization node, one file per page type beside it — so adding JSON-LD to a new page type adds a file, not an edit to a shared one.
+
 ### `packages/data/` - Data Layer
 
 ```

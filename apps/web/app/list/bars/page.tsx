@@ -6,7 +6,7 @@ import { groupItems } from '#/modules/lists/groupItems';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
-} from '#/modules/listStructuredData';
+} from '#/modules/structuredData/list';
 import { getBarListUrl, getBarRecipesUrl } from '#/modules/url';
 import BarList from './BarList';
 

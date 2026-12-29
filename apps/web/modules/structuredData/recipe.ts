@@ -1,4 +1,4 @@
-import type { Attribution, Category, Recipe, RootIngredient } from '@cocktails/data';
+import type { Attribution, Recipe } from '@cocktails/data';
 import { match, P } from 'ts-pattern';
 import { buildFatWashSteps, getFatWashIngredients } from '#/modules/fatWash';
 import { formatInstruction, type Instruction } from '#/modules/instructions';
@@ -7,77 +7,13 @@ import {
   formatMilkAmount,
 } from '#/modules/milkClarification';
 import { formatQuantity } from '#/modules/quantity';
-import { formatIngredientName } from '#/modules/technique';
 import {
-  getCategoryUrl,
-  getIngredientUrl,
-  getRecipeUrl,
-  getSourceUrl,
-} from '#/modules/url';
-
-// The site's absolute origin, with the same expressions as app/layout.tsx's
-// metadataBase: the deploy root moves with the base path ('' in production,
-// where the app sits at the domain root, and /pr-preview/pr-N on PR previews),
-// and previews set NEXT_PUBLIC_SITE_ORIGIN to the host they are served from.
-// Structured data urls must follow it for the same reason canonical urls do.
-const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
-const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://indexoti.ca';
-
-/** The site's name, as every page's structured data spells it. */
-export const SITE_NAME = 'Indexotica';
-
-/** A site path as the absolute url structured data must carry. */
-export function getAbsoluteUrl(path: string): string {
-  return `${siteOrigin}${basePath}${path}`;
-}
-
-/**
- * The site organization, emitted as the home page's Organization node and
- * inlined as every recipe's publisher. One @id on every copy so a consumer
- * merges them into a single entity.
- */
-function getOrganizationNode() {
-  return {
-    '@type': 'Organization',
-    '@id': getAbsoluteUrl('/#organization'),
-    name: SITE_NAME,
-    url: getAbsoluteUrl('/'),
-    logo: {
-      '@type': 'ImageObject',
-      url: getAbsoluteUrl('/icons/icon-512.png'),
-      width: 512,
-      height: 512,
-    },
-  };
-}
-
-/** The site itself, with the search action pointing at the list page that
- * renders `?search=` results. */
-export function getWebsiteJsonLd() {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'WebSite',
-    '@id': getAbsoluteUrl('/#website'),
-    name: SITE_NAME,
-    url: getAbsoluteUrl('/'),
-    publisher: getOrganizationNode(),
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: {
-        '@type': 'EntryPoint',
-        urlTemplate: `${getAbsoluteUrl('/list/recipes')}?search={search_term_string}`,
-      },
-      'query-input': 'required name=search_term_string',
-    },
-  };
-}
-
-export function getOrganizationJsonLd() {
-  return {
-    '@context': 'https://schema.org',
-    ...getOrganizationNode(),
-  };
-}
+  getAbsoluteUrl,
+  getOrganizationNode,
+  SITE_NAME,
+} from '#/modules/structuredData/shared';
+import { formatIngredientName } from '#/modules/technique';
+import { getRecipeUrl, getSourceUrl } from '#/modules/url';
 
 /**
  * One ingredient line: its quantity in the app's default imperial unit, its
@@ -224,78 +160,6 @@ export function getRecipeBreadcrumbJsonLd(recipe: Recipe) {
         position: 3,
         name: recipe.name,
         item: getAbsoluteUrl(getRecipeUrl(recipe)),
-      },
-    ],
-  };
-}
-
-/**
- * A JSON-LD document as the text of its script element. `<` is escaped so a
- * string in the data (a recipe named with a tag in it) can never close the
- * script element early; `\u003c` is the same character to a JSON parser.
- */
-export function serializeJsonLd(data: Record<string, unknown>): string {
-  return JSON.stringify(data).replaceAll('<', String.raw`\u003c`);
-}
-
-/**
- * A category page as the collection of bottles it is: the category's own
- * node, and the member bottles as an ordered ItemList — one ListItem per
- * bottle the page lists, in the order the page lists them (the most-used
- * first), each pointing at the bottle's own page. The per-bottle recipe
- * counts, ratings and prices stay out: the catalog holds no ratings or
- * prices, and the count is a link badge rather than a rating.
- */
-export function getCategoryJsonLd(
-  category: Category,
-  members: readonly RootIngredient[],
-) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'CollectionPage',
-    name: category.name,
-    url: getAbsoluteUrl(getCategoryUrl(category)),
-    ...(category.description ? { description: category.description } : {}),
-    isPartOf: {
-      '@type': 'WebSite',
-      '@id': getAbsoluteUrl('/#website'),
-      name: SITE_NAME,
-      url: getAbsoluteUrl('/'),
-    },
-    ...(members.length === 0
-      ? {}
-      : {
-          mainEntity: {
-            '@type': 'ItemList',
-            numberOfItems: members.length,
-            itemListElement: members.map((member, index) => ({
-              '@type': 'ListItem',
-              position: index + 1,
-              name: member.name,
-              url: getAbsoluteUrl(getIngredientUrl(member)),
-            })),
-          },
-        }),
-  };
-}
-
-/**
- * The category page's place in the site: the home page and the category
- * itself. The hierarchy card above the member list draws ancestors as a tree
- * rather than a path — a category may name several parents — so no ancestor
- * is a step of a single trail.
- */
-export function getCategoryBreadcrumbJsonLd(category: Category) {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'BreadcrumbList',
-    itemListElement: [
-      { '@type': 'ListItem', position: 1, name: SITE_NAME, item: getAbsoluteUrl('/') },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: category.name,
-        item: getAbsoluteUrl(getCategoryUrl(category)),
       },
     ],
   };

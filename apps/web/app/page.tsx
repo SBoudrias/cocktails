@@ -9,7 +9,7 @@ import JsonLd from '#/components/JsonLd';
 import CalculatorTiles from '#/components/list/CalculatorTiles';
 import { LinkListItem } from '#/components/list/LinkList';
 import { List, ListSubheader } from '#/components/ui/list';
-import { getOrganizationJsonLd, getWebsiteJsonLd } from '#/modules/structuredData';
+import { getOrganizationJsonLd, getWebsiteJsonLd } from '#/modules/structuredData/home';
 import {
   getAuthorListUrl,
   getBarListUrl,

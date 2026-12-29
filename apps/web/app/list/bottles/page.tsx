@@ -10,7 +10,7 @@ import { groupItems } from '#/modules/lists/groupItems';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
-} from '#/modules/listStructuredData';
+} from '#/modules/structuredData/list';
 import { getBottleListUrl } from '#/modules/url';
 
 const DESCRIPTION =

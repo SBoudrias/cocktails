@@ -6,11 +6,11 @@ import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
 import { byNameListConfig } from '#/modules/lists/by-name';
 import { groupItems } from '#/modules/lists/groupItems';
+import { getAuthorSearchText } from '#/modules/searchText';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
-} from '#/modules/listStructuredData';
-import { getAuthorSearchText } from '#/modules/searchText';
+} from '#/modules/structuredData/list';
 import { getAuthorListUrl, getAuthorRecipesUrl } from '#/modules/url';
 
 const DESCRIPTION =

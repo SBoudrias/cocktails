@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { getCollectionPageJsonLd, getListBreadcrumbJsonLd } from './listStructuredData';
+import {
+  getCollectionPageJsonLd,
+  getListBreadcrumbJsonLd,
+} from '#/modules/structuredData/list';
 
 const entries = Array.from({ length: 60 }, (_, index) => ({
   name: `Entry ${index + 1}`,

@@ -6,7 +6,7 @@ import { groupByName } from '#/modules/lists/groupByName';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
-} from '#/modules/listStructuredData';
+} from '#/modules/structuredData/list';
 import { getRecipeListUrl, getRecipeUrl } from '#/modules/url';
 import AllRecipesList from './AllRecipesList';
 

@@ -28,7 +28,10 @@ import {
   toBakedRecipeListItems,
 } from '#/modules/recipeListItem';
 import { categoryDescription, categoryTitle } from '#/modules/seoMetadata';
-import { getCategoryBreadcrumbJsonLd, getCategoryJsonLd } from '#/modules/structuredData';
+import {
+  getCategoryBreadcrumbJsonLd,
+  getCategoryJsonLd,
+} from '#/modules/structuredData/category';
 import { getCategoryEditUrl } from '#/modules/url';
 
 type Params = { slug: string };

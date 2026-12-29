@@ -1,4 +1,4 @@
-import { getAbsoluteUrl, SITE_NAME } from '#/modules/structuredData';
+import { getAbsoluteUrl, SITE_NAME } from '#/modules/structuredData/shared';
 
 /**
  * How many of a list page's items its ItemList names. The hubs list the whole

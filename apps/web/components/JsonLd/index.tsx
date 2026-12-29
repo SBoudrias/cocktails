@@ -1,4 +1,4 @@
-import { serializeJsonLd } from '#/modules/structuredData';
+import { serializeJsonLd } from '#/modules/structuredData/serialize';
 
 /**
  * A structured-data document emitted as the page's `application/ld+json`

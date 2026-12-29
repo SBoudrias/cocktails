@@ -7,7 +7,7 @@ import { groupByAddedDay } from '#/modules/groupByAddedDay';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
-} from '#/modules/listStructuredData';
+} from '#/modules/structuredData/list';
 import { getRecentlyAddedUrl, getRecipeUrl } from '#/modules/url';
 import RecentlyAddedList from './RecentlyAddedList';
 

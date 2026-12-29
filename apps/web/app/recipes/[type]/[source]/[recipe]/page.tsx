@@ -13,7 +13,10 @@ import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
 import { getFatWashIngredientFiles } from '#/modules/fatWashIngredients';
 import { recipeDescription, recipeTitle } from '#/modules/seoMetadata';
-import { getRecipeBreadcrumbJsonLd, getRecipeJsonLd } from '#/modules/structuredData';
+import {
+  getRecipeBreadcrumbJsonLd,
+  getRecipeJsonLd,
+} from '#/modules/structuredData/recipe';
 import { getRecipeEditUrl, getSourceUrl } from '#/modules/url';
 import RecipeAttributionList from './RecipeAttributionList';
 import RecipeBadges from './RecipeBadges';
