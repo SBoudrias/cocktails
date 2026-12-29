@@ -283,6 +283,7 @@ async function findTaxonomySubstitutions(
         const members = await getIngredientsForCategory(mappedCategory);
         if (members.length > 0) {
           for (const bottle of members) {
+            // oxlint-disable-next-line max-depth -- taxonomy → mapped category → member bottle is the data's own three-level shape; one guard skips the ingredient itself and bottles an earlier category already contributed
             if (bottle.slug === ingredient.slug || group.seen.bottles.has(bottle.slug)) {
               continue;
             }

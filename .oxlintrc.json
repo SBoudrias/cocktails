@@ -52,8 +52,18 @@
   ],
   "rules": {
     "array-callback-return": "error",
+    // Function-shape limits. Cyclomatic complexity counts branches, max-depth
+    // counts nesting, max-params counts positional arguments: branch soup,
+    // nesting and positional soup. ts-pattern `match()` chains do not count as
+    // branches here, so dispatch tables stay well under the cap. Sites over a
+    // cap today are grandfathered with a per-line disable naming the reason;
+    // `reportUnusedDisableDirectives` above makes a stale exemption fail, so
+    // splitting the function deletes the comment by itself.
+    "complexity": ["error", 20],
     "curly": ["error", "multi-line"],
     "eqeqeq": ["error", "always", { "null": "ignore" }],
+    "max-depth": ["error", 5],
+    "max-params": ["error", 5],
     "no-array-constructor": "error",
     "no-case-declarations": "error",
     "no-console": ["error", { "allow": ["warn", "error"] }],

@@ -180,6 +180,7 @@ function fontCodepoints(): Set<number> {
         const rangeOffset = font.readUInt16BE(ranges + s * 2);
         for (let cp = start; cp <= end && cp !== 0xffff; cp += 1) {
           if (rangeOffset === 0) {
+            // oxlint-disable-next-line max-depth -- TrueType cmap format 4 is four nested tables (subtable, segment, codepoint); the depth is the binary layout, and the parser is moved as-is in the planned font-module split
             if ((cp + delta) & 0xffff) codepoints.add(cp);
             continue;
           }
