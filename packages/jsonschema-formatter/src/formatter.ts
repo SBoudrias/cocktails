@@ -195,27 +195,29 @@ function formatValue(
   return sorted;
 }
 
-function addSchema(context: FormatterContext, schema: JSONSchema7): void {
-  const id = schema.$id;
-  if (!id) {
-    throw new Error('Schema must have an $id property');
-  }
-  const basename = getBasename(id);
-  context.rawSchemas.set(basename, schema);
-  context.schemas.set(
-    basename,
-    parseSchema(schema, (ref) => resolveRefFrom(context, schema, ref)),
-  );
-}
-
 /**
  * Creates a schema formatter that auto-infers key ordering from registered schemas.
  */
 export function createSchemaFormatter(): SchemaFormatter {
   const context: FormatterContext = { schemas: new Map(), rawSchemas: new Map() };
 
+  // The formatter owns the maps it registers into: `addSchema` fills them in
+  // the factory's scope instead of writing through a context parameter.
+  function addSchema(schema: JSONSchema7): void {
+    const id = schema.$id;
+    if (!id) {
+      throw new Error('Schema must have an $id property');
+    }
+    const basename = getBasename(id);
+    context.rawSchemas.set(basename, schema);
+    context.schemas.set(
+      basename,
+      parseSchema(schema, (ref) => resolveRefFrom(context, schema, ref)),
+    );
+  }
+
   return {
-    addSchema: (schema) => addSchema(context, schema),
+    addSchema,
     format: (data) => formatValue(context, data, undefined),
   };
 }

@@ -8,8 +8,14 @@
  * (the #632 incident: a diff3 base section compiled as JSX text and
  * rendered raw on the homepage). Non-JS files are covered by
  * `scan-conflicts.ts`, the last step of the root lint script.
+ *
+ * `no-state-mutation` fails on a function mutating the state it is handed —
+ * a mutating method call or assignment rooted at a parameter of the enclosing
+ * function (see `noStateMutation.ts`). Locals, module-scope bindings and
+ * reduce accumulators stay silent.
  */
 import { findConflictMarkers } from './detect.ts';
+import { noStateMutation } from './noStateMutation.ts';
 import { preferNodePromises } from './preferNodePromises.ts';
 
 // Minimal shape of the oxlint rule context this rule uses; see
@@ -62,6 +68,7 @@ export default {
   meta: { name: 'repo' },
   rules: {
     'no-conflict-markers': noConflictMarkers,
+    'no-state-mutation': noStateMutation,
     'prefer-node-promises': preferNodePromises,
   },
 };

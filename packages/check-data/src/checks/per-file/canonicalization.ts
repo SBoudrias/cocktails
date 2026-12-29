@@ -108,7 +108,7 @@ export async function canonicalizeFile({
         // TODO: canonicalizeFile fixes the parsed data it is handed and writes it back;
         // every per-file check shares that in-place design. Review the architecture — the
         // checks should return the fixed data instead of mutating what they were given.
-        // oxlint-disable-next-line no-param-reassign -- the write is the autofix: the ingredients are replaced on the data this file is about to write, and the caller keeps reading the same object for the rest of the pass
+        // oxlint-disable-next-line no-param-reassign, repo/no-state-mutation -- the write is the autofix: the ingredients are replaced on the data this file is about to write, and the caller keeps reading the same object for the rest of the pass
         data.ingredients = sortedIngredients;
         fileModified = true;
       }

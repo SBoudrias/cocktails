@@ -13,13 +13,16 @@
   ],
   // jsPlugins: the tailwindcss design-system rules, plus this repo's own
   // plugin (packages/oxlint-plugin/src/plugin.ts). Its rules are configured
-  // below under the "repo/" prefix — currently `repo/no-conflict-markers`,
-  // which fails on left-behind merge-conflict marker lines (`<<<<<<<`,
-  // diff3 `|||||||` base sections, `=======`, `>>>>>>>`): a stray diff3 base
-  // once compiled as JSX text and rendered raw on the homepage (#632).
-  // Non-JS files (JSON, CSS, Markdown, ...) are covered by the
-  // scan-conflicts step of the root `yarn lint` script, which shares the
-  // same detection logic (packages/oxlint-plugin/src/detect.ts).
+  // below under the "repo/" prefix — `repo/no-conflict-markers`, which fails
+  // on left-behind merge-conflict marker lines (`<<<<<<<`, diff3 `|||||||`
+  // base sections, `=======`, `>>>>>>>`): a stray diff3 base once compiled as
+  // JSX text and rendered raw on the homepage (#632); and
+  // `repo/no-state-mutation`, which fails on a function mutating a parameter
+  // it was handed — a mutating method call or assignment rooted at a
+  // parameter of an enclosing function. Locals, module-scope bindings and
+  // reduce accumulators stay silent. Non-JS files (JSON, CSS, Markdown, ...)
+  // are covered by the scan-conflicts step of the root `yarn lint` script,
+  // which shares the same detection logic (packages/oxlint-plugin/src/detect.ts).
   "jsPlugins": ["oxlint-tailwindcss", "./packages/oxlint-plugin/src/plugin.ts"],
   "options": {
     "typeAware": true,
@@ -254,6 +257,7 @@
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
 
     "repo/no-conflict-markers": "error",
+    "repo/no-state-mutation": "error",
     "repo/prefer-node-promises": "error",
     "tailwindcss/no-conflicting-classes": "error",
     "tailwindcss/no-unknown-classes": "error",

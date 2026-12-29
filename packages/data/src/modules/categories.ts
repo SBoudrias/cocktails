@@ -243,7 +243,8 @@ export const getClassifyingTaxonomyNodes = memo(
 
     // The walk stops at the first taxonomy node of each chain: the broader
     // nodes above it classify everything it does, so they add nothing.
-    const walk = (current: Category, visited: Set<string>) => {
+    const visited = new Set<string>();
+    const walk = (current: Category): void => {
       if (visited.has(current.slug)) return;
       visited.add(current.slug);
 
@@ -253,11 +254,11 @@ export const getClassifyingTaxonomyNodes = memo(
       }
 
       for (const parent of current.parents) {
-        walk(parent, visited);
+        walk(parent);
       }
     };
 
-    walk(category, new Set());
+    walk(category);
 
     return [...found.values()];
   },
