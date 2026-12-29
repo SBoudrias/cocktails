@@ -1332,11 +1332,7 @@ describe('CategoryPage', () => {
           url: `https://indexoti.ca${getIngredientUrl(member)}`,
         })),
       });
-      expect(
-        (jsonLd.mainEntity as { itemListElement: { url: string }[] }).itemListElement.map(
-          ({ url }) => url.replace('https://indexoti.ca', ''),
-        ),
-      ).toEqual(linkedHrefs);
+      expect(linkedHrefs).toEqual(testMembers.map((member) => getIngredientUrl(member)));
     });
 
     it('emits a BreadcrumbList from the home page to the category', async () => {

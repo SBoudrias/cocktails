@@ -253,7 +253,7 @@ export function getCategoryJsonLd(
     '@type': 'CollectionPage',
     name: category.name,
     url: getAbsoluteUrl(getCategoryUrl(category)),
-    ...(category.description == null ? {} : { description: category.description }),
+    ...(category.description ? { description: category.description } : {}),
     isPartOf: {
       '@type': 'WebSite',
       '@id': getAbsoluteUrl('/#website'),

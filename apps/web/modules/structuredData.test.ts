@@ -369,8 +369,7 @@ describe('getCategoryJsonLd', () => {
 
   it('leaves the description and the item list out when the category has neither', () => {
     const bare = category('Test bare gin');
-
-    expect(getCategoryJsonLd(bare, [])).toEqual({
+    const barePage = {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'Test bare gin',
@@ -381,7 +380,11 @@ describe('getCategoryJsonLd', () => {
         name: 'Indexotica',
         url: 'https://indexoti.ca/',
       },
-    });
+    };
+
+    expect(getCategoryJsonLd(bare, [])).toEqual(barePage);
+    // A blank description says nothing either, so it emits no property.
+    expect(getCategoryJsonLd({ ...bare, description: '' }, [])).toEqual(barePage);
   });
 
   it('never emits ratings, reviews or prices: the catalog holds none', () => {
