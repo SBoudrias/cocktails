@@ -8,7 +8,10 @@ import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { toRecipeListItems } from '#/modules/recipeListItem';
 import { sourceDescription, sourceTitle } from '#/modules/seoMetadata';
-import { getSourceBreadcrumbJsonLd, getSourceJsonLd } from '#/modules/structuredData';
+import {
+  getSourceBreadcrumbJsonLd,
+  getSourceJsonLd,
+} from '#/modules/structuredData/source';
 import BookSourceList from './BookSourceList';
 
 type Params = { type: Source['type']; name: string };
