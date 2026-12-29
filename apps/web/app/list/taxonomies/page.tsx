@@ -51,10 +51,12 @@ export default async function TaxonomyListPage() {
           // row under each, but it is one list entry, pointing at the first
           // cover page, where its tree is drawn.
           items: taxonomies
-            .map(({ taxonomy, covers }) => ({
-              name: taxonomy.name,
-              href: getCategoryUrl(covers.at(0) ?? { slug: '' }),
-            }))
+            .flatMap(({ taxonomy, covers }) => {
+              const [cover] = covers;
+              return cover === undefined
+                ? []
+                : [{ name: taxonomy.name, href: getCategoryUrl(cover) }];
+            })
             .toSorted((a, b) => a.name.localeCompare(b.name)),
         })}
       />
