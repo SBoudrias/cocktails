@@ -8,12 +8,12 @@ import { notFound } from 'next/navigation';
 import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
+import { toBakedRecipeListItems, toRecipeListItems } from '#/modules/recipeListItem';
+import { styleDescription, styleTitle } from '#/modules/seoMetadata';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
-} from '#/modules/listStructuredData';
-import { toBakedRecipeListItems, toRecipeListItems } from '#/modules/recipeListItem';
-import { styleDescription, styleTitle } from '#/modules/seoMetadata';
+} from '#/modules/structuredData/list';
 import { getStyleListUrl, getStyleRecipesUrl } from '#/modules/url';
 
 type Params = { slug: string };

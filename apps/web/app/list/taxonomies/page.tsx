@@ -7,7 +7,7 @@ import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
-} from '#/modules/listStructuredData';
+} from '#/modules/structuredData/list';
 import { getTaxonomyListUrl, getTaxonomyUrl } from '#/modules/url';
 
 const DESCRIPTION =
