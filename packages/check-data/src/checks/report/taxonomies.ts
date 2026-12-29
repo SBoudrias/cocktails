@@ -59,18 +59,66 @@ export function findTaxonomyProblems(
   taxonomies: readonly TaxonomyLike[],
   categories: readonly CategoryLike[],
 ): string[] {
-  const problems: string[] = [];
+  const index = taxonomyIndex(taxonomies, categories);
+  const problems = duplicateNodeProblems(taxonomies);
+
+  for (const taxonomy of taxonomies) {
+    problems.push(
+      ...coverProblems(taxonomy, index),
+      ...parentChainProblems(taxonomy),
+      ...unreachableCoverProblems(taxonomy),
+      ...nodeMapsToProps(taxonomy),
+      ...mapsToProblems(taxonomy, index),
+      ...missingMapsToBlockProblems(taxonomy, taxonomies),
+    );
+  }
+
+  problems.push(...looseCategoryFileProblems(taxonomies, index.categoryByName));
+
+  return problems;
+}
+
+/** The category and taxonomy lookups the rules resolve names against. */
+interface TaxonomyIndex {
+  categoryByName: ReadonlyMap<string, CategoryLike>;
+  taxonomyByName: ReadonlyMap<string, TaxonomyLike>;
+  /** Every name a cover may carry: a loose category file's or a taxonomy node's. */
+  knownCategoryNames: ReadonlySet<string>;
+}
+
+function taxonomyIndex(
+  taxonomies: readonly TaxonomyLike[],
+  categories: readonly CategoryLike[],
+): TaxonomyIndex {
   const categoryByName = new Map(
     categories.map((category) => [category.name, category] as const),
   );
-  const taxonomyByName = new Map<string, TaxonomyLike>();
-  const taxonomyOfNodeName = new Map<string, TaxonomyLike>();
+
+  return {
+    categoryByName,
+    taxonomyByName: new Map(
+      taxonomies.map((taxonomy) => [taxonomy.name, taxonomy] as const),
+    ),
+    knownCategoryNames: new Set([
+      ...categoryByName.keys(),
+      ...taxonomies.flatMap((taxonomy) => taxonomy.nodes.map((node) => node.name)),
+    ]),
+  };
+}
+
+/** The node names one taxonomy declares. */
+function nodeNamesOf(taxonomy: TaxonomyLike): Set<string> {
+  return new Set(taxonomy.nodes.map((node) => node.name));
+}
+
+/** A node name belongs to one taxonomy, and appears in it once. */
+function duplicateNodeProblems(taxonomies: readonly TaxonomyLike[]): string[] {
+  const problems: string[] = [];
+  const ownerOfNodeName = new Map<string, TaxonomyLike>();
 
   for (const taxonomy of taxonomies) {
-    taxonomyByName.set(taxonomy.name, taxonomy);
-
     for (const node of taxonomy.nodes) {
-      const owner = taxonomyOfNodeName.get(node.name);
+      const owner = ownerOfNodeName.get(node.name);
       if (owner === taxonomy) {
         problems.push(
           `Node "${node.name}" is declared twice in ${taxonomy.slug}.json: remove one of the two nodes`,
@@ -80,144 +128,239 @@ export function findTaxonomyProblems(
           `Node "${node.name}" is declared in both ${owner.slug}.json and ${taxonomy.slug}.json: a category belongs to one taxonomy's nodes`,
         );
       }
-      taxonomyOfNodeName.set(node.name, taxonomy);
+      ownerOfNodeName.set(node.name, taxonomy);
     }
   }
 
-  const knownCategoryNames = new Set([
-    ...categoryByName.keys(),
-    ...taxonomyOfNodeName.keys(),
-  ]);
+  return problems;
+}
 
-  for (const taxonomy of taxonomies) {
-    const covers = taxonomy.covers ?? [];
-    const nodeNames = new Set(taxonomy.nodes.map((node) => node.name));
+/**
+ * A taxonomy names the top-level categories it classifies, and each cover is
+ * a root: no parents of its own.
+ */
+function coverProblems(taxonomy: TaxonomyLike, index: TaxonomyIndex): string[] {
+  const covers = taxonomy.covers ?? [];
+  const problems: string[] = [];
 
-    if (covers.length === 0) {
+  if (covers.length === 0) {
+    problems.push(
+      `Taxonomy ${taxonomy.slug} declares no covers: list the top-level categories whose members it classifies`,
+    );
+  }
+  for (const cover of covers) {
+    if (!index.knownCategoryNames.has(cover)) {
       problems.push(
-        `Taxonomy ${taxonomy.slug} declares no covers: list the top-level categories whose members it classifies`,
+        `Taxonomy ${taxonomy.slug} covers unknown category "${cover}": no category file or taxonomy node carries that name`,
+      );
+      continue;
+    }
+    const parents =
+      index.categoryByName.get(cover)?.parents ??
+      taxonomy.nodes.find((node) => node.name === cover)?.parents ??
+      [];
+    if (parents.length > 0) {
+      problems.push(
+        `Cover "${cover}" of ${taxonomy.slug}.json has parents (${parents.join(', ')}): a cover is the root the taxonomy's hierarchy hangs from`,
       );
     }
-    for (const cover of covers) {
-      if (!knownCategoryNames.has(cover)) {
-        problems.push(
-          `Taxonomy ${taxonomy.slug} covers unknown category "${cover}": no category file or taxonomy node carries that name`,
-        );
-        continue;
-      }
-      const parents =
-        categoryByName.get(cover)?.parents ??
-        taxonomy.nodes.find((node) => node.name === cover)?.parents ??
-        [];
-      if (parents.length > 0) {
-        problems.push(
-          `Cover "${cover}" of ${taxonomy.slug}.json has parents (${parents.join(', ')}): a cover is the root the taxonomy's hierarchy hangs from`,
-        );
-      }
-    }
+  }
 
-    for (const node of taxonomy.nodes) {
-      for (const parent of node.parents ?? []) {
-        if (nodeNames.has(parent) || covers.includes(parent)) continue;
-        problems.push(
-          `Node "${node.name}" in ${taxonomy.slug}.json has parent "${parent}", which is neither a node of the taxonomy nor one of its covers (${covers.join(', ')}): fix the name or move the parent into the taxonomy`,
-        );
-      }
-    }
+  return problems;
+}
 
-    // Every node must reach a cover through its parents: a flat taxonomy says
-    // so by naming the cover as the parent of its nodes, and a node left
-    // hanging (or in a cycle) has no hierarchy to read.
-    const grounded = new Set<string>(covers);
-    let grew = true;
-    while (grew) {
-      grew = false;
-      for (const node of taxonomy.nodes) {
-        if (grounded.has(node.name)) continue;
-        if ((node.parents ?? []).some((parent) => grounded.has(parent))) {
-          grounded.add(node.name);
-          grew = true;
-        }
-      }
+/** A node's parents name nodes of its own taxonomy, or one of its covers. */
+function parentChainProblems(taxonomy: TaxonomyLike): string[] {
+  const covers = taxonomy.covers ?? [];
+  const nodeNames = nodeNamesOf(taxonomy);
+  const problems: string[] = [];
+
+  for (const node of taxonomy.nodes) {
+    for (const parent of node.parents ?? []) {
+      if (nodeNames.has(parent) || covers.includes(parent)) continue;
+      problems.push(
+        `Node "${node.name}" in ${taxonomy.slug}.json has parent "${parent}", which is neither a node of the taxonomy nor one of its covers (${covers.join(', ')}): fix the name or move the parent into the taxonomy`,
+      );
     }
+  }
+
+  return problems;
+}
+
+/**
+ * The node names that reach a cover through their parents, the covers
+ * themselves included. The walk grows from the covers, taking in every node
+ * whose parent is already grounded; a node left hanging, or in a cycle, never
+ * joins.
+ */
+function groundedNodes(taxonomy: TaxonomyLike): Set<string> {
+  const grounded = new Set<string>(taxonomy.covers ?? []);
+  let grew = true;
+
+  while (grew) {
+    grew = false;
     for (const node of taxonomy.nodes) {
       if (grounded.has(node.name)) continue;
-      problems.push(
-        `Node "${node.name}" in ${taxonomy.slug}.json never reaches a cover (${covers.join(', ')}) through its parents: give it a parent chain up to ${covers.join(' or ')}`,
-      );
-    }
-
-    for (const node of taxonomy.nodes) {
-      if (node.mapsTo === undefined) continue;
-      problems.push(
-        `Node "${node.name}" in ${taxonomy.slug}.json carries a mapsTo of its own: the mapping is one block at the top of the file, keyed by the target taxonomy`,
-      );
-    }
-
-    const related = taxonomies.filter(
-      (other) =>
-        other !== taxonomy &&
-        (other.covers ?? []).some((cover) => covers.includes(cover)),
-    );
-    const mapsTo = taxonomy.mapsTo ?? {};
-
-    for (const [targetName, mapping] of Object.entries(mapsTo)) {
-      if (targetName === taxonomy.name) {
-        problems.push(
-          `mapsTo in ${taxonomy.slug}.json maps into its own taxonomy: a mapping names another taxonomy`,
-        );
-        continue;
+      if ((node.parents ?? []).some((parent) => grounded.has(parent))) {
+        grounded.add(node.name);
+        grew = true;
       }
-      const target = taxonomyByName.get(targetName);
-      if (!target) {
-        problems.push(
-          `mapsTo in ${taxonomy.slug}.json maps to unknown taxonomy "${targetName}": use the name of one of the taxonomy files`,
-        );
-        continue;
-      }
-      const targetNodeNames = new Set(target.nodes.map((node) => node.name));
-
-      for (const ownNode of nodeNames) {
-        if (Object.hasOwn(mapping, ownNode)) continue;
-        problems.push(
-          `mapsTo["${targetName}"] in ${taxonomy.slug}.json has no entry for node "${ownNode}": list the ${target.name} nodes holding the same spirit, or [] when ${ownNode} maps to nothing there`,
-        );
-      }
-
-      for (const [ownNode, targetNodes] of Object.entries(mapping)) {
-        if (!nodeNames.has(ownNode)) {
-          problems.push(
-            `mapsTo["${targetName}"] in ${taxonomy.slug}.json has an entry "${ownNode}", which is not a node of the taxonomy: rename it to the node it describes`,
-          );
-          continue;
-        }
-        const seen = new Set<string>();
-        for (const targetNode of targetNodes) {
-          if (!targetNodeNames.has(targetNode)) {
-            problems.push(
-              `mapsTo["${targetName}"] in ${taxonomy.slug}.json maps "${ownNode}" to "${targetNode}", which is not a node of ${target.slug}.json: fix the name`,
-            );
-          }
-          if (seen.has(targetNode)) {
-            problems.push(
-              `mapsTo["${targetName}"] in ${taxonomy.slug}.json lists "${targetNode}" twice for "${ownNode}": keep one`,
-            );
-          }
-          seen.add(targetNode);
-        }
-      }
-    }
-
-    for (const other of related) {
-      if (Object.hasOwn(mapsTo, other.name)) continue;
-      problems.push(
-        `Taxonomy ${taxonomy.slug} has no mapsTo block for ${other.name}, which covers the same (${covers.join(', ')}): add "mapsTo": { "${other.name}": { ... } } — every node of the taxonomy gets an entry, [] when it maps to nothing there`,
-      );
     }
   }
 
-  // A category has one home: the node of its taxonomy file, or its loose
-  // category file when no taxonomy defines it.
+  return grounded;
+}
+
+/**
+ * Every node must reach a cover through its parents: a flat taxonomy says so
+ * by naming the cover as the parent of its nodes, and a node left hanging (or
+ * in a cycle) has no hierarchy to read.
+ */
+function unreachableCoverProblems(taxonomy: TaxonomyLike): string[] {
+  const covers = taxonomy.covers ?? [];
+  const grounded = groundedNodes(taxonomy);
+  const problems: string[] = [];
+
+  for (const node of taxonomy.nodes) {
+    if (grounded.has(node.name)) continue;
+    problems.push(
+      `Node "${node.name}" in ${taxonomy.slug}.json never reaches a cover (${covers.join(', ')}) through its parents: give it a parent chain up to ${covers.join(' or ')}`,
+    );
+  }
+
+  return problems;
+}
+
+/** A node carries no mapping: the file holds one block, keyed by target taxonomy. */
+function nodeMapsToProps(taxonomy: TaxonomyLike): string[] {
+  return taxonomy.nodes
+    .filter((node) => node.mapsTo !== undefined)
+    .map(
+      (node) =>
+        `Node "${node.name}" in ${taxonomy.slug}.json carries a mapsTo of its own: the mapping is one block at the top of the file, keyed by the target taxonomy`,
+    );
+}
+
+/** Every mapsTo block names another taxonomy file, and maps into its nodes. */
+function mapsToProblems(taxonomy: TaxonomyLike, index: TaxonomyIndex): string[] {
+  const problems: string[] = [];
+
+  for (const [targetName, mapping] of Object.entries(taxonomy.mapsTo ?? {})) {
+    if (targetName === taxonomy.name) {
+      problems.push(
+        `mapsTo in ${taxonomy.slug}.json maps into its own taxonomy: a mapping names another taxonomy`,
+      );
+      continue;
+    }
+    const target = index.taxonomyByName.get(targetName);
+    if (!target) {
+      problems.push(
+        `mapsTo in ${taxonomy.slug}.json maps to unknown taxonomy "${targetName}": use the name of one of the taxonomy files`,
+      );
+      continue;
+    }
+    problems.push(
+      ...unmappedNodeProblems(taxonomy, target, mapping),
+      ...mappingEntryProblems(taxonomy, target, mapping),
+    );
+  }
+
+  return problems;
+}
+
+/** Every node of the taxonomy gets an entry in the mapping into `target`. */
+function unmappedNodeProblems(
+  taxonomy: TaxonomyLike,
+  target: TaxonomyLike,
+  mapping: Readonly<Record<string, readonly string[]>>,
+): string[] {
+  const problems: string[] = [];
+
+  for (const ownNode of nodeNamesOf(taxonomy)) {
+    if (Object.hasOwn(mapping, ownNode)) continue;
+    problems.push(
+      `mapsTo["${target.name}"] in ${taxonomy.slug}.json has no entry for node "${ownNode}": list the ${target.name} nodes holding the same spirit, or [] when ${ownNode} maps to nothing there`,
+    );
+  }
+
+  return problems;
+}
+
+/**
+ * Each entry names a node of the taxonomy and maps it to node names of
+ * `target`, each of them listed once.
+ */
+function mappingEntryProblems(
+  taxonomy: TaxonomyLike,
+  target: TaxonomyLike,
+  mapping: Readonly<Record<string, readonly string[]>>,
+): string[] {
+  const nodeNames = nodeNamesOf(taxonomy);
+  const targetNodeNames = nodeNamesOf(target);
+  const problems: string[] = [];
+
+  for (const [ownNode, targetNodes] of Object.entries(mapping)) {
+    if (!nodeNames.has(ownNode)) {
+      problems.push(
+        `mapsTo["${target.name}"] in ${taxonomy.slug}.json has an entry "${ownNode}", which is not a node of the taxonomy: rename it to the node it describes`,
+      );
+      continue;
+    }
+    const seen = new Set<string>();
+    for (const targetNode of targetNodes) {
+      if (!targetNodeNames.has(targetNode)) {
+        problems.push(
+          `mapsTo["${target.name}"] in ${taxonomy.slug}.json maps "${ownNode}" to "${targetNode}", which is not a node of ${target.slug}.json: fix the name`,
+        );
+      }
+      if (seen.has(targetNode)) {
+        problems.push(
+          `mapsTo["${target.name}"] in ${taxonomy.slug}.json lists "${targetNode}" twice for "${ownNode}": keep one`,
+        );
+      }
+      seen.add(targetNode);
+    }
+  }
+
+  return problems;
+}
+
+/**
+ * A taxonomy covering the same categories is mapped to: the two directions
+ * stay independent, but neither may be missing.
+ */
+function missingMapsToBlockProblems(
+  taxonomy: TaxonomyLike,
+  taxonomies: readonly TaxonomyLike[],
+): string[] {
+  const covers = taxonomy.covers ?? [];
+  const mapsTo = taxonomy.mapsTo ?? {};
+  const related = taxonomies.filter(
+    (other) =>
+      other !== taxonomy && (other.covers ?? []).some((cover) => covers.includes(cover)),
+  );
+  const problems: string[] = [];
+
+  for (const other of related) {
+    if (Object.hasOwn(mapsTo, other.name)) continue;
+    problems.push(
+      `Taxonomy ${taxonomy.slug} has no mapsTo block for ${other.name}, which covers the same (${covers.join(', ')}): add "mapsTo": { "${other.name}": { ... } } — every node of the taxonomy gets an entry, [] when it maps to nothing there`,
+    );
+  }
+
+  return problems;
+}
+
+/**
+ * A category has one home: the node of its taxonomy file, or its loose
+ * category file when no taxonomy defines it.
+ */
+function looseCategoryFileProblems(
+  taxonomies: readonly TaxonomyLike[],
+  categoryByName: ReadonlyMap<string, CategoryLike>,
+): string[] {
+  const problems: string[] = [];
+
   for (const taxonomy of taxonomies) {
     for (const node of taxonomy.nodes) {
       if (!categoryByName.has(node.name)) continue;
