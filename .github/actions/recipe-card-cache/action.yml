@@ -26,6 +26,6 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: .cache/recipe-cards
-        key: recipe-cards-${{ runner.os }}-${{ hashFiles('packages/data/data/recipes/**/*.json', 'apps/web/modules/recipeCard.ts', 'apps/web/modules/recipeCardImage.ts', 'apps/web/modules/recipeBadgeShapes.ts', 'apps/web/tools/recipe-card-font/SpaceGrotesk.ttf', 'yarn.lock') }}
+        key: recipe-cards-${{ runner.os }}-${{ hashFiles('packages/data/data/recipes/**/*.json', 'apps/web/modules/recipeCard.ts', 'apps/web/tools/recipeCardImage.ts', 'apps/web/modules/recipeBadgeShapes.ts', 'apps/web/tools/recipe-card-font/SpaceGrotesk.ttf', 'yarn.lock') }}
         restore-keys: |
           recipe-cards-${{ runner.os }}-

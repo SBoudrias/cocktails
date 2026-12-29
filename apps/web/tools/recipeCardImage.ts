@@ -4,13 +4,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import type { OverlayOptions } from 'sharp';
-import type { Shape } from './recipeBadgeShapes.ts';
+import type { Shape } from '../modules/recipeBadgeShapes.ts';
 import {
   RECIPE_CARD_HEIGHT as HEIGHT,
   RECIPE_CARD_SITE,
   RECIPE_CARD_WIDTH as WIDTH,
   type RecipeCardContent,
-} from './recipeCard.ts';
+} from '../modules/recipeCard.ts';
 
 /**
  * Draws one recipe share card: a 1200×630 JPEG of the badges-row design —
@@ -36,8 +36,6 @@ import {
 /** The committed face: Space Grotesk (SIL Open Font License 1.1), the app's own. */
 export const CARD_FONT_PATH = path.join(
   import.meta.dirname,
-  '..',
-  'tools',
   'recipe-card-font',
   'SpaceGrotesk.ttf',
 );
@@ -144,7 +142,6 @@ function configureFonts(): void {
 /** Codepoints the committed face has a glyph for, read from its cmap once. */
 let coveredCodepoints: Set<number> | undefined;
 
-// oxlint-disable-next-line complexity -- the TrueType cmap reader, formats 4 and 12 in one memoized walk: every branch is a table offset or a sentinel codepoint, and the format branches are a dispatch on the binary structure, not choices the function makes
 function fontCodepoints(): Set<number> {
   if (coveredCodepoints) return coveredCodepoints;
 
@@ -181,7 +178,6 @@ function fontCodepoints(): Set<number> {
         const rangeOffset = font.readUInt16BE(ranges + s * 2);
         for (let cp = start; cp <= end && cp !== 0xffff; cp += 1) {
           if (rangeOffset === 0) {
-            // oxlint-disable-next-line max-depth -- TrueType cmap format 4 is four nested tables (subtable, segment, codepoint); the depth is the binary layout, and the parser is moved as-is in the planned font-module split
             if ((cp + delta) & 0xffff) codepoints.add(cp);
             continue;
           }
@@ -406,7 +402,6 @@ async function fitName(name: string): Promise<{ size: number; lines: RenderedLin
 // --- the scene ------------------------------------------------------------
 
 /** The app's moonlit-glass icon: outline, drink gradient, ice, in the card's palette. */
-// oxlint-disable-next-line complexity, max-params -- one SVG template: each branch is an optional shape part (drink, ice, facets, motion) and the nested ternary picking the material fill, and the five arguments are the shape plus where the caller places it (id, size, x, y)
 function iconSvg(shape: Shape, id: string, size: number, x: number, y: number): string {
   const scale = size / 24;
   const liquid = shape.liquid ?? shape.body;

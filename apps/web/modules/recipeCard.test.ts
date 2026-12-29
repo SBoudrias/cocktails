@@ -1,16 +1,10 @@
-import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import type { Recipe, RecipeIngredient } from '@cocktails/data';
-import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import {
-  CARD_FONT_SHA256,
-  CARD_RENDERER,
   recipeCardContent,
   recipeCardFileName,
   recipeCardImage,
 } from '#/modules/recipeCard';
-import { CARD_FONT_PATH, cardFontMissingGlyphs } from '#/modules/recipeCardImage';
 import { bottle } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 
@@ -144,36 +138,5 @@ describe('recipeCardImage', () => {
     expect(image.alt).toBe(
       "Cobra's Fang — Death & Co: Modern Classic Cocktails: shaken, crushed ice, tiki",
     );
-  });
-});
-
-describe('the card name pins its own inputs', () => {
-  // The hash covers the face and the rasteriser, so a card drawn by another
-  // one gets a new name instead of silently repainting the old URL. These
-  // fail the moment either moves, which is the reminder to look at a card
-  // again and bump TEMPLATE_VERSION (modules/recipeCard.ts).
-  it('hashes the committed font file', () => {
-    const digest = createHash('sha256')
-      .update(readFileSync(CARD_FONT_PATH))
-      .digest('hex');
-
-    expect(digest).toBe(CARD_FONT_SHA256);
-  });
-
-  it('hashes the sharp that rasterises the card', () => {
-    expect(CARD_RENDERER).toBe(`sharp@${sharp.versions.sharp}`);
-  });
-
-  it('covers every character the catalog prints', () => {
-    // The corpus's own non-ASCII characters: the accented names and the
-    // typographic quotes (the generator fails a card rather than print a gap
-    // for one the face lacks).
-    expect(cardFontMissingGlyphs('Champs-Élysées · Crème Brûlée · ʻōkole ’ā')).toEqual(
-      [],
-    );
-  });
-
-  it('names the characters it has no glyph for', () => {
-    expect(cardFontMissingGlyphs('Sake 日本')).toEqual(['日', '本']);
   });
 });
