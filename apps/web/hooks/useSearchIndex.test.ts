@@ -19,9 +19,9 @@ const cancelIdleCallbackMock = vi.fn<(handle: number) => void>();
 
 /** Run the callback the hook handed to requestIdleCallback, as the browser would. */
 function runIdle() {
-  const callback = requestIdleCallbackMock.mock.lastCall?.[0];
-  if (callback == null) throw new Error('no idle callback was scheduled');
-  act(() => callback());
+  const scheduled = requestIdleCallbackMock.mock.lastCall?.[0];
+  if (scheduled == null) throw new Error('no idle callback was scheduled');
+  act(() => scheduled());
 }
 
 /** How many search-index requests the server has handled. */

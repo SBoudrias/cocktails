@@ -26,6 +26,15 @@ enableHistorySync();
 // a chunk URL, not the site root; and the deploy root moves with the
 // basePath (the site root, or /pr-preview/pr-N on PRs).
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
+/**
+ * A service worker that fails to register costs offline support, not the
+ * page: report the failure and let the app run without it.
+ */
+function logRegistrationFailure(error: unknown) {
+  console.error('service worker registration failed', error);
+}
+
 if (
   process.env.NODE_ENV === 'production' &&
   typeof navigator !== 'undefined' &&
@@ -33,7 +42,5 @@ if (
 ) {
   navigator.serviceWorker
     .register(`${basePath}/sw.js`, { updateViaCache: 'none' })
-    .catch((error: unknown) =>
-      console.error('service worker registration failed', error),
-    );
+    .catch(logRegistrationFailure);
 }

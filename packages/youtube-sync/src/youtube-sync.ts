@@ -275,7 +275,10 @@ async function main(): Promise<void> {
   logger.success('YouTube sync completed successfully!');
 }
 
-main().catch((error) => {
+/** Report a fatal failure and fail the run. */
+function failFatal(error: unknown): never {
   console.error('\n❌ Fatal error:', error);
   process.exit(1);
-});
+}
+
+main().catch(failFatal);

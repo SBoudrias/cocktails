@@ -44,6 +44,14 @@ export function createSharedJson<T>(path: string): SharedJsonResource<T> {
   let loaded: T | undefined;
 
   /**
+   * Drop the cached promise when the fetch fails, so the next `load()` retries.
+   */
+  function forgetFailedFetch(error: unknown): never {
+    cached = undefined;
+    throw error;
+  }
+
+  /**
    * Fetch the resource once per page session. Concurrent and later callers
    * share the same promise; a failed fetch is forgotten so the next call
    * retries. The browser's HTTP cache covers repeat sessions.
@@ -60,10 +68,7 @@ export function createSharedJson<T>(path: string): SharedJsonResource<T> {
         loaded = value;
         return value;
       })
-      .catch((error: unknown) => {
-        cached = undefined;
-        throw error;
-      });
+      .catch(forgetFailedFetch);
 
     return cached;
   }
