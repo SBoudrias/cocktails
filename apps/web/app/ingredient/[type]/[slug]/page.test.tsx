@@ -202,6 +202,7 @@ const { substitutes: jamaicanRumSubstitutes, counts: jamaicanRumRecipeCounts } =
     ['Mid Count Aged Rum', 3],
     ['Low Count Aged Rum', 2, [shelfCategory, broadRumCategory]],
     ['Broad Only Rum', 1, [broadRumCategory]],
+    ['Tail Count Aged Rum', 0],
   ],
   [shelfCategory],
 );
@@ -219,10 +220,11 @@ const jamaicanRumTaxonomyOptions: TaxonomySubstitutionOptions[] = [
     ],
   },
 ];
-/** What the see-all trigger names: every option in the drawer. */
+/** What the see-all trigger names: every bottle row the drawer holds — the
+ * drop-in bottles and the mapping's equivalents, never the nearby styles
+ * that stay on the page. */
 const jamaicanRumTotal =
   jamaicanRumSubstitutes.length +
-  jamaicanRumRelatedCategories.length +
   jamaicanRumTaxonomyOptions.flatMap(({ options }) => options).length;
 
 // The big-shelf page: one category holding more bottles than the page shows,
@@ -1057,7 +1059,7 @@ describe('IngredientPage', () => {
 
   describe('substitution lists', () => {
     /** Opens the jamaican-rum fixture's substitution drawer and returns its
-     * three groups, closest swap first. */
+     * bottle groups, closest swap first. */
     async function openSubstitutionGroups() {
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
       await user.click(
@@ -1076,7 +1078,6 @@ describe('IngredientPage', () => {
         equivalentsGroup: within(sheet).getByRole('group', {
           name: 'Test Minimalist Tiki equivalents',
         }),
-        relatedGroup: within(sheet).getByRole('group', { name: 'Nearby styles' }),
       };
     }
 
@@ -1161,34 +1162,72 @@ describe('IngredientPage', () => {
       }
     });
 
-    it('orders the drawer closest swap first: drop-ins, equivalents, nearby styles', async () => {
-      // The drawer runs from the closest swap to the loosest: the same-style
-      // bottles, then the other taxonomy's equivalents, then the related
-      // categories that change the drink slightly.
-      const { substitutionGroup, equivalentsGroup, relatedGroup } =
-        await openSubstitutionGroups();
+    it('orders the substitution content closest swap first: drop-ins, equivalents, then the nearby styles below', async () => {
+      // Closest swap first: the same-style bottles lead the drawer, the other
+      // taxonomy's equivalents follow, and the nearby styles sit on the page
+      // itself, below the see-all trigger.
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      const relatedGroup = screen.getByRole('group', { name: 'Nearby styles' });
+      const trigger = screen.getByRole('button', {
+        name: `See all ${jamaicanRumTotal} substitutions`,
+      });
+      expect(
+        trigger.compareDocumentPosition(relatedGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+
+      await user.click(trigger);
+      const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
+      const substitutionGroup = within(sheet).getByRole('group', {
+        name: 'Drop-in substitutes',
+      });
+      const equivalentsGroup = within(sheet).getByRole('group', {
+        name: 'Test Minimalist Tiki equivalents',
+      });
 
       expect(
         substitutionGroup.compareDocumentPosition(equivalentsGroup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
-      expect(
-        equivalentsGroup.compareDocumentPosition(relatedGroup) &
-          Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      expect(sheet).not.toContainElement(relatedGroup);
     });
 
     it('captions each group with a quiet helper line', async () => {
-      // The caption sits under its group's header as the drawer's helper
-      // line, and never becomes part of the group's accessible name.
-      const { substitutionGroup, equivalentsGroup, relatedGroup } =
-        await openSubstitutionGroups();
+      // The caption sits under its group's header as a quiet helper line, and
+      // never becomes part of the group's accessible name.
+      const { substitutionGroup, equivalentsGroup } = await openSubstitutionGroups();
 
       expect(substitutionGroup).toHaveTextContent('Drop-in substitutes · same style');
       expect(equivalentsGroup).toHaveTextContent(
         'Test Minimalist Tiki equivalents · same spirit',
       );
-      expect(relatedGroup).toHaveTextContent('Nearby styles · shifts the drink');
+      expect(screen.getByRole('group', { name: 'Nearby styles' })).toHaveTextContent(
+        'Nearby styles · shifts the drink',
+      );
+    });
+
+    it('keeps the nearby styles on the page, outside the substitution drawer', async () => {
+      // The related categories are category links, not bottles: they
+      // render on the page itself, never behind the see-all trigger.
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+
+      const relatedGroup = screen.getByRole('group', { name: 'Nearby styles' });
+      for (const related of jamaicanRumRelatedCategories) {
+        expect(
+          within(relatedGroup).getByRole('link', { name: related.name }),
+        ).toHaveAttribute('href', getCategoryUrl(related));
+      }
+
+      await user.click(
+        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
+      );
+      const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
+
+      // The sheet holds no copy of the nearby styles: the page's group is
+      // the only one.
+      expect(
+        within(sheet).queryByRole('group', { name: 'Nearby styles' }),
+      ).not.toBeInTheDocument();
+      expect(screen.getAllByRole('group', { name: 'Nearby styles' })).toHaveLength(1);
     });
 
     it('drops the equivalents the drop-in list already holds', async () => {
@@ -1266,30 +1305,36 @@ describe('IngredientPage', () => {
           name: `See all ${taxonomyOnlyOptions.length} substitutions`,
         }),
       ).toBeInTheDocument();
+
+      // No drop-in bottle: the sheet describes the equivalents it holds,
+      // without claiming drop-ins the bottle does not have.
+      const sheet = screen.getAllByRole('dialog', { hidden: true })[0]!;
+      expect(sheet).toHaveTextContent(
+        `Equivalents from other guides for ${TEST_TAXONOMY_ONLY.name}.`,
+      );
     });
 
-    it('keeps only the first group on the page when the drawer holds the rest', async () => {
+    it('keeps a lone drop-in and its nearby styles inline, no drawer', async () => {
       await setupApp(getPage(TEST_ONE_DROP_IN.slug));
 
-      // Seven rows, one drop-in bottle and six nearby styles: the preview is
-      // the drop-in alone under its own label, and the nearby styles stay in
-      // the drawer — the page does not pad the preview with them.
-      const section = screen.getByRole('group', {
-        name: `Drop-in substitutes for ${TEST_ONE_DROP_IN.name}`,
+      // One drop-in bottle and six nearby styles: the nearby styles are no
+      // part of the count that decides the drawer, so every group renders on
+      // the page itself.
+      const substitutionGroup = screen.getByRole('group', {
+        name: 'Drop-in substitutes',
       });
-      const previewLinks = within(section).getAllByRole('link');
-      expect(previewLinks).toHaveLength(1);
-      expect(previewLinks[0]).toHaveTextContent(oneDropInSubstitutes[0]!.name);
+      expect(substitutionGroup).toHaveTextContent(oneDropInSubstitutes[0]!.name);
+
+      const relatedGroup = screen.getByRole('group', { name: 'Nearby styles' });
       for (const related of oneDropInRelatedCategories) {
-        expect(section).not.toHaveTextContent(related.name);
+        expect(
+          within(relatedGroup).getByRole('link', { name: related.name }),
+        ).toHaveAttribute('href', getCategoryUrl(related));
       }
+
       expect(
-        within(section).getByRole('button', {
-          name: `See all ${
-            oneDropInSubstitutes.length + oneDropInRelatedCategories.length
-          } substitutions`,
-        }),
-      ).toBeInTheDocument();
+        screen.queryByRole('button', { name: /See all \d+ substitutions/ }),
+      ).not.toBeInTheDocument();
     });
 
     it('lists every bottle of a large category, uncapped', async () => {
@@ -1626,13 +1671,15 @@ describe('IngredientPage', () => {
         name: 'Drop-in substitutes',
       });
       expect(sheetList).toHaveTextContent(jamaicanRumSubstitutes[0]!.name);
+
+      // The nearby styles are no part of the sheet: they stay on the page.
       expect(
-        within(sheet).getByRole('group', { name: 'Nearby styles' }),
-      ).toHaveTextContent(agedRumCategory.name);
+        within(sheet).queryByRole('group', { name: 'Nearby styles' }),
+      ).not.toBeInTheDocument();
 
       // The sheet describes what it substitutes, closest swap first.
       expect(sheet).toHaveTextContent(
-        `Closest drop-ins first, then nearby styles for ${TEST_JAMAICAN_RUM.name}.`,
+        `Closest drop-ins first, then the other guides' equivalents for ${TEST_JAMAICAN_RUM.name}.`,
       );
 
       // The sheet holds the only substitution copy: with it open, no second
