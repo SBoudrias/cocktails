@@ -20,7 +20,14 @@
   // `repo/no-state-mutation`, which fails on a function mutating a parameter
   // it was handed — a mutating method call or assignment rooted at a
   // parameter of an enclosing function. Locals, module-scope bindings and
-  // reduce accumulators stay silent. Non-JS files (JSON, CSS, Markdown, ...)
+  // reduce accumulators stay silent; `repo/no-passthrough-wrapper`, which
+  // fails on a named function whose whole body is one forwarding call to
+  // another function (`const a = (x) => b(x)`) — the wrapper adds a name,
+  // not behaviour, so callers can call the target. Its `ignore` option lists
+  // the export names a framework looks a module up by: Next.js finds a page's
+  // static params by the export name `generateStaticParams`, so that export
+  // cannot be deleted and its wrapper forwards to the data package's builder.
+  // Non-JS files (JSON, CSS, Markdown, ...)
   // are covered by the scan-conflicts step of the root `yarn lint` script,
   // which shares the same detection logic (packages/oxlint-plugin/src/detect.ts).
   "jsPlugins": ["oxlint-tailwindcss", "./packages/oxlint-plugin/src/plugin.ts"],
@@ -259,6 +266,7 @@
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
 
     "repo/no-conflict-markers": "error",
+    "repo/no-passthrough-wrapper": ["error", { "ignore": ["generateStaticParams"] }],
     "repo/no-state-mutation": "error",
     "repo/prefer-node-promises": "error",
     "tailwindcss/no-conflicting-classes": "error",
