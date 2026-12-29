@@ -30,7 +30,7 @@ import type { SocialImage } from './seoMetadata.ts';
  * geometry changing). It is hashed into every card's file name, so the build
  * re-draws every card and the pages move to the new URLs.
  */
-const TEMPLATE_VERSION = 1;
+const TEMPLATE_VERSION = 2;
 
 /**
  * sha256 of the committed face the card is drawn in

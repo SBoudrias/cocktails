@@ -74,9 +74,13 @@ const LAYOUT = {
   divider: { x: 72, width: 1056, gapAbove: 32 },
   /** The divider stops short of the badge row when the name above it wrapped. */
   dividerShortWidth: 630,
-  ingredients: { dotX: 80, x: 94, size: 27, pitch: 36, gapAbove: 55, maxWidth: 604 },
+  // The badges sit 20px further right than the mockup so a long bottle name
+  // has room on the left: the widest ingredient line in the catalog measures
+  // ~633px on the runner's rasteriser against ~600px on a Mac (the same
+  // face, a few percent wider), and the block must hold both.
+  ingredients: { dotX: 80, x: 94, size: 27, pitch: 36, gapAbove: 55, maxWidth: 624 },
   badges: {
-    centers: [780, 940, 1100],
+    centers: [800, 960, 1120],
     cy: 388,
     radius: 62,
     iconSize: 78,
@@ -505,22 +509,55 @@ async function fitIngredientLines(
   lines: string[],
   compact: boolean,
 ): Promise<{ size: number; pitch: number; rendered: RenderedLine[] }> {
-  const sizes = compact ? [24, 21, 18] : [LAYOUT.ingredients.size, 24, 21, 18];
+  const sizes = compact ? [24, 21, 18, 16] : [LAYOUT.ingredients.size, 24, 21, 18, 16];
   const pitch = compact ? 32 : LAYOUT.ingredients.pitch;
-  let rendered: RenderedLine[] = [];
   for (const size of sizes) {
-    rendered = [];
-    for (const text of lines) {
-      rendered.push(await renderLine(text, { size, color: COLOR.ingredient }));
-    }
+    const rendered = await Promise.all(
+      lines.map((text) => renderLine(text, { size, color: COLOR.ingredient })),
+    );
     if (rendered.every((line) => inkWidth(line) <= LAYOUT.ingredients.maxWidth)) {
       return { size, pitch, rendered };
     }
   }
-  const widest = rendered.reduce((a, b) => (inkWidth(b) > inkWidth(a) ? b : a));
-  throw new Error(
-    `an ingredient line is ${inkWidth(widest)}px wide even at ${sizes.at(-1)}px, wider than the ${LAYOUT.ingredients.maxWidth}px beside the badges — cut it down or give the block more room`,
+
+  // A bottle name can be longer than the card is wide (one catalog line runs
+  // to 64 characters): the line is cut with an ellipsis — visibly shortened,
+  // never replaced by a different ingredient.
+  const size = sizes.at(-1)!;
+  return {
+    size,
+    pitch,
+    rendered: await Promise.all(
+      lines.map((text) =>
+        truncateIngredientLine(text, size, LAYOUT.ingredients.maxWidth),
+      ),
+    ),
+  };
+}
+
+/** The line cut at a word with an ellipsis: the longest prefix that fits. */
+async function truncateIngredientLine(
+  text: string,
+  size: number,
+  maxWidth: number,
+): Promise<RenderedLine> {
+  const style: TextStyle = { size, color: COLOR.ingredient };
+  const words = text.split(' ');
+  for (let keep = words.length - 1; keep > 0; keep -= 1) {
+    const line = await renderLine(`${words.slice(0, keep).join(' ')}…`, style);
+    if (inkWidth(line) <= maxWidth) return line;
+  }
+
+  // A single word longer than the card: shorten it a grapheme at a time.
+  const graphemes = Array.from(
+    new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(words[0] ?? ''),
+    (part) => part.segment,
   );
+  for (let keep = graphemes.length - 1; keep > 0; keep -= 1) {
+    const line = await renderLine(`${graphemes.slice(0, keep).join('')}…`, style);
+    if (inkWidth(line) <= maxWidth) return line;
+  }
+  return renderLine('…', style);
 }
 
 /**
