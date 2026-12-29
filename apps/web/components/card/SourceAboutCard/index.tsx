@@ -28,6 +28,7 @@ export default function SourceAboutCard({
   chapterName,
   refs = EMPTY_REFS,
   sourceUrl,
+  pageHeading = false,
   m,
 }: {
   source: Source;
@@ -37,6 +38,9 @@ export default function SourceAboutCard({
    * page): the card links back to every recipe of the book, channel or
    * podcast it describes. Omitted on the source page itself. */
   sourceUrl?: Route<`/source/${string}/${string}`>;
+  /** The card sits on the source's own page, so its title is that page's one
+   * <h1> — on a recipe page the AppBar carries the heading instead. */
+  pageHeading?: boolean;
   m?: CardMargin;
 }) {
   return match(source)
@@ -55,6 +59,7 @@ export default function SourceAboutCard({
           chapterName={chapterName}
           pages={pages}
           sourceUrl={sourceUrl}
+          pageHeading={pageHeading}
           m={m}
         />
       );
@@ -62,7 +67,13 @@ export default function SourceAboutCard({
     .with({ type: 'youtube-channel' }, (source) => {
       const ref = refs.find((ref): ref is YoutubeRef => ref.type === 'youtube');
       return (
-        <YoutubeAboutCard source={source} videoRef={ref} sourceUrl={sourceUrl} m={m} />
+        <YoutubeAboutCard
+          source={source}
+          videoRef={ref}
+          sourceUrl={sourceUrl}
+          pageHeading={pageHeading}
+          m={m}
+        />
       );
     })
     .with({ type: 'podcast' }, (source) => {
@@ -73,6 +84,7 @@ export default function SourceAboutCard({
           sourceUrl={sourceUrl}
           episodeTitle={ref?.episodeTitle}
           episodeLink={ref?.episodeLink}
+          pageHeading={pageHeading}
           m={m}
         />
       );

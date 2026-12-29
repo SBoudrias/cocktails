@@ -4,9 +4,14 @@ import { getRecipesFromSource } from '@cocktails/data/recipes';
 import { getSource } from '@cocktails/data/sources';
 import { notFound, unstable_rethrow } from 'next/navigation';
 import SourceAboutCard from '#/components/card/SourceAboutCard';
+import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { toRecipeListItems } from '#/modules/recipeListItem';
 import { sourceDescription, sourceTitle } from '#/modules/seoMetadata';
+import {
+  getSourceBreadcrumbJsonLd,
+  getSourceJsonLd,
+} from '#/modules/structuredData/source';
 import BookSourceList from './BookSourceList';
 
 type Params = { type: Source['type']; name: string };
@@ -37,11 +42,19 @@ export default async function SourcePage({ params }: { params: Promise<Params> }
   const source = await getSource(type, name);
   const recipes = toRecipeListItems(await getRecipesFromSource(source));
 
-  return source.type === 'book' ? (
-    <BookSourceList source={source} recipes={recipes} />
-  ) : (
-    <SearchableRecipePage recipes={recipes} listHeader="All Recipes">
-      <SourceAboutCard source={source} m={2} />
-    </SearchableRecipePage>
+  return (
+    <>
+      <JsonLd data={getSourceJsonLd(source)} />
+      <JsonLd data={getSourceBreadcrumbJsonLd(source)} />
+      {source.type === 'book' ? (
+        <BookSourceList source={source} recipes={recipes} />
+      ) : (
+        <SearchableRecipePage recipes={recipes} listHeader="All Recipes">
+          {/* The about card's title is the page's heading: these pages set no
+              title of their own above the list. */}
+          <SourceAboutCard source={source} pageHeading m={2} />
+        </SearchableRecipePage>
+      )}
+    </>
   );
 }

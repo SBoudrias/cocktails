@@ -8,6 +8,7 @@ import {
   CardActions,
   CardContent,
   CardHeader,
+  CardHeading,
   CardSubheader,
   CardTitle,
 } from '#/components/ui/card';
@@ -18,6 +19,7 @@ export default function PodcastAboutCard({
   episodeTitle,
   episodeLink,
   sourceUrl,
+  pageHeading = false,
   m,
 }: {
   source: PodcastType;
@@ -25,15 +27,19 @@ export default function PodcastAboutCard({
   episodeLink?: string;
   /** The podcast's own page — set where the card is not on it (a recipe page). */
   sourceUrl?: Route<`/source/${string}/${string}`>;
+  /** The card sits on the podcast's own page: its title is that page's one <h1>. */
+  pageHeading?: boolean;
   m?: CardMargin;
 }) {
+  const Title = pageHeading ? CardHeading : CardTitle;
+
   return (
     <Card m={m}>
       <CardHeader>
-        <CardTitle>
+        <Title>
           <PodcastIcon aria-hidden="true" />
           {source.name}
-        </CardTitle>
+        </Title>
         {episodeTitle && <CardSubheader>Episode: {episodeTitle}</CardSubheader>}
       </CardHeader>
       <CardContent>
