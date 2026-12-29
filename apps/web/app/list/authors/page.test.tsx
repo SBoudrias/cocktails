@@ -54,17 +54,19 @@ describe('AuthorListPage', () => {
       url: `https://indexoti.ca${getAuthorListUrl()}`,
     });
 
-    const itemList = page['mainEntity'] as Record<string, unknown>;
-    const items = itemList['itemListElement'] as Record<string, unknown>[];
-    // The rows the list shows: the authors of the loaded recipes, A→Z.
-    expect(items.map((item) => item['name'])).toEqual([KNOWN_AUTHOR]);
-    expect(items[0]).toEqual({
-      '@type': 'ListItem',
-      position: 1,
-      name: KNOWN_AUTHOR,
-      url: `https://indexoti.ca${getAuthorRecipesUrl(KNOWN_AUTHOR)}`,
+    // The rows the list shows: the authors of the loaded recipes.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 1,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: KNOWN_AUTHOR,
+          url: `https://indexoti.ca${getAuthorRecipesUrl(KNOWN_AUTHOR)}`,
+        },
+      ],
     });
-    expect(itemList['numberOfItems']).toBe(items.length);
 
     expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
       {

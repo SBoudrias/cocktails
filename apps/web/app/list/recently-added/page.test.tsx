@@ -79,30 +79,31 @@ describe('RecentlyAddedPage', () => {
       url: `https://indexoti.ca${getRecentlyAddedUrl()}`,
     });
 
-    const itemList = page['mainEntity'] as Record<string, unknown>;
-    const items = itemList['itemListElement'] as Record<string, unknown>[];
     // Newest day first, the rows of a day in the order the data gives them.
-    expect(items).toEqual([
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Daiquiri',
-        url: `https://indexoti.ca${getRecipeUrl(daiquiri)}`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 2,
-        name: 'Mojito',
-        url: `https://indexoti.ca${getRecipeUrl(mojito)}`,
-      },
-      {
-        '@type': 'ListItem',
-        position: 3,
-        name: 'Negroni',
-        url: `https://indexoti.ca${getRecipeUrl(negroni)}`,
-      },
-    ]);
-    expect(itemList['numberOfItems']).toBe(3);
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 3,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Daiquiri',
+          url: `https://indexoti.ca${getRecipeUrl(daiquiri)}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Mojito',
+          url: `https://indexoti.ca${getRecipeUrl(mojito)}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: 'Negroni',
+          url: `https://indexoti.ca${getRecipeUrl(negroni)}`,
+        },
+      ],
+    });
 
     expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
       {

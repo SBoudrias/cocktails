@@ -75,18 +75,19 @@ describe('StyleListPage', () => {
       url: `https://indexoti.ca${getStyleListUrl()}`,
     });
 
-    const itemList = page['mainEntity'] as Record<string, unknown>;
-    const items = itemList['itemListElement'] as Record<string, unknown>[];
     // Julep carries no recipe, so no page of its own: it has no row either.
-    expect(items).toEqual([
-      {
-        '@type': 'ListItem',
-        position: 1,
-        name: 'Tiki',
-        url: `https://indexoti.ca${getStyleRecipesUrl({ slug: 'tiki' })}`,
-      },
-    ]);
-    expect(itemList['numberOfItems']).toBe(items.length);
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 1,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Tiki',
+          url: `https://indexoti.ca${getStyleRecipesUrl({ slug: 'tiki' })}`,
+        },
+      ],
+    });
 
     expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
       {

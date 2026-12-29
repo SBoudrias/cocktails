@@ -20,8 +20,8 @@ type ListCrumb = { name: string; path: string };
  * A list page as a schema.org CollectionPage: the page itself, and the items
  * it lists as its `mainEntity` ItemList (name, absolute url and position, in
  * the order the page renders them — the caller passes the rows as the list
- * lays them out). `breadcrumb` points at the BreadcrumbList of
- * `getListBreadcrumbJsonLd`, and `isPartOf` at the home page's WebSite node.
+ * lays them out). A list with no rows carries no ItemList rather than an
+ * empty one.
  */
 export function getCollectionPageJsonLd({
   name,
@@ -34,28 +34,36 @@ export function getCollectionPageJsonLd({
   path: string;
   items: readonly ListEntry[];
 }) {
-  const url = getAbsoluteUrl(path);
   const listed = items.slice(0, ITEM_LIST_ITEMS);
 
   return {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
-    '@id': `${url}#page`,
     name,
     description,
-    url,
-    isPartOf: { '@id': getAbsoluteUrl('/#website') },
-    breadcrumb: { '@id': `${url}#breadcrumb` },
-    mainEntity: {
-      '@type': 'ItemList',
-      numberOfItems: listed.length,
-      itemListElement: listed.map((item, index) => ({
-        '@type': 'ListItem',
-        position: index + 1,
-        name: item.name,
-        url: getAbsoluteUrl(item.href),
-      })),
+    url: getAbsoluteUrl(path),
+    // The home page's WebSite node: the same @id, so a consumer merges the
+    // copies; the name and url let a page read on its own.
+    isPartOf: {
+      '@type': 'WebSite',
+      '@id': getAbsoluteUrl('/#website'),
+      name: SITE_NAME,
+      url: getAbsoluteUrl('/'),
     },
+    ...(listed.length === 0
+      ? {}
+      : {
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: listed.length,
+            itemListElement: listed.map((item, index) => ({
+              '@type': 'ListItem',
+              position: index + 1,
+              name: item.name,
+              url: getAbsoluteUrl(item.href),
+            })),
+          },
+        }),
   };
 }
 
@@ -71,7 +79,6 @@ export function getListBreadcrumbJsonLd(
   return {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
-    '@id': `${getAbsoluteUrl(page.path)}#breadcrumb`,
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: SITE_NAME, item: getAbsoluteUrl('/') },
       ...[...parents, page].map((crumb, index) => ({

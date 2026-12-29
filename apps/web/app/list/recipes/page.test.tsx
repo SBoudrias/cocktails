@@ -24,13 +24,13 @@ vi.mock('@cocktails/data/recipes', async () => {
   };
 });
 
-const testRecipes: Recipe[] = [
-  mockRecipe('Mojito'),
-  mockRecipe('Margarita'),
-  mockRecipe('Mai Tai'),
-  mockRecipe('Daiquiri'),
-  mockRecipe('The Last Word'),
-];
+const mojito = mockRecipe('Mojito');
+const margarita = mockRecipe('Margarita');
+const maiTai = mockRecipe('Mai Tai');
+const daiquiri = mockRecipe('Daiquiri');
+const theLastWord = mockRecipe('The Last Word');
+
+const testRecipes: Recipe[] = [mojito, margarita, maiTai, daiquiri, theLastWord];
 
 beforeEach(() => {
   vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
@@ -367,25 +367,19 @@ describe('RecipesPage', () => {
       url: `https://indexoti.ca${getRecipeListUrl()}`,
     });
 
-    const itemList = page['mainEntity'] as Record<string, unknown>;
-    const items = itemList['itemListElement'] as Record<string, unknown>[];
     // The list's own order: letter groups A→Z, articles skipped, the same
     // rows the static HTML carries.
-    expect(items.map((item) => item['name'])).toEqual([
-      'Daiquiri',
-      'The Last Word',
-      'Mai Tai',
-      'Margarita',
-      'Mojito',
-    ]);
-    const mojito = testRecipes.find((recipe) => recipe.name === 'Mojito');
-    expect(items[4]).toEqual({
-      '@type': 'ListItem',
-      position: 5,
-      name: 'Mojito',
-      url: `https://indexoti.ca${getRecipeUrl(mojito!)}`,
+    const order = [daiquiri, theLastWord, maiTai, margarita, mojito];
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: order.length,
+      itemListElement: order.map((recipe, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: recipe.name,
+        url: `https://indexoti.ca${getRecipeUrl(recipe)}`,
+      })),
     });
-    expect(itemList['numberOfItems']).toBe(items.length);
 
     expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
       {

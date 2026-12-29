@@ -48,7 +48,8 @@ const mockRecipe = (name: string): Recipe => ({
 
 const tikiStyle = { slug: 'tiki', name: 'Tiki', description: 'Tropical drinks.' };
 const zombie = mockRecipe('Zombie');
-const testRecipes: Recipe[] = [zombie, mockRecipe('Fog Cutter')];
+const fogCutter = mockRecipe('Fog Cutter');
+const testRecipes: Recipe[] = [zombie, fogCutter];
 
 /** The catalog as the page reads it: testRecipes keyed for the tiki style. */
 const testCatalog = buildCatalog([
@@ -104,16 +105,24 @@ describe('StyleRecipesPage', () => {
       url: 'https://indexoti.ca/list/style/tiki',
     });
 
-    const itemList = page['mainEntity'] as Record<string, unknown>;
-    const items = itemList['itemListElement'] as Record<string, unknown>[];
-    expect(items.map((item) => item['name'])).toEqual(['Zombie', 'Fog Cutter']);
-    expect(items[0]).toEqual({
-      '@type': 'ListItem',
-      position: 1,
-      name: 'Zombie',
-      url: `https://indexoti.ca${getRecipeUrl(zombie)}`,
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: testRecipes.length,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Zombie',
+          url: `https://indexoti.ca${getRecipeUrl(zombie)}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Fog Cutter',
+          url: `https://indexoti.ca${getRecipeUrl(fogCutter)}`,
+        },
+      ],
     });
-    expect(itemList['numberOfItems']).toBe(testRecipes.length);
 
     expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
       {

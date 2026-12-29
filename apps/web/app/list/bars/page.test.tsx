@@ -56,17 +56,19 @@ describe('BarListPage', () => {
       url: `https://indexoti.ca${getBarListUrl()}`,
     });
 
-    const itemList = page['mainEntity'] as Record<string, unknown>;
-    const items = itemList['itemListElement'] as Record<string, unknown>[];
     // The bars the loaded recipes credit, in the list's own A→Z order.
-    expect(items).toHaveLength(1);
-    expect(items[0]).toEqual({
-      '@type': 'ListItem',
-      position: 1,
-      name: TEST_BAR.name,
-      url: `https://indexoti.ca${getBarRecipesUrl(TEST_BAR)}`,
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 1,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: TEST_BAR.name,
+          url: `https://indexoti.ca${getBarRecipesUrl(TEST_BAR)}`,
+        },
+      ],
     });
-    expect(itemList['numberOfItems']).toBe(items.length);
 
     expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
       {

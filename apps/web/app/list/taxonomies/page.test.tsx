@@ -146,22 +146,29 @@ describe('TaxonomyListPage', () => {
       url: `https://indexoti.ca${getTaxonomyListUrl()}`,
     });
 
-    const itemList = page['mainEntity'] as Record<string, unknown>;
-    const items = itemList['itemListElement'] as Record<string, unknown>[];
-    // Sorted by name; the Agave taxonomy covers two spirits but is listed once.
-    expect(items.map((item) => item['name'])).toEqual([
-      'Test Agave',
-      'Test Minimalist Tiki',
-      "Test Smuggler's Cove",
-      'Test Unused Taxonomy',
-    ]);
-    expect(items[0]).toEqual({
-      '@type': 'ListItem',
-      position: 1,
-      name: 'Test Agave',
-      url: `https://indexoti.ca${getTaxonomyUrl(agave)}`,
+    // Sorted by name, each taxonomy named once: Agave covers two spirits
+    // (two rows on the page) but is one list entry.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: testTaxonomies.length,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: agave.name,
+          url: `https://indexoti.ca${getTaxonomyUrl(agave)}`,
+        },
+        ...testTaxonomies
+          .filter((taxonomy) => taxonomy !== agave)
+          .toSorted((a, b) => a.name.localeCompare(b.name))
+          .map((taxonomy, index) => ({
+            '@type': 'ListItem',
+            position: index + 2,
+            name: taxonomy.name,
+            url: `https://indexoti.ca${getTaxonomyUrl(taxonomy)}`,
+          })),
+      ],
     });
-    expect(itemList['numberOfItems']).toBe(testTaxonomies.length);
 
     expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
       {
