@@ -6,7 +6,6 @@ import type {
   Recipe,
   RootIngredient,
   Source,
-  Taxonomy,
 } from '@cocktails/data';
 import type { RecipeStyle } from '@cocktails/data/styles';
 
@@ -187,10 +186,6 @@ export function barTitle(bar: Bar): string {
 
 export function sourceTitle(source: Source): string {
   return pageTitle(source.name, upperFirst(sourceKind(source.type)));
-}
-
-export function taxonomyTitle(taxonomy: Taxonomy): string {
-  return pageTitle(taxonomy.name, 'Taxonomy');
 }
 
 export function styleTitle(style: RecipeStyle): string {
@@ -414,14 +409,6 @@ export function barDescription(bar: Bar, recipes: Recipe[]): string {
 export function sourceDescription(source: Source): string {
   return clip(
     `${source.name} — ${count(source.recipeAmount, 'cocktail recipe')} indexed from this ${sourceKind(source.type)}. ${sentence(source.description)}`,
-  );
-}
-
-export function taxonomyDescription(taxonomy: Taxonomy): string {
-  if (taxonomy.description) return clip(sentence(taxonomy.description));
-
-  return clip(
-    `${taxonomy.name} — a classification of ${count(taxonomy.nodes.length, 'category', 'categories')} in the catalog.`,
   );
 }
 

@@ -79,42 +79,43 @@ export function parseGitLog(output: string): Map<string, string> {
 const withoutJson = (name: string) => name.replace(/\.json$/u, '');
 
 /** The sitemap path of a page generated from one data file. */
-function dataUrls(file: string, taxonomyNodeSlugs: Map<string, string[]>): string[] {
+function dataUrls(file: string, taxonomyCategoryUrls: Map<string, string[]>): string[] {
   if (!file.startsWith(`${DATA_ROOT}/`)) return [];
 
   const [bucket = '', ...rest] = file.slice(DATA_ROOT.length + 1).split('/');
   const [first = '', second = ''] = rest;
   const leaf = withoutJson(rest.at(-1) ?? '');
 
-  return match(bucket)
-    .with('recipes', () => {
-      if (leaf === '_source') return [`/source/${first}/${second}`];
-      // The source page lists its recipes, so a recipe's change is its page's
-      // change too.
-      return [`/recipes/${first}/${second}/${leaf}`, `/source/${first}/${second}`];
-    })
-    .with('ingredients', () => [`/ingredient/${first}/${leaf}`])
-    .with('categories', () => [`/category/${leaf}`])
-    .with('taxonomies', () => [
-      `/taxonomy/${leaf}`,
-      // A taxonomy node is a category page whose definition lives in the
-      // taxonomy file (getCategory falls back to the taxonomy nodes).
-      ...(taxonomyNodeSlugs.get(leaf) ?? []).map((nodeSlug) => `/category/${nodeSlug}`),
-    ])
-    .with('authors', () => [`/list/authors/${leaf}`])
-    .with('bars', () => [`/list/bars/${leaf}`])
-    .otherwise(() => []);
+  return (
+    match(bucket)
+      .with('recipes', () => {
+        if (leaf === '_source') return [`/source/${first}/${second}`];
+        // The source page lists its recipes, so a recipe's change is its page's
+        // change too.
+        return [`/recipes/${first}/${second}/${leaf}`, `/source/${first}/${second}`];
+      })
+      .with('ingredients', () => [`/ingredient/${first}/${leaf}`])
+      .with('categories', () => [`/category/${leaf}`])
+      // A taxonomy has no page of its own: its cover categories' pages draw its
+      // tree, so a change to the classification moves those pages. Its nodes are
+      // category pages whose definition lives in the taxonomy file (getCategory
+      // falls back to the taxonomy nodes).
+      .with('taxonomies', () => taxonomyCategoryUrls.get(leaf) ?? [])
+      .with('authors', () => [`/list/authors/${leaf}`])
+      .with('bars', () => [`/list/bars/${leaf}`])
+      .otherwise(() => [])
+  );
 }
 
 /**
  * The per-URL `lastmod` lookup. `fileDates` is the parsed git log and
- * `taxonomyNodeSlugs` maps each taxonomy file's slug to the category slugs of
- * its nodes; a URL with no data file behind it takes the newest date in the
- * log.
+ * `taxonomyCategoryUrls` maps each taxonomy file's slug to the category pages
+ * its file generates — its covers' and its nodes'; a URL with no data file
+ * behind it takes the newest date in the log.
  */
 export function buildSitemapLastmod(
   fileDates: Map<string, string>,
-  taxonomyNodeSlugs: Map<string, string[]> = new Map(),
+  taxonomyCategoryUrls: Map<string, string[]> = new Map(),
 ): (sitemapPath: string) => string | undefined {
   const byPath = new Map<string, string>();
   let newestDate: string | undefined;
@@ -122,7 +123,7 @@ export function buildSitemapLastmod(
   for (const [file, date] of fileDates) {
     newestDate = latest(newestDate, date);
 
-    for (const url of dataUrls(file, taxonomyNodeSlugs)) {
+    for (const url of dataUrls(file, taxonomyCategoryUrls)) {
       const known = byPath.get(url);
       // Page dates accumulate: a source page takes the newest of its recipes.
       if (latest(known, date) !== known) byPath.set(url, date);
@@ -141,10 +142,18 @@ function nodeNames(taxonomy: unknown): string[] {
     .otherwise(() => []);
 }
 
-/** Every taxonomy file's slug mapped to the category slugs of its nodes. */
-function readTaxonomyNodeSlugs(repoRoot: string): Map<string, string[]> {
+/** The covers a taxonomy file declares, or none for a file that has none. */
+function coverNames(taxonomy: unknown): string[] {
+  return match(taxonomy)
+    .with({ covers: P.array(P.string) }, ({ covers }) => covers)
+    .otherwise(() => []);
+}
+
+/** Every taxonomy file's slug mapped to the category pages its file draws:
+ * its covers' pages and its own node pages. */
+function readTaxonomyCategoryUrls(repoRoot: string): Map<string, string[]> {
   const taxonomyRoot = path.join(repoRoot, DATA_ROOT, 'taxonomies');
-  const nodes = new Map<string, string[]>();
+  const pages = new Map<string, string[]>();
 
   for (const file of readdirSync(taxonomyRoot)) {
     if (!file.endsWith('.json')) continue;
@@ -152,13 +161,15 @@ function readTaxonomyNodeSlugs(repoRoot: string): Map<string, string[]> {
     const parsed: unknown = JSON.parse(
       readFileSync(path.join(taxonomyRoot, file), 'utf8'),
     );
-    nodes.set(
+    pages.set(
       withoutJson(file),
-      nodeNames(parsed).map((name) => slugify(name)),
+      [...coverNames(parsed), ...nodeNames(parsed)].map(
+        (name) => `/category/${slugify(name)}`,
+      ),
     );
   }
 
-  return nodes;
+  return pages;
 }
 
 /**
@@ -187,12 +198,12 @@ export function loadSitemapLastmod(
 
   // A checkout with no corpus is not the site's repo (or a build that has no
   // data to date): no lastmod rather than a throw inside the sitemap build.
-  let taxonomyNodeSlugs: Map<string, string[]>;
+  let taxonomyCategoryUrls: Map<string, string[]>;
   try {
-    taxonomyNodeSlugs = readTaxonomyNodeSlugs(repoRoot);
+    taxonomyCategoryUrls = readTaxonomyCategoryUrls(repoRoot);
   } catch {
     return undefined;
   }
 
-  return buildSitemapLastmod(fileDates, taxonomyNodeSlugs);
+  return buildSitemapLastmod(fileDates, taxonomyCategoryUrls);
 }

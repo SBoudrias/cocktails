@@ -1,3 +1,4 @@
+import { getCoveredCategories } from '@cocktails/data/categories';
 import { getIngredientsForTaxonomy } from '@cocktails/data/ingredients';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
@@ -8,7 +9,7 @@ import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
 } from '#/modules/structuredData/list';
-import { getTaxonomyListUrl, getTaxonomyUrl } from '#/modules/url';
+import { getCategoryUrl, getTaxonomyListUrl } from '#/modules/url';
 
 const DESCRIPTION =
   "Browse the catalog's taxonomies: each one's categories and the bottles they classify.";
@@ -28,13 +29,14 @@ export default async function TaxonomyListPage() {
       taxonomy,
       // Every bottle the taxonomy's nodes classify, each counted once.
       bottleCount: (await getIngredientsForTaxonomy(taxonomy)).length,
+      covers: await getCoveredCategories(taxonomy),
     })),
   );
   const rows = taxonomies
     // A taxonomy covering several spirits (Agave: Tequila and Mezcal) rows
     // under each of them.
-    .flatMap(({ taxonomy, bottleCount }) =>
-      (taxonomy.covers ?? []).map((cover) => ({ cover, taxonomy, bottleCount })),
+    .flatMap(({ taxonomy, bottleCount, covers }) =>
+      covers.map((cover) => ({ cover, taxonomy, bottleCount })),
     );
 
   return (
@@ -46,12 +48,15 @@ export default async function TaxonomyListPage() {
           path: getTaxonomyListUrl(),
           // The taxonomies themselves, each named once in the order the list
           // sorts them (by name) — a taxonomy covering several spirits has a
-          // row under each, but it is one list entry.
+          // row under each, but it is one list entry, pointing at the first
+          // cover page, where its tree is drawn.
           items: taxonomies
-            .map(({ taxonomy }) => ({
-              name: taxonomy.name,
-              href: getTaxonomyUrl(taxonomy),
-            }))
+            .flatMap(({ taxonomy, covers }) => {
+              const [cover] = covers;
+              return cover === undefined
+                ? []
+                : [{ name: taxonomy.name, href: getCategoryUrl(cover) }];
+            })
             .toSorted((a, b) => a.name.localeCompare(b.name)),
         })}
       />
@@ -66,14 +71,14 @@ export default async function TaxonomyListPage() {
         <LinkList
           items={rows}
           config={{
-            groupBy: ({ cover }) => cover,
+            groupBy: ({ cover }) => cover.name,
             sortItemBy: (a, b) => a.taxonomy.name.localeCompare(b.taxonomy.name),
             sortHeaderBy: (a, b) => a.localeCompare(b),
           }}
           renderItem={({ cover, taxonomy, bottleCount }) => (
             <LinkListItem
-              key={`${cover}/${taxonomy.slug}`}
-              href={getTaxonomyUrl(taxonomy)}
+              key={`${cover.slug}/${taxonomy.slug}`}
+              href={getCategoryUrl(cover)}
               primary={taxonomy.name}
               secondary={
                 <>

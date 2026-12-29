@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Orange liqueur",
-  "description": "The orange peel liqueurs, classed by what carries the peel and how sweet it is: the neutral-spirit triple sec, the curaçao of laraha peel (orange-hued and dry, or dyed blue), and the rum-based West Indian shrubb. No appellation governs the family, so the classes are the trade's own; the styles share a flavor but not a base or a job in a drink, and the bottles that name no narrower style — Grand Marnier, Mandarine Napoléon, blood orange and tangerine liqueurs — stay on the Orange liqueur cover.",
+  "description": "No appellation governs the family, so the classes are the trade's own: what carries the peel and how sweet it is give the triple sec, the curaçao and the rum-based West Indian shrubb.",
   "covers": ["Orange liqueur"],
   "nodes": [
     {

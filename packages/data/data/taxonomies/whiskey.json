@@ -1,7 +1,7 @@
 {
   "$schema": "../../schemas/taxonomy.schema.json",
   "name": "Whiskey",
-  "description": "Whiskey styles by grain, aging and place of production. The definitions draw on 27 CFR § 5.143, the Scotch Whisky Regulations 2009, EU Regulation 2019/787, Japan’s 2021 industry standard and Anders Erickson’s whiskey guides.",
+  "description": "The definitions draw on 27 CFR § 5.143, the Scotch Whisky Regulations 2009, EU Regulation 2019/787, Japan’s 2021 industry standard and Anders Erickson’s whiskey guides.",
   "refs": [
     {
       "type": "youtube",

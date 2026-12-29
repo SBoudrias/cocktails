@@ -15,7 +15,6 @@ import {
 } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
 import { getRecipeStyles, getRecipesByStyle } from '@cocktails/data/styles';
-import { getTaxonomies } from '@cocktails/data/taxonomies';
 import { describe, expect, it } from 'vitest';
 import { bottle, category } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
@@ -38,8 +37,6 @@ import {
   sourceTitle,
   styleDescription,
   styleTitle,
-  taxonomyDescription,
-  taxonomyTitle,
   TITLE_TEMPLATE,
 } from './seoMetadata';
 
@@ -359,34 +356,6 @@ describe('the remaining page builders', () => {
     );
   });
 
-  it('titles the taxonomy page and keeps its description', () => {
-    const taxonomy = {
-      name: 'Minimalist Tiki',
-      slug: 'minimalist-tiki',
-      description: 'Matt Pietrek’s rum classes for tiki drinks.',
-      refs: [],
-      nodes: [],
-    };
-
-    expect(taxonomyTitle(taxonomy)).toBe('Minimalist Tiki · Taxonomy');
-    expect(taxonomyDescription(taxonomy)).toBe(
-      'Matt Pietrek’s rum classes for tiki drinks.',
-    );
-  });
-
-  it('counts a taxonomy’s categories when it carries no description', () => {
-    const taxonomy = {
-      name: 'Smuggler’s Cove',
-      slug: 'smugglers-cove',
-      refs: [],
-      nodes: [],
-    };
-
-    expect(taxonomyDescription(taxonomy)).toBe(
-      'Smuggler’s Cove — a classification of 0 categories in the catalog.',
-    );
-  });
-
   it('gives each style its description and its recipe count', () => {
     const style = {
       slug: 'tiki',
@@ -431,7 +400,6 @@ const categories = await getAllCategories();
 const authors = await getAllAuthors();
 const bars = await getAllBars();
 const sources = await getAllSources();
-const taxonomies = await getTaxonomies();
 const styles = getRecipeStyles();
 
 const ingredientDescriptions = await Promise.all(
@@ -482,7 +450,6 @@ const titles = [
   ...authors.map((author) => authorTitle(author)),
   ...bars.map((bar) => barTitle(bar)),
   ...sources.map((source) => sourceTitle(source)),
-  ...taxonomies.map((taxonomy) => taxonomyTitle(taxonomy)),
   ...styles.map((style) => styleTitle(style)),
 ].map(withBrand);
 
@@ -493,7 +460,6 @@ const descriptions = [
   ...authorDescriptions,
   ...barDescriptions,
   ...sources.map((source) => sourceDescription(source)),
-  ...taxonomies.map((taxonomy) => taxonomyDescription(taxonomy)),
   ...styleDescriptions,
 ];
 
@@ -543,7 +509,6 @@ describe('the corpus', () => {
       ['authors', authorDescriptions],
       ['bars', barDescriptions],
       ['sources', sources.map((source) => sourceDescription(source))],
-      ['taxonomies', taxonomies.map((taxonomy) => taxonomyDescription(taxonomy))],
       ['styles', styleDescriptions],
     ];
 

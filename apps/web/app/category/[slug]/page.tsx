@@ -19,6 +19,8 @@ import { CategoryBottlesDrawerProvider } from '#/components/CategoryBottlesDrawe
 import CategoryHierarchy from '#/components/CategoryHierarchy';
 import { getCategoryHierarchy } from '#/components/CategoryHierarchy/load';
 import CategoryMembers from '#/components/CategoryMembers';
+import CategoryTaxonomyGuides from '#/components/CategoryTaxonomyGuides';
+import { getCategoryTaxonomyGuides } from '#/components/CategoryTaxonomyGuides/load';
 import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
@@ -71,13 +73,14 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   const { slug } = await params;
 
   const category = await getCategory(slug);
-  const [members, relatedRecipes, recipeCounts, taxonomy, childCategories] =
+  const [members, relatedRecipes, recipeCounts, taxonomy, childCategories, guides] =
     await Promise.all([
       getIngredientsForCategory(category),
       getRecipeByCategory(category),
       getIngredientRecipeCounts(),
       getCategoryTaxonomy(category),
       getChildCategories(category),
+      getCategoryTaxonomyGuides(category),
     ]);
 
   const videos = uniqBy(
@@ -93,7 +96,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
 
   return (
     <>
-      <JsonLd data={getCategoryJsonLd(category, members)} />
+      <JsonLd data={getCategoryJsonLd(category, members, guides)} />
       <JsonLd data={getCategoryBreadcrumbJsonLd(category)} />
       <SearchableRecipePage
         title={category.name}
@@ -106,7 +109,8 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         footer={<FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} m={1} />}
       >
         {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
-        {category.description && (
+        {/* A cover's description leads its guide card instead. */}
+        {guides.length === 0 && category.description && (
           <Card m={1}>
             <CardContent>
               <p>{category.description}</p>
@@ -115,6 +119,12 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         )}
         <CategoryBottlesDrawerProvider>
           {hierarchy && <CategoryHierarchy data={hierarchy} />}
+          <CategoryTaxonomyGuides
+            category={category}
+            bottleCount={members.length}
+            guides={guides}
+            playedVideoIds={new Set(videos.map(({ videoId }) => videoId))}
+          />
           <CategoryMembers
             category={category}
             members={members}
