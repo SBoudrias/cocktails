@@ -379,7 +379,8 @@ async function loadApprovedOverlaps(): Promise<void> {
   try {
     ctx.approvedOverlaps = JSON.parse(await fs.readFile(APPROVED_OVERLAPS_PATH, 'utf8'));
   } catch (error) {
-    report.fail(`Could not read approved overlaps registry: ${(error as Error).message}`);
+    const message = error instanceof Error ? error.message : String(error);
+    report.fail(`Could not read approved overlaps registry: ${message}`);
   }
 }
 
