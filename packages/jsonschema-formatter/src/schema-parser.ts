@@ -20,16 +20,14 @@ export interface SchemaInfo {
 /** A schema file's ref resolver: ref string -> the schema it names. */
 type ResolveRef = (ref: string) => JSONSchema7 | undefined;
 
-/**
- * The SchemaInfo a parse is filling in, plus the resolver used to follow
- * in-document refs. Threaded through the property walk instead of passing
- * each map as its own positional argument.
- */
-interface ParseContext {
+/** What one property map contributes to a schema's `refs` and `arrayItems`. */
+type ProcessedProperties = {
   refs: Map<string, string>;
   arrayItems: Map<string, SchemaInfo>;
-  resolveRef?: ResolveRef;
-}
+};
+
+/** Where one array property's item ordering comes from. */
+type ArrayItemSource = { info: SchemaInfo } | { ref: string } | undefined;
 
 export function isSchema(def: unknown): def is JSONSchema7 {
   return typeof def === 'object' && def !== null && !Array.isArray(def);
@@ -137,70 +135,71 @@ function firstVariantRef(union: JSONSchema7Definition[] | undefined): string | u
 }
 
 /**
- * Record where an array property's item ordering comes from: `key` gets an
- * item SchemaInfo, or `key[]` the ref of another schema file to resolve when
- * that property is formatted.
+ * Where an array property's item ordering comes from: an item SchemaInfo, or
+ * the ref of another schema file to resolve when that property is formatted.
  */
-function processArrayItems(
-  key: string,
+function arrayItemSource(
   items: JSONSchema7Definition | JSONSchema7Definition[],
-  context: ParseContext,
-): void {
-  if (!isSchema(items)) return;
+  resolveRef?: ResolveRef,
+): ArrayItemSource {
+  if (!isSchema(items)) return undefined;
 
   const unionVariants = (items.anyOf ?? items.oneOf)?.filter(isSchema);
   if (unionVariants) {
     const discriminator = findDiscriminator(unionVariants);
-    context.arrayItems.set(
-      key,
-      discriminator
-        ? discriminatedUnionInfo(items, unionVariants, discriminator, context.resolveRef)
-        : parseSchema(items, context.resolveRef),
-    );
-    return;
+    return {
+      info: discriminator
+        ? discriminatedUnionInfo(items, unionVariants, discriminator, resolveRef)
+        : parseSchema(items, resolveRef),
+    };
   }
 
   if (items.$ref) {
     // Items pointing at a definition of the same schema (`#/$defs/ref`)
     // parse like an inline item schema; a ref to another schema file
     // is stored whole and resolved by name when formatting.
-    const inDocument = items.$ref.startsWith('#')
-      ? context.resolveRef?.(items.$ref)
-      : undefined;
-    if (inDocument) {
-      context.arrayItems.set(key, parseSchema(inDocument, context.resolveRef));
-    } else {
-      context.refs.set(`${key}[]`, items.$ref);
-    }
-    return;
+    const inDocument = items.$ref.startsWith('#') ? resolveRef?.(items.$ref) : undefined;
+    return inDocument
+      ? { info: parseSchema(inDocument, resolveRef) }
+      : { ref: items.$ref };
   }
 
-  context.arrayItems.set(key, parseSchema(items, context.resolveRef));
+  return { info: parseSchema(items, resolveRef) };
 }
 
+/** The refs and array items one property map contributes, in key order. */
 function processProperties(
   properties: Record<string, JSONSchema7Definition>,
-  context: ParseContext,
-): void {
+  resolveRef?: ResolveRef,
+): ProcessedProperties {
+  const refs = new Map<string, string>();
+  const arrayItems = new Map<string, SchemaInfo>();
+
   for (const [key, propDef] of Object.entries(properties)) {
     if (!isSchema(propDef)) continue;
 
     // Handle $ref - store the full ref string
     if (propDef.$ref) {
-      context.refs.set(key, propDef.$ref);
+      refs.set(key, propDef.$ref);
     }
 
     // Handle array items
     if (propDef.type === 'array' && propDef.items) {
-      processArrayItems(key, propDef.items, context);
+      const source = arrayItemSource(propDef.items, resolveRef);
+      if (source !== undefined) {
+        if ('info' in source) arrayItems.set(key, source.info);
+        else refs.set(`${key}[]`, source.ref);
+      }
     }
 
     // Handle oneOf/anyOf in property (like technique can be single or array)
     const propRef = firstVariantRef(propDef.oneOf ?? propDef.anyOf);
     if (propRef) {
-      context.refs.set(key, propRef);
+      refs.set(key, propRef);
     }
   }
+
+  return { refs, arrayItems };
 }
 
 /**
@@ -218,22 +217,28 @@ export function parseSchema(schema: JSONSchema7, resolveRef?: ResolveRef): Schem
     }
   }
 
-  const context: ParseContext = { refs: new Map(), arrayItems: new Map(), resolveRef };
+  const refs = new Map<string, string>();
+  const arrayItems = new Map<string, SchemaInfo>();
+  // Collect what each property map contributes, in encounter order.
+  const merge = (processed: ProcessedProperties): void => {
+    for (const [key, value] of processed.refs) refs.set(key, value);
+    for (const [key, value] of processed.arrayItems) arrayItems.set(key, value);
+  };
 
   if (schema.properties) {
-    processProperties(schema.properties, context);
+    merge(processProperties(schema.properties, resolveRef));
   } else {
     // Non-discriminated union - merge refs and arrayItems from all variants
     for (const variant of unionVariants ?? []) {
       if (variant.properties) {
-        processProperties(variant.properties, context);
+        merge(processProperties(variant.properties, resolveRef));
       }
     }
   }
 
   return {
     keys: extractKeysFromSchema(schema),
-    refs: context.refs,
-    arrayItems: context.arrayItems,
+    arrayItems,
+    refs,
   };
 }

@@ -249,6 +249,8 @@ __metadata:
 "@cocktails/oxlint-plugin@workspace:packages/oxlint-plugin":
   version: 0.0.0-use.local
   resolution: "@cocktails/oxlint-plugin@workspace:packages/oxlint-plugin"
+  dependencies:
+    ts-pattern: "npm:^5.9.2"
   languageName: unknown
   linkType: soft
 

@@ -409,34 +409,45 @@ async function cancelDeployBestEffort(
 }
 
 /**
- * The cooldown and backoff fields of the upload run: the 429 path writes
- * them, every worker reads the cooldown before its next attempt.
+ * The upload run's shared state. This is a one-shot script, so the counters it
+ * reports, the 429 pacing and the workers that have already staggered live at
+ * module scope, where every upload worker reads and writes them.
  */
-interface RateLimitPacing {
-  /** Attempts start after this timestamp, stamped per rate-limit window. */
-  cooldownUntil: number;
-  /** The window a 429 has already paid for, so a burst steps down once. */
-  lastBackoffWindowUntil: number;
-  consecutiveRateLimitWindows: number;
-  loggedFirst429Headers: boolean;
-  successStreak: number;
-}
 
-/** The counters the deploy result reports, shared by every worker. */
-interface UploadProgress {
-  uploaded: number;
-  retries: number;
-  rateLimits: number;
-}
+/** The counters the deploy result reports. */
+const uploadProgress = { uploaded: 0, retries: 0, rateLimits: 0 };
 
 /**
- * Everything one upload worker needs for the whole run.
- *
- * TODO: the workers share this one mutable context and write their pacing,
- * progress and worker gate straight into it (see the `no-param-reassign`
- * exceptions below); review the architecture — state passed in and returned
- * instead of a shared context object mutated in place.
+ * The 429 pacing of the run: the cooldown workers wait out, the window a 429
+ * has already paid for, and the success streak that walks concurrency back up.
  */
+const pacing = {
+  /** Attempts start after this timestamp, stamped per rate-limit window. */
+  cooldownUntil: 0,
+  /** The window a 429 has already paid for, so a burst steps down once. */
+  lastBackoffWindowUntil: 0,
+  consecutiveRateLimitWindows: 0,
+  loggedFirst429Headers: false,
+  successStreak: 0,
+};
+
+/** The workers that have made their first attempt, so each staggers once. */
+const startedWorkers = new Set<number>();
+
+/** Start a run's shared state empty, so a second run does not inherit the first. */
+function resetUploadRun(): void {
+  uploadProgress.uploaded = 0;
+  uploadProgress.retries = 0;
+  uploadProgress.rateLimits = 0;
+  pacing.cooldownUntil = 0;
+  pacing.lastBackoffWindowUntil = 0;
+  pacing.consecutiveRateLimitWindows = 0;
+  pacing.loggedFirst429Headers = false;
+  pacing.successStreak = 0;
+  startedWorkers.clear();
+}
+
+/** Everything one upload worker needs for the whole run. */
 interface UploadContext {
   client: ApiClient;
   log: (line: string) => void;
@@ -445,9 +456,6 @@ interface UploadContext {
   deadlineMs: number;
   uploadStart: number;
   limiter: AdaptiveLimiter;
-  pacing: RateLimitPacing;
-  progress: UploadProgress;
-  workerStarted: Set<number>;
 }
 
 /** What one PUT of a file came back as, before the retry decision is made. */
@@ -463,24 +471,29 @@ type UploadOutcome =
 
 /** Count a file Netlify accepted, and pace recovery off the success streak. */
 function recordUploaded(ctx: UploadContext): void {
-  const { progress, pacing, limiter } = ctx;
-  progress.uploaded++;
-  pacing.successStreak++;
-  if (pacing.successStreak >= 200) {
-    pacing.consecutiveRateLimitWindows = 0;
-  }
-  if (pacing.successStreak >= RECOVERY_STREAK) {
-    pacing.successStreak = 0;
-    limiter.increase();
-  }
-  const { uploaded } = progress;
+  uploadProgress.uploaded++;
+  if (noteSuccess()) ctx.limiter.increase();
+  const { uploaded } = uploadProgress;
   if (uploaded % 1_000 === 0 || uploaded === ctx.fileCount) {
     const elapsed = Math.max(0.1, (performance.now() - ctx.uploadStart) / 1_000);
     const rate = (uploaded / elapsed).toFixed(1);
     ctx.log(
-      `netlify-deploy: uploaded ${uploaded}/${ctx.fileCount} (${elapsed.toFixed(1)}s, ${rate} files/s, concurrency=${limiter.currentLimit}, rateLimits=${progress.rateLimits})`,
+      `netlify-deploy: uploaded ${uploaded}/${ctx.fileCount} (${elapsed.toFixed(1)}s, ${rate} files/s, concurrency=${ctx.limiter.currentLimit}, rateLimits=${uploadProgress.rateLimits})`,
     );
   }
+}
+
+/**
+ * Account for a file Netlify accepted: count the success streak, rearm the
+ * backoff window after 200 successes, and report whether concurrency may step
+ * back up.
+ */
+function noteSuccess(): boolean {
+  pacing.successStreak++;
+  if (pacing.successStreak >= 200) pacing.consecutiveRateLimitWindows = 0;
+  if (pacing.successStreak < RECOVERY_STREAK) return false;
+  pacing.successStreak = 0;
+  return true;
 }
 
 /**
@@ -520,10 +533,9 @@ async function attemptUpload(
     if (status === 429) {
       rateLimitInfo = formatRateLimitHeaders(
         response.headers,
-        !ctx.pacing.loggedFirst429Headers,
+        !pacing.loggedFirst429Headers,
       );
-      // oxlint-disable-next-line no-param-reassign -- the run's pacing is one object every worker reads, so the first 429 that prints the headers flips the flag here
-      ctx.pacing.loggedFirst429Headers = true;
+      pacing.loggedFirst429Headers = true;
     }
     const detail = await response.text().catch(() => '');
     return {
@@ -558,28 +570,22 @@ function applyRateLimit(
   rateLimitInfo: string,
 ): void {
   const now = Date.now();
-  if (now >= ctx.pacing.lastBackoffWindowUntil) {
-    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
-    ctx.pacing.consecutiveRateLimitWindows++;
+  if (now >= pacing.lastBackoffWindowUntil) {
+    pacing.consecutiveRateLimitWindows++;
     const pauseMs =
       rateLimitWaitMs ??
-      Math.min(10_000, 1_000 * Math.min(4, ctx.pacing.consecutiveRateLimitWindows));
-    const nextCooldownUntil = now + pauseMs;
-    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
-    ctx.pacing.lastBackoffWindowUntil = nextCooldownUntil;
-    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
-    ctx.pacing.cooldownUntil = Math.max(ctx.pacing.cooldownUntil, nextCooldownUntil);
-    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
-    ctx.pacing.successStreak = 0;
+      Math.min(10_000, 1_000 * Math.min(4, pacing.consecutiveRateLimitWindows));
+    pacing.lastBackoffWindowUntil = now + pauseMs;
+    pacing.cooldownUntil = Math.max(pacing.cooldownUntil, pacing.lastBackoffWindowUntil);
+    pacing.successStreak = 0;
     const nextLimit = ctx.limiter.decrease();
     ctx.log(
-      `netlify-deploy: HTTP 429 at ${ctx.progress.uploaded}/${ctx.fileCount} (${rateLimitInfo}) — pausing ${(pauseMs / 1_000).toFixed(1)}s, concurrency -> ${nextLimit}`,
+      `netlify-deploy: HTTP 429 at ${uploadProgress.uploaded}/${ctx.fileCount} (${rateLimitInfo}) — pausing ${(pauseMs / 1_000).toFixed(1)}s, concurrency -> ${nextLimit}`,
     );
     return;
   }
   if (rateLimitWaitMs !== null) {
-    // oxlint-disable-next-line no-param-reassign -- pacing is the run's shared state, adjusted here so every worker's next attempt sees it
-    ctx.pacing.cooldownUntil = Math.max(ctx.pacing.cooldownUntil, now + rateLimitWaitMs);
+    pacing.cooldownUntil = Math.max(pacing.cooldownUntil, now + rateLimitWaitMs);
   }
 }
 
@@ -592,11 +598,10 @@ async function uploadOne(
   ctx: UploadContext,
   workerId: number,
 ): Promise<void> {
-  if (!ctx.workerStarted.has(workerId)) {
-    ctx.workerStarted.add(workerId);
-    if (workerId > 0) {
-      await ctx.client.sleepImpl(workerId * 25);
-    }
+  // Stagger each worker's first attempt so they don't hit Netlify together.
+  if (!startedWorkers.has(workerId)) {
+    startedWorkers.add(workerId);
+    if (workerId > 0) await ctx.client.sleepImpl(workerId * 25);
   }
   const body = await readFile(entry.fullPath);
   let transientAttempts = 0;
@@ -607,15 +612,15 @@ async function uploadOne(
     const nowBeforeReq = Date.now();
     if (nowBeforeReq >= ctx.deadlineMs) {
       throw new Error(
-        `Timed out uploading files to Netlify deploy ${ctx.deployId} after ${ctx.progress.uploaded}/${ctx.fileCount} files`,
+        `Timed out uploading files to Netlify deploy ${ctx.deployId} after ${uploadProgress.uploaded}/${ctx.fileCount} files`,
       );
     }
 
     if (
-      ctx.pacing.cooldownUntil > nowBeforeReq &&
-      ctx.pacing.cooldownUntil > sleptCooldownUntil
+      pacing.cooldownUntil > nowBeforeReq &&
+      pacing.cooldownUntil > sleptCooldownUntil
     ) {
-      const targetCooldown = ctx.pacing.cooldownUntil;
+      const targetCooldown = pacing.cooldownUntil;
       // Stagger worker wakeups so they don't hit Netlify in a synchronized burst.
       const staggerMs = (workerId % ctx.limiter.currentLimit) * 60;
       await ctx.client.sleepImpl(targetCooldown - nowBeforeReq + staggerMs);
@@ -642,10 +647,8 @@ async function uploadOne(
       if (rateLimitAttempts > MAX_RATE_LIMIT_RETRIES) {
         throw outcome.error;
       }
-      // oxlint-disable-next-line no-param-reassign -- progress is the run's shared counter, reported once every worker is done
-      ctx.progress.retries++;
-      // oxlint-disable-next-line no-param-reassign -- progress is the run's shared counter, reported once every worker is done
-      ctx.progress.rateLimits++;
+      uploadProgress.retries++;
+      uploadProgress.rateLimits++;
       applyRateLimit(ctx, outcome.rateLimitWaitMs, outcome.rateLimitInfo);
       continue;
     }
@@ -654,8 +657,7 @@ async function uploadOne(
     if (transientAttempts > MAX_UPLOAD_RETRIES) {
       throw outcome.error;
     }
-    // oxlint-disable-next-line no-param-reassign -- progress is the run's shared counter, reported once every worker is done
-    ctx.progress.retries++;
+    uploadProgress.retries++;
     await ctx.client.sleepImpl(Math.min(30_000, 500 * 2 ** (transientAttempts - 1)));
   }
 }
@@ -676,6 +678,7 @@ async function uploadFiles(
     options.concurrency,
     Math.min(options.concurrency, MIN_CONCURRENCY),
   );
+  resetUploadRun();
   const ctx: UploadContext = {
     client: options.client,
     log: options.log,
@@ -684,29 +687,19 @@ async function uploadFiles(
     deadlineMs: options.deadlineMs,
     uploadStart,
     limiter,
-    pacing: {
-      cooldownUntil: 0,
-      lastBackoffWindowUntil: 0,
-      consecutiveRateLimitWindows: 0,
-      loggedFirst429Headers: false,
-      successStreak: 0,
-    },
-    progress: { uploaded: 0, retries: 0, rateLimits: 0 },
-    workerStarted: new Set(),
   };
 
   await mapWithConcurrency(entries, options.concurrency, (entry, _index, workerId) =>
     uploadOne(entry, ctx, workerId),
   );
 
-  const { progress } = ctx;
   options.log(
-    `netlify-deploy: uploaded ${entries.length} files in ${elapsedSec(uploadStart)}s (retries=${progress.retries}, rateLimits=${progress.rateLimits})`,
+    `netlify-deploy: uploaded ${entries.length} files in ${elapsedSec(uploadStart)}s (retries=${uploadProgress.retries}, rateLimits=${uploadProgress.rateLimits})`,
   );
   return {
-    uploadedFiles: progress.uploaded,
-    retries: progress.retries,
-    rateLimits: progress.rateLimits,
+    uploadedFiles: uploadProgress.uploaded,
+    retries: uploadProgress.retries,
+    rateLimits: uploadProgress.rateLimits,
   };
 }
 

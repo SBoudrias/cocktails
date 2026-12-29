@@ -175,19 +175,17 @@ function parseRecipe(value: unknown, file: string): RecipeCardRecipe {
 }
 
 /** Every recipe file under a source type/source folder, chapter folders included. */
-async function walk(dir: string, out: string[] = []): Promise<string[]> {
+async function walk(dir: string): Promise<string[]> {
   const entries = await readdir(dir, { withFileTypes: true });
-  await Promise.all(
+  const found = await Promise.all(
     entries.map(async (entry) => {
       const full = path.join(dir, entry.name);
-      if (entry.isDirectory()) {
-        await walk(full, out);
-      } else if (entry.name.endsWith('.json') && entry.name !== '_source.json') {
-        out.push(full);
-      }
+      if (entry.isDirectory()) return walk(full);
+      if (entry.name.endsWith('.json') && entry.name !== '_source.json') return [full];
+      return [];
     }),
   );
-  return out;
+  return found.flat();
 }
 
 const sourceNames = new Map<string, string>();
