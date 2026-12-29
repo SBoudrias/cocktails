@@ -1,16 +1,27 @@
 import { getAllRecipes } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
+import JsonLd from '#/components/JsonLd';
 import { getRecipeSource } from '#/modules/getRecipeSource';
 import { groupByName } from '#/modules/lists/groupByName';
-import { getRecipeUrl } from '#/modules/url';
+import {
+  getCollectionPageJsonLd,
+  getListBreadcrumbJsonLd,
+} from '#/modules/listStructuredData';
+import { getRecipeListUrl, getRecipeUrl } from '#/modules/url';
 import AllRecipesList from './AllRecipesList';
+
+/** The page's own line: the metadata description and the structured data's
+ * description say the same thing, the count included. */
+function describeList(recipeCount: number): string {
+  return `Every cocktail recipe on Indexotica: ${recipeCount} drinks from books, bars, YouTube channels and podcasts.`;
+}
 
 export async function generateMetadata(): Promise<Metadata> {
   const recipes = await getAllRecipes();
 
   return {
     title: 'All Recipes',
-    description: `Every cocktail recipe on Indexotica: ${recipes.length} drinks from books, bars, YouTube channels and podcasts.`,
+    description: describeList(recipes.length),
   };
 }
 
@@ -36,9 +47,30 @@ export default async function RecipesPage() {
   );
 
   return (
-    <AllRecipesList
-      groups={groups.map((group) => ({ label: group.label, count: group.items.length }))}
-      initialRecipes={prerenderedGroups.flatMap((group) => group.items)}
-    />
+    <>
+      <JsonLd
+        data={getCollectionPageJsonLd({
+          name: 'All Recipes',
+          description: describeList(recipes.length),
+          path: getRecipeListUrl(),
+          // The rows as the list orders them (letter groups A→Z), the same
+          // order the static HTML carries them in.
+          items: groups.flatMap((group) => group.items),
+        })}
+      />
+      <JsonLd
+        data={getListBreadcrumbJsonLd({
+          name: 'All Recipes',
+          path: getRecipeListUrl(),
+        })}
+      />
+      <AllRecipesList
+        groups={groups.map((group) => ({
+          label: group.label,
+          count: group.items.length,
+        }))}
+        initialRecipes={prerenderedGroups.flatMap((group) => group.items)}
+      />
+    </>
   );
 }

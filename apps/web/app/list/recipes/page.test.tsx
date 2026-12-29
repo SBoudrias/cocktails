@@ -7,8 +7,9 @@ import { vi, beforeEach, describe, it } from 'vitest';
 // The app's client setup: enables nuqs history sync, as in the browser.
 import '#/instrumentation-client';
 import { buildSearchIndex, toSearchIndexItems } from '#/modules/buildSearchIndex';
-import { getRecipeUrl } from '#/modules/url';
+import { getRecipeListUrl, getRecipeUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
@@ -352,6 +353,54 @@ describe('RecipesPage', () => {
     const resultList = screen.getByRole('list');
     expect(resultList).toHaveTextContent('Margarita');
     expect(resultList).not.toHaveTextContent('Mojito');
+  });
+
+  it('emits the page as a CollectionPage listing its recipes in list order, with a breadcrumb', async () => {
+    await setupApp(await RecipesPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'All Recipes',
+      description: `Every cocktail recipe on Indexotica: ${testRecipes.length} drinks from books, bars, YouTube channels and podcasts.`,
+      url: `https://indexoti.ca${getRecipeListUrl()}`,
+    });
+
+    const itemList = page['mainEntity'] as Record<string, unknown>;
+    const items = itemList['itemListElement'] as Record<string, unknown>[];
+    // The list's own order: letter groups A→Z, articles skipped, the same
+    // rows the static HTML carries.
+    expect(items.map((item) => item['name'])).toEqual([
+      'Daiquiri',
+      'The Last Word',
+      'Mai Tai',
+      'Margarita',
+      'Mojito',
+    ]);
+    const mojito = testRecipes.find((recipe) => recipe.name === 'Mojito');
+    expect(items[4]).toEqual({
+      '@type': 'ListItem',
+      position: 5,
+      name: 'Mojito',
+      url: `https://indexoti.ca${getRecipeUrl(mojito!)}`,
+    });
+    expect(itemList['numberOfItems']).toBe(items.length);
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'All Recipes',
+        item: `https://indexoti.ca${getRecipeListUrl()}`,
+      },
+    ]);
   });
 
   it('makes every letter heading and recipe row a list item of the list', async () => {

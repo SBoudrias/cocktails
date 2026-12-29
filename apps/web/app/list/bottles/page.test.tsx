@@ -4,7 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { getBottleListUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
 import { setupApp } from '#/vitest.setup';
 import BottlesPage from './page';
@@ -35,6 +37,50 @@ describe('BottlesPage', () => {
     expect(screen.getByText('All Bottles')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(getListOutline().length).toBeGreaterThan(0);
+  });
+
+  it('emits the page as a CollectionPage listing its rows, with a breadcrumb', async () => {
+    await setupApp(await BottlesPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'All Bottles',
+      url: `https://indexoti.ca${getBottleListUrl()}`,
+    });
+
+    const itemList = page['mainEntity'] as Record<string, unknown>;
+    const items = itemList['itemListElement'] as Record<string, unknown>[];
+    // The bottle types only, as the list orders them: letter groups A→Z.
+    expect(items.map((item) => item['name'])).toEqual([
+      'Aberfeldy 12 Year',
+      'Appleton Signature',
+      'Campari',
+      'Grey Goose Vodka',
+    ]);
+    expect(items[0]).toEqual({
+      '@type': 'ListItem',
+      position: 1,
+      name: 'Aberfeldy 12 Year',
+      url: 'https://indexoti.ca/ingredient/spirit/aberfeldy-12-year',
+    });
+    expect(itemList['numberOfItems']).toBe(items.length);
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'All Bottles',
+        item: `https://indexoti.ca${getBottleListUrl()}`,
+      },
+    ]);
   });
 
   it('typing filters bottle list', async () => {

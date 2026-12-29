@@ -1,16 +1,26 @@
 import { getAllCategories } from '@cocktails/data/categories';
 import { getAllIngredients } from '@cocktails/data/ingredients';
 import type { Metadata } from 'next';
+import JsonLd from '#/components/JsonLd';
 import SearchableList from '#/components/search/SearchableList';
 import SearchAllLink from '#/components/search/SearchAllLink';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
 import { toIngredientListItems } from '#/modules/ingredientListItem';
+import { byNameListConfig } from '#/modules/lists/by-name';
+import { groupItems } from '#/modules/lists/groupItems';
+import {
+  getCollectionPageJsonLd,
+  getListBreadcrumbJsonLd,
+} from '#/modules/listStructuredData';
+import { getIngredientListUrl } from '#/modules/url';
+
+const DESCRIPTION =
+  'Every mixer, juice, syrup, spice and fruit in the Indexotica catalog, each with the cocktail recipes that use it.';
 
 export const metadata: Metadata = {
   title: 'Ingredients',
-  description:
-    'Every mixer, juice, syrup, spice and fruit in the Indexotica catalog, each with the cocktail recipes that use it.',
+  description: DESCRIPTION,
 };
 
 export default async function IngredientListPage() {
@@ -25,12 +35,28 @@ export default async function IngredientListPage() {
       ingredient.type !== 'non-alcoholic'
     );
   });
+  const rows = toIngredientListItems([...ingredients, ...allCategories]);
 
   return (
     <>
+      <JsonLd
+        data={getCollectionPageJsonLd({
+          name: 'All Ingredients',
+          description: DESCRIPTION,
+          path: getIngredientListUrl(),
+          // The rows as the list lays them out: one letter group per initial.
+          items: groupItems(rows, byNameListConfig).flatMap((group) => group.items),
+        })}
+      />
+      <JsonLd
+        data={getListBreadcrumbJsonLd({
+          name: 'All Ingredients',
+          path: getIngredientListUrl(),
+        })}
+      />
       <SearchHeader title="All Ingredients" />
       <SearchableList
-        rows={toIngredientListItems([...ingredients, ...allCategories])}
+        rows={rows}
         // Ingredient names ship lowercase in the data ("lime", "green
         // apple"), so the rows title-case them like the recipe ingredient
         // list does.

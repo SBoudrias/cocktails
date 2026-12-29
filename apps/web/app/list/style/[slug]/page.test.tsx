@@ -8,6 +8,7 @@ import { screen } from '@testing-library/react';
 import { beforeEach, vi, describe, expect, it } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
 import { getRecipeUrl } from '#/modules/url';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import StyleRecipesPage, { generateMetadata } from './page';
@@ -89,6 +90,51 @@ describe('StyleRecipesPage', () => {
     await setupApp(await StyleRecipesPage({ params: Promise.resolve({ slug: 'tiki' }) }));
 
     expect(screen.getByText('Tropical drinks.')).toBeInTheDocument();
+  });
+
+  it('emits the style’s list as a CollectionPage, under a trail from the style index', async () => {
+    await setupApp(await StyleRecipesPage({ params: Promise.resolve({ slug: 'tiki' }) }));
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Tiki Recipes',
+      description: 'Tropical drinks. 2 cocktail recipes in the Tiki style on Indexotica.',
+      url: 'https://indexoti.ca/list/style/tiki',
+    });
+
+    const itemList = page['mainEntity'] as Record<string, unknown>;
+    const items = itemList['itemListElement'] as Record<string, unknown>[];
+    expect(items.map((item) => item['name'])).toEqual(['Zombie', 'Fog Cutter']);
+    expect(items[0]).toEqual({
+      '@type': 'ListItem',
+      position: 1,
+      name: 'Zombie',
+      url: `https://indexoti.ca${getRecipeUrl(zombie)}`,
+    });
+    expect(itemList['numberOfItems']).toBe(testRecipes.length);
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Cocktails by Style',
+        item: 'https://indexoti.ca/list/style',
+      },
+      {
+        '@type': 'ListItem',
+        position: 3,
+        name: 'Tiki Recipes',
+        item: 'https://indexoti.ca/list/style/tiki',
+      },
+    ]);
   });
 
   it('links to recipe detail pages', async () => {

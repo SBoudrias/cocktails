@@ -1,14 +1,24 @@
 import { getAllIngredients } from '@cocktails/data/ingredients';
 import type { Metadata } from 'next';
+import JsonLd from '#/components/JsonLd';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
 import { toIngredientListItems } from '#/modules/ingredientListItem';
+import { byNameListConfig } from '#/modules/lists/by-name';
+import { groupItems } from '#/modules/lists/groupItems';
+import {
+  getCollectionPageJsonLd,
+  getListBreadcrumbJsonLd,
+} from '#/modules/listStructuredData';
+import { getBottleListUrl } from '#/modules/url';
+
+const DESCRIPTION =
+  'Every spirit, liqueur and non-alcoholic bottle in the Indexotica catalog, each with the cocktail recipes that use it.';
 
 export const metadata: Metadata = {
   title: 'Bottles',
-  description:
-    'Every spirit, liqueur and non-alcoholic bottle in the Indexotica catalog, each with the cocktail recipes that use it.',
+  description: DESCRIPTION,
 };
 
 export default async function BottlesPage() {
@@ -21,12 +31,28 @@ export default async function BottlesPage() {
       ingredient.type === 'non-alcoholic'
     );
   });
+  const rows = toIngredientListItems(bottles);
 
   return (
     <>
+      <JsonLd
+        data={getCollectionPageJsonLd({
+          name: 'All Bottles',
+          description: DESCRIPTION,
+          path: getBottleListUrl(),
+          // The rows as the list lays them out: one letter group per initial.
+          items: groupItems(rows, byNameListConfig).flatMap((group) => group.items),
+        })}
+      />
+      <JsonLd
+        data={getListBreadcrumbJsonLd({
+          name: 'All Bottles',
+          path: getBottleListUrl(),
+        })}
+      />
       <SearchHeader title="All Bottles" />
       <SearchableList
-        rows={toIngredientListItems(bottles)}
+        rows={rows}
         emptyState={
           <Card m={2}>
             <CardHeader>
