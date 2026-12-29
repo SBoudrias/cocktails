@@ -47,23 +47,30 @@ export default function PwaStatus() {
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
 
+    let cancelled = false;
     let registration: ServiceWorkerRegistration | undefined;
+    let installing: ServiceWorker | null | undefined;
+
+    const onStateChange = () => {
+      if (installing?.state !== 'installed') return;
+      // A controller exists only on a second visit: this is an update for
+      // someone already running the app, not the first install.
+      if (!navigator.serviceWorker.controller) return;
+      const waiting = registration?.waiting ?? installing;
+      if (waiting) showUpdateToast(waiting);
+    };
+
     const onUpdateFound = () => {
-      const installing = registration?.installing;
-      if (!installing) return;
-      installing.addEventListener('statechange', () => {
-        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
-          // A controller exists only on a second visit: this is an update
-          // for someone already running the app, not the first install.
-          const waiting = registration?.waiting ?? installing;
-          if (waiting) showUpdateToast(waiting);
-        }
-      });
+      installing?.removeEventListener('statechange', onStateChange);
+      installing = registration?.installing;
+      installing?.addEventListener('statechange', onStateChange);
     };
 
     const watchRegistration = async () => {
       try {
         const ready = await navigator.serviceWorker.ready;
+        // The unmount may have run while the registration was pending.
+        if (cancelled) return;
         registration = ready;
         // An update may already be waiting when this mounts.
         if (ready.waiting && navigator.serviceWorker.controller) {
@@ -77,7 +84,9 @@ export default function PwaStatus() {
     void watchRegistration();
 
     return () => {
+      cancelled = true;
       registration?.removeEventListener('updatefound', onUpdateFound);
+      installing?.removeEventListener('statechange', onStateChange);
     };
   }, []);
 
