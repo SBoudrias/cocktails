@@ -17,8 +17,14 @@ import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryUrl, getIngredientEditUrl, getIngredientUrl } from '#/modules/url';
-import { byFixtureCount, category, shelf } from '#/testing/mockIngredient';
+import {
+  getCategoryUrl,
+  getIngredientEditUrl,
+  getIngredientUrl,
+  getRecipeUrl,
+} from '#/modules/url';
+import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
+import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
@@ -78,6 +84,15 @@ const TEST_TAXONOMY_ONLY = {
   type: 'spirit',
   slug: 'test-taxonomy-only',
   name: 'Test Taxonomy Only',
+} as const;
+
+// The house blend: a bottle whose file carries its own preparation — the
+// bottles it mixes and the step that does it — beside a description, so the
+// page renders an ingredient list, an instruction list and a description card.
+const TEST_HOUSE_BLEND = {
+  type: 'bitter',
+  slug: 'test-house-blend',
+  name: 'Test House Blend',
 } as const;
 
 // The taxonomy-mapped page: the mapped node of the other taxonomy holds
@@ -369,6 +384,27 @@ const pages: Record<string, RootIngredient> = {
     categories: [classifiedShelf, classifiedLoose],
     refs: [],
     ingredients: [],
+  },
+  [TEST_HOUSE_BLEND.slug]: {
+    name: TEST_HOUSE_BLEND.name,
+    slug: TEST_HOUSE_BLEND.slug,
+    type: 'bitter',
+    description: 'Test house blend description',
+    categories: [],
+    refs: [],
+    ingredients: [
+      {
+        ...bottle('Test component one'),
+        type: 'bitter',
+        quantity: { amount: 2, unit: 'part' },
+      },
+      {
+        ...bottle('Test component two'),
+        type: 'bitter',
+        quantity: { amount: 1, unit: 'part' },
+      },
+    ],
+    instructions: ['Combine 2 parts Test component one with 1 part Test component two.'],
   },
 };
 
@@ -1629,6 +1665,160 @@ describe('IngredientPage', () => {
 
       expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
       expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
+    });
+  });
+
+  describe('structured data', () => {
+    it('emits the bottle as a CollectionPage whose ItemList is the recipes using it', async () => {
+      await setupApp(getPage(TEST_JUICE.slug));
+
+      const jsonLd = getJsonLdDocument('CollectionPage');
+
+      expect(jsonLd).toMatchObject({
+        '@context': 'https://schema.org',
+        '@type': 'CollectionPage',
+        name: TEST_JUICE.name,
+        url: `https://indexoti.ca${getIngredientUrl(pages[TEST_JUICE.slug]!)}`,
+        isPartOf: {
+          '@type': 'WebSite',
+          '@id': 'https://indexoti.ca/#website',
+          name: 'Indexotica',
+          url: 'https://indexoti.ca/',
+        },
+      });
+
+      // The items are the recipes the page's list links, in the page's own
+      // order and at the very url each row links to.
+      const recipesGroup = screen.getByRole('group', {
+        name: `Recipes using ${TEST_JUICE.name}`,
+      });
+      const linkedHrefs = within(recipesGroup)
+        .getAllByRole('link')
+        .map((link) => link.getAttribute('href'));
+
+      expect(jsonLd.mainEntity).toEqual({
+        '@type': 'ItemList',
+        numberOfItems: juiceRecipes.length,
+        itemListElement: juiceRecipes.map((recipe, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: recipe.name,
+          url: `https://indexoti.ca${getRecipeUrl(recipe)}`,
+        })),
+      });
+      expect(
+        (jsonLd.mainEntity as { itemListElement: { url: string }[] }).itemListElement.map(
+          ({ url }) => url.replace('https://indexoti.ca', ''),
+        ),
+      ).toEqual(linkedHrefs);
+    });
+
+    it('emits a BreadcrumbList from the home page through the leading category to the bottle', async () => {
+      await setupApp(getPage(TEST_SPIRIT.slug));
+
+      expect(getJsonLdDocument('BreadcrumbList')).toEqual({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Indexotica',
+            item: 'https://indexoti.ca/',
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: spiritCategory.name,
+            item: `https://indexoti.ca${getCategoryUrl(spiritCategory)}`,
+          },
+          {
+            '@type': 'ListItem',
+            position: 3,
+            name: TEST_SPIRIT.name,
+            item: `https://indexoti.ca${getIngredientUrl(pages[TEST_SPIRIT.slug]!)}`,
+          },
+        ],
+      });
+    });
+
+    it('emits a two-step breadcrumb for a bottle declaring no category', async () => {
+      await setupApp(getPage(TEST_JUICE.slug));
+
+      expect(getJsonLdDocument('BreadcrumbList')).toEqual({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Indexotica',
+            item: 'https://indexoti.ca/',
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: TEST_JUICE.name,
+            item: `https://indexoti.ca${getIngredientUrl(pages[TEST_JUICE.slug]!)}`,
+          },
+        ],
+      });
+    });
+
+    it('leaves the ItemList out when no recipe uses the bottle', async () => {
+      await setupApp(getPage(TEST_SOLITARY.slug));
+
+      const jsonLd = getJsonLdDocument('CollectionPage');
+      expect(jsonLd).not.toHaveProperty('mainEntity');
+      expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
+        'CollectionPage',
+        'BreadcrumbList',
+      ]);
+    });
+
+    it('emits a house blend’s own preparation as a Recipe, with its components and steps', async () => {
+      await setupApp(getPage(TEST_HOUSE_BLEND.slug));
+
+      const jsonLd = getJsonLdDocument('Recipe');
+
+      expect(jsonLd).toEqual({
+        '@context': 'https://schema.org',
+        '@type': 'Recipe',
+        name: TEST_HOUSE_BLEND.name,
+        url: `https://indexoti.ca${getIngredientUrl(pages[TEST_HOUSE_BLEND.slug]!)}`,
+        recipeIngredient: ['2 part Test component one', '1 part Test component two'],
+        recipeInstructions: [
+          {
+            '@type': 'HowToStep',
+            text: 'Combine 2 parts Test component one with 1 part Test component two.',
+          },
+        ],
+        publisher: {
+          '@type': 'Organization',
+          '@id': 'https://indexoti.ca/#organization',
+          name: 'Indexotica',
+          url: 'https://indexoti.ca/',
+          logo: {
+            '@type': 'ImageObject',
+            url: 'https://indexoti.ca/icons/icon-512.png',
+            width: 512,
+            height: 512,
+          },
+        },
+      });
+      // The bottle's description feeds the page node, not the preparation.
+      expect(getJsonLdDocument('CollectionPage')).toMatchObject({
+        description: 'Test house blend description',
+      });
+    });
+
+    it('emits no Recipe for a bottle whose file carries no preparation steps', async () => {
+      await setupApp(getPage(TEST_SPIRIT.slug));
+
+      expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
+        'CollectionPage',
+        'BreadcrumbList',
+      ]);
     });
   });
 });
