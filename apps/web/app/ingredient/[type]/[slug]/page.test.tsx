@@ -148,19 +148,27 @@ const TEST_SMALL_SHELF_BOTTLE = {
   name: 'Test Small Shelf Bottle',
 } as const;
 
-// A mixed page: one sibling bottle and more nearby styles than the inline
-// list holds — the 3-row preview pads its last rows with nearby styles.
-const TEST_MIXED_PREVIEW = {
+// A page over the inline limit with one drop-in bottle and six nearby
+// styles: the preview keeps the drop-in alone and the drawer holds the rest.
+const TEST_ONE_DROP_IN = {
   type: 'spirit',
-  slug: 'test-mixed-preview',
-  name: 'Test Mixed Preview',
+  slug: 'test-one-drop-in',
+  name: 'Test One Drop In',
+} as const;
+
+// A page under the inline limit whose other-guide list repeats one of its own
+// drop-in bottles beside a bottle the drop-in list does not hold.
+const TEST_DUPLICATE_EQUIVALENTS = {
+  type: 'spirit',
+  slug: 'test-duplicate-equivalents',
+  name: 'Test Duplicate Equivalents',
 } as const;
 
 // The spirit page's single category and its other members. The preview
 // asserts their order, so the counts — what every list sorts by — are the
-// fixture; six bottles make more than five options, the drawer shape.
+// fixture; seven bottles make more than six options, the drawer shape.
 const spiritCategory = category('Test gin');
-const spiritSubstituteCounts = [40, 30, 20, 10, 5, 0] as const;
+const spiritSubstituteCounts = [40, 30, 20, 10, 5, 0, 0] as const;
 const spiritSubstituteNames = [
   'Top Count Gin',
   'Mid Count Gin',
@@ -168,6 +176,7 @@ const spiritSubstituteNames = [
   'Fourth Count Gin',
   'Fifth Count Gin',
   'Unused Gin',
+  'Spare Gin',
 ];
 const { substitutes: spiritSubstitutes, counts: spiritRecipeCounts } = shelf(
   spiritSubstituteNames.map(
@@ -264,20 +273,46 @@ const { substitutes: smallShelfSubstitutes } = shelf(
   [smallShelfCategory],
 );
 
-// The mixed page: one sibling bottle and five nearby styles — six rows, so
-// the large shape, with only one drop-in to fill the preview.
-const mixedShelfCategory = category('Test mixed shelf');
-const { substitutes: mixedShelfSubstitutes, counts: mixedShelfRecipeCounts } = shelf(
-  [['Mixed Shelf Bottle', 5]],
-  [mixedShelfCategory],
+// The one-drop-in page: one sibling bottle and six nearby styles — seven
+// rows, so the large shape, with a single drop-in to lead its preview.
+const oneDropInShelfCategory = category('Test one drop-in shelf');
+const { substitutes: oneDropInSubstitutes, counts: oneDropInRecipeCounts } = shelf(
+  [['One Drop In Bottle', 5]],
+  [oneDropInShelfCategory],
 );
-const mixedRelatedCategories = [
-  'Test mixed style one',
-  'Test mixed style two',
-  'Test mixed style three',
-  'Test mixed style four',
-  'Test mixed style five',
+const oneDropInRelatedCategories = [
+  'Test nearby style one',
+  'Test nearby style two',
+  'Test nearby style three',
+  'Test nearby style four',
+  'Test nearby style five',
+  'Test nearby style six',
 ].map((name) => category(name));
+
+// The duplicate-equivalents page: its other-guide list carries one of its own
+// drop-in bottles (the mapping's name for a class the bottle already holds)
+// beside a bottle the drop-in list does not hold.
+const duplicateEquivalentsShelfCategory = category('Test duplicate shelf');
+const {
+  substitutes: duplicateEquivalentsSubstitutes,
+  counts: duplicateEquivalentsRecipeCounts,
+} = shelf(
+  [
+    ['Duplicate Shelf First', 2],
+    ['Duplicate Shelf Second', 1],
+  ],
+  [duplicateEquivalentsShelfCategory],
+);
+const freshEquivalentBottle = bottle('Fresh Equivalent Bottle');
+const duplicateEquivalentsTaxonomyOptions: TaxonomySubstitutionOptions[] = [
+  {
+    taxonomy: { name: 'Test other guide', slug: 'test-other-guide' },
+    options: [
+      { type: 'bottle', bottle: duplicateEquivalentsSubstitutes[0]! },
+      { type: 'bottle', bottle: freshEquivalentBottle },
+    ],
+  },
+];
 
 // The classified page: a shelf hanging under a taxonomy node, and a loose
 // category beside it. The bottle files the shelf, not the node — the walk up
@@ -292,10 +327,10 @@ const classifiedShelf = category('Test classified shelf', {
 });
 const classifiedLoose = category('Test loose rum');
 
-// The taxonomy-only page's options: six mapped categories, all empty — more
+// The taxonomy-only page's options: seven mapped categories, all empty — more
 // rows than the page shows inline, so the section takes the drawer shape.
 const taxonomyOnlyCategory = category('Test taxonomy-only node');
-const taxonomyOnlyOptions = Array.from({ length: 6 }, (unused, index) =>
+const taxonomyOnlyOptions = Array.from({ length: 7 }, (unused, index) =>
   category(`Test mapped option ${index + 1}`),
 );
 const taxonomyOnlyTaxonomyOptions: TaxonomySubstitutionOptions[] = [
@@ -400,11 +435,19 @@ const pages: Record<string, RootIngredient> = {
     refs: [],
     ingredients: [],
   },
-  [TEST_MIXED_PREVIEW.slug]: {
-    name: TEST_MIXED_PREVIEW.name,
-    slug: TEST_MIXED_PREVIEW.slug,
+  [TEST_ONE_DROP_IN.slug]: {
+    name: TEST_ONE_DROP_IN.name,
+    slug: TEST_ONE_DROP_IN.slug,
     type: 'spirit',
-    categories: [mixedShelfCategory],
+    categories: [oneDropInShelfCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_DUPLICATE_EQUIVALENTS.slug]: {
+    name: TEST_DUPLICATE_EQUIVALENTS.name,
+    slug: TEST_DUPLICATE_EQUIVALENTS.slug,
+    type: 'spirit',
+    categories: [duplicateEquivalentsShelfCategory],
     refs: [],
     ingredients: [],
   },
@@ -501,11 +544,15 @@ const substitutionBySlug = new Map<
     { substitutes: smallShelfSubstitutes, relatedCategories: [] },
   ],
   [
-    TEST_MIXED_PREVIEW.slug,
+    TEST_ONE_DROP_IN.slug,
     {
-      substitutes: mixedShelfSubstitutes,
-      relatedCategories: mixedRelatedCategories,
+      substitutes: oneDropInSubstitutes,
+      relatedCategories: oneDropInRelatedCategories,
     },
+  ],
+  [
+    TEST_DUPLICATE_EQUIVALENTS.slug,
+    { substitutes: duplicateEquivalentsSubstitutes, relatedCategories: [] },
   ],
   [TEST_MAPPED_BOTTLE.slug, { substitutes: [], relatedCategories: [] }],
   [TEST_TAXONOMY_ONLY.slug, { substitutes: [], relatedCategories: [] }],
@@ -514,6 +561,7 @@ const substitutionBySlug = new Map<
 /** The taxonomy mapping's options each bottle page gets, keyed by slug. */
 const taxonomyOptionsBySlug = new Map<string, TaxonomySubstitutionOptions[]>([
   [TEST_JAMAICAN_RUM.slug, jamaicanRumTaxonomyOptions],
+  [TEST_DUPLICATE_EQUIVALENTS.slug, duplicateEquivalentsTaxonomyOptions],
   [TEST_TAXONOMY_ONLY.slug, taxonomyOnlyTaxonomyOptions],
   [
     TEST_MAPPED_BOTTLE.slug,
@@ -549,7 +597,8 @@ vi.mocked(getIngredientRecipeCounts).mockImplementation(async () => {
     ...spiritRecipeCounts,
     ...jamaicanRumRecipeCounts,
     ...bigShelfRecipeCounts,
-    ...mixedShelfRecipeCounts,
+    ...oneDropInRecipeCounts,
+    ...duplicateEquivalentsRecipeCounts,
     ...mappedBottleRecipeCounts,
     ...smallShelfSubstitutes.map(
       (substitute, index) =>
@@ -1135,12 +1184,31 @@ describe('IngredientPage', () => {
       const { substitutionGroup, equivalentsGroup, relatedGroup } =
         await openSubstitutionGroups();
 
-      expect(substitutionGroup).toHaveTextContent(
-        'Same style — closest swap for this bottle',
+      expect(substitutionGroup).toHaveTextContent('Drop-in substitutes · same style');
+      expect(equivalentsGroup).toHaveTextContent(
+        'Test Minimalist Tiki equivalents · same spirit',
       );
-      expect(equivalentsGroup).toHaveTextContent('Same spirit under another guide');
-      expect(relatedGroup).toHaveTextContent(
-        'Related categories — changes the drink slightly',
+      expect(relatedGroup).toHaveTextContent('Nearby styles · shifts the drink');
+    });
+
+    it('drops the equivalents the drop-in list already holds', async () => {
+      await setupApp(getPage(TEST_DUPLICATE_EQUIVALENTS.slug));
+
+      // The other guide's list carries a bottle the drop-in group lists first
+      // and a bottle it does not: only the new one is an equivalent —
+      // another guide's name for a bottle the page already shows earns no
+      // second row.
+      const equivalentsGroup = screen.getByRole('group', {
+        name: 'Test other guide equivalents',
+      });
+      expect(equivalentsGroup).toHaveTextContent(freshEquivalentBottle.name);
+      expect(equivalentsGroup).not.toHaveTextContent(
+        duplicateEquivalentsSubstitutes[0]!.name,
+      );
+
+      // The repeated bottle still renders — once, in the drop-in group.
+      expect(screen.getAllByText(duplicateEquivalentsSubstitutes[0]!.name)).toHaveLength(
+        1,
       );
     });
 
@@ -1179,13 +1247,14 @@ describe('IngredientPage', () => {
       ).toHaveAttribute('href', getIngredientUrl(mappedBottle!));
     });
 
-    it("previews the mapping's options when nothing else fills the slots", async () => {
-      // No sibling bottle and no related category: the three preview rows
-      // are the mapping's options, and the see-all row counts them too.
+    it("previews the mapping's options when the bottle has no drop-in", async () => {
+      // No sibling bottle and no related category: the mapping's options are
+      // the first group, so they fill the preview under their own label, and
+      // the see-all row counts them too.
       await setupApp(getPage(TEST_TAXONOMY_ONLY.slug));
 
       const section = screen.getByRole('group', {
-        name: `Substitutes for ${TEST_TAXONOMY_ONLY.name}`,
+        name: `Test Minimalist Tiki equivalents for ${TEST_TAXONOMY_ONLY.name}`,
       });
       const previewLinks = within(section).getAllByRole('link');
       expect(previewLinks).toHaveLength(3);
@@ -1197,36 +1266,30 @@ describe('IngredientPage', () => {
           name: `See all ${taxonomyOnlyOptions.length} substitutions`,
         }),
       ).toBeInTheDocument();
-
-      // A preview padding with options is a mixed one: the plain title
-      // stays, and each padded row says it is an equivalent.
-      for (const link of previewLinks) {
-        expect(link).toHaveTextContent('Test Minimalist Tiki equivalent');
-      }
     });
 
-    it('marks the padded rows of a mixed preview as nearby styles', async () => {
-      await setupApp(getPage(TEST_MIXED_PREVIEW.slug));
+    it('keeps only the first group on the page when the drawer holds the rest', async () => {
+      await setupApp(getPage(TEST_ONE_DROP_IN.slug));
 
-      // One drop-in bottle and more nearby styles than the inline list
-      // holds: the preview keeps the plain title, the bottle stays
-      // single-line, and each padded category row carries the quiet line
-      // saying it is a nearby style.
+      // Seven rows, one drop-in bottle and six nearby styles: the preview is
+      // the drop-in alone under its own label, and the nearby styles stay in
+      // the drawer — the page does not pad the preview with them.
       const section = screen.getByRole('group', {
-        name: `Substitutes for ${TEST_MIXED_PREVIEW.name}`,
+        name: `Drop-in substitutes for ${TEST_ONE_DROP_IN.name}`,
       });
       const previewLinks = within(section).getAllByRole('link');
-      expect(previewLinks).toHaveLength(3);
-
-      const [bottleRow, ...paddedRows] = previewLinks;
-      expect(bottleRow).toHaveTextContent(mixedShelfSubstitutes[0]!.name);
-      expect(bottleRow).not.toHaveTextContent('Nearby style');
-      expect(paddedRows.map((row) => row.getAttribute('href'))).toEqual(
-        mixedRelatedCategories.slice(0, 2).map((related) => getCategoryUrl(related)),
-      );
-      for (const paddedRow of paddedRows) {
-        expect(paddedRow).toHaveTextContent('Nearby style · shifts the drink');
+      expect(previewLinks).toHaveLength(1);
+      expect(previewLinks[0]).toHaveTextContent(oneDropInSubstitutes[0]!.name);
+      for (const related of oneDropInRelatedCategories) {
+        expect(section).not.toHaveTextContent(related.name);
       }
+      expect(
+        within(section).getByRole('button', {
+          name: `See all ${
+            oneDropInSubstitutes.length + oneDropInRelatedCategories.length
+          } substitutions`,
+        }),
+      ).toBeInTheDocument();
     });
 
     it('lists every bottle of a large category, uncapped', async () => {
