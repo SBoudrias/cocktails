@@ -69,7 +69,7 @@ export default function GuidesSwitch({
               key={guide.slug}
               value={guide.slug}
               keepMounted
-              className="pt-0 pb-3"
+              className="pt-0 pb-3 text-base"
             >
               {guide.content}
             </TabsPanel>

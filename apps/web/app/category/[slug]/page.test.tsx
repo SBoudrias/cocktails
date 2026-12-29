@@ -898,6 +898,9 @@ describe('CategoryPage', () => {
       await user.keyboard('{ArrowLeft}');
       expect(screen.getByRole('tab', { name: coverTaxonomy.name })).toHaveFocus();
       expect(screen.getByRole('tabpanel', { name: coverTaxonomy.name })).toBeVisible();
+      expect(screen.getByRole('tabpanel', { name: coverTaxonomy.name })).toHaveClass(
+        'text-base',
+      );
       expect(screen.getByText(tikiTaxonomy.description)).not.toBeVisible();
       expect(
         screen.queryByRole('link', { name: 'Test tiki article' }),
