@@ -15,6 +15,7 @@ import { notFound, unstable_rethrow } from 'next/navigation';
 import AppHeader from '#/components/AppHeader';
 import VideoListCard from '#/components/card/VideoListCard';
 import WebsiteListCard from '#/components/card/WebsiteListCard';
+import JsonLd from '#/components/JsonLd';
 import TaxonomyTree, {
   type TaxonomyTreeItem,
   type TaxonomyTreeSection,
@@ -22,6 +23,10 @@ import TaxonomyTree, {
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 import { taxonomyDescription, taxonomyTitle } from '#/modules/seoMetadata';
+import {
+  getTaxonomyBreadcrumbJsonLd,
+  getTaxonomyJsonLd,
+} from '#/modules/structuredData/taxonomy';
 
 type Params = { slug: string };
 
@@ -248,6 +253,8 @@ export default async function TaxonomyPage({ params }: { params: Promise<Params>
 
   return (
     <>
+      <JsonLd data={getTaxonomyJsonLd(taxonomy, sections)} />
+      <JsonLd data={getTaxonomyBreadcrumbJsonLd(taxonomy)} />
       <AppHeader title={taxonomy.name} />
       {firstVideo && <Video id={firstVideo.videoId} start={firstVideo.start} />}
       {taxonomy.description && (
