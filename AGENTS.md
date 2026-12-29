@@ -257,6 +257,11 @@ import { getAllSources, getSource } from '@cocktails/data/sources';
 - `yarn check-data` warns about redundant category names and auto-fixes category references to canonical names, but cannot detect translation duplicates — always search the categories directory first
 - Every category or taxonomy node we add ships with at least one typical bottle in the catalog — add the bottle in the same PR: an empty class is a claim the catalog cannot back, and the taxonomy page and the substitution lists read better with a bottle under them
 
+### Taxonomy Files
+
+- Path: `packages/data/data/taxonomies/[slug].json`
+- A new taxonomy brings its own test file, `packages/data/src/modules/taxonomies/[slug].test.ts`, holding that taxonomy's shape and node counts: the shared `taxonomies.test.ts` and `ingredients-catalogue.test.ts` read the taxonomy list from the data directory, so no shared test list is edited
+
 # Architecture spec (AEL)
 
 The `.ael/` directory is the machine-checked architecture spec: component boundaries (`uses`/`forbids`), file ownership, anchored symbols, and locked verifiers, enforced by the [ael-gate workflow](.github/workflows/ael-gate.yml) on every PR and by the pre-commit hook (`.gitconfig` `[hook "ael-check"]` → `tools/ael-pre-commit.sh`). The `ael` skill (`.agents/skills/ael/SKILL.md`) is the full reference.
