@@ -1,3 +1,4 @@
+import { format } from 'node:url';
 import type { RootIngredient, Taxonomy } from '@cocktails/data';
 import { getCoveredCategories } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
@@ -6,7 +7,7 @@ import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getCategoryUrl, getTaxonomyListUrl } from '#/modules/url';
+import { getCategoryGuideUrl, getCategoryUrl, getTaxonomyListUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { bottle, category } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
@@ -122,12 +123,32 @@ describe('TaxonomyListPage', () => {
     const rumGroup = screen.getByRole('group', { name: 'Rum' });
     for (const taxonomy of testTaxonomies.filter((taxonomy) => taxonomy !== agave)) {
       // Each row points at the cover page, which draws the taxonomy's tree.
-      expect(rowOf(rumGroup, taxonomy)).toHaveAttribute('href', getCategoryUrl(rum));
+      expect(rowOf(rumGroup, taxonomy)).toHaveAttribute(
+        'href',
+        format(getCategoryGuideUrl(rum, taxonomy)),
+      );
     }
     // Agave covers Tequila and Mezcal, not Rum.
     expect(
       within(rumGroup).queryByRole('link', { name: /test agave/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it('links each row to its own guide on the cover page', async () => {
+    await setupApp(await TaxonomyListPage());
+
+    // Three taxonomies cover Rum: each row opens the cover on its own guide,
+    // so no two rows share a link and none lands on the cover's default
+    // guide.
+    const rumGroup = screen.getByRole('group', { name: 'Rum' });
+    const rumTaxonomies = testTaxonomies.filter((taxonomy) => taxonomy !== agave);
+    const hrefs = rumTaxonomies.map((taxonomy) =>
+      rowOf(rumGroup, taxonomy).getAttribute('href'),
+    );
+    expect(new Set(hrefs).size).toBe(rumTaxonomies.length);
+    expect(hrefs).toEqual(
+      rumTaxonomies.map((taxonomy) => format(getCategoryGuideUrl(rum, taxonomy))),
+    );
   });
 
   it('lists a taxonomy under every spirit it covers, each row at its cover', async () => {
@@ -136,7 +157,7 @@ describe('TaxonomyListPage', () => {
     for (const cover of [tequila, mezcal]) {
       expect(
         rowOf(screen.getByRole('group', { name: cover.name }), agave),
-      ).toHaveAttribute('href', getCategoryUrl(cover));
+      ).toHaveAttribute('href', format(getCategoryGuideUrl(cover, agave)));
     }
   });
 

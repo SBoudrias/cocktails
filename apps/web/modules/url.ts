@@ -21,6 +21,18 @@ export function getCategoryUrl(category: { slug: string }): Route<`/category/${s
   return `/category/${category.slug}`;
 }
 
+/**
+ * Where a cover category draws one taxonomy's guide: its own page, opened on
+ * that guide. The cover's switch reads the `guide` query (see
+ * CategoryTaxonomyGuides/GuidesSwitch).
+ */
+export function getCategoryGuideUrl(
+  category: { slug: string },
+  taxonomy: { slug: string },
+): UrlObject {
+  return { pathname: getCategoryUrl(category), query: { guide: taxonomy.slug } };
+}
+
 export function getIngredientUrl(
   ingredient: Omit<RecipeIngredient, 'quantity'>,
 ): Route<`/category/${string}` | `/ingredient/${string}/${string}`> {

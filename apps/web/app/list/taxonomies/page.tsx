@@ -9,7 +9,7 @@ import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
 } from '#/modules/structuredData/list';
-import { getCategoryUrl, getTaxonomyListUrl } from '#/modules/url';
+import { getCategoryGuideUrl, getCategoryUrl, getTaxonomyListUrl } from '#/modules/url';
 
 const DESCRIPTION =
   "Browse the catalog's taxonomies: each one's categories and the bottles they classify.";
@@ -78,7 +78,9 @@ export default async function TaxonomyListPage() {
           renderItem={({ cover, taxonomy, bottleCount }) => (
             <LinkListItem
               key={`${cover.slug}/${taxonomy.slug}`}
-              href={getCategoryUrl(cover)}
+              // The cover's page draws every taxonomy covering it: the row
+              // opens it on its own guide.
+              href={getCategoryGuideUrl(cover, taxonomy)}
               primary={taxonomy.name}
               secondary={
                 <>

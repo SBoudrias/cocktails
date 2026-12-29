@@ -63,7 +63,7 @@ export default function CategoryTaxonomyGuides({
           content: (
             <>
               {guide.caption !== undefined && (
-                <p className="mx-4 pt-2.5 pb-3 text-xs leading-snug text-muted-foreground">
+                <p className="mx-4 pt-2.5 pb-3 text-base leading-snug text-muted-foreground">
                   {guide.caption}
                 </p>
               )}
