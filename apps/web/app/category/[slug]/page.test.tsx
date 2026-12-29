@@ -1,3 +1,4 @@
+import { format } from 'node:url';
 import type { Category, Recipe } from '@cocktails/data';
 import {
   getCategory,
@@ -25,7 +26,12 @@ import { createAgent } from '@ui-sdk/react/agent';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/buildCatalog';
-import { getCategoryEditUrl, getCategoryUrl, getIngredientUrl } from '#/modules/url';
+import {
+  getCategoryEditUrl,
+  getCategoryGuideUrl,
+  getCategoryUrl,
+  getIngredientUrl,
+} from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
@@ -667,7 +673,7 @@ describe('CategoryPage', () => {
       ]);
     });
 
-    it('links every taxonomy the category belongs to, each at the cover page drawing its tree', async () => {
+    it('links every taxonomy the category belongs to, each at its own guide on the cover page', async () => {
       const taxonomy = {
         name: 'Test taxonomy',
         slug: 'test-taxonomy',
@@ -691,12 +697,14 @@ describe('CategoryPage', () => {
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
+      // The cover draws both guides: each chip opens the one it names, not
+      // the guide the cover happens to open on.
       expect(
         within(hierarchyGroup()).getByRole('link', { name: taxonomy.name }),
-      ).toHaveAttribute('href', getCategoryUrl(rootGin));
+      ).toHaveAttribute('href', format(getCategoryGuideUrl(rootGin, taxonomy)));
       expect(
         within(hierarchyGroup()).getByRole('link', { name: otherTaxonomy.name }),
-      ).toHaveAttribute('href', getCategoryUrl(rootGin));
+      ).toHaveAttribute('href', format(getCategoryGuideUrl(rootGin, otherTaxonomy)));
     });
 
     it('links no taxonomy for a loose category', async () => {

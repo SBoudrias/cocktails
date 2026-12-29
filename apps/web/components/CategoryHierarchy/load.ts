@@ -45,8 +45,8 @@ export type CategoryHierarchyData = {
   children: CategoryWithCount[];
   /** Sibling counts per parent whose children substitute for each other. */
   siblingGroups: { parent: Category; siblingCount: number }[];
-  /** The taxonomies the category belongs to, each linking to its cover's
-   * page, where the taxonomy's tree is drawn. */
+  /** The taxonomies the category belongs to, each linking to its own guide
+   * on its cover's page, where the taxonomy's tree is drawn. */
   taxonomies: { slug: string; name: string; cover: Category }[];
   mappings: Awaited<ReturnType<typeof getMappedCategories>>;
 };

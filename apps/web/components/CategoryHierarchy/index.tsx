@@ -9,7 +9,7 @@ import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
 import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { Card } from '#/components/ui/card';
 import { Chip } from '#/components/ui/chip';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryGuideUrl, getCategoryUrl } from '#/modules/url';
 import type { CategoryHierarchyData, CategoryWithCount } from './load';
 
 /** "1 bottle", "3 bottles": a bottle count with its unit. */
@@ -123,8 +123,8 @@ function PillSection({ label, categories }: { label: string; categories: Categor
   );
 }
 
-/** The taxonomies the category belongs to, each a jade link to its cover's
- * page, where the taxonomy's tree is drawn. */
+/** The taxonomies the category belongs to, each a jade link to its own guide
+ * on its cover's page, where the taxonomy's tree is drawn. */
 function TaxonomyLinks({
   taxonomies,
 }: {
@@ -137,7 +137,7 @@ function TaxonomyLinks({
       {taxonomies.map((taxonomy) => (
         <Link
           key={taxonomy.slug}
-          href={getCategoryUrl(taxonomy.cover)}
+          href={getCategoryGuideUrl(taxonomy.cover, taxonomy)}
           className="inline-flex max-w-full min-w-0 items-center gap-1 text-xs font-medium wrap-anywhere text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
