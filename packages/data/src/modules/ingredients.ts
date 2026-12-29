@@ -299,7 +299,7 @@ async function findTaxonomySubstitutions(
         group.categories.push({
           category: mappedCategory,
           // The node's own page lists the bottles its class maps to as well.
-          bottleCount: (await getIngredientsForCategory(mappedCategory)).length,
+          bottleCount: members.length,
         });
       }
     }

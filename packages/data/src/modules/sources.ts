@@ -6,6 +6,7 @@ import { isChapterFolder } from './chapters';
 import { BOOK_ROOT, RECIPE_ROOT, YOUTUBE_CHANNEL_ROOT, PODCAST_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
+import { walkRecipeFiles } from './recipe-files';
 
 function getRecipeSourcePath(root: string, slug: string): string {
   return path.join(root, slug, '_source.json');
@@ -31,30 +32,24 @@ const getYoutubeChannelRecipeAmounts = memo(async (): Promise<Map<string, number
     files.add(recipeFile);
   }
 
-  async function scanDirectory(dirPath: string): Promise<void> {
-    const entries = await fs.readdir(dirPath, { withFileTypes: true });
-    await Promise.all(
-      entries.map(async (entry) => {
-        if (entry.name === '_source.json') return;
-
-        const entryPath = path.join(dirPath, entry.name);
-
-        if (entry.isDirectory()) {
-          await scanDirectory(entryPath);
-          return;
-        }
-        if (!entry.name.endsWith('.json')) return;
-
-        const relPath = path.relative(RECIPE_ROOT, entryPath);
-        const parts = relPath.split(path.sep);
+  await Promise.all(
+    (await walkRecipeFiles()).map(
+      async ({ sourceType, sourceSlug, recipeSlug, chapter }) => {
+        const relPath = path.join(
+          sourceType,
+          sourceSlug,
+          chapter ?? '',
+          `${recipeSlug}.json`,
+        );
 
         // The folder a recipe file lives in is its owning source.
-        const ownerSlug = parts[0] === 'youtube-channel' ? parts[1] : undefined;
-        if (ownerSlug) {
-          addRecipeToChannel(ownerSlug, relPath);
+        if (sourceType === 'youtube-channel') {
+          addRecipeToChannel(sourceSlug, relPath);
         }
 
-        const data = await readJSONFile<{ refs?: unknown[] }>(entryPath);
+        const data = await readJSONFile<{ refs?: unknown[] }>(
+          path.join(RECIPE_ROOT, relPath),
+        );
         if (!data) return;
 
         for (const ref of data.refs ?? []) {
@@ -69,11 +64,9 @@ const getYoutubeChannelRecipeAmounts = memo(async (): Promise<Map<string, number
             addRecipeToChannel(ref.channel, relPath);
           }
         }
-      }),
-    );
-  }
-
-  await scanDirectory(RECIPE_ROOT);
+      },
+    ),
+  );
 
   return new Map(
     [...filesPerChannel].map(([channel, files]) => [channel, files.size] as const),

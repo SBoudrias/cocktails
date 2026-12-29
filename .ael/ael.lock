@@ -4,7 +4,7 @@
       "signatures": {
         "packages::data::src::modules::recipes::getAllRecipes": {
           "file": "packages/data/src/modules/recipes.ts",
-          "signature_hash": "5c0347a091efd1d218a25811f49623810825c4201265e6cc73fbffec97f7e71e"
+          "signature_hash": "1e225cf8bdb7e6ccae95df339d8f882c2931d332d93564aafc4406e0c7c4fb57"
         }
       }
     },
