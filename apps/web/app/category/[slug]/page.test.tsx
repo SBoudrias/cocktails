@@ -1230,6 +1230,15 @@ describe('CategoryPage', () => {
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
+
+    it('sets a plain category description at the cover description size', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      // The card's own content block is text-sm; the description it carries
+      // reads at the size the cover card gives the same field.
+      const description = screen.getByText(testCategory.description!);
+      expect(description).toHaveClass('text-base', 'leading-snug');
+    });
   });
 
   describe('basic rendering', () => {
