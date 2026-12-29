@@ -36,31 +36,30 @@ export default function BookSourceList({
 
   const chapterConfig = useMemo(() => createByChapterListConfig(recipes), [recipes]);
 
-  const renderRecipe = useCallback((recipe: RecipeListItem): React.ReactNode => {
-    return (
+  const renderRecipe = useCallback(
+    (recipe: RecipeListItem): React.ReactNode => (
       <RecipeLinkListItem
         key={recipe.href}
         href={recipe.href}
         name={recipe.name}
         source={recipe.source}
       />
-    );
-  }, []);
+    ),
+    [],
+  );
 
   // Chapter-grouped rows sit under a header that already names the chapter;
   // repeating it in each row's secondary line is noise, so rows only carry
   // the book name there.
   const renderRecipeWithoutChapter = useCallback(
-    (recipe: RecipeListItem): React.ReactNode => {
-      return (
-        <RecipeLinkListItem
-          key={recipe.href}
-          href={recipe.href}
-          name={recipe.name}
-          source={source.name}
-        />
-      );
-    },
+    (recipe: RecipeListItem): React.ReactNode => (
+      <RecipeLinkListItem
+        key={recipe.href}
+        href={recipe.href}
+        name={recipe.name}
+        source={source.name}
+      />
+    ),
     [source.name],
   );
 

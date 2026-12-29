@@ -28,13 +28,12 @@ export default async function IngredientListPage() {
     getAllIngredients(),
     getAllCategories(),
   ]);
-  const ingredients = allIngredients.filter((ingredient) => {
-    return (
+  const ingredients = allIngredients.filter(
+    (ingredient) =>
       ingredient.type !== 'liqueur' &&
       ingredient.type !== 'spirit' &&
-      ingredient.type !== 'non-alcoholic'
-    );
-  });
+      ingredient.type !== 'non-alcoholic',
+  );
   const rows = toIngredientListItems([...ingredients, ...allCategories]);
 
   return (

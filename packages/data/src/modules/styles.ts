@@ -85,12 +85,14 @@ export function isNonAlcoholicRecipe(recipe: Recipe) {
 
 const isSpirited = (recipe: Recipe) => hasIngredientOfType(recipe, 'spirit');
 
-const techniquesOf = (ingredient: RecipeIngredient) =>
-  Array.isArray(ingredient.technique)
+const techniquesOf = (ingredient: RecipeIngredient) => {
+  if (ingredient.technique == null) {
+    return [];
+  }
+  return Array.isArray(ingredient.technique)
     ? ingredient.technique
-    : ingredient.technique
-      ? [ingredient.technique]
-      : [];
+    : [ingredient.technique];
+};
 
 /**
  * Lime or lemon fruit whose juice ends up in the drink: cut in wedges or

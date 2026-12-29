@@ -6,6 +6,16 @@ import { report } from '../../infra/report.ts';
 import type { FileCheckInput, Ingredient } from '../../infra/types.ts';
 import { writeJSON } from '../../infra/write-json.ts';
 
+/** An ingredient's techniques, one or many in the data, as a list. */
+function techniquesOf(ingredient: Ingredient) {
+  if (ingredient.technique == null) {
+    return [];
+  }
+  return Array.isArray(ingredient.technique)
+    ? ingredient.technique
+    : [ingredient.technique];
+}
+
 /**
  * Creates stub metadata files for anything referenced but not yet tracked:
  * ingredients and categories used in recipe/ingredient files, and parent
@@ -60,11 +70,7 @@ export async function createMissingMetadata(
       // A fat-wash technique names its fat as an ingredient reference, so the
       // fat counts as referenced by this recipe whatever the base ingredient's
       // own type.
-      for (const technique of ingredient.technique == null
-        ? []
-        : Array.isArray(ingredient.technique)
-          ? ingredient.technique
-          : [ingredient.technique]) {
+      for (const technique of techniquesOf(ingredient)) {
         if (technique.technique === 'fat-wash' && technique.fat != null) {
           ctx.referencedIngredientSlugs.add(slugify(technique.fat));
         }

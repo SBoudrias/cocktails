@@ -16,7 +16,7 @@ export function levenshtein(a: string, b: string): number {
       const del = prev[j]! + 1;
       const ins = curr[j - 1]! + 1;
       const sub = prev[j - 1]! + cost;
-      curr[j] = del < ins ? (del < sub ? del : sub) : ins < sub ? ins : sub;
+      curr[j] = Math.min(del, ins, sub);
     }
     const tmp = prev;
     prev = curr;
@@ -83,7 +83,7 @@ function levenshteinWithin(a: string, b: string, maxDist: number): number {
       const del = j <= i - 1 + maxDist ? bandPrev[j]! + 1 : INF;
       const ins = bandCurr[j - 1]! + 1;
       const sub = bandPrev[j - 1]! + cost;
-      const val = del < ins ? (del < sub ? del : sub) : ins < sub ? ins : sub;
+      const val = Math.min(del, ins, sub);
       bandCurr[j] = val;
       if (val < rowMin) rowMin = val;
     }

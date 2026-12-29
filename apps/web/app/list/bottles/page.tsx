@@ -24,13 +24,12 @@ export const metadata: Metadata = {
 export default async function BottlesPage() {
   const allIngredients = await getAllIngredients();
 
-  const bottles = allIngredients.filter((ingredient) => {
-    return (
+  const bottles = allIngredients.filter(
+    (ingredient) =>
       ingredient.type === 'liqueur' ||
       ingredient.type === 'spirit' ||
-      ingredient.type === 'non-alcoholic'
-    );
-  });
+      ingredient.type === 'non-alcoholic',
+  );
   const rows = toIngredientListItems(bottles);
 
   return (

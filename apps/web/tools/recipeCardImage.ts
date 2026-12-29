@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
 import type { OverlayOptions } from 'sharp';
+import { match } from 'ts-pattern';
 import type { Shape } from '../modules/recipeBadgeShapes.ts';
 import {
   RECIPE_CARD_HEIGHT as HEIGHT,
@@ -340,12 +341,11 @@ type Placement = { baseline: number; align: 'left' | 'center' | 'right'; at: num
 
 /** Where a line's image goes so its ink lands on the requested baseline and x. */
 function place(line: RenderedLine, { baseline, align, at }: Placement): OverlayOptions {
-  const left =
-    align === 'left'
-      ? at - line.inkLeft
-      : align === 'center'
-        ? Math.round(at - (line.inkLeft + line.inkRight + 1) / 2)
-        : at - (line.inkRight + 1);
+  const left = match(align)
+    .with('left', () => at - line.inkLeft)
+    .with('center', () => Math.round(at - (line.inkLeft + line.inkRight + 1) / 2))
+    .with('right', () => at - (line.inkRight + 1))
+    .exhaustive();
 
   return {
     input: line.data,
@@ -406,14 +406,12 @@ function iconSvg(shape: Shape, id: string, size: number, x: number, y: number): 
   const scale = size / 24;
   const liquid = shape.liquid ?? shape.body;
   const strokeWidth = (value: number) => (value / scale).toFixed(3);
-  const materialFill =
-    shape.material === 'silver'
-      ? `fill="${COLOR.jade}" fill-opacity="0.30"`
-      : shape.material === 'copper'
-        ? `fill="${COLOR.copper}" fill-opacity="0.85"`
-        : shape.material === 'ceramic'
-          ? `fill="${COLOR.goldDark}" fill-opacity="0.45"`
-          : `fill="${COLOR.foreground}" fill-opacity="0.07"`;
+  const materialFill = match(shape.material)
+    .with('silver', () => `fill="${COLOR.jade}" fill-opacity="0.30"`)
+    .with('copper', () => `fill="${COLOR.copper}" fill-opacity="0.85"`)
+    .with('ceramic', () => `fill="${COLOR.goldDark}" fill-opacity="0.45"`)
+    .with(undefined, () => `fill="${COLOR.foreground}" fill-opacity="0.07"`)
+    .exhaustive();
   const level = shape.level;
   const hasDrink = level !== undefined && liquid !== undefined;
 

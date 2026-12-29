@@ -5,6 +5,8 @@ import styles from './card.module.css';
 // The card's margin step in the page flow, in 8px units.
 export type CardMargin = 1 | 2;
 
+const MARGIN_CLASS = { 1: 'm-2', 2: 'm-4' } as const satisfies Record<CardMargin, string>;
+
 // A card: the 4px radius on top of the shared `surface` utility (the glass
 // fill, its overlay gradient and elevation shadow).
 function Card({
@@ -18,7 +20,7 @@ function Card({
       className={cn(
         'text-base text-card-foreground',
         styles.frame,
-        m === undefined ? undefined : m === 1 ? 'm-2' : 'm-4',
+        m === undefined ? undefined : MARGIN_CLASS[m],
         className,
       )}
       {...props}

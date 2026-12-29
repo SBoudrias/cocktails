@@ -343,16 +343,15 @@ export function categoryDescription(
     recipeCount === 0
       ? 'no cocktail recipe uses it yet'
       : `used in ${count(recipeCount, 'cocktail recipe')}`;
-  const bare =
-    names.length === 0
-      ? recipeCount === 0
-        ? 'no bottle in the Indexotica catalog yet, and no cocktail recipe calls for it'
-        : `no bottle in the Indexotica catalog yet, but ${count(recipeCount, 'cocktail recipe')} ${recipeCount === 1 ? 'calls' : 'call'} for it`
-      : `${count(names.length, 'bottle')} in the Indexotica catalog, ${uses}`;
-  const facts =
-    names.length === 0
-      ? bare
-      : `${count(names.length, 'bottle')} in the Indexotica catalog${listed}, ${uses}`;
+  const noBottles =
+    recipeCount === 0
+      ? 'no bottle in the Indexotica catalog yet, and no cocktail recipe calls for it'
+      : `no bottle in the Indexotica catalog yet, but ${count(recipeCount, 'cocktail recipe')} ${recipeCount === 1 ? 'calls' : 'call'} for it`;
+  const bottleCount = `${count(names.length, 'bottle')} in the Indexotica catalog`;
+  // `bare` drops the parenthesised bottle list; the long-description clip
+  // falls back to it when `facts` overruns the length budget.
+  const bare = names.length === 0 ? noBottles : `${bottleCount}, ${uses}`;
+  const facts = names.length === 0 ? noBottles : `${bottleCount}${listed}, ${uses}`;
 
   if (!category.description) {
     const full = `${category.name} — ${facts}.`;

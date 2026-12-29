@@ -148,13 +148,12 @@ export const getPodcast = memo(async (slug: string): Promise<Podcast> => {
   };
 });
 
-export const getSource = async (type: Source['type'], slug: string): Promise<Source> => {
-  return match(type)
+export const getSource = async (type: Source['type'], slug: string): Promise<Source> =>
+  match(type)
     .with('book', () => getBook(slug))
     .with('youtube-channel', () => getYoutubeChannel(slug))
     .with('podcast', () => getPodcast(slug))
     .exhaustive();
-};
 
 export const getAllSources = memo(async () => {
   const sourceTypes = await fs.readdir(RECIPE_ROOT);

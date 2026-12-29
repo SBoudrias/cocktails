@@ -159,6 +159,16 @@ export function formatTemperatureC(celsius: number): string {
   return `${celsius}°C (${fahrenheit}°F)`;
 }
 
+/** An ingredient's techniques, one or many in the data, as a list. */
+function techniquesOf(ingredient: RecipeIngredient) {
+  if (ingredient.technique == null) {
+    return [];
+  }
+  return Array.isArray(ingredient.technique)
+    ? ingredient.technique
+    : [ingredient.technique];
+}
+
 /** Extracts every fat-wash technique paired with its ingredient. */
 export function getFatWashIngredients(
   ingredients: readonly RecipeIngredient[],
@@ -166,14 +176,7 @@ export function getFatWashIngredients(
   const results: Array<{ ingredient: RecipeIngredient; fatWash: TechniqueFatWash }> = [];
 
   for (const ingredient of ingredients) {
-    const techniques =
-      ingredient.technique == null
-        ? []
-        : Array.isArray(ingredient.technique)
-          ? ingredient.technique
-          : [ingredient.technique];
-
-    for (const technique of techniques) {
+    for (const technique of techniquesOf(ingredient)) {
       if (technique.technique === 'fat-wash') {
         results.push({ ingredient, fatWash: technique });
       }
@@ -213,11 +216,12 @@ export function buildFatWashSteps({
   const fatLower = fatType.toLowerCase();
   const fatDisplayName = normalizeFatType(fatType).displayName;
 
-  const prepStep: Instruction[] = MELTABLE_FATS.has(fatLower)
-    ? [['Melt the ', strong(fatLower), ' gently.']]
-    : WARMABLE_FATS.has(fatLower)
-      ? [['Warm the ', strong(fatLower), ' until liquid.']]
-      : [];
+  let prepStep: Instruction[] = [];
+  if (MELTABLE_FATS.has(fatLower)) {
+    prepStep = [['Melt the ', strong(fatLower), ' gently.']];
+  } else if (WARMABLE_FATS.has(fatLower)) {
+    prepStep = [['Warm the ', strong(fatLower), ' until liquid.']];
+  }
 
   const fatSpec =
     fatPercentage != null ? `${fatPercentage}% ${fatDisplayName}` : fatDisplayName;
