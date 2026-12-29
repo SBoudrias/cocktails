@@ -15,6 +15,7 @@ import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getCategoryUrl } from '#/modules/url';
+import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { category, shelf } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
 import TaxonomyPage, { generateMetadata } from './page';
@@ -191,6 +192,15 @@ const deepTaxonomy: Taxonomy = {
   ],
 };
 
+// A taxonomy that classifies nothing yet: flatTaxonomy's covers and refs, no
+// nodes, so the page draws no box to list.
+const emptyTaxonomy: Taxonomy = {
+  ...flatTaxonomy,
+  name: 'Test empty taxonomy',
+  slug: 'test-empty-taxonomy',
+  nodes: [],
+};
+
 // A two-cover taxonomy with bottle-holding parents (the Agave shape): covers
 // Tequila and Mezcal, where Tequila (blanco) and Tequila añejo hold direct
 // bottles AND have bar-side sub-classes hanging off them.
@@ -332,6 +342,7 @@ const taxonomies = new Map([
   [taxonomy.slug, taxonomy],
   [flatTaxonomy.slug, flatTaxonomy],
   [deepTaxonomy.slug, deepTaxonomy],
+  [emptyTaxonomy.slug, emptyTaxonomy],
   [multiCoverTaxonomy.slug, multiCoverTaxonomy],
   [singleCoverBottleParentTaxonomy.slug, singleCoverBottleParentTaxonomy],
 ]);
@@ -340,6 +351,7 @@ const coveredBySlug = new Map<string, Category[]>([
   [taxonomy.slug, [cover]],
   [flatTaxonomy.slug, [cover]],
   [deepTaxonomy.slug, [cover]],
+  [emptyTaxonomy.slug, [cover]],
   [multiCoverTaxonomy.slug, [tequilaCover, mezcalCover]],
   [singleCoverBottleParentTaxonomy.slug, [tequilaCover]],
 ]);
@@ -1033,6 +1045,110 @@ describe('TaxonomyPage', () => {
       for (const href of hrefs) {
         expect(href).toMatch(/^\/category\//);
       }
+    });
+  });
+
+  describe('structured data', () => {
+    /** The taxonomy page's own ItemList: one entry per category box, in the
+     * order the tree draws them. */
+    function itemListItems(page: Record<string, unknown>) {
+      const mainEntity = page['mainEntity'];
+      if (
+        typeof mainEntity !== 'object' ||
+        mainEntity === null ||
+        !('itemListElement' in mainEntity)
+      ) {
+        throw new Error('the CollectionPage carries no ItemList');
+      }
+      return mainEntity.itemListElement;
+    }
+
+    it('emits the taxonomy as a CollectionPage listing its styles in the order the tree renders them', async () => {
+      await setupApp(await getTaxonomyPage(taxonomy.slug));
+
+      const page = getJsonLdDocument('CollectionPage');
+
+      expect(page).toMatchObject({
+        '@context': 'https://schema.org',
+        name: taxonomy.name,
+        url: 'https://indexoti.ca/taxonomy/test-taxonomy',
+        description: taxonomyDescription,
+        // The home page's WebSite node: the same @id, so a consumer merges
+        // the copies.
+        isPartOf: {
+          '@type': 'WebSite',
+          '@id': 'https://indexoti.ca/#website',
+          name: 'Indexotica',
+          url: 'https://indexoti.ca/',
+        },
+      });
+
+      // Depth-first: the Molasses meta-category and what hangs off its branch,
+      // then the Fresh cane one — the boxes as the page draws them.
+      const rendered = [
+        molasses,
+        agedBlend,
+        columnStill,
+        columnStillOverproof,
+        freshCane,
+        agricole,
+      ];
+      expect(page['mainEntity']).toEqual({
+        '@type': 'ItemList',
+        numberOfItems: rendered.length,
+        itemListElement: rendered.map((node, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name: node.name,
+          url: `https://indexoti.ca${getCategoryUrl(node)}`,
+        })),
+      });
+    });
+
+    it('leaves out the description when the taxonomy carries none', async () => {
+      await setupApp(await getTaxonomyPage(singleCoverBottleParentTaxonomy.slug));
+
+      const page = getJsonLdDocument('CollectionPage');
+
+      expect(page).not.toHaveProperty('description');
+      expect(itemListItems(page)).toEqual([
+        expect.objectContaining({ position: 1, name: tequilaBlanco.name }),
+        expect.objectContaining({ position: 2, name: tequilaAncestral.name }),
+        expect.objectContaining({ position: 3, name: tequilaReposado.name }),
+      ]);
+    });
+
+    it('emits no ItemList when the taxonomy classifies nothing yet', async () => {
+      await setupApp(await getTaxonomyPage(emptyTaxonomy.slug));
+
+      expect(getJsonLdDocument('CollectionPage')).not.toHaveProperty('mainEntity');
+    });
+
+    it('emits a BreadcrumbList from the home page to the taxonomy', async () => {
+      await setupApp(await getTaxonomyPage(taxonomy.slug));
+
+      expect(getJsonLdDocument('BreadcrumbList')).toEqual({
+        '@context': 'https://schema.org',
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          {
+            '@type': 'ListItem',
+            position: 1,
+            name: 'Indexotica',
+            item: 'https://indexoti.ca/',
+          },
+          {
+            '@type': 'ListItem',
+            position: 2,
+            name: taxonomy.name,
+            item: 'https://indexoti.ca/taxonomy/test-taxonomy',
+          },
+        ],
+      });
+      expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
+        'CollectionPage',
+        'BreadcrumbList',
+      ]);
     });
   });
 });
