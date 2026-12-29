@@ -86,6 +86,3 @@ export function StickyTopItemList({
     </div>
   );
 }
-
-/** Virtuoso's `components` prop: the list's sticky top slot. */
-export const virtuosoComponents = { TopItemList: StickyTopItemList };
