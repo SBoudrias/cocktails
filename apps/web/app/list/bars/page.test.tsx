@@ -4,7 +4,8 @@ import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
-import { getBarRecipesUrl } from '#/modules/url';
+import { getBarListUrl, getBarRecipesUrl } from '#/modules/url';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { setupApp } from '#/vitest.setup';
 import BarListPage from './page';
 
@@ -42,6 +43,47 @@ describe('BarListPage', () => {
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     // Grouped by first letter: one <ul> of rows per letter group.
     expect(screen.getAllByRole('list')).not.toHaveLength(0);
+  });
+
+  it('emits the page as a CollectionPage listing its bars, with a breadcrumb', async () => {
+    await setupApp(await BarListPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'All Bars',
+      url: `https://indexoti.ca${getBarListUrl()}`,
+    });
+
+    // The bars the loaded recipes credit, in the list's own A→Z order.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 1,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: TEST_BAR.name,
+          url: `https://indexoti.ca${getBarRecipesUrl(TEST_BAR)}`,
+        },
+      ],
+    });
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'All Bars',
+        item: `https://indexoti.ca${getBarListUrl()}`,
+      },
+    ]);
   });
 
   it('typing filters bar list', async () => {

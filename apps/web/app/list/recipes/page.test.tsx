@@ -7,8 +7,9 @@ import { vi, beforeEach, describe, it } from 'vitest';
 // The app's client setup: enables nuqs history sync, as in the browser.
 import '#/instrumentation-client';
 import { buildSearchIndex, toSearchIndexItems } from '#/modules/buildSearchIndex';
-import { getRecipeUrl } from '#/modules/url';
+import { getRecipeListUrl, getRecipeUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
@@ -23,13 +24,13 @@ vi.mock('@cocktails/data/recipes', async () => {
   };
 });
 
-const testRecipes: Recipe[] = [
-  mockRecipe('Mojito'),
-  mockRecipe('Margarita'),
-  mockRecipe('Mai Tai'),
-  mockRecipe('Daiquiri'),
-  mockRecipe('The Last Word'),
-];
+const mojito = mockRecipe('Mojito');
+const margarita = mockRecipe('Margarita');
+const maiTai = mockRecipe('Mai Tai');
+const daiquiri = mockRecipe('Daiquiri');
+const theLastWord = mockRecipe('The Last Word');
+
+const testRecipes: Recipe[] = [mojito, margarita, maiTai, daiquiri, theLastWord];
 
 beforeEach(() => {
   vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
@@ -352,6 +353,48 @@ describe('RecipesPage', () => {
     const resultList = screen.getByRole('list');
     expect(resultList).toHaveTextContent('Margarita');
     expect(resultList).not.toHaveTextContent('Mojito');
+  });
+
+  it('emits the page as a CollectionPage listing its recipes in list order, with a breadcrumb', async () => {
+    await setupApp(await RecipesPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'All Recipes',
+      description: `Every cocktail recipe on Indexotica: ${testRecipes.length} drinks from books, bars, YouTube channels and podcasts.`,
+      url: `https://indexoti.ca${getRecipeListUrl()}`,
+    });
+
+    // The list's own order: letter groups A→Z, articles skipped, the same
+    // rows the static HTML carries.
+    const order = [daiquiri, theLastWord, maiTai, margarita, mojito];
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: order.length,
+      itemListElement: order.map((recipe, index) => ({
+        '@type': 'ListItem',
+        position: index + 1,
+        name: recipe.name,
+        url: `https://indexoti.ca${getRecipeUrl(recipe)}`,
+      })),
+    });
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'All Recipes',
+        item: `https://indexoti.ca${getRecipeListUrl()}`,
+      },
+    ]);
   });
 
   it('makes every letter heading and recipe row a list item of the list', async () => {

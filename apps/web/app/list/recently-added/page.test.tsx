@@ -2,7 +2,8 @@ import type { Recipe } from '@cocktails/data';
 import { getRecentlyAddedRecipeEntries } from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import { vi, beforeEach, describe, expect, it } from 'vitest';
-import { getRecipeUrl } from '#/modules/url';
+import { getRecentlyAddedUrl, getRecipeUrl } from '#/modules/url';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { setupApp } from '#/vitest.setup';
 import RecentlyAddedPage from './page';
 
@@ -65,6 +66,59 @@ describe('RecentlyAddedPage', () => {
       'href',
       getRecipeUrl(negroni),
     );
+  });
+
+  it('emits the page as a CollectionPage listing the newest rows first, with a breadcrumb', async () => {
+    await setupApp(await RecentlyAddedPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Recently Added',
+      url: `https://indexoti.ca${getRecentlyAddedUrl()}`,
+    });
+
+    // Newest day first, the rows of a day in the order the data gives them.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 3,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Daiquiri',
+          url: `https://indexoti.ca${getRecipeUrl(daiquiri)}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: 'Mojito',
+          url: `https://indexoti.ca${getRecipeUrl(mojito)}`,
+        },
+        {
+          '@type': 'ListItem',
+          position: 3,
+          name: 'Negroni',
+          url: `https://indexoti.ca${getRecipeUrl(negroni)}`,
+        },
+      ],
+    });
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Recently Added',
+        item: `https://indexoti.ca${getRecentlyAddedUrl()}`,
+      },
+    ]);
   });
 
   it('renders no groups without recent recipes', async () => {

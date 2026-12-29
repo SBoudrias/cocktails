@@ -3,7 +3,8 @@ import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
-import { getAuthorRecipesUrl } from '#/modules/url';
+import { getAuthorListUrl, getAuthorRecipesUrl } from '#/modules/url';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
 import { setupApp } from '#/vitest.setup';
 import AuthorListPage from './page';
@@ -40,6 +41,47 @@ describe('AuthorListPage', () => {
     expect(screen.getByText('All Authors')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(getListOutline().length).toBeGreaterThan(0);
+  });
+
+  it('emits the page as a CollectionPage listing its authors, with a breadcrumb', async () => {
+    await setupApp(await AuthorListPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'All Authors',
+      url: `https://indexoti.ca${getAuthorListUrl()}`,
+    });
+
+    // The rows the list shows: the authors of the loaded recipes.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 1,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: KNOWN_AUTHOR,
+          url: `https://indexoti.ca${getAuthorRecipesUrl(KNOWN_AUTHOR)}`,
+        },
+      ],
+    });
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'All Authors',
+        item: `https://indexoti.ca${getAuthorListUrl()}`,
+      },
+    ]);
   });
 
   it('typing filters author list', async () => {

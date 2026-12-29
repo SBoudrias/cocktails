@@ -1,15 +1,22 @@
 import { getRecentlyAddedRecipeEntries } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
+import JsonLd from '#/components/JsonLd';
 import { getRecipeSource } from '#/modules/getRecipeSource';
 import { groupByAddedDay } from '#/modules/groupByAddedDay';
-import { getRecipeUrl } from '#/modules/url';
+import {
+  getCollectionPageJsonLd,
+  getListBreadcrumbJsonLd,
+} from '#/modules/listStructuredData';
+import { getRecentlyAddedUrl, getRecipeUrl } from '#/modules/url';
 import RecentlyAddedList from './RecentlyAddedList';
+
+const DESCRIPTION =
+  'The newest cocktail recipes added to Indexotica, grouped by the day they were added.';
 
 export const metadata: Metadata = {
   title: 'Recently Added',
-  description:
-    'The newest cocktail recipes added to Indexotica, grouped by the day they were added.',
+  description: DESCRIPTION,
 };
 
 export default async function RecentlyAddedPage() {
@@ -32,6 +39,21 @@ export default async function RecentlyAddedPage() {
 
   return (
     <>
+      <JsonLd
+        data={getCollectionPageJsonLd({
+          name: 'Recently Added',
+          description: DESCRIPTION,
+          path: getRecentlyAddedUrl(),
+          // The rows as the list orders them: the newest day's first.
+          items: rows,
+        })}
+      />
+      <JsonLd
+        data={getListBreadcrumbJsonLd({
+          name: 'Recently Added',
+          path: getRecentlyAddedUrl(),
+        })}
+      />
       <AppHeader title="Recently Added" />
       <RecentlyAddedList entries={rows} />
     </>

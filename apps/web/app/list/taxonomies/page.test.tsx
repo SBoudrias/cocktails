@@ -4,7 +4,8 @@ import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { getTaxonomyUrl } from '#/modules/url';
+import { getTaxonomyListUrl, getTaxonomyUrl } from '#/modules/url';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { bottle } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
 import TaxonomyListPage from './page';
@@ -132,6 +133,57 @@ describe('TaxonomyListPage', () => {
         expect(row).not.toHaveTextContent(taxonomy.description ?? '');
       }
     }
+  });
+
+  it('emits the page as a CollectionPage naming each taxonomy once, with a breadcrumb', async () => {
+    await setupApp(await TaxonomyListPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Taxonomies',
+      url: `https://indexoti.ca${getTaxonomyListUrl()}`,
+    });
+
+    // Sorted by name, each taxonomy named once: Agave covers two spirits
+    // (two rows on the page) but is one list entry.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: testTaxonomies.length,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: agave.name,
+          url: `https://indexoti.ca${getTaxonomyUrl(agave)}`,
+        },
+        ...testTaxonomies
+          .filter((taxonomy) => taxonomy !== agave)
+          .toSorted((a, b) => a.name.localeCompare(b.name))
+          .map((taxonomy, index) => ({
+            '@type': 'ListItem',
+            position: index + 2,
+            name: taxonomy.name,
+            url: `https://indexoti.ca${getTaxonomyUrl(taxonomy)}`,
+          })),
+      ],
+    });
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Taxonomies',
+        item: `https://indexoti.ca${getTaxonomyListUrl()}`,
+      },
+    ]);
   });
 
   it('says 0 bottles for a taxonomy no bottle is filed under yet', async () => {

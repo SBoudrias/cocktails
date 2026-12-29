@@ -23,9 +23,11 @@ import {
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://indexoti.ca';
 
-const SITE_NAME = 'Indexotica';
+/** The site's name, as every page's structured data spells it. */
+export const SITE_NAME = 'Indexotica';
 
-function getAbsoluteUrl(path: string): string {
+/** A site path as the absolute url structured data must carry. */
+export function getAbsoluteUrl(path: string): string {
   return `${siteOrigin}${basePath}${path}`;
 }
 

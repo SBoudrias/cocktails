@@ -2,6 +2,8 @@ import type { Recipe } from '@cocktails/data';
 import { getRecipeStyles, getRecipesByStyle } from '@cocktails/data/styles';
 import { screen } from '@testing-library/react';
 import { beforeEach, vi, describe, expect, it } from 'vitest';
+import { getStyleListUrl, getStyleRecipesUrl } from '#/modules/url';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { setupApp } from '#/vitest.setup';
 import StyleListPage from './page';
 
@@ -60,6 +62,47 @@ describe('StyleListPage', () => {
       '/list/style/tiki',
     );
     expect(screen.queryByRole('link', { name: /julep/i })).not.toBeInTheDocument();
+  });
+
+  it('emits the page as a CollectionPage listing the styles with recipes, with a breadcrumb', async () => {
+    await setupApp(await StyleListPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'Cocktails by Style',
+      url: `https://indexoti.ca${getStyleListUrl()}`,
+    });
+
+    // Julep carries no recipe, so no page of its own: it has no row either.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 1,
+      itemListElement: [
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Tiki',
+          url: `https://indexoti.ca${getStyleRecipesUrl({ slug: 'tiki' })}`,
+        },
+      ],
+    });
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'Cocktails by Style',
+        item: `https://indexoti.ca${getStyleListUrl()}`,
+      },
+    ]);
   });
 
   it('shows each style with its description', async () => {

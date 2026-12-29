@@ -6,8 +6,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
-import { getCategoryUrl } from '#/modules/url';
+import { getCategoryUrl, getIngredientListUrl, getIngredientUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
 import { setupApp } from '#/vitest.setup';
 import IngredientsPage from './page';
@@ -21,18 +22,23 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   getAllIngredients: vi.fn(),
 }));
 
-const testIngredients = await Promise.all([
-  getIngredient('juice', 'apple-juice'),
-  getIngredient('juice', 'lime-juice'),
-  getIngredient('soda', 'ginger-beer'),
-  getIngredient('liqueur', 'campari'),
-  getIngredient('spirit', 'aberfeldy-12-year'),
-  getIngredient('spirit', 'appleton-signature'),
-]);
-const testCategories = await Promise.all([
-  getCategory('moderately-aged-rum'),
-  getCategory('gin'),
-]);
+const appleJuice = await getIngredient('juice', 'apple-juice');
+const limeJuice = await getIngredient('juice', 'lime-juice');
+const gingerBeer = await getIngredient('soda', 'ginger-beer');
+const moderatelyAgedRum = await getCategory('moderately-aged-rum');
+const gin = await getCategory('gin');
+
+const testIngredients = [
+  appleJuice,
+  limeJuice,
+  gingerBeer,
+  ...(await Promise.all([
+    getIngredient('liqueur', 'campari'),
+    getIngredient('spirit', 'aberfeldy-12-year'),
+    getIngredient('spirit', 'appleton-signature'),
+  ])),
+];
+const testCategories = [moderatelyAgedRum, gin];
 
 beforeEach(() => {
   vi.mocked(getAllIngredients).mockResolvedValue(testIngredients);
@@ -49,6 +55,54 @@ describe('IngredientsPage', () => {
 
     // Verify some real ingredients are shown grouped by letter
     expect(getListOutline().length).toBeGreaterThan(0);
+  });
+
+  it('emits the page as a CollectionPage listing its rows, with a breadcrumb', async () => {
+    await setupApp(await IngredientsPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'All Ingredients',
+      url: `https://indexoti.ca${getIngredientListUrl()}`,
+    });
+
+    const item = (position: number, name: string, path: string) => ({
+      '@type': 'ListItem',
+      position,
+      name,
+      url: `https://indexoti.ca${path}`,
+    });
+
+    // Every row the list shows, ingredients and categories interleaved, in
+    // the order the letter groups lay them out.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 5,
+      itemListElement: [
+        item(1, 'Apple juice', getIngredientUrl(appleJuice)),
+        item(2, 'Gin', getIngredientUrl(gin)),
+        item(3, 'Ginger beer', getIngredientUrl(gingerBeer)),
+        item(4, 'Lime juice', getIngredientUrl(limeJuice)),
+        item(5, 'Moderately aged rum', getIngredientUrl(moderatelyAgedRum)),
+      ],
+    });
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'All Ingredients',
+        item: `https://indexoti.ca${getIngredientListUrl()}`,
+      },
+    ]);
   });
 
   it('typing filters ingredient list', async () => {

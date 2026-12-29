@@ -5,10 +5,16 @@ import {
 } from '@cocktails/data/styles';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import JsonLd from '#/components/JsonLd';
 import SearchableRecipePage from '#/components/SearchableRecipePage';
 import { Card, CardContent } from '#/components/ui/card';
-import { toBakedRecipeListItems } from '#/modules/recipeListItem';
+import {
+  getCollectionPageJsonLd,
+  getListBreadcrumbJsonLd,
+} from '#/modules/listStructuredData';
+import { toBakedRecipeListItems, toRecipeListItems } from '#/modules/recipeListItem';
 import { styleDescription, styleTitle } from '#/modules/seoMetadata';
+import { getStyleListUrl, getStyleRecipesUrl } from '#/modules/url';
 
 type Params = { slug: string };
 
@@ -62,18 +68,35 @@ export default async function StyleRecipesPage({ params }: { params: Promise<Par
   const { style, recipes } = page;
 
   return (
-    <SearchableRecipePage
-      title={`${style.name} Recipes`}
-      recipes={toBakedRecipeListItems(recipes)}
-      catalogKey={`list/style/${style.slug}`}
-      recipeCount={recipes.length}
-      listHeader="All Recipes"
-    >
-      <Card m={2}>
-        <CardContent>
-          <p>{style.description}</p>
-        </CardContent>
-      </Card>
-    </SearchableRecipePage>
+    <>
+      <JsonLd
+        data={getCollectionPageJsonLd({
+          name: `${style.name} Recipes`,
+          description: styleDescription(style, recipes.length),
+          path: getStyleRecipesUrl(style),
+          // The style's recipes as its list rows them, in the data's order.
+          items: toRecipeListItems(recipes),
+        })}
+      />
+      <JsonLd
+        data={getListBreadcrumbJsonLd(
+          { name: `${style.name} Recipes`, path: getStyleRecipesUrl(style) },
+          [{ name: 'Cocktails by Style', path: getStyleListUrl() }],
+        )}
+      />
+      <SearchableRecipePage
+        title={`${style.name} Recipes`}
+        recipes={toBakedRecipeListItems(recipes)}
+        catalogKey={`list/style/${style.slug}`}
+        recipeCount={recipes.length}
+        listHeader="All Recipes"
+      >
+        <Card m={2}>
+          <CardContent>
+            <p>{style.description}</p>
+          </CardContent>
+        </Card>
+      </SearchableRecipePage>
+    </>
   );
 }

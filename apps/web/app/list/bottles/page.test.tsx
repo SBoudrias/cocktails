@@ -4,7 +4,9 @@ import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { getBottleListUrl, getIngredientUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
+import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
 import { setupApp } from '#/vitest.setup';
 import BottlesPage from './page';
@@ -14,15 +16,22 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   getAllIngredients: vi.fn(),
 }));
 
-const testIngredients = await Promise.all([
-  getIngredient('spirit', 'aberfeldy-12-year'),
-  getIngredient('spirit', 'appleton-signature'),
-  getIngredient('spirit', 'grey-goose-vodka'),
-  getIngredient('liqueur', 'campari'),
-  getIngredient('juice', 'apple-juice'),
-  getIngredient('juice', 'lime-juice'),
-  getIngredient('soda', 'ginger-beer'),
-]);
+const aberfeldy = await getIngredient('spirit', 'aberfeldy-12-year');
+const appletonSignature = await getIngredient('spirit', 'appleton-signature');
+const greyGoose = await getIngredient('spirit', 'grey-goose-vodka');
+const campari = await getIngredient('liqueur', 'campari');
+
+const testIngredients = [
+  aberfeldy,
+  appletonSignature,
+  greyGoose,
+  campari,
+  ...(await Promise.all([
+    getIngredient('juice', 'apple-juice'),
+    getIngredient('juice', 'lime-juice'),
+    getIngredient('soda', 'ginger-beer'),
+  ])),
+];
 
 beforeEach(() => {
   vi.mocked(getAllIngredients).mockResolvedValue(testIngredients);
@@ -35,6 +44,53 @@ describe('BottlesPage', () => {
     expect(screen.getByText('All Bottles')).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(getListOutline().length).toBeGreaterThan(0);
+  });
+
+  it('emits the page as a CollectionPage listing its rows, with a breadcrumb', async () => {
+    await setupApp(await BottlesPage());
+
+    const page = getJsonLdDocument('CollectionPage');
+    expect(page).toMatchObject({
+      '@context': 'https://schema.org',
+      '@type': 'CollectionPage',
+      name: 'All Bottles',
+      url: `https://indexoti.ca${getBottleListUrl()}`,
+    });
+
+    const item = (position: number, name: string, path: string) => ({
+      '@type': 'ListItem',
+      position,
+      name,
+      url: `https://indexoti.ca${path}`,
+    });
+
+    // The bottles only (no juice or soda), in the order the letter groups
+    // lay them out.
+    expect(page['mainEntity']).toEqual({
+      '@type': 'ItemList',
+      numberOfItems: 4,
+      itemListElement: [
+        item(1, 'Aberfeldy 12 Year', getIngredientUrl(aberfeldy)),
+        item(2, 'Appleton Signature', getIngredientUrl(appletonSignature)),
+        item(3, 'Campari', getIngredientUrl(campari)),
+        item(4, 'Grey Goose Vodka', getIngredientUrl(greyGoose)),
+      ],
+    });
+
+    expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+      {
+        '@type': 'ListItem',
+        position: 1,
+        name: 'Indexotica',
+        item: 'https://indexoti.ca/',
+      },
+      {
+        '@type': 'ListItem',
+        position: 2,
+        name: 'All Bottles',
+        item: `https://indexoti.ca${getBottleListUrl()}`,
+      },
+    ]);
   });
 
   it('typing filters bottle list', async () => {
