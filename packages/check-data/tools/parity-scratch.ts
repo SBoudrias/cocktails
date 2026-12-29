@@ -82,6 +82,8 @@ export interface Seed {
   move?: ReadonlyArray<{ from: string; to: string }>;
   /** Text replaced inside a corpus file, for seeds that corrupt one in place. */
   replace?: ReadonlyArray<{ file: string; search: string; replace: string }>;
+  /** Folders to create empty, e.g. a book chapter with no recipe in it. */
+  mkdir?: readonly string[];
 }
 
 function isExitWithOutput(
@@ -258,6 +260,12 @@ async function applySeed(scratch: Scratch, seed: Seed): Promise<void> {
 `,
     );
   }
+
+  // Git does not track an empty folder, so a seed that needs one (a book
+  // chapter with no recipe) creates it after the writes.
+  for (const folder of seed.mkdir ?? []) {
+    await fs.mkdir(path.join(scratch.root, folder), { recursive: true });
+  }
 }
 
 /**
@@ -308,6 +316,20 @@ function normalizeStream(text: string): string {
   return `${masked.slice(0, crash.index)}! crashed: ${errorLine}`.trimEnd();
 }
 
+/**
+ * The part of a run that is always compared byte for byte: the exit code and
+ * the files it wrote. A regrouping of the output must leave all of it alone.
+ */
+export function exactReport(capture: RunCapture): string {
+  return [
+    `exit code: ${capture.exitCode}`,
+    '--- git status ---',
+    capture.status.trimEnd(),
+    '--- git diff ---',
+    capture.diff.trimEnd(),
+  ].join('\n');
+}
+
 /** The comparable text of one run: what it printed, what it exited with, what it wrote. */
 export function runReport(capture: RunCapture): string {
   return [
@@ -321,6 +343,110 @@ export function runReport(capture: RunCapture): string {
     '--- git diff ---',
     capture.diff.trimEnd(),
   ].join('\n');
+}
+
+/**
+ * What a diagnostic line leads with. The marker carries the severity, so it
+ * becomes a tag rather than being dropped with the rest of the decoration —
+ * a failure demoted to a warning must not read as the same item.
+ */
+const SEVERITY_MARKERS = [
+  { marker: '❌', tag: '[error]' },
+  { marker: '⚠️', tag: '[warn]' },
+  { marker: '🔄', tag: '[fix]' },
+] as const;
+
+/** A leading pictograph, and the joiner/variation bytes that follow one. */
+const LEADING_PICTOGRAPH = /^\s*\p{Extended_Pictographic}[\uFE0F\u200D]?\s*/u;
+
+/** The severity a message leads with, and the message without that marker. */
+function tagSeverity(text: string): { tag: string; message: string } {
+  const trimmed = text.trimStart();
+  for (const { marker, tag } of SEVERITY_MARKERS) {
+    if (trimmed.startsWith(marker)) {
+      return { tag, message: trimmed.slice(marker.length) };
+    }
+  }
+  return { tag: '[plain]', message: trimmed };
+}
+
+/**
+ * A message with its leading decoration gone and its spacing collapsed. Only
+ * the leading icon is dropped: a pictograph inside a message stays text.
+ */
+function undecorated(text: string): string {
+  return text.replace(LEADING_PICTOGRAPH, '').replaceAll(/\s+/g, ' ').trim();
+}
+
+/**
+ * One stream as its diagnostic items, each tagged with the stream and the
+ * severity it printed with, and with the grouping thrown away: a `├` line
+ * opens an item, its `│` continuations belong to it, and a section banner,
+ * its `Done!` footer and the closing summary (which restates the exit code)
+ * are grouping rather than a diagnostic. A line check-data printed bare —
+ * `console.error(validate.errors)`, a crash — is a `[plain]` item of its own.
+ */
+function streamItems(stream: string, streamName: 'stdout' | 'stderr'): string[] {
+  const items: string[] = [];
+  for (const line of normalizeStream(stream).split('\n')) {
+    const trimmed = line.trimEnd();
+    if (trimmed === '') continue;
+    if (trimmed.startsWith('╭ ') || trimmed.startsWith('╰ ')) continue;
+    if (/^[✅❌] /.test(trimmed)) continue;
+
+    const continuation = trimmed.startsWith('│ ');
+    const text = isItemLine(trimmed) ? trimmed.slice(2) : trimmed;
+    if (continuation && items.length > 0) {
+      items[items.length - 1] = `${items.at(-1)} ${undecorated(text)}`;
+      continue;
+    }
+    const { tag, message } = tagSeverity(text);
+    items.push(`${streamName} ${tag} ${undecorated(message)}`);
+  }
+  return items;
+}
+
+function isItemLine(line: string): boolean {
+  return line.startsWith('├ ') || line.startsWith('│ ');
+}
+
+/** Every diagnostic item of a run — both streams — as a sorted list with repeats. */
+export function diagnosticItems(capture: RunCapture): string[] {
+  return [
+    ...streamItems(capture.stdout, 'stdout'),
+    ...streamItems(capture.stderr, 'stderr'),
+  ].toSorted();
+}
+
+/**
+ * The items only one side printed. The order and the grouping are ignored —
+ * that is what a regrouping changes — while a message printed twice stays
+ * distinguishable from one printed once.
+ */
+export function itemDifference(
+  ref: readonly string[],
+  worktree: readonly string[],
+): { onlyInRef: string[]; onlyInWorktree: string[] } {
+  const count = (items: readonly string[]) => {
+    const counts = new Map<string, number>();
+    for (const item of items) counts.set(item, (counts.get(item) ?? 0) + 1);
+    return counts;
+  };
+  const refCounts = count(ref);
+  const worktreeCounts = count(worktree);
+  const extra = (own: Map<string, number>, other: Map<string, number>) =>
+    Array.from(own.entries())
+      .flatMap(([item, total]) => {
+        const missing = total - (other.get(item) ?? 0);
+        if (missing <= 0) return [];
+        return [missing > 1 ? `(×${missing}) ${item}` : item];
+      })
+      .toSorted();
+
+  return {
+    onlyInRef: extra(refCounts, worktreeCounts),
+    onlyInWorktree: extra(worktreeCounts, refCounts),
+  };
 }
 
 /**
