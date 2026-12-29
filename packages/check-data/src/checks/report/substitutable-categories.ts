@@ -47,6 +47,7 @@ export function reportSubstitutableCategories(): void {
   for (const category of findInertSubstitutableFlags(ctx.allCategories)) {
     report.warn(
       `"substitutable": false on "${category.name}" (${category.filepath}) does nothing: fewer than two children, so no siblings are kept apart. Remove the flag or refile the category.`,
+      category.filepath,
     );
   }
 

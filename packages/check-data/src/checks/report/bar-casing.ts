@@ -16,7 +16,10 @@ export function reportBarCasing(): void {
       const variants = Array.from(casings.entries())
         .map(([casing, files]) => `"${casing}" in ${files.length} file(s)`)
         .join(', ');
-      report.fail(`Bar name has inconsistent casing: ${variants}`);
+      report.fail(
+        `Bar name has inconsistent casing: ${variants}`,
+        Array.from(casings.values())[0]?.[0],
+      );
     }
   }
   logger.footer('Done!');
