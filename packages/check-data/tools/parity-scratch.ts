@@ -346,23 +346,47 @@ export function runReport(capture: RunCapture): string {
 }
 
 /**
- * The decoration check-data puts on its output: the section and item glyphs
- * (`╭` `╰` `├` `│`) and the emoji a message leads with.
+ * What a diagnostic line leads with. The marker carries the severity, so it
+ * becomes a tag rather than being dropped with the rest of the decoration —
+ * a failure demoted to a warning must not read as the same item.
  */
-const DECORATION = /\p{Extended_Pictographic}|\uFE0F|\u200D/gu;
+const SEVERITY_MARKERS = [
+  { marker: '❌', tag: '[error]' },
+  { marker: '⚠️', tag: '[warn]' },
+  { marker: '🔄', tag: '[fix]' },
+] as const;
 
-function undecorated(text: string): string {
-  return text.replaceAll(DECORATION, '').replaceAll(/\s+/g, ' ').trim();
+/** A leading pictograph, and the joiner/variation bytes that follow one. */
+const LEADING_PICTOGRAPH = /^\s*\p{Extended_Pictographic}[\uFE0F\u200D]?\s*/u;
+
+/** The severity a message leads with, and the message without that marker. */
+function tagSeverity(text: string): { tag: string; message: string } {
+  const trimmed = text.trimStart();
+  for (const { marker, tag } of SEVERITY_MARKERS) {
+    if (trimmed.startsWith(marker)) {
+      return { tag, message: trimmed.slice(marker.length) };
+    }
+  }
+  return { tag: '[plain]', message: trimmed };
 }
 
 /**
- * One stream as its diagnostic items, with the grouping thrown away: a `├`
- * line opens an item, its `│` continuations belong to it, and a section
- * banner, its `Done!` footer and the closing summary (which restates the exit
- * code) are grouping rather than a diagnostic. A line check-data printed
- * bare — `console.error(validate.errors)`, a crash — is an item of its own.
+ * A message with its leading decoration gone and its spacing collapsed. Only
+ * the leading icon is dropped: a pictograph inside a message stays text.
  */
-function streamItems(stream: string): string[] {
+function undecorated(text: string): string {
+  return text.replace(LEADING_PICTOGRAPH, '').replaceAll(/\s+/g, ' ').trim();
+}
+
+/**
+ * One stream as its diagnostic items, each tagged with the stream and the
+ * severity it printed with, and with the grouping thrown away: a `├` line
+ * opens an item, its `│` continuations belong to it, and a section banner,
+ * its `Done!` footer and the closing summary (which restates the exit code)
+ * are grouping rather than a diagnostic. A line check-data printed bare —
+ * `console.error(validate.errors)`, a crash — is a `[plain]` item of its own.
+ */
+function streamItems(stream: string, streamName: 'stdout' | 'stderr'): string[] {
   const items: string[] = [];
   for (const line of normalizeStream(stream).split('\n')) {
     const trimmed = line.trimEnd();
@@ -371,19 +395,27 @@ function streamItems(stream: string): string[] {
     if (/^[✅❌] /.test(trimmed)) continue;
 
     const continuation = trimmed.startsWith('│ ');
-    const text = undecorated(trimmed.slice(2));
+    const text = isItemLine(trimmed) ? trimmed.slice(2) : trimmed;
     if (continuation && items.length > 0) {
-      items[items.length - 1] = `${items.at(-1)} ${text}`;
-    } else {
-      items.push(text);
+      items[items.length - 1] = `${items.at(-1)} ${undecorated(text)}`;
+      continue;
     }
+    const { tag, message } = tagSeverity(text);
+    items.push(`${streamName} ${tag} ${undecorated(message)}`);
   }
   return items;
 }
 
+function isItemLine(line: string): boolean {
+  return line.startsWith('├ ') || line.startsWith('│ ');
+}
+
 /** Every diagnostic item of a run — both streams — as a sorted list with repeats. */
 export function diagnosticItems(capture: RunCapture): string[] {
-  return [...streamItems(capture.stdout), ...streamItems(capture.stderr)].toSorted();
+  return [
+    ...streamItems(capture.stdout, 'stdout'),
+    ...streamItems(capture.stderr, 'stderr'),
+  ].toSorted();
 }
 
 /**

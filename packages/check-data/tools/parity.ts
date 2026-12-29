@@ -119,6 +119,8 @@ async function compare(
   runs: { ref: RunCapture; worktree: RunCapture },
 ): Promise<ComparedOutcome> {
   const exact = options.semantic ? exactReport : runReport;
+  // The expectations are substrings of the printed output, so they are matched
+  // against the exact text in both modes: they guard the seed, not the diff.
   const missingExpectations = fixture.expects.filter(
     (text) => !runReport(runs.worktree).includes(text),
   );
