@@ -342,13 +342,61 @@ function getCategoryDepth(category: Category, ancestors = new Set<string>()): nu
 }
 
 /**
+ * How closely a substitute bottle matches the bottle it replaces, as the tier
+ * the sort puts ahead of the recipe count — 0 for the closest:
+ *
+ * - 0: the substitute shares a category as specific as the replaced bottle's
+ *   most specific one — the same style, or a narrower class on its own
+ *   branch (the true drop-ins).
+ * - 1: the substitute itself is as narrowly classified, but shares only a
+ *   broader class with the bottle (Appleton 12 beside Appleton Signature,
+ *   through the Minimalist Tiki class both declare).
+ * - 2: the substitute reaches the bottle through a broader class alone (a
+ *   high-proof outlier sharing the broad Tiki class and nothing deeper).
+ *
+ * Sharing is read first, so a deep category on an unrelated branch never ties
+ * a bottle that actually shares the replaced bottle's specific category.
+ */
+function getMatchTier(
+  candidate: RootIngredient,
+  declaredSlugs: Set<string>,
+  depth: number,
+): number {
+  const categoryDepths = candidate.categories.map((category) => ({
+    depth: getCategoryDepth(category),
+    shared: declaredSlugs.has(category.slug),
+  }));
+
+  const sharedDepth = Math.max(
+    0,
+    ...categoryDepths
+      .filter(({ shared }) => shared)
+      .map(({ depth: categoryDepth }) => categoryDepth),
+  );
+  if (sharedDepth >= depth) return 0;
+
+  const candidateDepth = Math.max(
+    0,
+    ...categoryDepths.map(({ depth: categoryDepth }) => categoryDepth),
+  );
+
+  return candidateDepth >= depth ? 1 : 2;
+}
+
+/**
  * Substitution options for a bottle, as two lists:
  *
  * - The primary list holds every bottle sharing any of the bottle's
  *   declared categories, each once (e.g. for a bottle declaring both
  *   Blended aged rum (Jamaica) and Pot still lightly aged rum, the other bottles
  *   of both). Substitution is bottle-level: however a bottle is categorized,
- *   its close neighbors are the members of all of them.
+ *   its close neighbors are the members of all of them. A bottle declaring
+ *   several categories only shares a broad one with some neighbors (a
+ *   Minimalist Tiki class next to a Smuggler's Cove one), so the list runs
+ *   closest match first — the bottles sharing a category as specific as the
+ *   bottle's most specific one, then the bottles as narrowly classified that
+ *   share only a broader class, then the rest — each tier ordered by recipe
+ *   count (the common bottles lead as recommendations), then name.
  * - The secondary list holds the related categories: the
  *   substitution-friendly neighbors of the bottle's most specific declared
  *   category in the category tree — its direct parents and its siblings
@@ -393,8 +441,12 @@ export const getSubstitutesForIngredient = memo(
       ({ slug }) => !declaredSlugs.has(slug),
     );
 
+    const recipeCounts = await getIngredientRecipeCounts();
+    const byRecipeCount = byRecipeCountThenName(recipeCounts);
     const substitutes = [...substitutesBySlug.values()].toSorted(
-      byRecipeCountThenName(await getIngredientRecipeCounts()),
+      (a, b) =>
+        getMatchTier(a, declaredSlugs, mostSpecific.depth) -
+          getMatchTier(b, declaredSlugs, mostSpecific.depth) || byRecipeCount(a, b),
     );
     if (substitutes.length === 0 && relatedCategories.length === 0) return undefined;
 

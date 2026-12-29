@@ -4,6 +4,7 @@ import type {
 } from '@cocktails/data';
 import { match } from 'ts-pattern';
 import { type HeaderMode, LinkList, LinkListItem } from '#/components/list/LinkList';
+import { EQUIVALENTS_CAPTION } from '#/components/SubstitutionLists/labels';
 import { ingredientHasData } from '#/modules/hasData';
 import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
 
@@ -37,9 +38,8 @@ export function renderTaxonomyOption(
 
 /**
  * The substitution options a taxonomy mapping supplies, one list per target
- * taxonomy, headered with its name: the taxonomy list a bottle page's
- * substitution drawer (or inline substitution lists) adds under its
- * categories.
+ * taxonomy, headered "{Taxonomy} equivalents": the same spirit under another
+ * guide, listed after the drop-in bottles and before the nearby styles.
  */
 export default function TaxonomyOptionsList({
   groups,
@@ -55,7 +55,8 @@ export default function TaxonomyOptionsList({
   return groups.map((group) => (
     <LinkList
       key={group.taxonomy.slug}
-      header={`${group.taxonomy.name} substitution options`}
+      header={`${group.taxonomy.name} equivalents`}
+      headerCaption={EQUIVALENTS_CAPTION}
       items={group.options}
       headerMode={headerMode}
       renderItem={(option) => renderTaxonomyOption(option, recipeCounts)}

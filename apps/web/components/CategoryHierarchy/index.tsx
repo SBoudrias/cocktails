@@ -146,7 +146,7 @@ function TaxonomyLinks({ taxonomies }: { taxonomies: TaxonomyRef[] }) {
 
 /**
  * Sibling categories folded into one dashed box at the same level as the
- * current category: "N sibling categories" (with the parent named when a
+ * current category: "N nearby styles" (with the parent named when a
  * multi-parent category has more than one sibling group), linking to where
  * the siblings are listed — the parent category page, or the taxonomy page
  * when the parent is the top-level spirit (whose page is the "Taxonomy
@@ -171,7 +171,7 @@ function SiblingBox({
       className="flex min-h-10 w-full min-w-0 items-center justify-between gap-2 rounded-lg border border-dashed border-primary/40 bg-primary/6 px-3 py-2 text-xs wrap-anywhere text-muted-foreground transition-colors outline-none hover:border-primary/65 hover:bg-primary/14 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <span className="min-w-0 wrap-anywhere">
-        {siblingCount} sibling {siblingCount === 1 ? 'category' : 'categories'}
+        {siblingCount} nearby {siblingCount === 1 ? 'style' : 'styles'}
         {showParentName && (
           <span className="text-muted-foreground/80"> under {parent.name}</span>
         )}

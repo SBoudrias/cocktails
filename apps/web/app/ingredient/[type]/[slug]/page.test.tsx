@@ -148,11 +148,27 @@ const TEST_SMALL_SHELF_BOTTLE = {
   name: 'Test Small Shelf Bottle',
 } as const;
 
+// A page over the inline limit with one drop-in bottle and six nearby
+// styles: the preview keeps the drop-in alone and the drawer holds the rest.
+const TEST_ONE_DROP_IN = {
+  type: 'spirit',
+  slug: 'test-one-drop-in',
+  name: 'Test One Drop In',
+} as const;
+
+// A page under the inline limit whose other-guide list repeats one of its own
+// drop-in bottles beside a bottle the drop-in list does not hold.
+const TEST_DUPLICATE_EQUIVALENTS = {
+  type: 'spirit',
+  slug: 'test-duplicate-equivalents',
+  name: 'Test Duplicate Equivalents',
+} as const;
+
 // The spirit page's single category and its other members. The preview
 // asserts their order, so the counts — what every list sorts by — are the
-// fixture; six bottles make more than five options, the drawer shape.
+// fixture; seven bottles make more than six options, the drawer shape.
 const spiritCategory = category('Test gin');
-const spiritSubstituteCounts = [40, 30, 20, 10, 5, 0] as const;
+const spiritSubstituteCounts = [40, 30, 20, 10, 5, 0, 0] as const;
 const spiritSubstituteNames = [
   'Top Count Gin',
   'Mid Count Gin',
@@ -160,6 +176,7 @@ const spiritSubstituteNames = [
   'Fourth Count Gin',
   'Fifth Count Gin',
   'Unused Gin',
+  'Spare Gin',
 ];
 const { substitutes: spiritSubstitutes, counts: spiritRecipeCounts } = shelf(
   spiritSubstituteNames.map(
@@ -256,6 +273,47 @@ const { substitutes: smallShelfSubstitutes } = shelf(
   [smallShelfCategory],
 );
 
+// The one-drop-in page: one sibling bottle and six nearby styles — seven
+// rows, so the large shape, with a single drop-in to lead its preview.
+const oneDropInShelfCategory = category('Test one drop-in shelf');
+const { substitutes: oneDropInSubstitutes, counts: oneDropInRecipeCounts } = shelf(
+  [['One Drop In Bottle', 5]],
+  [oneDropInShelfCategory],
+);
+const oneDropInRelatedCategories = [
+  'Test nearby style one',
+  'Test nearby style two',
+  'Test nearby style three',
+  'Test nearby style four',
+  'Test nearby style five',
+  'Test nearby style six',
+].map((name) => category(name));
+
+// The duplicate-equivalents page: its other-guide list carries one of its own
+// drop-in bottles (the mapping's name for a class the bottle already holds)
+// beside a bottle the drop-in list does not hold.
+const duplicateEquivalentsShelfCategory = category('Test duplicate shelf');
+const {
+  substitutes: duplicateEquivalentsSubstitutes,
+  counts: duplicateEquivalentsRecipeCounts,
+} = shelf(
+  [
+    ['Duplicate Shelf First', 2],
+    ['Duplicate Shelf Second', 1],
+  ],
+  [duplicateEquivalentsShelfCategory],
+);
+const freshEquivalentBottle = bottle('Fresh Equivalent Bottle');
+const duplicateEquivalentsTaxonomyOptions: TaxonomySubstitutionOptions[] = [
+  {
+    taxonomy: { name: 'Test other guide', slug: 'test-other-guide' },
+    options: [
+      { type: 'bottle', bottle: duplicateEquivalentsSubstitutes[0]! },
+      { type: 'bottle', bottle: freshEquivalentBottle },
+    ],
+  },
+];
+
 // The classified page: a shelf hanging under a taxonomy node, and a loose
 // category beside it. The bottle files the shelf, not the node — the walk up
 // its parents is what finds the taxonomy.
@@ -269,10 +327,10 @@ const classifiedShelf = category('Test classified shelf', {
 });
 const classifiedLoose = category('Test loose rum');
 
-// The taxonomy-only page's options: six mapped categories, all empty — more
+// The taxonomy-only page's options: seven mapped categories, all empty — more
 // rows than the page shows inline, so the section takes the drawer shape.
 const taxonomyOnlyCategory = category('Test taxonomy-only node');
-const taxonomyOnlyOptions = Array.from({ length: 6 }, (unused, index) =>
+const taxonomyOnlyOptions = Array.from({ length: 7 }, (unused, index) =>
   category(`Test mapped option ${index + 1}`),
 );
 const taxonomyOnlyTaxonomyOptions: TaxonomySubstitutionOptions[] = [
@@ -377,6 +435,22 @@ const pages: Record<string, RootIngredient> = {
     refs: [],
     ingredients: [],
   },
+  [TEST_ONE_DROP_IN.slug]: {
+    name: TEST_ONE_DROP_IN.name,
+    slug: TEST_ONE_DROP_IN.slug,
+    type: 'spirit',
+    categories: [oneDropInShelfCategory],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_DUPLICATE_EQUIVALENTS.slug]: {
+    name: TEST_DUPLICATE_EQUIVALENTS.name,
+    slug: TEST_DUPLICATE_EQUIVALENTS.slug,
+    type: 'spirit',
+    categories: [duplicateEquivalentsShelfCategory],
+    refs: [],
+    ingredients: [],
+  },
   [TEST_CLASSIFIED.slug]: {
     name: TEST_CLASSIFIED.name,
     slug: TEST_CLASSIFIED.slug,
@@ -469,6 +543,17 @@ const substitutionBySlug = new Map<
     TEST_SMALL_SHELF_BOTTLE.slug,
     { substitutes: smallShelfSubstitutes, relatedCategories: [] },
   ],
+  [
+    TEST_ONE_DROP_IN.slug,
+    {
+      substitutes: oneDropInSubstitutes,
+      relatedCategories: oneDropInRelatedCategories,
+    },
+  ],
+  [
+    TEST_DUPLICATE_EQUIVALENTS.slug,
+    { substitutes: duplicateEquivalentsSubstitutes, relatedCategories: [] },
+  ],
   [TEST_MAPPED_BOTTLE.slug, { substitutes: [], relatedCategories: [] }],
   [TEST_TAXONOMY_ONLY.slug, { substitutes: [], relatedCategories: [] }],
 ]);
@@ -476,6 +561,7 @@ const substitutionBySlug = new Map<
 /** The taxonomy mapping's options each bottle page gets, keyed by slug. */
 const taxonomyOptionsBySlug = new Map<string, TaxonomySubstitutionOptions[]>([
   [TEST_JAMAICAN_RUM.slug, jamaicanRumTaxonomyOptions],
+  [TEST_DUPLICATE_EQUIVALENTS.slug, duplicateEquivalentsTaxonomyOptions],
   [TEST_TAXONOMY_ONLY.slug, taxonomyOnlyTaxonomyOptions],
   [
     TEST_MAPPED_BOTTLE.slug,
@@ -511,6 +597,8 @@ vi.mocked(getIngredientRecipeCounts).mockImplementation(async () => {
     ...spiritRecipeCounts,
     ...jamaicanRumRecipeCounts,
     ...bigShelfRecipeCounts,
+    ...oneDropInRecipeCounts,
+    ...duplicateEquivalentsRecipeCounts,
     ...mappedBottleRecipeCounts,
     ...smallShelfSubstitutes.map(
       (substitute, index) =>
@@ -968,6 +1056,30 @@ describe('IngredientPage', () => {
   });
 
   describe('substitution lists', () => {
+    /** Opens the jamaican-rum fixture's substitution drawer and returns its
+     * three groups, closest swap first. */
+    async function openSubstitutionGroups() {
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      await user.click(
+        screen.getByRole('button', {
+          name: `See all ${jamaicanRumTotal} substitutions`,
+        }),
+      );
+
+      const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
+
+      return {
+        sheet,
+        substitutionGroup: within(sheet).getByRole('group', {
+          name: 'Drop-in substitutes',
+        }),
+        equivalentsGroup: within(sheet).getByRole('group', {
+          name: 'Test Minimalist Tiki equivalents',
+        }),
+        relatedGroup: within(sheet).getByRole('group', { name: 'Nearby styles' }),
+      };
+    }
+
     it("lists every bottle sharing any of the ingredient's categories", async () => {
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
       await user.click(
@@ -978,7 +1090,7 @@ describe('IngredientPage', () => {
       // the shelf's members and the broader category's alike. Each row's
       // accessible name carries its recipe count next to the bottle name.
       const substitutionGroup = screen.getByRole('group', {
-        name: 'Some substitution option',
+        name: 'Drop-in substitutes',
       });
 
       for (const substitute of jamaicanRumSubstitutes) {
@@ -1000,7 +1112,7 @@ describe('IngredientPage', () => {
       );
 
       const substitutionGroup = screen.getByRole('group', {
-        name: 'Some substitution option',
+        name: 'Drop-in substitutes',
       });
 
       // The list must order by the fixture's counts, most-used first, with
@@ -1028,7 +1140,7 @@ describe('IngredientPage', () => {
       );
 
       const relatedGroup = screen.getByRole('group', {
-        name: 'Substitution-friendly categories',
+        name: 'Nearby styles',
       });
 
       // The tree's neighboring categories — the shelf's parent and its
@@ -1049,28 +1161,58 @@ describe('IngredientPage', () => {
       }
     });
 
-    it('lists the substitution-friendly categories before the bottles', async () => {
-      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
-      await user.click(
-        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
-      );
+    it('orders the drawer closest swap first: drop-ins, equivalents, nearby styles', async () => {
+      // The drawer runs from the closest swap to the loosest: the same-style
+      // bottles, then the other taxonomy's equivalents, then the related
+      // categories that change the drink slightly.
+      const { substitutionGroup, equivalentsGroup, relatedGroup } =
+        await openSubstitutionGroups();
 
-      // The category options — the always-shorter list — come first in the
-      // drawer, the bottles follow.
-      const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
-      const relatedGroup = within(sheet).getByRole('group', {
-        name: 'Substitution-friendly categories',
-      });
-      const substitutionGroup = within(sheet).getByRole('group', {
-        name: 'Some substitution option',
-      });
       expect(
-        relatedGroup.compareDocumentPosition(substitutionGroup) &
+        substitutionGroup.compareDocumentPosition(equivalentsGroup) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+      expect(
+        equivalentsGroup.compareDocumentPosition(relatedGroup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     });
 
-    it("lists the taxonomy mapping's categories as substitution options", async () => {
+    it('captions each group with a quiet helper line', async () => {
+      // The caption sits under its group's header as the drawer's helper
+      // line, and never becomes part of the group's accessible name.
+      const { substitutionGroup, equivalentsGroup, relatedGroup } =
+        await openSubstitutionGroups();
+
+      expect(substitutionGroup).toHaveTextContent('Drop-in substitutes · same style');
+      expect(equivalentsGroup).toHaveTextContent(
+        'Test Minimalist Tiki equivalents · same spirit',
+      );
+      expect(relatedGroup).toHaveTextContent('Nearby styles · shifts the drink');
+    });
+
+    it('drops the equivalents the drop-in list already holds', async () => {
+      await setupApp(getPage(TEST_DUPLICATE_EQUIVALENTS.slug));
+
+      // The other guide's list carries a bottle the drop-in group lists first
+      // and a bottle it does not: only the new one is an equivalent —
+      // another guide's name for a bottle the page already shows earns no
+      // second row.
+      const equivalentsGroup = screen.getByRole('group', {
+        name: 'Test other guide equivalents',
+      });
+      expect(equivalentsGroup).toHaveTextContent(freshEquivalentBottle.name);
+      expect(equivalentsGroup).not.toHaveTextContent(
+        duplicateEquivalentsSubstitutes[0]!.name,
+      );
+
+      // The repeated bottle still renders — once, in the drop-in group.
+      expect(screen.getAllByText(duplicateEquivalentsSubstitutes[0]!.name)).toHaveLength(
+        1,
+      );
+    });
+
+    it("lists the taxonomy mapping's categories as equivalents", async () => {
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
       await user.click(
         screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
@@ -1079,7 +1221,7 @@ describe('IngredientPage', () => {
       // The other taxonomy's styles, each linking to its category page with
       // its bottle count trailing the name.
       const optionsGroup = screen.getByRole('group', {
-        name: 'Test Minimalist Tiki substitution options',
+        name: 'Test Minimalist Tiki equivalents',
       });
       for (const mappedStyle of [mappedStyleOne, mappedStyleTwo]) {
         expect(
@@ -1096,7 +1238,7 @@ describe('IngredientPage', () => {
       // holds a bottle: the option is that bottle, with its recipe count,
       // linking to its own page.
       const optionsGroup = screen.getByRole('group', {
-        name: 'Test Minimalist Tiki substitution options',
+        name: 'Test Minimalist Tiki equivalents',
       });
       expect(
         within(optionsGroup).getByRole('link', {
@@ -1105,13 +1247,14 @@ describe('IngredientPage', () => {
       ).toHaveAttribute('href', getIngredientUrl(mappedBottle!));
     });
 
-    it("previews the mapping's options when nothing else fills the slots", async () => {
-      // No sibling bottle and no related category: the three preview rows
-      // are the mapping's options, and the see-all row counts them too.
+    it("previews the mapping's options when the bottle has no drop-in", async () => {
+      // No sibling bottle and no related category: the mapping's options are
+      // the first group, so they fill the preview under their own label, and
+      // the see-all row counts them too.
       await setupApp(getPage(TEST_TAXONOMY_ONLY.slug));
 
       const section = screen.getByRole('group', {
-        name: `Substitutes for ${TEST_TAXONOMY_ONLY.name}`,
+        name: `Test Minimalist Tiki equivalents for ${TEST_TAXONOMY_ONLY.name}`,
       });
       const previewLinks = within(section).getAllByRole('link');
       expect(previewLinks).toHaveLength(3);
@@ -1121,6 +1264,30 @@ describe('IngredientPage', () => {
       expect(
         within(section).getByRole('button', {
           name: `See all ${taxonomyOnlyOptions.length} substitutions`,
+        }),
+      ).toBeInTheDocument();
+    });
+
+    it('keeps only the first group on the page when the drawer holds the rest', async () => {
+      await setupApp(getPage(TEST_ONE_DROP_IN.slug));
+
+      // Seven rows, one drop-in bottle and six nearby styles: the preview is
+      // the drop-in alone under its own label, and the nearby styles stay in
+      // the drawer — the page does not pad the preview with them.
+      const section = screen.getByRole('group', {
+        name: `Drop-in substitutes for ${TEST_ONE_DROP_IN.name}`,
+      });
+      const previewLinks = within(section).getAllByRole('link');
+      expect(previewLinks).toHaveLength(1);
+      expect(previewLinks[0]).toHaveTextContent(oneDropInSubstitutes[0]!.name);
+      for (const related of oneDropInRelatedCategories) {
+        expect(section).not.toHaveTextContent(related.name);
+      }
+      expect(
+        within(section).getByRole('button', {
+          name: `See all ${
+            oneDropInSubstitutes.length + oneDropInRelatedCategories.length
+          } substitutions`,
         }),
       ).toBeInTheDocument();
     });
@@ -1136,7 +1303,7 @@ describe('IngredientPage', () => {
       // The drawer scrolls, so the list shows every member of the fixture —
       // no cap, no see-all link inside it.
       const substitutionGroup = screen.getByRole('group', {
-        name: 'Some substitution option',
+        name: 'Drop-in substitutes',
       });
 
       const links = within(substitutionGroup).getAllByRole('link');
@@ -1161,7 +1328,7 @@ describe('IngredientPage', () => {
       await setupApp(getPage(TEST_FLAVORED.slug));
 
       const relatedGroup = screen.getByRole('group', {
-        name: 'Substitution-friendly categories',
+        name: 'Nearby styles',
       });
 
       expect(
@@ -1179,10 +1346,10 @@ describe('IngredientPage', () => {
       await setupApp(getPage(TEST_JUICE.slug));
 
       expect(
-        screen.queryByRole('group', { name: 'Some substitution option' }),
+        screen.queryByRole('group', { name: 'Drop-in substitutes' }),
       ).not.toBeInTheDocument();
       expect(
-        screen.queryByRole('group', { name: 'Substitution-friendly categories' }),
+        screen.queryByRole('group', { name: 'Nearby styles' }),
       ).not.toBeInTheDocument();
     });
 
@@ -1202,7 +1369,7 @@ describe('IngredientPage', () => {
       await setupApp(getPage(TEST_SMALL_SHELF_BOTTLE.slug));
 
       const substitutionGroup = screen.getByRole('group', {
-        name: 'Some substitution option',
+        name: 'Drop-in substitutes',
       });
 
       for (const substitute of smallShelfSubstitutes) {
@@ -1400,7 +1567,7 @@ describe('IngredientPage', () => {
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       const previewGroup = screen.getByRole('group', {
-        name: `Substitutes for ${TEST_SPIRIT.name}`,
+        name: `Drop-in substitutes for ${TEST_SPIRIT.name}`,
       });
 
       // The preview: the three most-used bottles of the fixture as real
@@ -1456,20 +1623,22 @@ describe('IngredientPage', () => {
 
       const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
       const sheetList = within(sheet).getByRole('group', {
-        name: 'Some substitution option',
+        name: 'Drop-in substitutes',
       });
       expect(sheetList).toHaveTextContent(jamaicanRumSubstitutes[0]!.name);
       expect(
-        within(sheet).getByRole('group', { name: 'Substitution-friendly categories' }),
+        within(sheet).getByRole('group', { name: 'Nearby styles' }),
       ).toHaveTextContent(agedRumCategory.name);
 
-      // The sheet describes what it substitutes.
-      expect(sheet).toHaveTextContent(`in place of ${TEST_JAMAICAN_RUM.name}.`);
+      // The sheet describes what it substitutes, closest swap first.
+      expect(sheet).toHaveTextContent(
+        `Closest drop-ins first, then nearby styles for ${TEST_JAMAICAN_RUM.name}.`,
+      );
 
       // The sheet holds the only substitution copy: with it open, no second
       // list renders in the page behind.
       const allGroups = screen.getAllByRole('group', {
-        name: 'Some substitution option',
+        name: 'Drop-in substitutes',
       });
       expect(allGroups).toHaveLength(1);
       expect(sheet.contains(allGroups[0]!)).toBe(true);
@@ -1618,7 +1787,7 @@ describe('IngredientPage', () => {
 
       // The preview rows are real list rows carrying recipe counts.
       const previewGroup = screen.getByRole('group', {
-        name: `Substitutes for ${TEST_JAMAICAN_RUM.name}`,
+        name: `Drop-in substitutes for ${TEST_JAMAICAN_RUM.name}`,
       });
       const [topCountBottle] = jamaicanRumSubstitutes.toSorted(
         byFixtureCount(jamaicanRumRecipeCounts),

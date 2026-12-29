@@ -4,6 +4,10 @@ import type {
   TaxonomySubstitutionOptions,
 } from '@cocktails/data';
 import { type HeaderMode, LinkList, LinkListItem } from '#/components/list/LinkList';
+import {
+  DROP_IN_SUBSTITUTES,
+  NEARBY_STYLES,
+} from '#/components/SubstitutionLists/labels';
 import TaxonomyOptionsList from '#/components/TaxonomyOptionsList';
 import { ingredientHasData } from '#/modules/hasData';
 import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
@@ -12,9 +16,9 @@ import { getCategoryUrl, getIngredientUrl } from '#/modules/url';
 const NO_TAXONOMY_OPTIONS: TaxonomySubstitutionOptions[] = [];
 
 /**
- * The secondary substitution list: the substitution-friendly related
- * categories, each linking to its category page. Rendered inside the
- * substitution drawer's sheet on the ingredient pages.
+ * The nearby styles: the substitution-friendly related categories, each
+ * linking to its category page — the loosest swap, a related style that
+ * changes the drink slightly.
  */
 function RelatedCategoriesList({
   categories,
@@ -28,7 +32,8 @@ function RelatedCategoriesList({
 
   return (
     <LinkList
-      header="Substitution-friendly categories"
+      header={NEARBY_STYLES.header}
+      headerCaption={NEARBY_STYLES.caption}
       items={categories}
       headerMode={headerMode}
       renderItem={(relatedCategory) => (
@@ -43,38 +48,37 @@ function RelatedCategoriesList({
 }
 
 /**
- * The substitution lists held by the ingredient pages' substitution drawer,
- * ordered shortest list first:
+ * The substitution lists held by the ingredient pages' substitution lists,
+ * ordered from the closest swap to the loosest:
  *
- * - The substitution-friendly related categories lead — the always-shorter
- *   list, each linking to its category page.
- * - The taxonomy mapping's options follow, one list per target taxonomy: the
- *   mapped categories holding no bottle (links to their category pages), or
- *   the bottles of the mapped categories that hold some.
- * - The primary list follows: every specific bottle from a single category,
- *   uncapped since the drawer scrolls, ordered by how many recipes
- *   reference each bottle (the common bottles lead as recommendations) with
- *   the recipe count shown next to each name.
+ * - The drop-in substitutes lead: every specific bottle sharing one of the
+ *   bottle's declared categories, uncapped since the drawer scrolls, ordered
+ *   by the bottles as specifically classified as this one first and then by
+ *   how many recipes reference each bottle (the common bottles lead as
+ *   recommendations), with the recipe count shown next to each name.
+ * - The taxonomy mapping's equivalents follow, one list per target taxonomy
+ *   — the same spirit under another guide: the mapped categories holding no
+ *   bottle (links to their category pages), or the bottles of the mapped
+ *   categories that hold some.
+ * - The nearby styles close the lists: the substitution-friendly related
+ *   categories, each linking to its category page.
  *
  * Renders nothing when every list is empty.
  */
 export default function SubstitutionLists({
-  primaryHeader,
   substitutes,
   recipeCounts,
   relatedCategories,
   taxonomyOptions = NO_TAXONOMY_OPTIONS,
   headerMode = 'sticky',
 }: {
-  /** Header of the primary list, e.g. "Some substitution option". */
-  primaryHeader: string;
-  /** Bottles to list, expected to come from a single category. */
+  /** Drop-in bottles to list, expected to come from a single category. */
   substitutes: RootIngredient[];
   /** Recipe reference counts by ingredient slug, shown next to each bottle. */
   recipeCounts: Map<string, number>;
-  /** Related categories, listed before the primary list. */
+  /** Nearby styles, listed after the drop-in bottles and the equivalents. */
   relatedCategories: Category[];
-  /** Substitution options the taxonomy mapping supplies, listed after them. */
+  /** Substitution options the taxonomy mapping supplies, in between. */
   taxonomyOptions?: TaxonomySubstitutionOptions[];
   /** Passed to the LinkLists: 'flow' inside the substitution drawer's sheet. */
   headerMode?: HeaderMode;
@@ -89,15 +93,10 @@ export default function SubstitutionLists({
 
   return (
     <>
-      <RelatedCategoriesList categories={relatedCategories} headerMode={headerMode} />
-      <TaxonomyOptionsList
-        groups={taxonomyOptions}
-        recipeCounts={recipeCounts}
-        headerMode={headerMode}
-      />
       {substitutes.length > 0 && (
         <LinkList
-          header={primaryHeader}
+          header={DROP_IN_SUBSTITUTES.header}
+          headerCaption={DROP_IN_SUBSTITUTES.caption}
           items={substitutes}
           headerMode={headerMode}
           renderItem={(substitute) => (
@@ -112,6 +111,12 @@ export default function SubstitutionLists({
           )}
         />
       )}
+      <TaxonomyOptionsList
+        groups={taxonomyOptions}
+        recipeCounts={recipeCounts}
+        headerMode={headerMode}
+      />
+      <RelatedCategoriesList categories={relatedCategories} headerMode={headerMode} />
     </>
   );
 }

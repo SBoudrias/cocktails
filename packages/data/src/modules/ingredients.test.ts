@@ -136,6 +136,11 @@ const categoryFiles: Record<string, FixtureCategoryFile> = {
   'plum-liqueur': { name: 'Plum liqueur' },
   // A parentless category holding a single bottle.
   'cream-liqueur': { name: 'Cream liqueur' },
+  // A broad class holding a narrow style and a sibling style, for the
+  // specificity ordering.
+  'white-rum': { name: 'White rum', parents: ['Rum'] },
+  'white-rum-jamaica': { name: 'White rum (Jamaica)', parents: ['White rum'] },
+  'white-rum-trinidad': { name: 'White rum (Trinidad)', parents: ['White rum'] },
   // Flavor islands: its children cannot stand in for one another.
   vodka: { name: 'Vodka', substitutable: false },
   'lemon-vodka': { name: 'Lemon vodka', parents: ['Vodka'] },
@@ -175,6 +180,22 @@ const ingredientFiles = {
       name: 'Overproof Jamaica Gold',
       categories: ['Overproof Jamaican rum'],
     },
+    // The specificity case: a bottle declaring a narrow style and the broad
+    // class above it, its sibling style bottle, and a bottle of the broad
+    // class only.
+    'white-jamaica-light': {
+      name: 'White Jamaica Light',
+      categories: ['White rum (Jamaica)', 'White rum'],
+    },
+    'white-jamaica-gold': {
+      name: 'White Jamaica Gold',
+      categories: ['White rum (Jamaica)', 'White rum'],
+    },
+    'white-trinidad-light': {
+      name: 'White Trinidad Light',
+      categories: ['White rum (Trinidad)', 'White rum'],
+    },
+    'white-rum-mixed': { name: 'White rum Mixed', categories: ['White rum'] },
     'clear-lemon-vodka': { name: 'Clear lemon vodka', categories: ['Lemon vodka'] },
     'red-raspberry-vodka': {
       name: 'Red raspberry vodka',
@@ -282,6 +303,65 @@ const catalogueRecipes: Recipe[] = [
     served_on: 'up',
     glassware: 'coupe',
     ingredients: [],
+    source,
+    attributions: [],
+    refs: [],
+  },
+  // The broader-class bottle is the more used one: two recipes against the
+  // narrow sibling's one.
+  {
+    name: 'White rum Mixed drink',
+    slug: 'white-rum-mixed-drink',
+    preparation: 'shaken',
+    served_on: 'up',
+    glassware: 'coupe',
+    ingredients: [
+      {
+        ...wholeMilk,
+        name: 'White rum Mixed',
+        slug: 'white-rum-mixed',
+        type: 'spirit',
+        quantity: { amount: 1, unit: 'oz' },
+      },
+    ],
+    source,
+    attributions: [],
+    refs: [],
+  },
+  {
+    name: 'Another White rum Mixed drink',
+    slug: 'another-white-rum-mixed-drink',
+    preparation: 'shaken',
+    served_on: 'up',
+    glassware: 'coupe',
+    ingredients: [
+      {
+        ...wholeMilk,
+        name: 'White rum Mixed',
+        slug: 'white-rum-mixed',
+        type: 'spirit',
+        quantity: { amount: 1, unit: 'oz' },
+      },
+    ],
+    source,
+    attributions: [],
+    refs: [],
+  },
+  {
+    name: 'White Trinidad Light drink',
+    slug: 'white-trinidad-light-drink',
+    preparation: 'stirred',
+    served_on: 'up',
+    glassware: 'coupe',
+    ingredients: [
+      {
+        ...wholeMilk,
+        name: 'White Trinidad Light',
+        slug: 'white-trinidad-light',
+        type: 'spirit',
+        quantity: { amount: 1, unit: 'oz' },
+      },
+    ],
     source,
     attributions: [],
     refs: [],
@@ -463,6 +543,31 @@ describe('getSubstitutesForIngredient', () => {
       'light-jamaica-gold',
       'light-jamaica-silver',
       'pot-still-overproof-white',
+    ]);
+  });
+
+  it('runs the same-style bottles, then the siblings, then the broader-class matches', async () => {
+    // White Jamaica Light declares a narrow style (White rum (Jamaica), two
+    // levels deep) and the broad class above it (White rum, one level deep).
+    // Its neighbors fall in the three tiers: White Jamaica Gold shares the
+    // narrow style itself (no recipe uses it yet); White Trinidad Light is
+    // its sibling style — just as deep, but sharing only the broad class, with
+    // one recipe; White rum Mixed stands in the broad class alone and is the
+    // most used, with two. The recipe count alone would order them the other
+    // way round, and the name would put the gold bottle second.
+    const substitution = await getSubstitutesForIngredient(
+      await getIngredient('spirit', 'white-jamaica-light'),
+    );
+    const recipeCounts = await getIngredientRecipeCounts();
+
+    expect(recipeCounts.get('white-jamaica-gold') ?? 0).toBe(0);
+    expect(recipeCounts.get('white-rum-mixed')).toBeGreaterThan(
+      recipeCounts.get('white-trinidad-light') ?? 0,
+    );
+    expect(substitution?.substitutes.map(({ slug }) => slug)).toEqual([
+      'white-jamaica-gold',
+      'white-trinidad-light',
+      'white-rum-mixed',
     ]);
   });
 

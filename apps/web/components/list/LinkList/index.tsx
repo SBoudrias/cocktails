@@ -113,11 +113,13 @@ export type HeaderMode = 'sticky' | 'flow';
  */
 function LinkListGroup<const T>({
   header,
+  headerCaption,
   headerMode,
   items,
   renderItem,
 }: {
   header: string;
+  headerCaption?: string;
   headerMode: HeaderMode;
   items: T[];
   renderItem: (item: T) => React.ReactNode;
@@ -137,12 +139,14 @@ function LinkListGroup<const T>({
         {header &&
           match(headerMode)
             .with('sticky', () => (
-              <StickyGroupHeader id={headerId}>{header}</StickyGroupHeader>
+              <StickyGroupHeader id={headerId} caption={headerCaption}>
+                {header}
+              </StickyGroupHeader>
             ))
             .with('flow', () => (
-              <div id={headerId}>
-                <ListSubheader>{header}</ListSubheader>
-              </div>
+              <ListSubheader caption={headerCaption}>
+                <span id={headerId}>{header}</span>
+              </ListSubheader>
             ))
             .exhaustive()}
         <ul className="surface">{items.map((item) => renderItem(item))}</ul>
@@ -156,6 +160,7 @@ export function LinkList<const T>({
   renderItem,
   config,
   header = '',
+  headerCaption,
   headerMode = 'sticky',
   className,
 }: {
@@ -163,6 +168,8 @@ export function LinkList<const T>({
   renderItem: (item: T) => React.ReactNode;
   config?: ListConfig<T>;
   header?: string;
+  /** A quiet helper line under the header, explaining what the group holds. */
+  headerCaption?: string;
   /** How the group headers render; sticky pins them under the app bar. */
   headerMode?: HeaderMode;
   /** Extra classes on the list: the page's own spacing (mt-4, ...). */
@@ -194,6 +201,7 @@ export function LinkList<const T>({
         <LinkListGroup
           key={group.label}
           header={group.label}
+          headerCaption={headerCaption}
           headerMode={headerMode}
           items={group.items}
           renderItem={renderItem}

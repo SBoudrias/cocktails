@@ -806,7 +806,7 @@ describe('CategoryPage', () => {
       ]);
 
       expect(
-        within(hierarchy).getByRole('link', { name: '1 sibling category' }),
+        within(hierarchy).getByRole('link', { name: '1 nearby style' }),
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
 
@@ -820,7 +820,7 @@ describe('CategoryPage', () => {
 
       expect(
         within(hierarchy).getByRole('link', {
-          name: `${siblingSet.length} sibling categories`,
+          name: `${siblingSet.length} nearby styles`,
         }),
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
@@ -871,7 +871,7 @@ describe('CategoryPage', () => {
       ]);
 
       // The taxonomy's own sibling only, not the cover's three children.
-      const box = within(hierarchy).getByRole('link', { name: '1 sibling category' });
+      const box = within(hierarchy).getByRole('link', { name: '1 nearby style' });
       expect(box).toHaveAttribute('href', getTaxonomyUrl(taxonomyRef));
     });
 
@@ -887,12 +887,12 @@ describe('CategoryPage', () => {
 
       expect(
         within(hierarchy).getByRole('link', {
-          name: `1 sibling category under ${parentCategory.name}`,
+          name: `1 nearby style under ${parentCategory.name}`,
         }),
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
       expect(
         within(hierarchy).getByRole('link', {
-          name: `${broadSet.length} sibling categories under ${otherParentCategory.name}`,
+          name: `${broadSet.length} nearby styles under ${otherParentCategory.name}`,
         }),
       ).toHaveAttribute('href', getCategoryUrl(otherParentCategory));
     });
