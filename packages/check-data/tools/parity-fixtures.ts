@@ -29,6 +29,16 @@ export interface Fixture {
   contract?: (context: ContractContext) => Promise<string[]>;
 }
 
+/** A fixture that asserts a bug the migration fixes instead of comparing both sides. */
+export type ContractFixture = Fixture & {
+  contract: (context: ContractContext) => Promise<string[]>;
+};
+
+/** Narrows a fixture to the ones whose contract runs against the working tree. */
+export function isContractFixture(fixture: Fixture): fixture is ContractFixture {
+  return fixture.contract !== undefined;
+}
+
 /** A path in the scratch repo, the data package being the root seeds are written from. */
 const data = (relativePath: string): string => `packages/data/${relativePath}`;
 
@@ -158,6 +168,33 @@ export const fixtures: readonly Fixture[] = [
           name: 'Parity Bitters',
           categoryType: 'bitter',
         },
+        // An author file with no $schema at all, and one whose $schema names a
+        // file the schemas folder does not hold.
+        [data('data/authors/parity-no-schema.json')]: { name: 'Parity No Schema' },
+        [data('data/authors/parity-bad-schema.json')]: {
+          $schema: '../../schemas/parity.schema.json',
+          name: 'Parity Bad Schema',
+        },
+        // A category file whose parent is spelled in the wrong case.
+        [data('data/categories/parity-parent-case.json')]: {
+          $schema: categorySchema,
+          name: 'Parity parent case',
+          categoryType: 'liqueur',
+          parents: ['falernum'],
+        },
+        // An ingredient file whose categories[] is spelled in the wrong case,
+        // and one whose name is an existing category's.
+        [data('data/ingredients/syrup/parity-category-case.json')]: {
+          $schema: ingredientSchema,
+          name: 'Parity category case',
+          type: 'syrup',
+          categories: ['parfait amour'],
+        },
+        [data('data/ingredients/other/falernum.json')]: {
+          $schema: ingredientSchema,
+          name: 'Falernum',
+          type: 'other',
+        },
       },
     },
     expects: [
@@ -173,6 +210,11 @@ export const fixtures: readonly Fixture[] = [
       'communal batch, not a single glass',
       'under the one-drop floor',
       'Fixing category name casing "Parity Bitters" → "Parity bitters"',
+      '$schema not defined in',
+      'Schema not found for',
+      'Fixing parent "falernum" → "Falernum"',
+      'Fixing category "parfait amour" → "Parfait Amour"',
+      'duplicates category "falernum"',
     ],
   },
   {
@@ -277,6 +319,68 @@ export const fixtures: readonly Fixture[] = [
             { relation: 'bar', source: 'parity bar', location: 'Brooklyn, NY' },
           ],
         },
+        // Two authors one edit apart, and their entity files.
+        [data('data/authors/parity-jonson.json')]: {
+          $schema: authorSchema,
+          name: 'Parity Jonson',
+        },
+        [data('data/authors/parity-johnson.json')]: {
+          $schema: authorSchema,
+          name: 'Parity Johnson',
+        },
+        [data(`${ANDERS}/parity-author-one.json`)]: {
+          ...recipe('Parity Author One', [
+            { name: 'Lime juice', type: 'juice', quantity: ounce(1) },
+          ]),
+          attributions: [{ relation: 'adapted by', source: 'Parity Jonson' }],
+        },
+        [data(`${ANDERS}/parity-author-two.json`)]: {
+          ...recipe('Parity Author Two', [
+            { name: 'Lemon juice', type: 'juice', quantity: ounce(1) },
+          ]),
+          attributions: [{ relation: 'adapted by', source: 'Parity Johnson' }],
+        },
+        // Two bar names one edit apart, and one venue recorded at two
+        // precisions — both with their entity files.
+        [data('data/bars/parity-saloon-austin-tx.json')]: {
+          $schema: barSchema,
+          name: 'Parity Saloon',
+          location: 'Austin, TX',
+        },
+        [data('data/bars/parity-salonn-austin-tx.json')]: {
+          $schema: barSchema,
+          name: 'Parity Salonn',
+          location: 'Austin, TX',
+        },
+        [data('data/bars/parity-lounge-miami-fl.json')]: {
+          $schema: barSchema,
+          name: 'Parity Lounge',
+          location: 'Miami, FL',
+        },
+        [data('data/bars/parity-lounge-hotel-miami-fl.json')]: {
+          $schema: barSchema,
+          name: 'Parity Lounge Hotel',
+          location: 'Miami, FL',
+        },
+        [data(`${ANDERS}/parity-credited-three.json`)]: {
+          ...recipe('Parity Credited Three', [
+            { name: 'Lime juice', type: 'juice', quantity: ounce(0.5) },
+          ]),
+          attributions: [
+            { relation: 'bar', source: 'Parity Saloon', location: 'Austin, TX' },
+            { relation: 'bar', source: 'Parity Salonn', location: 'Austin, TX' },
+            { relation: 'bar', source: 'Parity Lounge', location: 'Miami, FL' },
+            { relation: 'bar', source: 'Parity Lounge Hotel', location: 'Miami, FL' },
+          ],
+        },
+        [data(`${ANDERS}/parity-credited-four.json`)]: {
+          ...recipe('Parity Credited Four', [
+            { name: 'Lemon juice', type: 'juice', quantity: ounce(0.5) },
+          ]),
+          attributions: [
+            { relation: 'bar', source: 'Parity Saloon', location: 'Austin, TX' },
+          ],
+        },
       },
       replace: [
         // A reviewed-overlap name nothing in the corpus carries.
@@ -301,6 +405,11 @@ export const fixtures: readonly Fixture[] = [
       '"substitutable": false on "Parity amaro"',
       'Bar name has inconsistent casing',
       'has a non-standard location "Brooklyn, New York"',
+      'is credited with inconsistent locations',
+      'Similar author names — possible misspelling:',
+      'Similar bar names — possible misspelling:',
+      'Similar bar names — possible duplicate:',
+      '"Parity Lounge" vs "Parity Lounge Hotel"',
       'does not match any known author name',
       'parity-ghost-bottle',
     ],
@@ -349,11 +458,21 @@ export const fixtures: readonly Fixture[] = [
       "taxonomy's class with none from its sibling",
     seed: {
       write: {
-        // "Genever" is a node of the gin taxonomy: the loose file duplicates it.
+        // "Genever" is a node of the gin taxonomy: the loose file duplicates it
+        // and disagrees with the node on the categoryType, so it stays on disk
+        // and is reported instead of dropped.
         [data('data/categories/genever.json')]: {
           $schema: categorySchema,
           name: 'Genever',
           categoryType: 'gin',
+        },
+        // A node that carries no refs yet: the loose file's refs move into it
+        // before the file is dropped.
+        [data('data/categories/amaro-alpine.json')]: {
+          $schema: categorySchema,
+          name: 'Amaro (alpine)',
+          categoryType: 'liqueur',
+          refs: [{ type: 'youtube', videoId: 'parityref01', channel: 'anders-erickson' }],
         },
         // A Minimalist Tiki class with no Smuggler's Cove class alongside it.
         [data('data/ingredients/spirit/parity-rum.json')]: {
@@ -365,7 +484,9 @@ export const fixtures: readonly Fixture[] = [
       },
     },
     expects: [
-      'data/categories/genever.json',
+      'data/categories/genever.json duplicates node "Genever" in gin.json but disagrees with it on categoryType',
+      'Moved refs from amaro-alpine.json to node "Amaro (alpine)" in amaro.json',
+      'Dropped data/categories/amaro-alpine.json: amaro.json defines the category',
       'Bottle "Parity rum"',
       'categories but no Smuggler',
     ],
@@ -413,13 +534,61 @@ export const fixtures: readonly Fixture[] = [
           ]),
           attributions: [{ relation: 'recipe author', source: 'Parity Twin Author' }],
         },
+        // The same recipe slug in two chapters of one book.
+        [data('data/recipes/book/easy-tiki/01_Classic Recipes/parity-dup-slug.json')]: {
+          ...recipe('Parity Dup Slug', [
+            { name: 'Lime juice', type: 'juice', quantity: ounce(0.75) },
+          ]),
+          $schema: '../../../../../schemas/recipe.schema.json',
+        },
+        [data('data/recipes/book/easy-tiki/02_Modern Recipes/parity-dup-slug.json')]: {
+          ...recipe('Parity Dup Slug', [
+            { name: 'Lemon juice', type: 'juice', quantity: ounce(0.75) },
+          ]),
+          $schema: '../../../../../schemas/recipe.schema.json',
+        },
+        // A book with chapters holding a flat recipe as well.
+        [data('data/recipes/book/easy-tiki/parity-flat.json')]: {
+          ...recipe('Parity Flat', [
+            { name: 'Lime juice', type: 'juice', quantity: ounce(0.5) },
+          ]),
+          $schema: '../../../../../schemas/recipe.schema.json',
+        },
       },
+      // A chapter folder with no recipe in it.
+      mkdir: [data('data/recipes/book/easy-tiki/03_Empty Chapter')],
     },
     expects: [
       'Removed the "Easy Tiki" book attribution',
       'is credited both as a ref and as an attribution',
       'Directory "loose-drinks" does not match chapter pattern',
+      'Chapter "03_Empty Chapter" is empty',
+      'Duplicate recipe "parity-dup-slug"',
+      'Has chapter directories but also has flat recipe files',
       'Possible duplicate recipe "Parity Twin"',
+    ],
+  },
+  {
+    name: 'broken-overlaps-registry',
+    summary: 'the approved-overlaps registry is not JSON: the load fails on it',
+    seed: { write: { [data('approved-overlaps.json')]: '{ "author": [' } },
+    expects: ['Could not read approved overlaps registry'],
+  },
+  {
+    name: 'broken-exemptions-registry',
+    summary:
+      'the taxonomy-parity exemptions registry has a reason that is not a string: the load ' +
+      'fails on it and the parity report is skipped',
+    seed: {
+      write: {
+        [data('taxonomy-parity-exemptions.json')]: {
+          'minimalist-tiki': { 'cruzan-black-strap': 3 },
+        },
+      },
+    },
+    expects: [
+      'Invalid taxonomy parity exemptions registry',
+      'Skipped (exemptions registry could not be loaded)',
     ],
   },
   {
