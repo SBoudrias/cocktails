@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
-import { CARD_FONT_SHA256, CARD_RENDERER } from '../modules/seo/recipeCard.ts';
+import { CARD_FONT_SHA256, CARD_RENDERER } from '#/modules/seo/recipeCard.ts';
 import { CARD_FONT_PATH, cardFontMissingGlyphs } from './recipeCardImage.ts';
 
 describe('the card name pins its own inputs', () => {
