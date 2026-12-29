@@ -76,28 +76,9 @@ function findDiscriminator(variants: JSONSchema7[]): string | undefined {
 }
 
 /**
- * Parse each variant of a discriminated union, keyed by the value its
- * discriminator property is pinned to. Variants that pin no string value are
- * left out.
- */
-function parseDiscriminatedVariants(
-  variants: JSONSchema7[],
-  discriminator: string,
-  resolveRef?: ResolveRef,
-): Map<string, SchemaInfo> {
-  const parsed = new Map<string, SchemaInfo>();
-  for (const variant of variants) {
-    const discProp = variant.properties?.[discriminator];
-    if (isSchema(discProp) && typeof discProp.const === 'string') {
-      parsed.set(discProp.const, parseSchema(variant, resolveRef));
-    }
-  }
-  return parsed;
-}
-
-/**
- * The SchemaInfo of a discriminated union: the union's own keys, with a
- * variant table the formatter selects from by discriminator value.
+ * The SchemaInfo of a discriminated union: the union's own keys, with a variant
+ * table the formatter selects from by discriminator value. Variants that pin
+ * no string value are left out of the table.
  */
 function discriminatedUnionInfo(
   schema: JSONSchema7,
@@ -105,12 +86,19 @@ function discriminatedUnionInfo(
   discriminator: string,
   resolveRef?: ResolveRef,
 ): SchemaInfo {
+  const parsedVariants = new Map<string, SchemaInfo>();
+  for (const variant of variants) {
+    const discProp = variant.properties?.[discriminator];
+    if (isSchema(discProp) && typeof discProp.const === 'string') {
+      parsedVariants.set(discProp.const, parseSchema(variant, resolveRef));
+    }
+  }
   return {
     keys: extractKeysFromSchema(schema),
     refs: new Map(),
     arrayItems: new Map(),
     discriminator,
-    variants: parseDiscriminatedVariants(variants, discriminator, resolveRef),
+    variants: parsedVariants,
   };
 }
 
