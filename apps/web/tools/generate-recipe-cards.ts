@@ -18,7 +18,7 @@ import {
   type RecipeCardIngredient,
   type RecipeCardRecipe,
 } from '../modules/recipeCard.ts';
-import { CARD_FONT_PATH, renderRecipeCard } from '../modules/recipeCardImage.ts';
+import { CARD_FONT_PATH, renderRecipeCard } from './recipeCardImage.ts';
 
 /**
  * Draw the per-recipe share card of every recipe into the export, before
