@@ -110,12 +110,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
       >
         <Video video={firstVideo} />
         {/* A cover's description leads its guide card instead. */}
-        {guides.length === 0 && (
-          <DescriptionCard
-            text={category.description}
-            textClassName="text-base leading-snug"
-          />
-        )}
+        {guides.length === 0 && <DescriptionCard text={category.description} />}
         <CategoryBottlesDrawerProvider>
           {hierarchy && <CategoryHierarchy data={hierarchy} />}
           <CategoryTaxonomyGuides

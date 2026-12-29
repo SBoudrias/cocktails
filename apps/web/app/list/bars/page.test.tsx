@@ -39,7 +39,7 @@ describe('BarListPage', () => {
   it('shows search input, title and list', async () => {
     await setupApp(await BarListPage());
 
-    expect(screen.getByText('All Bars')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'All Bars' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     // Grouped by first letter: one <ul> of rows per letter group.
     expect(screen.getAllByRole('list')).not.toHaveLength(0);
@@ -139,7 +139,7 @@ describe('BarListPage', () => {
     const input = screen.getByRole('searchbox');
     await user.type(input, 'xyznonexistent');
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
   });
 
   it('does not show SearchAllLink when no results (not searching recipes)', async () => {
@@ -148,7 +148,7 @@ describe('BarListPage', () => {
     const input = screen.getByRole('searchbox');
     await user.type(input, 'xyznonexistent');
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: /search all recipes/i }),
     ).not.toBeInTheDocument();

@@ -1234,7 +1234,7 @@ describe('CategoryPage', () => {
     it('sets a plain category description at the cover description size', async () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      // The card's own content block is text-sm; the description it carries
+      // The card's own content block is text-sm; DescriptionCard's paragraph
       // reads at the size the cover card gives the same field.
       const description = screen.getByText(testCategory.description!);
       expect(description).toHaveClass('text-base', 'leading-snug');
@@ -1271,7 +1271,9 @@ describe('CategoryPage', () => {
     it('renders example ingredients for the category', async () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      expect(screen.getByText(/Examples of.*Test gin/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: `Examples of ${TEST_CATEGORY.name}` }),
+      ).toBeInTheDocument();
 
       // A member bottle with its recipe count: the count trails the name in
       // the row's accessible name.
@@ -1308,7 +1310,9 @@ describe('CategoryPage', () => {
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // setupApp flushes the catalog load: the rows and header are already there.
-      expect(screen.getByText(`Recipes using ${TEST_CATEGORY.name}`)).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: `Recipes using ${TEST_CATEGORY.name}` }),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: new RegExp(testRecipeOne.name, 'i') }),
       ).toBeInTheDocument();
@@ -1368,7 +1372,9 @@ describe('CategoryPage', () => {
       const input = screen.getByRole('searchbox');
       await user.type(input, 'xyznonexistent');
 
-      expect(screen.getByText('No results found')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'No results found' }),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: /search all recipes/i }),
       ).toBeInTheDocument();
@@ -1391,13 +1397,17 @@ describe('CategoryPage', () => {
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // Members list is visible initially
-      expect(screen.getByText(/Examples of.*Test gin/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: `Examples of ${TEST_CATEGORY.name}` }),
+      ).toBeInTheDocument();
 
       const input = screen.getByRole('searchbox');
       await user.type(input, 'one');
 
       // Members list is hidden during search
-      expect(screen.queryByText(/Examples of.*Test gin/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: `Examples of ${TEST_CATEGORY.name}` }),
+      ).not.toBeInTheDocument();
     });
 
     it('loads with search term from URL', async () => {
@@ -1419,7 +1429,9 @@ describe('CategoryPage', () => {
 
       // Initially filtered — the hierarchy block and members are hidden
       expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
-      expect(screen.queryByText(/Examples of.*Test gin/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('group', { name: `Examples of ${TEST_CATEGORY.name}` }),
+      ).not.toBeInTheDocument();
 
       // Clear the search
       const clearButton = screen.getByRole('button', { name: /clear/i });
@@ -1427,7 +1439,9 @@ describe('CategoryPage', () => {
 
       // All content is visible again
       expect(screen.getByRole('group', { name: 'Hierarchy' })).toBeInTheDocument();
-      expect(screen.getByText(/Examples of.*Test gin/)).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: `Examples of ${TEST_CATEGORY.name}` }),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: new RegExp(testRecipeOne.name, 'i') }),
       ).toBeInTheDocument();
@@ -1461,18 +1475,9 @@ describe('CategoryPage', () => {
       },
     ]);
 
-    /**
-     * The recipe rows' list group, however many other lists the page shows.
-     * Its aria-labelledby id has spaces, which breaks the accessible name, so
-     * walk up from the subheader text instead.
-     */
+    /** The recipe rows' list group, however many other lists the page shows. */
     function getRecipeList(): HTMLElement {
-      const subheader = screen.getByText(`Recipes using ${TEST_CATEGORY.name}`);
-      const list = subheader.closest('[role="group"]');
-      if (!(list instanceof HTMLElement)) {
-        throw new Error('recipe list group not found');
-      }
-      return list;
+      return screen.getByRole('group', { name: `Recipes using ${TEST_CATEGORY.name}` });
     }
 
     beforeEach(() => {
@@ -1510,7 +1515,9 @@ describe('CategoryPage', () => {
       // While the catalog loads, a search shows the loading state — the
       // full list it must match is not there yet — never "No results found".
       expect(getRecipeList().closest('[aria-busy="true"]')).not.toBeNull();
-      expect(screen.queryByText('No results found')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'No results found' }),
+      ).not.toBeInTheDocument();
     });
 
     it('offers a reload when a search outlives a failed catalog fetch', async () => {
@@ -1523,7 +1530,7 @@ describe('CategoryPage', () => {
       // The reload affordance lives in the search branch too. setupApp's
       // flush settles the rejected load, so the failure state is already up.
       expect(
-        screen.getByText('Could not load the rest of the recipes'),
+        screen.getByRole('heading', { name: 'Could not load the rest of the recipes' }),
       ).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /reload the page/i }),
@@ -1538,7 +1545,7 @@ describe('CategoryPage', () => {
 
       // Ten rows stay on the page: the list is partial, not gone.
       expect(
-        screen.getByText('Could not load the rest of the recipes'),
+        screen.getByRole('heading', { name: 'Could not load the rest of the recipes' }),
       ).toBeInTheDocument();
       expect(
         screen.getByRole('button', { name: /reload the page/i }),
@@ -1578,8 +1585,8 @@ describe('CategoryPage', () => {
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      const otherVideos = screen.getByText('Other videos');
-      const websiteHeading = screen.getByText('Also documented at');
+      const otherVideos = screen.getByRole('heading', { name: 'Other videos' });
+      const websiteHeading = screen.getByRole('heading', { name: 'Also documented at' });
       expect(
         otherVideos.compareDocumentPosition(websiteHeading) &
           Node.DOCUMENT_POSITION_FOLLOWING,
@@ -1604,13 +1611,17 @@ describe('CategoryPage', () => {
 
       const { container } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      expect(screen.getByText('Also documented at')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Also documented at' }),
+      ).toBeInTheDocument();
       const link = screen.getByRole('link', { name: websiteUrl });
       expect(link).toHaveAttribute('href', websiteUrl);
       expect(link).toHaveTextContent('Thacher Rum List');
 
       expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
-      expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Other videos' }),
+      ).not.toBeInTheDocument();
     });
   });
 

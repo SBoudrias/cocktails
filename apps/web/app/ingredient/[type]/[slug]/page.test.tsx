@@ -868,10 +868,16 @@ describe('IngredientPage', () => {
       // Test Juice carries no description, no ingredients of its own, no
       // instructions and no refs: each section owns its empty state, so none
       // of them leaves an empty heading, card or list behind.
-      expect(screen.queryByText('Ingredients')).not.toBeInTheDocument();
-      expect(screen.queryByText('Instructions')).not.toBeInTheDocument();
-      expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
-      expect(screen.queryByText('Also documented at')).not.toBeInTheDocument();
+      expect(screen.queryByRole('list', { name: 'Ingredients' })).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('region', { name: 'Instructions' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Other videos' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Also documented at' }),
+      ).not.toBeInTheDocument();
       expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
     });
 
@@ -933,7 +939,7 @@ describe('IngredientPage', () => {
       const slides = within(carousel).getAllByRole('group');
       expect(slides).toHaveLength(2);
       expect(
-        slides.map((slide) => slide.querySelector('[data-slot=card-title]')?.textContent),
+        slides.map((slide) => within(slide).getByRole('heading').textContent),
       ).toEqual([firstDescribedCategory.name, secondDescribedCategory.name]);
       expect(
         within(carousel).getByRole('link', {
@@ -986,14 +992,16 @@ describe('IngredientPage', () => {
     it('does not render acid adjusting without acid-adjustment context', async () => {
       await setupApp(getPage(TEST_JUICE.slug));
 
-      expect(screen.queryByText('Acid Adjusting')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Acid Adjusting' }),
+      ).not.toBeInTheDocument();
     });
 
     it('renders acid adjusting for acid-adjusted juice with acidity', async () => {
       mockRouter.setCurrentUrl('?technique=acid-adjustment');
       await setupApp(getPage(TEST_JUICE.slug));
 
-      expect(screen.getByText('Acid Adjusting')).toBeInTheDocument();
+      expect(screen.getByRole('heading', { name: 'Acid Adjusting' })).toBeInTheDocument();
       expect(screen.getByRole('spinbutton', { name: 'Juice amount' })).toHaveValue(1);
     });
 
@@ -1001,8 +1009,10 @@ describe('IngredientPage', () => {
       mockRouter.setCurrentUrl('?technique=clarification&technique=acid-adjustment');
       await setupApp(getPage(TEST_JUICE.slug));
 
-      const acidAdjusting = screen.getByText('Acid Adjusting');
-      const juiceClarification = screen.getByText('Juice Clarification');
+      const acidAdjusting = screen.getByRole('heading', { name: 'Acid Adjusting' });
+      const juiceClarification = screen.getByRole('heading', {
+        name: 'Juice Clarification',
+      });
       expect(
         acidAdjusting.compareDocumentPosition(juiceClarification) &
           Node.DOCUMENT_POSITION_FOLLOWING,
@@ -1018,7 +1028,9 @@ describe('IngredientPage', () => {
         mockRouter.setCurrentUrl(`?technique=${technique}`);
         await setupApp(getPage(TEST_JUICE.slug));
 
-        expect(screen.getByText('Juice Clarification')).toBeInTheDocument();
+        expect(
+          screen.getByRole('heading', { name: 'Juice Clarification' }),
+        ).toBeInTheDocument();
       },
     );
 
@@ -1037,7 +1049,9 @@ describe('IngredientPage', () => {
         mockRouter.setCurrentUrl(`?technique=${technique}`);
         await setupApp(getPage(TEST_JUICE.slug));
 
-        expect(screen.queryByText('Juice Clarification')).not.toBeInTheDocument();
+        expect(
+          screen.queryByRole('heading', { name: 'Juice Clarification' }),
+        ).not.toBeInTheDocument();
       },
     );
 
@@ -1045,7 +1059,9 @@ describe('IngredientPage', () => {
       mockRouter.setCurrentUrl('?technique=clarification');
       await setupApp(getPage(TEST_SPIRIT.slug));
 
-      expect(screen.queryByText('Juice Clarification')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Juice Clarification' }),
+      ).not.toBeInTheDocument();
     });
 
     it('prefills and resets acid adjustment from the juice amount URL', async () => {
@@ -1456,9 +1472,12 @@ describe('IngredientPage', () => {
       await setupApp(getPage(TEST_JUICE.slug));
 
       // setupApp flushes the catalog load: the rows and header are already there.
-      // Use getByText instead of getByRole to avoid expensive accessible name computation
-      expect(screen.getByText(`Recipes using ${TEST_JUICE.name}`)).toBeInTheDocument();
-      expect(screen.getByText(chartreuseSwizzle.name).closest('a')).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: `Recipes using ${TEST_JUICE.name}` }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('link', { name: new RegExp(chartreuseSwizzle.name, 'i') }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -1537,7 +1556,9 @@ describe('IngredientPage', () => {
       const input = screen.getByRole('searchbox');
       await user.type(input, 'xyznonexistent');
 
-      expect(screen.getByText('No results found')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'No results found' }),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: /search all recipes/i }),
       ).toBeInTheDocument();
@@ -1568,8 +1589,12 @@ describe('IngredientPage', () => {
       mockRouter.setCurrentUrl('?search=chartreuse&technique=clarification');
       await setupApp(getPage(TEST_JUICE.slug));
 
-      expect(screen.queryByText('Acid Adjusting')).not.toBeInTheDocument();
-      expect(screen.queryByText('Juice Clarification')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Acid Adjusting' }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Juice Clarification' }),
+      ).not.toBeInTheDocument();
     });
 
     it('loads with search term from URL', async () => {
@@ -1605,7 +1630,9 @@ describe('IngredientPage', () => {
           name: `See all ${spiritSubstitutes.length} substitutions`,
         }),
       ).toBeInTheDocument();
-      expect(screen.getByText(`Recipes using ${TEST_SPIRIT.name}`)).toBeInTheDocument();
+      expect(
+        screen.getByRole('group', { name: `Recipes using ${TEST_SPIRIT.name}` }),
+      ).toBeInTheDocument();
     });
   });
 
@@ -1892,7 +1919,9 @@ describe('IngredientPage', () => {
         }),
       );
 
-      expect(screen.getByText('Also documented at')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'Also documented at' }),
+      ).toBeInTheDocument();
       expect(screen.getByRole('link', { name: bottleUrl })).toHaveAttribute(
         'href',
         bottleUrl,
@@ -1902,7 +1931,9 @@ describe('IngredientPage', () => {
       expect(sharedLinks[0]).toHaveAttribute('href', sharedUrl);
 
       expect(container.querySelectorAll('lite-youtube')).toHaveLength(0);
-      expect(screen.queryByText('Other videos')).not.toBeInTheDocument();
+      expect(
+        screen.queryByRole('heading', { name: 'Other videos' }),
+      ).not.toBeInTheDocument();
     });
   });
 

@@ -41,7 +41,7 @@ describe('BottlesPage', () => {
   it('shows search input, title and list', async () => {
     await setupApp(await BottlesPage());
 
-    expect(screen.getByText('All Bottles')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'All Bottles' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(getListOutline().length).toBeGreaterThan(0);
   });
@@ -160,7 +160,7 @@ describe('BottlesPage', () => {
     const input = screen.getByRole('searchbox');
     await user.type(input, 'xyznonexistent');
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
   });
 
   it('does not show SearchAllLink when no results (not searching recipes)', async () => {
@@ -169,7 +169,7 @@ describe('BottlesPage', () => {
     const input = screen.getByRole('searchbox');
     await user.type(input, 'xyznonexistent');
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: /search all recipes/i }),
     ).not.toBeInTheDocument();

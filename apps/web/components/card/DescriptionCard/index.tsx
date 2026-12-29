@@ -2,21 +2,16 @@ import { Card, CardContent } from '#/components/ui/card';
 
 // A page's description card: an ingredient's or a category's own prose in a
 // card at the top of its page. Given no text it renders nothing, so pages drop
-// their guard around it. textClassName styles the paragraph where the page
-// wants a different size than CardContent's default.
-export default function DescriptionCard({
-  text,
-  textClassName,
-}: {
-  text?: string;
-  textClassName?: string;
-}) {
+// their guard around it. The paragraph reads at the cover card's description
+// size, not at CardContent's default body size, so every page's description is
+// the same.
+export default function DescriptionCard({ text }: { text?: string }) {
   if (text === undefined || text === '') return null;
 
   return (
     <Card m={1}>
       <CardContent>
-        <p className={textClassName}>{text}</p>
+        <p className="text-base leading-snug">{text}</p>
       </CardContent>
     </Card>
   );

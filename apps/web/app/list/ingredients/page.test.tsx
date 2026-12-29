@@ -50,7 +50,7 @@ describe('IngredientsPage', () => {
     await setupApp(await IngredientsPage());
 
     // Both title and search input are always visible
-    expect(screen.getByText('All Ingredients')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'All Ingredients' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
 
     // Verify some real ingredients are shown grouped by letter
@@ -162,7 +162,7 @@ describe('IngredientsPage', () => {
     const input = screen.getByRole('searchbox');
     await user.type(input, 'xyznonexistent');
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
     // SearchAllLink component is shown in empty state
     expect(screen.getByRole('link', { name: /search all recipes/i })).toBeInTheDocument();
   });

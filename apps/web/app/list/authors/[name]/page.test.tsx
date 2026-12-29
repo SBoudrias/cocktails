@@ -128,9 +128,11 @@ describe('AuthorRecipesPage', () => {
     );
 
     // The About card's header is the page's title — the name shows once.
-    expect(screen.getAllByText('Brian Maxwell')).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { name: 'Brian Maxwell' })).toHaveLength(1);
     // The recipe list carries the author's name, without duplication of the card's content.
-    expect(screen.getByText('Recipes by Brian Maxwell')).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Recipes by Brian Maxwell' }),
+    ).toBeInTheDocument();
     expect(screen.getByText('Tiki blogger behind Shaker of Spirits')).toBeInTheDocument();
 
     const websiteLink = screen.getByRole('link', { name: /shakerofspirits\.com/i });
@@ -144,7 +146,7 @@ describe('AuthorRecipesPage', () => {
       }),
     );
 
-    expect(screen.getAllByText('AJ Stocak')).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { name: 'AJ Stocak' })).toHaveLength(1);
     // Name-only entities have no external links on their page.
     expect(screen.queryByRole('link', { name: /\.com/i })).not.toBeInTheDocument();
   });
@@ -255,18 +257,9 @@ describe('AuthorRecipesPage', () => {
 });
 
 describe('AuthorRecipesPage catalog-driven recipe list', () => {
-  /**
-   * The recipe rows' list group, however many other lists the page shows.
-   * Its aria-labelledby id has spaces, which breaks the accessible name, so
-   * walk up from the subheader text instead.
-   */
+  /** The recipe rows' list group, however many other lists the page shows. */
   function getRecipeList(): HTMLElement {
-    const subheader = screen.getByText('Recipes by Brian Maxwell');
-    const list = subheader.closest('[role="group"]');
-    if (!(list instanceof HTMLElement)) {
-      throw new Error('recipe list group not found');
-    }
-    return list;
+    return screen.getByRole('group', { name: 'Recipes by Brian Maxwell' });
   }
 
   it('shows the loading state before the catalog lands', async () => {

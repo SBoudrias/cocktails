@@ -622,9 +622,9 @@ describe('RecipePage', () => {
     ]);
 
     // The Fat wash prep section sits before the cocktail's own instructions.
-    const instructionsHeader = screen.getByText('The build');
+    const instructionsSection = screen.getByRole('region', { name: 'The build' });
     expect(
-      fatWashSection.compareDocumentPosition(instructionsHeader) &
+      fatWashSection.compareDocumentPosition(instructionsSection) &
         Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
   });
@@ -707,7 +707,7 @@ describe('RecipePage', () => {
   it('keeps a single extra video as a plain embed, no carousel', async () => {
     await setupApp(await RecipePage({ params: getRecipePageParams(singleVideoRecipe) }));
 
-    const cardTitle = screen.getByText('Video');
+    const cardTitle = screen.getByRole('heading', { name: 'Video' });
     expect(cardTitle).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: 'Video' })).not.toBeInTheDocument();
     expect(
@@ -820,6 +820,8 @@ describe('RecipePage', () => {
 
     // No instruction section either: the list owns its empty state.
     expect(screen.queryByRole('region', { name: 'The build' })).not.toBeInTheDocument();
-    expect(screen.queryByText('Also documented at')).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Also documented at' }),
+    ).not.toBeInTheDocument();
   });
 });

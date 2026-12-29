@@ -51,11 +51,14 @@ function CardHeader({ className, ...props }: React.ComponentProps<'div'>) {
 const titleClassName =
   "text-2xl leading-8 font-normal [&>svg:not([class*='size-'])]:mr-1.5 [&>svg:not([class*='size-'])]:inline-block [&>svg:not([class*='size-'])]:size-6 [&>svg:not([class*='size-'])]:align-[-3.5px]";
 
-// The header title, as a plain element: the page's own heading uses the
-// heading twin below.
-function CardTitle({ className, ...props }: React.ComponentProps<'div'>) {
+// The card's section title: an <h2>, so a card's title lands in the document
+// outline and screen readers and tests reach it by its heading role. The
+// page's own heading uses the heading twin below.
+function CardTitle({ className, children, ...props }: React.ComponentProps<'h2'>) {
   return (
-    <div data-slot="card-title" className={cn(titleClassName, className)} {...props} />
+    <h2 data-slot="card-title" className={cn(titleClassName, className)} {...props}>
+      {children}
+    </h2>
   );
 }
 

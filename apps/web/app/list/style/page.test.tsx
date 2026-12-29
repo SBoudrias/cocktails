@@ -56,7 +56,9 @@ describe('StyleListPage', () => {
   it('lists the styles that carry recipes, linking to their lists', async () => {
     await setupApp(await StyleListPage());
 
-    expect(screen.getByText('Cocktails by Style')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: 'Cocktails by Style' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /tiki/i })).toHaveAttribute(
       'href',
       '/list/style/tiki',
