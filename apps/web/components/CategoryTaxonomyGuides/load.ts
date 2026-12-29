@@ -211,15 +211,17 @@ async function buildTaxonomySections(taxonomy: Taxonomy): Promise<CoverSection[]
  * The taxonomies that cover a category (Rum's Smuggler's Cove and Minimalist
  * Tiki, Tequila's Agave), each as the cover page draws it: the taxonomy's
  * caption, its classes under this cover and the sources it cites. Ordered by
- * the size of the classification, the fuller guide first. Empty for a
- * category no taxonomy covers — the page then draws no tree at all.
+ * name, alphabetical: the page opens on the first guide, so its tabs lead in
+ * a settled order rather than reshuffling as a classification gains nodes.
+ * Empty for a category no taxonomy covers — the page then draws no tree at
+ * all.
  */
 export async function getCategoryTaxonomyGuides(
   category: Category,
 ): Promise<CategoryTaxonomyGuide[]> {
   const covering = (await getTaxonomies())
     .filter((taxonomy) => taxonomy.covers?.includes(category.name))
-    .toSorted((a, b) => b.nodes.length - a.nodes.length || a.name.localeCompare(b.name));
+    .toSorted((a, b) => a.name.localeCompare(b.name));
 
   return Promise.all(
     covering.map(async (taxonomy) => {

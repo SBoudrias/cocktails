@@ -113,7 +113,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         {guides.length === 0 && category.description && (
           <Card m={1}>
             <CardContent>
-              <p>{category.description}</p>
+              <p className="text-base leading-snug">{category.description}</p>
             </CardContent>
           </Card>
         )}

@@ -78,7 +78,9 @@ export default async function TaxonomyListPage() {
           renderItem={({ cover, taxonomy, bottleCount }) => (
             <LinkListItem
               key={`${cover.slug}/${taxonomy.slug}`}
-              href={getCategoryUrl(cover)}
+              // The cover's page draws every taxonomy covering it: the row
+              // opens it on its own guide.
+              href={getCategoryUrl(cover, { guide: taxonomy })}
               primary={taxonomy.name}
               secondary={
                 <>

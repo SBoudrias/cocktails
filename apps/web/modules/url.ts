@@ -17,8 +17,17 @@ export function getRecipeUrl(
   return `/recipes/${recipe.source.type}/${recipe.source.slug}/${recipe.slug}`;
 }
 
-export function getCategoryUrl(category: { slug: string }): Route<`/category/${string}`> {
-  return `/category/${category.slug}`;
+/**
+ * A category's page. A cover category draws the guides of the taxonomies
+ * covering it: pass the taxonomy to open the page on its guide — the cover's
+ * switch reads the `guide` query (see CategoryTaxonomyGuides/GuidesSwitch).
+ */
+export function getCategoryUrl(
+  category: { slug: string },
+  { guide }: { guide?: { slug: string } } = {},
+): Route<`/category/${string}`> {
+  if (guide === undefined) return `/category/${category.slug}`;
+  return `/category/${category.slug}?guide=${guide.slug}`;
 }
 
 export function getIngredientUrl(

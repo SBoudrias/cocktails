@@ -149,9 +149,8 @@ const longParenthesisedCategory = category(
  * own sources; a third covers a second spirit too (the Agave shape), its tree
  * splitting by cover.
  */
-const coverRum = category('Test cover rum', {
-  description: 'Test cover rum description',
-});
+const coverRumDescription = 'Test cover rum description';
+const coverRum = category('Test cover rum', { description: coverRumDescription });
 const coverMolasses = category('Test cover molasses rums', { parents: [coverRum] });
 const coverAged = category('Test cover aged rum', { parents: [coverMolasses] });
 const coverFreshCane = category('Test cover fresh cane rums', { parents: [coverRum] });
@@ -668,7 +667,7 @@ describe('CategoryPage', () => {
       ]);
     });
 
-    it('links every taxonomy the category belongs to, each at the cover page drawing its tree', async () => {
+    it('links every taxonomy the category belongs to, each at its own guide on the cover page', async () => {
       const taxonomy = {
         name: 'Test taxonomy',
         slug: 'test-taxonomy',
@@ -692,12 +691,14 @@ describe('CategoryPage', () => {
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
+      // The cover draws both guides: each chip opens the one it names, not
+      // the guide the cover happens to open on.
       expect(
         within(hierarchyGroup()).getByRole('link', { name: taxonomy.name }),
-      ).toHaveAttribute('href', getCategoryUrl(rootGin));
+      ).toHaveAttribute('href', getCategoryUrl(rootGin, { guide: taxonomy }));
       expect(
         within(hierarchyGroup()).getByRole('link', { name: otherTaxonomy.name }),
-      ).toHaveAttribute('href', getCategoryUrl(rootGin));
+      ).toHaveAttribute('href', getCategoryUrl(rootGin, { guide: otherTaxonomy }));
     });
 
     it('links no taxonomy for a loose category', async () => {
@@ -860,32 +861,25 @@ describe('CategoryPage', () => {
       const switcher = screen.getByRole('tablist', {
         name: `${coverRum.name} classification`,
       });
+      // Alphabetical by name: Minimalist Tiki leads, so it is the guide the
+      // page opens on when the URL names none.
       expect(
         within(switcher)
           .getAllByRole('tab')
           .map((tab) => tab.textContent),
-      ).toEqual([coverTaxonomy.name, tikiTaxonomy.name]);
+      ).toEqual([tikiTaxonomy.name, coverTaxonomy.name]);
       expect(screen.queryByText('Classified two ways')).not.toBeInTheDocument();
-      expect(screen.getByRole('tab', { name: coverTaxonomy.name })).toHaveAttribute(
+      expect(screen.getByRole('tab', { name: tikiTaxonomy.name })).toHaveAttribute(
         'aria-selected',
         'true',
       );
-      expect(screen.getByText(coverTaxonomy.description)).toBeInTheDocument();
+      expect(screen.getByText(tikiTaxonomy.description)).toBeInTheDocument();
       expect(
-        screen.getByRole('link', { name: /Test cover molasses rums/ }),
+        screen.getByRole('link', { name: /Test cover agricole/ }),
       ).toBeInTheDocument();
       expect(
-        screen.queryByRole('link', { name: /Test cover agricole/ }),
+        screen.queryByRole('link', { name: /Test cover molasses rums/ }),
       ).not.toBeInTheDocument();
-      expect(screen.queryByText(tikiTaxonomy.description)).not.toBeVisible();
-
-      await user.click(screen.getByRole('tab', { name: tikiTaxonomy.name }));
-
-      expect(screen.getByText(tikiTaxonomy.description)).toBeVisible();
-      expect(screen.getByRole('link', { name: /Test cover agricole/ })).toHaveAttribute(
-        'href',
-        getCategoryUrl(coverAgricole),
-      );
       expect(screen.queryByText(coverTaxonomy.description)).not.toBeVisible();
       // Each guide carries its own sources.
       expect(
@@ -895,20 +889,28 @@ describe('CategoryPage', () => {
         ),
       ).toHaveAttribute('href', tikiTaxonomy.refs[0]?.url);
 
+      await user.click(screen.getByRole('tab', { name: coverTaxonomy.name }));
+
+      expect(screen.getByText(coverTaxonomy.description)).toBeVisible();
+      expect(
+        screen.getByRole('link', { name: /Test cover molasses rums/ }),
+      ).toHaveAttribute('href', getCategoryUrl(coverMolasses));
+      expect(screen.queryByText(tikiTaxonomy.description)).not.toBeVisible();
+
       await user.keyboard('{ArrowLeft}');
-      expect(screen.getByRole('tab', { name: coverTaxonomy.name })).toHaveFocus();
-      expect(screen.getByRole('tabpanel', { name: coverTaxonomy.name })).toBeVisible();
-      expect(screen.getByRole('tabpanel', { name: coverTaxonomy.name })).toHaveClass(
+      expect(screen.getByRole('tab', { name: tikiTaxonomy.name })).toHaveFocus();
+      expect(screen.getByRole('tabpanel', { name: tikiTaxonomy.name })).toBeVisible();
+      expect(screen.getByRole('tabpanel', { name: tikiTaxonomy.name })).toHaveClass(
         'text-base',
       );
-      expect(screen.getByText(tikiTaxonomy.description)).not.toBeVisible();
+      expect(screen.getByText(coverTaxonomy.description)).not.toBeVisible();
       expect(
-        screen.queryByRole('link', { name: 'Test tiki article' }),
+        screen.queryByRole('link', { name: /Test cover molasses rums/ }),
       ).not.toBeInTheDocument();
       await user.keyboard('{End}');
-      expect(screen.getByRole('tab', { name: tikiTaxonomy.name })).toHaveFocus();
-      await user.keyboard('{Home}');
       expect(screen.getByRole('tab', { name: coverTaxonomy.name })).toHaveFocus();
+      await user.keyboard('{Home}');
+      expect(screen.getByRole('tab', { name: tikiTaxonomy.name })).toHaveFocus();
 
       const agent = createAgent();
       const components = agent
@@ -926,7 +928,7 @@ describe('CategoryPage', () => {
       const tabs = components.find(
         (entry) => entry.label === `${coverRum.name} classification`,
       );
-      const choice = tabs?.items?.find((item) => item.label === tikiTaxonomy.name);
+      const choice = tabs?.items?.find((item) => item.label === coverTaxonomy.name);
       expect(choice).toBeDefined();
       const result = await agent.act({
         steps: [
@@ -938,7 +940,54 @@ describe('CategoryPage', () => {
         ],
       });
       expect(result.ok, result.error?.message).toBe(true);
+      expect(screen.getByRole('tabpanel', { name: coverTaxonomy.name })).toBeVisible();
+    });
+
+    it('opens on the guide the URL names, so the taxonomy list deep links one', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
+      // The listing's row for the second guide: the cover's default would
+      // have shown Minimalist Tiki.
+      mockRouter.setCurrentUrl(`${getCategoryUrl(coverRum)}?guide=${coverTaxonomy.slug}`);
+
+      await setupApp(await getCategoryPage(coverRum.slug));
+
+      expect(
+        await screen.findByRole('tab', { name: coverTaxonomy.name, selected: true }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('tabpanel', { name: coverTaxonomy.name })).toBeVisible();
+      expect(screen.getByText(coverTaxonomy.description)).toBeVisible();
+      expect(screen.getByText(tikiTaxonomy.description)).not.toBeVisible();
+    });
+
+    it('opens on the default guide when the URL names one this cover draws no guide for', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
+      mockRouter.setCurrentUrl(`${getCategoryUrl(coverRum)}?guide=no-such-guide`);
+
+      await setupApp(await getCategoryPage(coverRum.slug));
+
+      expect(
+        await screen.findByRole('tab', { name: tikiTaxonomy.name, selected: true }),
+      ).toBeInTheDocument();
       expect(screen.getByRole('tabpanel', { name: tikiTaxonomy.name })).toBeVisible();
+    });
+
+    it('sets the taxonomy intro and the category description at the same size', async () => {
+      vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
+
+      await setupApp(await getCategoryPage(coverRum.slug));
+
+      const description = screen.getByText(coverRumDescription);
+      const intro = screen.getByText(coverTaxonomy.description);
+      const sizeOf = (element: HTMLElement) =>
+        element.className
+          .split(' ')
+          .find((token) => /^text-(xs|sm|base|lg|xl)$/.test(token));
+
+      expect(sizeOf(intro)).toBe(sizeOf(description));
+      expect(sizeOf(description)).toBe('text-base');
     });
 
     it('gives parent and leaf styles the same quiet box and count treatment', async () => {
@@ -1180,6 +1229,15 @@ describe('CategoryPage', () => {
         hierarchy.compareDocumentPosition(membersGroup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
+    });
+
+    it('sets a plain category description at the cover description size', async () => {
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      // The card's own content block is text-sm; the description it carries
+      // reads at the size the cover card gives the same field.
+      const description = screen.getByText(testCategory.description!);
+      expect(description).toHaveClass('text-base', 'leading-snug');
     });
   });
 
@@ -1612,10 +1670,9 @@ describe('CategoryPage', () => {
         description: coverRum.description,
       });
 
-      // Depth-first through the fuller guide's tree first (the box before the
-      // subcategories hanging off its branch), then the other guide's: the
-      // page draws both.
-      const styles = [coverMolasses, coverAged, coverFreshCane, coverAgricole];
+      // Depth-first through the guide the page opens on (Minimalist Tiki, the
+      // alphabetical first), then the other guide's: the page draws both.
+      const styles = [coverAgricole, coverMolasses, coverAged, coverFreshCane];
       expect(jsonLd.mainEntity).toEqual({
         '@type': 'ItemList',
         numberOfItems: styles.length,

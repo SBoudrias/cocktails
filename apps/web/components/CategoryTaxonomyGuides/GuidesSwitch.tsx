@@ -2,7 +2,7 @@
 
 import { Tabs, TabsList, TabsPanel, TabsTab } from '@ui-sdk/react/tabs';
 import { cn } from 'cn';
-import { useState } from 'react';
+import { parseAsString, useQueryState } from 'nuqs';
 import type { ReactNode } from 'react';
 
 // Keep server-rendered guide content opaque to the client; categories have
@@ -18,7 +18,13 @@ export default function GuidesSwitch({
   bottleCount: number;
   guides: { slug: string; name: string; content: ReactNode; below?: ReactNode }[];
 }) {
-  const [active, setActive] = useState(() => guides.at(0)?.slug ?? null);
+  // The open guide lives in the URL: /list/taxonomies deep links a cover page
+  // on the guide its row names, and a tab click leaves a link to the guide it
+  // switched to. The static export has no query string, so both panels ship
+  // and the switch opens the linked one once on the client.
+  const [guideParam, setGuideParam] = useQueryState('guide', parseAsString);
+  const active =
+    guides.find((guide) => guide.slug === guideParam)?.slug ?? guides.at(0)?.slug ?? null;
   const tabbed = guides.length > 1;
 
   const content = (
@@ -89,7 +95,15 @@ export default function GuidesSwitch({
   );
 
   return tabbed ? (
-    <Tabs value={active} onValueChange={setActive} className="gap-0">
+    <Tabs
+      value={active}
+      // ui-sdk passes the change details as a second argument, where nuqs
+      // takes its own options.
+      onValueChange={(value) => {
+        void setGuideParam(value);
+      }}
+      className="gap-0"
+    >
       {content}
     </Tabs>
   ) : (
