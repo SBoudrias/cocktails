@@ -1,5 +1,6 @@
 {
   "$schema": "../../schemas/category.schema.json",
   "name": "Bitter apéritif",
-  "categoryType": "liqueur"
+  "categoryType": "liqueur",
+  "description": "Bittersweet botanical liqueurs poured before dinner, on ice or with soda. They range from light and orange-led (Aperol) to firmly bitter (Campari), with pale versions too (Luxardo Bitter Bianco). In a Spritz they are the base; in a Negroni or Jungle Bird they bring the bitter edge."
 }
