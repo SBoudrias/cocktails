@@ -34,19 +34,22 @@ function cube(cx: number, y: number, a: number) {
   };
 }
 
-// Closed polygon through `points`, scaled and turned `deg` clockwise around
-// (cx, cy), then moved by `shift` to recenter it on the grid.
-// oxlint-disable-next-line max-params -- the six arguments are one polygon's placement (points, angle, center, scale, shift); folding them into an options object would only move the same six numbers to each card shape's call site
-function rotated(
-  points: [number, number][],
-  deg: number,
-  cx: number,
-  cy: number,
-  scale: number,
-  shift: [number, number],
-) {
+/**
+ * Where a shape sits on the grid: its polygon is turned `deg` clockwise around
+ * `center`, scaled, then moved by `shift` to recenter the turned shape.
+ */
+type Placement = {
+  deg: number;
+  center: [number, number];
+  scale: number;
+  shift: [number, number];
+};
+
+// Closed polygon through `points`, placed on the grid by `placement`.
+function rotated(points: [number, number][], { deg, center, scale, shift }: Placement) {
   const rad = (deg * Math.PI) / 180;
   const [cos, sin] = [Math.cos(rad) * scale, Math.sin(rad) * scale];
+  const [cx, cy] = center;
   const turned = points.map(([x, y]) => {
     const [dx, dy] = [x - cx, y - cy];
     return `${(cx + shift[0] + dx * cos - dy * sin).toFixed(2)} ${(cy + shift[1] + dx * sin + dy * cos).toFixed(2)}`;
@@ -55,8 +58,15 @@ function rotated(
 }
 
 const stem = (top: number) => `M12 ${top} V20.5 M8 21 H16`;
-// Boston shaker, tilted mid-shake: the small tin sealed mouth-down into the big one.
-const bostonTilt = 45;
+// Boston shaker, tilted mid-shake: the small tin sealed mouth-down into the big
+// one. Both tins take the one placement — the tilt, the pivot between them, and
+// the shift that recenters the turned pair on the grid.
+const bostonPlacement: Placement = {
+  deg: 45,
+  center: [12, 12.25],
+  scale: 1,
+  shift: [0.42, -0.68],
+};
 const bostonSmallTin = rotated(
   [
     [9.9, 3.5],
@@ -64,11 +74,7 @@ const bostonSmallTin = rotated(
     [15.6, 11],
     [8.4, 11],
   ],
-  bostonTilt,
-  12,
-  12.25,
-  1,
-  [0.42, -0.68],
+  bostonPlacement,
 );
 const bostonBigTin = rotated(
   [
@@ -77,11 +83,7 @@ const bostonBigTin = rotated(
     [15.3, 21],
     [8.7, 21],
   ],
-  bostonTilt,
-  12,
-  12.25,
-  1,
-  [0.42, -0.68],
+  bostonPlacement,
 );
 const bigRock = cube(12, 2.5, 8);
 const iceCubes = [cube(7.5, 11.25, 4.5), cube(16.5, 11.25, 4.5), cube(12, 4.5, 4.5)];
