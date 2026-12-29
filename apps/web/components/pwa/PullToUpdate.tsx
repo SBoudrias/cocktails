@@ -1,9 +1,8 @@
 'use client';
 
-import { rubberBand } from '@ui-sdk/core/gesture';
 import { Check, ChevronDown, LoaderCircle, WifiOff } from 'lucide-react';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { match } from 'ts-pattern';
+import { type Verdict, usePullToUpdate } from './use-pull-to-update';
 import './pull-to-update.css';
 
 /**
@@ -24,18 +23,14 @@ import './pull-to-update.css';
  * one to fight), and the pull is touch-only, so desktop scroll is
  * untouched. The page itself never moves — the chip carries the pull, so
  * the fixed bar and the sticky headers hold exactly still.
+ *
+ * The gesture behind it — the touch listeners, the arm threshold, the
+ * chip's ride — is use-pull-to-update.ts; this is the chip's markup and
+ * the probe a release runs.
  */
 
-/** Chip travel that arms the release, and its ceiling, in px. */
-const THRESHOLD = 56;
-const MAX_SHOWN = 112;
-/** Finger travel before the chip appears, in px. */
-const SLOP = 8;
-/** Shortest spin the checking state shows, and how long a verdict stays. */
+/** Shortest spin the checking state shows, in ms. */
 const CHECK_MS = 450;
-const VERDICT_MS = 1_600;
-
-type Phase = 'idle' | 'pull' | 'settle' | 'checking' | 'fresh' | 'refresh' | 'offline';
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
@@ -44,7 +39,7 @@ const stampOf = (html: string) =>
   html.match(/<meta name="deploy-version" content="([^"]*)"/)?.[1];
 
 /** One pull's outcome: nothing new, a reload on its way, or no network. */
-async function refreshApp(): Promise<'fresh' | 'refresh' | 'offline'> {
+async function refreshApp(): Promise<Verdict> {
   const started = Date.now();
   // The spin never blinks past: whatever the network does, the checking
   // state holds at least CHECK_MS.
@@ -102,224 +97,8 @@ async function refreshApp(): Promise<'fresh' | 'refresh' | 'offline'> {
   return 'refresh';
 }
 
-/** The installed app's display modes, as a store for useSyncExternalStore. */
-const INSTALLED_QUERY = '(display-mode: standalone), (display-mode: fullscreen)';
-
-function subscribeInstalled(onChange: () => void) {
-  const query = window.matchMedia(INSTALLED_QUERY);
-  query.addEventListener('change', onChange);
-  return () => query.removeEventListener('change', onChange);
-}
-
-const isInstalledApp = () => window.matchMedia(INSTALLED_QUERY).matches;
-
 export default function PullToUpdate() {
-  const [phase, setPhase] = useState<Phase>('idle');
-  // The chip mounts only in the installed app: browser tabs keep none of
-  // it in the DOM, and the server snapshot starts false, so the static
-  // export ships nothing (and hydration flips to the client's truth).
-  const installed = useSyncExternalStore(subscribeInstalled, isInstalledApp, () => false);
-  const chipRef = useRef<HTMLDivElement>(null);
-  const arrowRef = useRef<SVGSVGElement>(null);
-  // The touch handlers live in one effect; this is how they read the
-  // phase without resubscribing on every change.
-  const phaseRef = useRef<Phase>('idle');
-  useEffect(() => {
-    phaseRef.current = phase;
-  });
-
-  useEffect(() => {
-    // Where the gesture matters: an installed app has no browser
-    // pull-to-refresh of its own, and only there is a service worker
-    // guaranteed to be registered (next dev never registers one).
-    if (!installed || !('serviceWorker' in navigator)) return;
-
-    let startX = 0;
-    let startY = 0;
-    let engaged = false;
-    let cancelled = false;
-    let armed = false;
-    let timer = 0;
-
-    const clearTimer = () => {
-      if (timer !== 0) {
-        clearTimeout(timer);
-        timer = 0;
-      }
-    };
-
-    // The chip follows the finger through the --pull variable: the
-    // stylesheet maps it to translate, so its transition owns the ride
-    // home (a raw inline translate would race the React commit that
-    // flips data-phase).
-    const paint = (shown: number, progress: number) => {
-      const chip = chipRef.current;
-      if (chip) {
-        chip.style.setProperty('--pull', `${shown}px`);
-        if (armed) chip.dataset.armed = '';
-        else delete chip.dataset.armed;
-      }
-      if (arrowRef.current) {
-        // Down at rest, up when armed — release to check.
-        arrowRef.current.style.rotate = `${-180 * progress}deg`;
-      }
-    };
-
-    const drop = () => {
-      const chip = chipRef.current;
-      if (chip) {
-        chip.style.removeProperty('--pull');
-        delete chip.dataset.armed;
-      }
-      if (arrowRef.current) arrowRef.current.style.rotate = '';
-    };
-
-    // Back behind the bar, animated by the stylesheet's transition.
-    const settle = () => {
-      drop();
-      setPhase('settle');
-      clearTimer();
-      timer = window.setTimeout(() => setPhase('idle'), 350);
-    };
-
-    const runCheck = () => {
-      drop();
-      setPhase('checking');
-      void refreshApp().then((verdict) => {
-        setPhase(verdict);
-        clearTimer();
-        timer = window.setTimeout(() => setPhase('idle'), VERDICT_MS);
-      });
-    };
-
-    const atTop = (target: Element) => {
-      if (window.scrollY > 1) return false;
-      // Any scrollable box between the finger and the window holding
-      // content above (the drawer's sheet body, an inner scroller) has
-      // first claim on the pull.
-      for (
-        let el: Element | null = target;
-        el !== null && el !== document.documentElement;
-        el = el.parentElement
-      ) {
-        if (el.scrollTop > 0) return false;
-      }
-      return true;
-    };
-
-    const busy = () =>
-      phaseRef.current !== 'idle' &&
-      phaseRef.current !== 'settle' &&
-      phaseRef.current !== 'pull';
-
-    const onTouchStart = (event: TouchEvent) => {
-      engaged = false;
-      cancelled = false;
-      armed = false;
-      if (event.touches.length > 1 || busy()) {
-        cancelled = true;
-        return;
-      }
-      const target = event.target;
-      if (!(target instanceof Element)) {
-        cancelled = true;
-        return;
-      }
-      // The drawer is its own surface: a pull inside the sheet belongs
-      // to the sheet, never to the app behind it.
-      if (target.closest('[data-slot="drawer-content"], [data-slot="drawer-backdrop"]')) {
-        cancelled = true;
-        return;
-      }
-      if (!atTop(target)) {
-        cancelled = true;
-        return;
-      }
-      const first = event.touches[0];
-      if (first == null) return;
-      startX = first.clientX;
-      startY = first.clientY;
-    };
-
-    const onTouchMove = (event: TouchEvent) => {
-      if (cancelled) return;
-      // Native took the gesture (iOS marks the moves it owns
-      // uncancelable): stand down entirely.
-      if (!event.cancelable) {
-        if (engaged) settle();
-        cancelled = true;
-        return;
-      }
-      if (event.touches.length > 1) {
-        if (engaged) settle();
-        cancelled = true;
-        return;
-      }
-      const first = event.touches[0];
-      if (first == null) return;
-      const dx = first.clientX - startX;
-      const dy = first.clientY - startY;
-
-      if (!engaged) {
-        // A decisive stroke up or sideways is the page's own (scrolling,
-        // the video carousel) — stop watching. An undecided diagonal just
-        // waits; claiming it would freeze the page under a scroll.
-        const up = dy < -SLOP;
-        const sideways = Math.abs(dx) > SLOP && Math.abs(dx) > dy;
-        if (up || sideways) {
-          cancelled = true;
-          return;
-        }
-        // Claim only a clear downward drag, and at its first move past
-        // the slop: the first preventDefault is what keeps iOS from
-        // handing the rubber-band to the scroll system, after which it
-        // stops honoring any.
-        if (dy < SLOP || Math.abs(dx) >= dy) return;
-        event.preventDefault();
-        engaged = true;
-        setPhase('pull');
-      } else {
-        event.preventDefault();
-      }
-
-      const shown = Math.min(rubberBand(Math.max(0, dy), window.innerHeight), MAX_SHOWN);
-      armed = shown >= THRESHOLD;
-      paint(shown, Math.min(1, shown / THRESHOLD));
-    };
-
-    const onTouchEnd = () => {
-      if (!engaged) {
-        cancelled = true;
-        return;
-      }
-      engaged = false;
-      cancelled = true;
-      if (armed) runCheck();
-      else settle();
-    };
-
-    const onTouchCancel = () => {
-      if (!engaged) {
-        cancelled = true;
-        return;
-      }
-      engaged = false;
-      cancelled = true;
-      settle();
-    };
-
-    window.addEventListener('touchstart', onTouchStart, { passive: true });
-    window.addEventListener('touchmove', onTouchMove, { passive: false });
-    window.addEventListener('touchend', onTouchEnd);
-    window.addEventListener('touchcancel', onTouchCancel);
-    return () => {
-      window.removeEventListener('touchstart', onTouchStart);
-      window.removeEventListener('touchmove', onTouchMove);
-      window.removeEventListener('touchend', onTouchEnd);
-      window.removeEventListener('touchcancel', onTouchCancel);
-      clearTimer();
-    };
-  }, [installed]);
+  const { installed, phase, chipRef, arrowRef } = usePullToUpdate(refreshApp);
 
   if (!installed) return null;
 
