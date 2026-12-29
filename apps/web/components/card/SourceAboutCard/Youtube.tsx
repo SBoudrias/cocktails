@@ -10,6 +10,7 @@ import {
   CardActions,
   CardContent,
   CardHeader,
+  CardHeading,
   CardTitle,
 } from '#/components/ui/card';
 import Video from '#/components/Video';
@@ -19,21 +20,26 @@ export default function YoutubeAboutCard({
   source,
   videoRef,
   sourceUrl,
+  pageHeading = false,
   m,
 }: {
   source: YoutubeChannel;
   videoRef?: YoutubeRef;
   /** The channel's own page — set where the card is not on it (a recipe page). */
   sourceUrl?: Route<`/source/${string}/${string}`>;
+  /** The card sits on the channel's own page: its title is that page's one <h1>. */
+  pageHeading?: boolean;
   m?: CardMargin;
 }) {
+  const Title = pageHeading ? CardHeading : CardTitle;
+
   return (
     <Card m={m}>
       <CardHeader>
-        <CardTitle>
+        <Title>
           <BrandIcon icon={siYoutube} />
           {source.name}
-        </CardTitle>
+        </Title>
       </CardHeader>
       {videoRef && (
         <CardContent>

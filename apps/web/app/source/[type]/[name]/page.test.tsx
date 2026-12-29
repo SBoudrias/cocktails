@@ -1,4 +1,4 @@
-import type { Book, YoutubeChannel } from '@cocktails/data';
+import type { Book, Podcast, YoutubeChannel } from '@cocktails/data';
 import { getRecipesFromSource } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
 import { getSource } from '@cocktails/data/sources';
@@ -6,6 +6,8 @@ import type * as SourcesModule from '@cocktails/data/sources';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { getSourceUrl } from '#/modules/url';
+import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import SourcePage, { generateMetadata } from './page';
@@ -109,6 +111,17 @@ const chapterRecipes = [
 
 const plainBookRecipes = [mockRecipe('Test Caribbean Punch', { source: plainBook })];
 
+const podcastSource: Podcast = {
+  type: 'podcast',
+  name: 'Test Podcast',
+  slug: 'test-podcast',
+  link: 'https://example.com/podcast',
+  description: 'Test podcast description',
+  recipeAmount: 1,
+};
+
+const podcastRecipes = [mockRecipe('Test Podcast Punch', { source: podcastSource })];
+
 vi.mocked(getSource).mockImplementation(async (type, slug) => {
   if (type === 'youtube-channel' && slug === youtubeSource.slug) return youtubeSource;
   if (type === 'youtube-channel' && slug === altYoutubeSource.slug) {
@@ -116,6 +129,7 @@ vi.mocked(getSource).mockImplementation(async (type, slug) => {
   }
   if (type === 'book' && slug === chapterBook.slug) return chapterBook;
   if (type === 'book' && slug === plainBook.slug) return plainBook;
+  if (type === 'podcast' && slug === podcastSource.slug) return podcastSource;
   throw new Error(`no test source: ${type}/${slug}`);
 });
 
@@ -124,11 +138,12 @@ vi.mocked(getRecipesFromSource).mockImplementation(async (source) => {
   if (source.slug === altYoutubeSource.slug) return [hotDiggityDaiquiri];
   if (source.slug === chapterBook.slug) return chapterRecipes;
   if (source.slug === plainBook.slug) return plainBookRecipes;
+  if (source.slug === podcastSource.slug) return podcastRecipes;
   return [];
 });
 
 /** The page of one of the file's sources. */
-async function getSourcePage(source: Book | YoutubeChannel) {
+async function getSourcePage(source: Book | YoutubeChannel | Podcast) {
   return SourcePage({
     params: Promise.resolve({ type: source.type, name: source.slug }),
   });
@@ -148,6 +163,91 @@ describe('SourcePage', () => {
     expect(metadata.description).toBe(
       'Test Channel — 2 cocktail recipes indexed from this YouTube channel. Test channel description.',
     );
+  });
+
+  it('gives the page the source name as its one <h1>', async () => {
+    await setupApp(await getSourcePage(youtubeSource));
+
+    // The about card's header is the page's only heading: the source pages
+    // used to render no h1 at all.
+    expect(
+      screen.getByRole('heading', { level: 1, name: youtubeSource.name }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+  });
+
+  describe('structured data', () => {
+    it('emits the channel as an Organization and the page in a breadcrumb', async () => {
+      await setupApp(await getSourcePage(youtubeSource));
+
+      expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
+        'Organization',
+        'BreadcrumbList',
+      ]);
+      expect(getJsonLdDocument('Organization')).toMatchInlineSnapshot(`
+        {
+          "@context": "https://schema.org",
+          "@type": "Organization",
+          "description": "Test channel description",
+          "name": "Test Channel",
+          "sameAs": [
+            "https://example.com",
+          ],
+          "url": "https://indexoti.ca/source/youtube-channel/test-channel",
+        }
+      `);
+      expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
+        {
+          '@type': 'ListItem',
+          position: 1,
+          name: 'Indexotica',
+          item: 'https://indexoti.ca/',
+        },
+        {
+          '@type': 'ListItem',
+          position: 2,
+          name: youtubeSource.name,
+          item: `https://indexoti.ca${getSourceUrl(youtubeSource)}`,
+        },
+      ]);
+    });
+
+    it('emits a book as a Book, with the book page as its url', async () => {
+      await setupApp(await getSourcePage(plainBook));
+
+      expect(getJsonLdDocument('Book')).toMatchInlineSnapshot(`
+        {
+          "@context": "https://schema.org",
+          "@type": "Book",
+          "description": "Test plain book description",
+          "name": "Test Plain Book",
+          "sameAs": [
+            "https://example.com",
+          ],
+          "url": "https://indexoti.ca/source/book/test-plain-book",
+        }
+      `);
+      expect(
+        screen.getByRole('heading', { level: 1, name: plainBook.name }),
+      ).toBeInTheDocument();
+    });
+
+    it('emits a podcast as a PodcastSeries', async () => {
+      await setupApp(await getSourcePage(podcastSource));
+
+      expect(getJsonLdDocument('PodcastSeries')).toMatchInlineSnapshot(`
+        {
+          "@context": "https://schema.org",
+          "@type": "PodcastSeries",
+          "description": "Test podcast description",
+          "name": "Test Podcast",
+          "sameAs": [
+            "https://example.com/podcast",
+          ],
+          "url": "https://indexoti.ca/source/podcast/test-podcast",
+        }
+      `);
+    });
   });
 
   describe('basic rendering', () => {

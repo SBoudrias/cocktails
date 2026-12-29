@@ -10,6 +10,7 @@ import {
   CardActions,
   CardContent,
   CardHeader,
+  CardHeading,
   CardTitle,
 } from '#/components/ui/card';
 
@@ -28,6 +29,7 @@ export default function BookAboutCard({
   chapterName,
   pages = NO_PAGES,
   sourceUrl,
+  pageHeading = false,
   m,
 }: {
   source: Book;
@@ -36,15 +38,19 @@ export default function BookAboutCard({
   pages?: number[];
   /** The book's own page — set where the card is not on it (a recipe page). */
   sourceUrl?: Route<`/source/${string}/${string}`>;
+  /** The card sits on the book's own page: its title is that page's one <h1>. */
+  pageHeading?: boolean;
   m?: CardMargin;
 }) {
+  const Title = pageHeading ? CardHeading : CardTitle;
+
   return (
     <Card m={m}>
       <CardHeader>
-        <CardTitle>
+        <Title>
           <BookOpen aria-hidden="true" />
           {source.name}
-        </CardTitle>
+        </Title>
         {(pages.length > 0 || chapterName) && (
           <div
             role="group"

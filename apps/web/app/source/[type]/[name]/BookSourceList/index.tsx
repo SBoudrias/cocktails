@@ -103,7 +103,7 @@ export default function BookSourceList({
   return (
     <>
       <SearchHeader searchTerm={searchTerm} onSearchChange={setSearchTerm} />
-      <SourceAboutCard source={source} m={2} />
+      <SourceAboutCard source={source} pageHeading m={2} />
       {hasChapters && (
         <div className="mx-4 flex justify-end">
           <GroupModeToggle value={groupMode} onChange={setGroupMode} />
