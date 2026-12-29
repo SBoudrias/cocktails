@@ -17,9 +17,21 @@ export interface SchemaInfo {
   variants?: Map<string, SchemaInfo>;
 }
 
-function isSchema(
-  def: JSONSchema7Definition | JSONSchema7Definition[] | undefined,
-): def is JSONSchema7 {
+/** A schema file's ref resolver: ref string -> the schema it names. */
+type ResolveRef = (ref: string) => JSONSchema7 | undefined;
+
+/**
+ * The SchemaInfo a parse is filling in, plus the resolver used to follow
+ * in-document refs. Threaded through the property walk instead of passing
+ * each map as its own positional argument.
+ */
+interface ParseContext {
+  refs: Map<string, string>;
+  arrayItems: Map<string, SchemaInfo>;
+  resolveRef?: ResolveRef;
+}
+
+export function isSchema(def: unknown): def is JSONSchema7 {
   return typeof def === 'object' && def !== null && !Array.isArray(def);
 }
 
@@ -64,6 +76,33 @@ function findDiscriminator(variants: JSONSchema7[]): string | undefined {
 }
 
 /**
+ * The SchemaInfo of a discriminated union: the union's own keys, with a variant
+ * table the formatter selects from by discriminator value. Variants that pin
+ * no string value are left out of the table.
+ */
+function discriminatedUnionInfo(
+  schema: JSONSchema7,
+  variants: JSONSchema7[],
+  discriminator: string,
+  resolveRef?: ResolveRef,
+): SchemaInfo {
+  const parsedVariants = new Map<string, SchemaInfo>();
+  for (const variant of variants) {
+    const discProp = variant.properties?.[discriminator];
+    if (isSchema(discProp) && typeof discProp.const === 'string') {
+      parsedVariants.set(discProp.const, parseSchema(variant, resolveRef));
+    }
+  }
+  return {
+    keys: extractKeysFromSchema(schema),
+    refs: new Map(),
+    arrayItems: new Map(),
+    discriminator,
+    variants: parsedVariants,
+  };
+}
+
+/**
  * Extract keys from a schema, handling oneOf/anyOf by merging keys.
  */
 function extractKeysFromSchema(schema: JSONSchema7): string[] {
@@ -87,74 +126,79 @@ function extractKeysFromSchema(schema: JSONSchema7): string[] {
   return keys;
 }
 
+/** The first `$ref` among a union's variants, if any. */
+function firstVariantRef(union: JSONSchema7Definition[] | undefined): string | undefined {
+  for (const variant of union ?? []) {
+    if (isSchema(variant) && variant.$ref) {
+      return variant.$ref;
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Record where an array property's item ordering comes from: `key` gets an
+ * item SchemaInfo, or `key[]` the ref of another schema file to resolve when
+ * that property is formatted.
+ */
+function processArrayItems(
+  key: string,
+  items: JSONSchema7Definition | JSONSchema7Definition[],
+  context: ParseContext,
+): void {
+  if (!isSchema(items)) return;
+
+  const unionVariants = (items.anyOf ?? items.oneOf)?.filter(isSchema);
+  if (unionVariants) {
+    const discriminator = findDiscriminator(unionVariants);
+    context.arrayItems.set(
+      key,
+      discriminator
+        ? discriminatedUnionInfo(items, unionVariants, discriminator, context.resolveRef)
+        : parseSchema(items, context.resolveRef),
+    );
+    return;
+  }
+
+  if (items.$ref) {
+    // Items pointing at a definition of the same schema (`#/$defs/ref`)
+    // parse like an inline item schema; a ref to another schema file
+    // is stored whole and resolved by name when formatting.
+    const inDocument = items.$ref.startsWith('#')
+      ? context.resolveRef?.(items.$ref)
+      : undefined;
+    if (inDocument) {
+      context.arrayItems.set(key, parseSchema(inDocument, context.resolveRef));
+    } else {
+      context.refs.set(`${key}[]`, items.$ref);
+    }
+    return;
+  }
+
+  context.arrayItems.set(key, parseSchema(items, context.resolveRef));
+}
+
 function processProperties(
   properties: Record<string, JSONSchema7Definition>,
-  refs: Map<string, string>,
-  arrayItems: Map<string, SchemaInfo>,
-  resolveRef?: (ref: string) => JSONSchema7 | undefined,
+  context: ParseContext,
 ): void {
   for (const [key, propDef] of Object.entries(properties)) {
     if (!isSchema(propDef)) continue;
 
     // Handle $ref - store the full ref string
     if (propDef.$ref) {
-      refs.set(key, propDef.$ref);
+      context.refs.set(key, propDef.$ref);
     }
 
     // Handle array items
     if (propDef.type === 'array' && propDef.items) {
-      const itemsDef = propDef.items;
-      if (isSchema(itemsDef)) {
-        // Check for discriminated union in array items
-        const itemUnionVariants = itemsDef.anyOf ?? itemsDef.oneOf;
-        if (itemUnionVariants) {
-          const itemSchemaVariants = itemUnionVariants.filter(isSchema);
-          const itemDiscriminator = findDiscriminator(itemSchemaVariants);
-          if (itemDiscriminator) {
-            const itemVariants = new Map<string, SchemaInfo>();
-            for (const variant of itemSchemaVariants) {
-              const discProp = variant.properties?.[itemDiscriminator];
-              if (isSchema(discProp) && typeof discProp.const === 'string') {
-                itemVariants.set(discProp.const, parseSchema(variant, resolveRef));
-              }
-            }
-            arrayItems.set(key, {
-              keys: extractKeysFromSchema(itemsDef),
-              refs: new Map(),
-              arrayItems: new Map(),
-              discriminator: itemDiscriminator,
-              variants: itemVariants,
-            });
-          } else {
-            arrayItems.set(key, parseSchema(itemsDef, resolveRef));
-          }
-        } else if (itemsDef.$ref) {
-          // Items pointing at a definition of the same schema (`#/$defs/ref`)
-          // parse like an inline item schema; a ref to another schema file
-          // is stored whole and resolved by name when formatting.
-          const inDocument = itemsDef.$ref.startsWith('#')
-            ? resolveRef?.(itemsDef.$ref)
-            : undefined;
-          if (inDocument) {
-            arrayItems.set(key, parseSchema(inDocument, resolveRef));
-          } else {
-            refs.set(`${key}[]`, itemsDef.$ref);
-          }
-        } else {
-          arrayItems.set(key, parseSchema(itemsDef, resolveRef));
-        }
-      }
+      processArrayItems(key, propDef.items, context);
     }
 
     // Handle oneOf/anyOf in property (like technique can be single or array)
-    const propUnion = propDef.oneOf ?? propDef.anyOf;
-    if (propUnion) {
-      for (const variant of propUnion) {
-        if (isSchema(variant) && variant.$ref) {
-          refs.set(key, variant.$ref);
-          break;
-        }
-      }
+    const propRef = firstVariantRef(propDef.oneOf ?? propDef.anyOf);
+    if (propRef) {
+      context.refs.set(key, propRef);
     }
   }
 }
@@ -162,49 +206,34 @@ function processProperties(
 /**
  * Parse a schema and extract structural information for formatting.
  */
-export function parseSchema(
-  schema: JSONSchema7,
-  resolveRef?: (ref: string) => JSONSchema7 | undefined,
-): SchemaInfo {
-  const refs = new Map<string, string>();
-  const arrayItems = new Map<string, SchemaInfo>();
-  let discriminator: string | undefined;
-  let variants: Map<string, SchemaInfo> | undefined;
-
-  // Check for discriminated union at the top level (for technique, etc.)
-  const topUnionVariants = schema.oneOf ?? schema.anyOf;
-  if (topUnionVariants && !schema.properties) {
-    const schemaVariants = topUnionVariants.filter(isSchema);
-    discriminator = findDiscriminator(schemaVariants);
+export function parseSchema(schema: JSONSchema7, resolveRef?: ResolveRef): SchemaInfo {
+  // A union with no properties of its own is either a discriminated union
+  // (variants keyed by their discriminator value) or a plain one whose
+  // properties are walked across every variant.
+  const unionVariants = (schema.oneOf ?? schema.anyOf)?.filter(isSchema);
+  if (unionVariants && !schema.properties) {
+    const discriminator = findDiscriminator(unionVariants);
     if (discriminator) {
-      // Discriminated union - store variant-specific schemas
-      variants = new Map();
-      for (const variant of schemaVariants) {
-        const discProp = variant.properties?.[discriminator];
-        if (isSchema(discProp) && typeof discProp.const === 'string') {
-          variants.set(discProp.const, parseSchema(variant, resolveRef));
-        }
-      }
-    } else {
-      // Non-discriminated union - merge refs and arrayItems from all variants
-      for (const variant of schemaVariants) {
-        if (variant.properties) {
-          processProperties(variant.properties, refs, arrayItems, resolveRef);
-        }
+      return discriminatedUnionInfo(schema, unionVariants, discriminator, resolveRef);
+    }
+  }
+
+  const context: ParseContext = { refs: new Map(), arrayItems: new Map(), resolveRef };
+
+  if (schema.properties) {
+    processProperties(schema.properties, context);
+  } else {
+    // Non-discriminated union - merge refs and arrayItems from all variants
+    for (const variant of unionVariants ?? []) {
+      if (variant.properties) {
+        processProperties(variant.properties, context);
       }
     }
   }
 
-  // Process direct properties
-  if (schema.properties) {
-    processProperties(schema.properties, refs, arrayItems, resolveRef);
-  }
-
   return {
     keys: extractKeysFromSchema(schema),
-    refs,
-    arrayItems,
-    discriminator,
-    variants,
+    refs: context.refs,
+    arrayItems: context.arrayItems,
   };
 }
