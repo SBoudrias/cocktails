@@ -1,6 +1,5 @@
 #!/usr/bin/env -S node --no-warnings
 
-import { fixtures, readDataFile } from './parity-fixtures.ts';
 /**
  * Differential parity harness for check-data.
  *
@@ -13,12 +12,14 @@ import { fixtures, readDataFile } from './parity-fixtures.ts';
  * working tree — and reports every fixture whose output, git status or git
  * diff moved between the two. Comparing two runs instead of a recorded golden
  * keeps the corpus' own noise out of the result: a data PR that changes what
- * check-data warns about changes both sides equally. The two reproduced bugs
- * are asserted as contracts instead, since today's behaviour of each is the
- * bug; they are reported as known failing until the fix engine lands.
+ * check-data warns about changes both sides equally, and the glob order a
+ * filesystem returns is the same for both. The two reproduced bugs are
+ * asserted as contracts instead, since today's behaviour of each is the bug;
+ * they are reported as known failing until the fix engine lands.
  *
  * Nothing outside the scratch repo under the OS temp directory is touched.
  */
+import { fixtures, readDataFile } from './parity-fixtures.ts';
 import {
   createScratch,
   diffReports,
@@ -31,7 +32,6 @@ import {
   seedScratch,
   type RunCapture,
   type Scratch,
-  type Side,
 } from './parity-scratch.ts';
 
 const USAGE = 'yarn workspace @cocktails/check-data parity [--against <ref>]';
@@ -68,12 +68,7 @@ function comparedState(outcome: ComparedOutcome): string {
   return 'identical';
 }
 
-async function runFixture(
-  scratch: Scratch,
-  side: Side,
-  ref: string,
-  name: string,
-): Promise<RunCapture> {
+async function runFixture(scratch: Scratch, name: string): Promise<RunCapture> {
   const fixture = fixtures.find((candidate) => candidate.name === name);
   if (!fixture) throw new Error(`Unknown fixture: ${name}`);
   await resetScratch(scratch);
@@ -96,43 +91,43 @@ async function main(): Promise<number> {
   console.log(`scratch repo: ${scratch.root}\n`);
 
   try {
-    const reports: Record<Side, Map<string, string>> = {
-      ref: new Map(),
-      worktree: new Map(),
-    };
-    const worktreeRuns = new Map<string, RunCapture>();
-    const contractRuns: Array<{ name: string; unmet: string[] }> = [];
+    /** Each side's report per fixture, keyed `${side}/${fixture}`. */
+    const reports = new Map<string, string>();
+    const contractRuns: ContractOutcome[] = [];
 
     for (const side of ['ref', 'worktree'] as const) {
       await prepareSide(scratch, side, ref);
       for (const fixture of compared) {
-        const capture = await runFixture(scratch, side, ref, fixture.name);
-        reports[side].set(fixture.name, runReport(capture));
-        if (side === 'worktree') worktreeRuns.set(fixture.name, capture);
+        const capture = await runFixture(scratch, fixture.name);
+        reports.set(`${side}/${fixture.name}`, runReport(capture));
       }
-      if (side === 'worktree') {
-        for (const fixture of contracted) {
-          const capture = await runFixture(scratch, side, ref, fixture.name);
-          const unmet = await fixture.contract!({
+      if (side === 'ref') continue;
+
+      // The contracts assert what the working tree owes, so the ref side has
+      // nothing to add for them.
+      for (const fixture of contracted) {
+        const capture = await runFixture(scratch, fixture.name);
+        if (!fixture.contract) continue;
+        contractRuns.push({
+          name: fixture.name,
+          unmet: await fixture.contract({
             capture,
             readData: (relativePath) => readDataFile(scratch.root, relativePath),
-          });
-          contractRuns.push({ name: fixture.name, unmet });
-        }
+          }),
+        });
       }
     }
 
     const outcomes: ComparedOutcome[] = [];
     for (const fixture of compared) {
-      const worktreeReport = reports.worktree.get(fixture.name)!;
-      const missingExpectations = fixture.expects.filter(
-        (text) => !worktreeReport.includes(text),
-      );
+      const worktreeReport = reports.get(`worktree/${fixture.name}`) ?? '';
       outcomes.push({
         name: fixture.name,
-        missingExpectations,
+        missingExpectations: fixture.expects.filter(
+          (text) => !worktreeReport.includes(text),
+        ),
         diff: await diffReports(scratch, fixture.name, ref, {
-          ref: reports.ref.get(fixture.name)!,
+          ref: reports.get(`ref/${fixture.name}`) ?? '',
           worktree: worktreeReport,
         }),
       });
@@ -142,20 +137,18 @@ async function main(): Promise<number> {
     const lostSeeds = outcomes.filter(
       (outcome) => outcome.missingExpectations.length > 0,
     );
-    const contracts: ContractOutcome[] = contractRuns;
-    const fixed = contracts.filter((contract) => contract.unmet.length === 0);
-    const knownFailing = contracts.filter((contract) => contract.unmet.length > 0);
+    const fixed = contractRuns.filter((contract) => contract.unmet.length === 0);
+    const knownFailing = contractRuns.filter((contract) => contract.unmet.length > 0);
 
     for (const fixture of fixtures) {
       const outcome = outcomes.find((candidate) => candidate.name === fixture.name);
-      const contract = contracts.find((candidate) => candidate.name === fixture.name);
       if (outcome) {
         console.log(`${comparedState(outcome).padEnd(10)} ${fixture.name}`);
-      } else if (contract) {
-        console.log(
-          `${(contract.unmet.length === 0 ? 'FIXED' : 'known failing').padEnd(10)} ${fixture.name}`,
-        );
+        continue;
       }
+      const contract = contractRuns.find((candidate) => candidate.name === fixture.name);
+      const state = contract && contract.unmet.length > 0 ? 'known failing' : 'FIXED';
+      console.log(`${state.padEnd(10)} ${fixture.name}`);
     }
 
     if (lostSeeds.length > 0) {
