@@ -1007,6 +1007,30 @@ describe('IngredientPage', () => {
   });
 
   describe('substitution lists', () => {
+    /** Opens the jamaican-rum fixture's substitution drawer and returns its
+     * three groups, closest swap first. */
+    async function openSubstitutionGroups() {
+      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
+      await user.click(
+        screen.getByRole('button', {
+          name: `See all ${jamaicanRumTotal} substitutions`,
+        }),
+      );
+
+      const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
+
+      return {
+        sheet,
+        substitutionGroup: within(sheet).getByRole('group', {
+          name: 'Drop-in substitutes',
+        }),
+        equivalentsGroup: within(sheet).getByRole('group', {
+          name: 'Test Minimalist Tiki equivalents',
+        }),
+        relatedGroup: within(sheet).getByRole('group', { name: 'Nearby styles' }),
+      };
+    }
+
     it("lists every bottle sharing any of the ingredient's categories", async () => {
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
       await user.click(
@@ -1089,24 +1113,12 @@ describe('IngredientPage', () => {
     });
 
     it('orders the drawer closest swap first: drop-ins, equivalents, nearby styles', async () => {
-      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
-      await user.click(
-        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
-      );
-
       // The drawer runs from the closest swap to the loosest: the same-style
       // bottles, then the other taxonomy's equivalents, then the related
       // categories that change the drink slightly.
-      const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
-      const substitutionGroup = within(sheet).getByRole('group', {
-        name: 'Drop-in substitutes',
-      });
-      const equivalentsGroup = within(sheet).getByRole('group', {
-        name: 'Test Minimalist Tiki equivalents',
-      });
-      const relatedGroup = within(sheet).getByRole('group', {
-        name: 'Nearby styles',
-      });
+      const { substitutionGroup, equivalentsGroup, relatedGroup } =
+        await openSubstitutionGroups();
+
       expect(
         substitutionGroup.compareDocumentPosition(equivalentsGroup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
@@ -1118,23 +1130,10 @@ describe('IngredientPage', () => {
     });
 
     it('captions each group with a quiet helper line', async () => {
-      const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
-      await user.click(
-        screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
-      );
-
       // The caption sits under its group's header as the drawer's helper
       // line, and never becomes part of the group's accessible name.
-      const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
-      const substitutionGroup = within(sheet).getByRole('group', {
-        name: 'Drop-in substitutes',
-      });
-      const equivalentsGroup = within(sheet).getByRole('group', {
-        name: 'Test Minimalist Tiki equivalents',
-      });
-      const relatedGroup = within(sheet).getByRole('group', {
-        name: 'Nearby styles',
-      });
+      const { substitutionGroup, equivalentsGroup, relatedGroup } =
+        await openSubstitutionGroups();
 
       expect(substitutionGroup).toHaveTextContent(
         'Same style — closest swap for this bottle',
