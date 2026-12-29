@@ -193,10 +193,7 @@ async function walk(dir: string, out: string[] = []): Promise<string[]> {
 const sourceNames = new Map<string, string>();
 
 /** The source's own name, from the `_source.json` beside its recipes. */
-async function sourceName(sourceDir: string): Promise<string> {
-  const cached = sourceNames.get(sourceDir);
-  if (cached !== undefined) return cached;
-
+async function loadSourceName(sourceDir: string): Promise<string> {
   const raw: unknown = JSON.parse(
     await readFile(path.join(sourceDir, '_source.json'), 'utf8'),
   );
@@ -207,22 +204,40 @@ async function sourceName(sourceDir: string): Promise<string> {
   return raw.name;
 }
 
+/** The name a source's `_source.json` gave it in the pass that read them all. */
+function sourceName(sourceDir: string): string {
+  const name = sourceNames.get(sourceDir);
+  if (name === undefined) {
+    throw new Error(`${path.relative(repoRoot, sourceDir)}: no source name was read`);
+  }
+  return name;
+}
+
 type Card = { fileName: string; content: RecipeCardContent; source: string };
 
 async function collectCards(): Promise<Card[]> {
+  // Every recipe file and every source's `_source.json` in one parallel
+  // pass; what follows is pure work over what they returned.
+  const recipes = await Promise.all(
+    (await walk(recipesRoot)).map(async (file) => {
+      const raw: unknown = JSON.parse(await readFile(file, 'utf8'));
+      // <root>/<type>/<source>/[<chapter>/]<slug>.json — the folder a recipe
+      // file lives in is its owning source.
+      const relative = path.relative(recipesRoot, file).split(path.sep);
+      return { file, raw, sourceDir: path.join(recipesRoot, relative[0]!, relative[1]!) };
+    }),
+  );
+  await Promise.all(
+    [...new Set(recipes.map((recipe) => recipe.sourceDir))].map((sourceDir) =>
+      loadSourceName(sourceDir),
+    ),
+  );
+
   const cards: Card[] = [];
   const seen = new Map<string, string>();
-
-  const recipeFiles = await walk(recipesRoot);
-  for (const file of recipeFiles) {
-    const raw: unknown = JSON.parse(await readFile(file, 'utf8'));
+  for (const { file, raw, sourceDir } of recipes) {
     const recipe = parseRecipe(raw, file);
-    // <root>/<type>/<source>/[<chapter>/]<slug>.json — the folder a recipe
-    // file lives in is its owning source.
-    const relative = path.relative(recipesRoot, file).split(path.sep);
-    const sourceDir = path.join(recipesRoot, relative[0]!, relative[1]!);
-    const source = await sourceName(sourceDir);
-
+    const source = sourceName(sourceDir);
     const content = recipeCardContent({ ...recipe, source: { name: source } });
     const fileName = recipeCardFileName(content);
     const drawn = JSON.stringify(content);
@@ -326,9 +341,11 @@ async function main(): Promise<void> {
   // template bump or a sharp bump orphans the old names, and deploy.yml
   // re-saves this directory whole — orphans would grow the CI cache forever.
   const keep = new Set(cards.map((card) => card.fileName));
-  for (const name of await readdir(cacheDir)) {
-    if (!keep.has(name)) await rm(path.join(cacheDir, name), { force: true });
-  }
+  await Promise.all(
+    (await readdir(cacheDir))
+      .filter((name) => !keep.has(name))
+      .map((name) => rm(path.join(cacheDir, name), { force: true })),
+  );
 
   // Every card this build names must exist in the export: a page pointing at
   // a missing card publishes a broken og:image.
