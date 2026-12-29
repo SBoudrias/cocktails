@@ -23,7 +23,7 @@ export default function GuidesSwitch({
 }: {
   guides: { slug: string; name: string; content: ReactNode }[];
 }) {
-  const [active, setActive] = useState(guides.at(0)?.slug);
+  const [active, setActive] = useState(() => guides.at(0)?.slug);
   const labelId = useId();
 
   return (
