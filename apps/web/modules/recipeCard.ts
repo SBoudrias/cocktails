@@ -101,6 +101,7 @@ const pluralUnits: Partial<Record<string, string>> = {
   gram: 'grams',
   part: 'parts',
   pinch: 'pinches',
+  spray: 'sprays',
 };
 
 /** `1.5 oz `, `4 dashes `: a bare `unit` (an egg, a lime) prints the count alone. */

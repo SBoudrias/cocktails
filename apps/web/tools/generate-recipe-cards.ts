@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { access, mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { availableParallelism } from 'node:os';
 import path from 'node:path';
+import sharp from 'sharp';
 import {
   glasswareShapes,
   preparationShapes,
@@ -67,6 +68,50 @@ function knownKey<T extends object>(
   return typeof value === 'string' && Object.hasOwn(table, value);
 }
 
+type CardQuantity = NonNullable<RecipeCardIngredient['quantity']>;
+
+/**
+ * Every unit a card can print. A Record keyed by the data model's own unit
+ * union, so adding a unit to the data model is a compile error here rather
+ * than a card that prints an unvetted word.
+ */
+const knownUnits: Record<CardQuantity['unit'], true> = {
+  bottle: true,
+  cup: true,
+  dash: true,
+  drop: true,
+  gram: true,
+  ml: true,
+  oz: true,
+  part: true,
+  pinch: true,
+  spray: true,
+  tbsp: true,
+  tsp: true,
+  unit: true,
+};
+
+function isKnownUnit(value: unknown): value is CardQuantity['unit'] {
+  return typeof value === 'string' && Object.hasOwn(knownUnits, value);
+}
+
+/** A pour: a finite amount and a unit the card knows how to write. */
+function parseQuantity(value: unknown, where: string): CardQuantity {
+  if (!isRecord(value)) throw new Error(`${where}: quantity is not an object`);
+  const { amount, unit } = value;
+  if (typeof amount !== 'number' || !Number.isFinite(amount)) {
+    throw new Error(
+      `${where}: quantity amount ${JSON.stringify(amount)} is not a number`,
+    );
+  }
+  if (!isKnownUnit(unit)) {
+    throw new Error(
+      `${where}: quantity unit ${JSON.stringify(unit)} is not a unit the card can print`,
+    );
+  }
+  return { amount, unit };
+}
+
 function parseIngredient(
   value: unknown,
   file: string,
@@ -77,13 +122,12 @@ function parseIngredient(
     throw new Error(`${where} has no name`);
   }
   const { quantity, optional } = value;
+  const at = `${where} (${value.name})`;
 
   return {
     name: value.name,
     optional: optional === true,
-    quantity: isRecord(quantity)
-      ? { amount: Number(quantity.amount), unit: quantity.unit as never }
-      : undefined,
+    quantity: quantity === undefined ? undefined : parseQuantity(quantity, at),
   };
 }
 
@@ -217,6 +261,16 @@ async function main(): Promise<void> {
     );
   }
 
+  // The same for the rasteriser: a card drawn by another sharp can move
+  // pixels under the old name. (The unit suite pins this too, so a build
+  // that never runs the tests still refuses.)
+  const installed = `sharp@${sharp.versions.sharp}`;
+  if (installed !== CARD_RENDERER) {
+    throw new Error(
+      `${installed} would draw the cards, which are named for ${CARD_RENDERER} — update CARD_RENDERER in apps/web/modules/recipeCard.ts, look at a card again and bump TEMPLATE_VERSION`,
+    );
+  }
+
   const cards = await collectCards();
   if (cards.length === 0) {
     throw new Error(
@@ -266,6 +320,14 @@ async function main(): Promise<void> {
     throw new Error(
       `${failures.length} card(s) could not be drawn:\n  ${failures.join('\n  ')}`,
     );
+  }
+
+  // The cache keeps this build's cards and nothing else: a recipe edit, a
+  // template bump or a sharp bump orphans the old names, and deploy.yml
+  // re-saves this directory whole — orphans would grow the CI cache forever.
+  const keep = new Set(cards.map((card) => card.fileName));
+  for (const name of await readdir(cacheDir)) {
+    if (!keep.has(name)) await rm(path.join(cacheDir, name), { force: true });
   }
 
   // Every card this build names must exist in the export: a page pointing at

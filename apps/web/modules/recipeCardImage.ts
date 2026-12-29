@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -101,15 +102,26 @@ const esc = (text: string) =>
 
 // --- the face -------------------------------------------------------------
 
+let fontsConfigured = false;
+
 /**
  * Point fontconfig at the committed face and nothing else, before libvips
  * renders a glyph. sharp's bundled fontconfig has no default config file on
  * macOS (the text render fails outright), and on Linux the default one hands
  * the card whichever sans the runner ships; naming a config that lists the
  * one directory fixes both.
+ *
+ * Runs on the first card drawn, not at import: importing this module (for
+ * CARD_FONT_PATH or the coverage check) must not write files or touch the
+ * process environment. The directory is keyed by the font's own path, so two
+ * checkouts on one machine do not share a config file.
  */
 function configureFonts(): void {
-  const dir = path.join(tmpdir(), 'indexotica-recipe-card-fonts');
+  if (fontsConfigured) return;
+  fontsConfigured = true;
+
+  const key = createHash('sha256').update(CARD_FONT_PATH).digest('hex').slice(0, 8);
+  const dir = path.join(tmpdir(), `indexotica-recipe-card-fonts-${key}`);
   const cache = path.join(dir, 'cache');
   mkdirSync(cache, { recursive: true });
   const config = path.join(dir, 'fonts.conf');
@@ -118,15 +130,13 @@ function configureFonts(): void {
     `<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
 <fontconfig>
-  <dir>${path.dirname(CARD_FONT_PATH)}</dir>
-  <cachedir>${cache}</cachedir>
+  <dir>${esc(path.dirname(CARD_FONT_PATH))}</dir>
+  <cachedir>${esc(cache)}</cachedir>
 </fontconfig>
 `,
   );
   process.env.FONTCONFIG_FILE = config;
 }
-
-configureFonts();
 
 /** Codepoints the committed face has a glyph for, read from its cmap once. */
 let coveredCodepoints: Set<number> | undefined;
@@ -142,6 +152,11 @@ function fontCodepoints(): Set<number> {
     if (font.toString('ascii', record, record + 4) === 'cmap') {
       cmap = font.readUInt32BE(record + 8);
     }
+  }
+  if (cmap === 0) {
+    throw new Error(
+      `${CARD_FONT_PATH} has no cmap table — it is not a font this renderer can read`,
+    );
   }
 
   const codepoints = new Set<number>();
@@ -237,6 +252,10 @@ async function textImage(
   size: number,
   bold: boolean,
 ): Promise<{ data: Buffer; width: number; height: number }> {
+  // Before the first glyph libvips draws, so the fontconfig config is the
+  // one that names the committed face.
+  configureFonts();
+
   const image = await sharp({
     text: {
       text: markup,
@@ -372,10 +391,11 @@ async function fitName(name: string): Promise<{ size: number; lines: RenderedLin
     if (best) return { size, lines: best.lines };
   }
 
-  // Nothing fitted at any size (a single unbreakable word longer than the
-  // card): the smallest size, so the generator's own overflow report names it.
-  const size = LAYOUT.name.twoLineSizes.at(-1)!;
-  return { size, lines: [await renderLine(name, style(size))] };
+  // Nothing fitted: the smallest size, checked by the caller. Report which
+  // recipe cannot be drawn rather than print a name over the badge row.
+  throw new Error(
+    `the name ${JSON.stringify(name)} does not fit the card's ${LAYOUT.name.maxWidth}px in one line at ${LAYOUT.name.oneLineSizes.at(-1)}px or two lines at ${LAYOUT.name.twoLineSizes.at(-1)}px`,
+  );
 }
 
 // --- the scene ------------------------------------------------------------
@@ -541,6 +561,11 @@ export async function renderRecipeCard(content: RecipeCardContent): Promise<Buff
     size: LAYOUT.source.size,
     color: COLOR.muted,
   });
+  if (inkWidth(source) > LAYOUT.name.maxWidth) {
+    throw new Error(
+      `the source ${JSON.stringify(content.source)} is ${inkWidth(source)}px wide at ${LAYOUT.source.size}px, wider than the card's ${LAYOUT.name.maxWidth}px`,
+    );
+  }
   layers.push(
     place(source, { baseline: sourceBaseline, align: 'left', at: LAYOUT.source.x }),
   );
