@@ -44,7 +44,6 @@ function sortRecipeIngredients(
  * ingredients to the app display order. Writes the file back when anything
  * changed.
  */
-// oxlint-disable-next-line complexity -- one pass over a file's fixable fields: five fixups (ingredient type, ingredient names, category names, ingredient order, category parents) each with its own log-and-assign guard, all writing the same `data` object and `fileModified` flag
 export async function canonicalizeFile({
   data,
   file,

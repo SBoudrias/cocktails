@@ -55,7 +55,6 @@ export interface CategoryLike {
  * no loose category file may carry the same name; categories no taxonomy
  * defines (the regional ones, the catalog's own groupings) stay loose files.
  */
-// oxlint-disable-next-line complexity -- eight independent taxonomy rules (duplicate nodes, cover reachability, parent chains, grounded reachability, mapsTo blocks, loose category files, ...) written inline over the same two outer loops; one extraction per rule is the planned split
 export function findTaxonomyProblems(
   taxonomies: readonly TaxonomyLike[],
   categories: readonly CategoryLike[],

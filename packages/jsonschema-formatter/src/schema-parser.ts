@@ -87,7 +87,6 @@ function extractKeysFromSchema(schema: JSONSchema7): string[] {
   return keys;
 }
 
-// oxlint-disable-next-line complexity -- walks every property shape in one pass: $ref, array items, discriminated unions, consts and defaults, threading refs/arrayItems/resolveRef through each level; the planned split introduces a parse-context object
 function processProperties(
   properties: Record<string, JSONSchema7Definition>,
   refs: Map<string, string>,
@@ -113,10 +112,8 @@ function processProperties(
           const itemDiscriminator = findDiscriminator(itemSchemaVariants);
           if (itemDiscriminator) {
             const itemVariants = new Map<string, SchemaInfo>();
-            // oxlint-disable-next-line max-depth -- the discriminated-union variant walk sits inside the property, array-items and union guards of the same schema recursion; flattening means lifting the loop out with a parse context
             for (const variant of itemSchemaVariants) {
               const discProp = variant.properties?.[itemDiscriminator];
-              // oxlint-disable-next-line max-depth -- the innermost `const` check of that same variant walk, one level deeper than its own loop
               if (isSchema(discProp) && typeof discProp.const === 'string') {
                 itemVariants.set(discProp.const, parseSchema(variant, resolveRef));
               }

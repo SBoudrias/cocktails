@@ -144,6 +144,7 @@ function configureFonts(): void {
 /** Codepoints the committed face has a glyph for, read from its cmap once. */
 let coveredCodepoints: Set<number> | undefined;
 
+// oxlint-disable-next-line complexity -- the TrueType cmap reader, formats 4 and 12 in one memoized walk: every branch is a table offset or a sentinel codepoint, and the format branches are a dispatch on the binary structure, not choices the function makes
 function fontCodepoints(): Set<number> {
   if (coveredCodepoints) return coveredCodepoints;
 
@@ -405,6 +406,7 @@ async function fitName(name: string): Promise<{ size: number; lines: RenderedLin
 // --- the scene ------------------------------------------------------------
 
 /** The app's moonlit-glass icon: outline, drink gradient, ice, in the card's palette. */
+// oxlint-disable-next-line complexity, max-params -- one SVG template: each branch is an optional shape part (drink, ice, facets, motion) and the nested ternary picking the material fill, and the five arguments are the shape plus where the caller places it (id, size, x, y)
 function iconSvg(shape: Shape, id: string, size: number, x: number, y: number): string {
   const scale = size / 24;
   const liquid = shape.liquid ?? shape.body;

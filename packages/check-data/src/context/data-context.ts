@@ -152,7 +152,6 @@ export const ctx: DataContext = {
  * author/bar entities (failing on credits with no entity file), categories
  * (with sentence-casing autofix), and ingredients.
  */
-// oxlint-disable-next-line complexity -- five loading phases (sources, author/bar entities, categories with sentence-case autofix, ingredients, the two registries) each writing its own slice of the module context, so every branch is a load guard rather than a decision
 export async function loadContext(): Promise<void> {
   const {
     categorySlugs,

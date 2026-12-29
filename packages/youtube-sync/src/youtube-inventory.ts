@@ -356,7 +356,6 @@ async function writeBatches(
   }
 }
 
-// oxlint-disable-next-line max-params -- the six arguments are the slices of one inventory run (channel, options, videos, selected, excluded, batches) that the index JSON reports side by side
 function buildIndex(
   channel: ChannelSource,
   options: InventoryOptions,

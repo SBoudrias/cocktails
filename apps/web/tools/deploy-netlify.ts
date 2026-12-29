@@ -346,7 +346,6 @@ async function apiRequest(
   }
 }
 
-// oxlint-disable-next-line max-params -- two injected side effects (fetchImpl, sleepImpl) plus the deploy's identity (token, siteId, deployId) and its poll policy (targetStates, pollIntervalMs, deadlineMs); the planned fix groups the last five into an options object
 async function pollDeployUntil(
   fetchImpl: typeof fetch,
   sleepImpl: (ms: number) => Promise<void>,
@@ -396,7 +395,6 @@ async function cancelDeployBestEffort(
  * Deploy a static directory to Netlify as a named alias deploy via the
  * File Digest REST API with SHA-1 deduplication and adaptive concurrency.
  */
-// oxlint-disable-next-line complexity -- 300 lines doing hash + create + poll + the upload loop in one body with eleven mutable counters; the split (uploadOne(entry, ctx) plus a rate-limit state object) is a whole pass of its own
 export async function deployNetlify(
   options: DeployNetlifyOptions,
 ): Promise<DeployNetlifyResult> {
@@ -526,7 +524,6 @@ export async function deployNetlify(
     let successStreak = 0;
     const workerStarted = new Set<number>();
 
-    // oxlint-disable-next-line complexity -- the upload worker: every branch is a retry, rate-limit or cooldown decision over the eleven counters above, read together on purpose; it moves out as uploadOne(entry, ctx) in the same split as the function around it
     await mapWithConcurrency(toUpload, concurrency, async (entry, _index, workerId) => {
       if (!workerStarted.has(workerId)) {
         workerStarted.add(workerId);

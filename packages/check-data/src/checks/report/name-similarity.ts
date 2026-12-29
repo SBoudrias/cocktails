@@ -40,7 +40,6 @@ function ensureBandCapacity(size: number): void {
  * Exact Levenshtein distance when `distance <= maxDist`, or `maxDist + 1` once
  * the edit distance is proven to exceed `maxDist` (Ukkonen banded DP).
  */
-// oxlint-disable-next-line complexity -- Ukkonen banded DP: the branches are band-bound guards (skip the cell, clamp the row, stop once the row's minimum exceeds maxDist) of one algorithm, not decisions to split
 function levenshteinWithin(a: string, b: string, maxDist: number): number {
   const m = a.length;
   const n = b.length;
