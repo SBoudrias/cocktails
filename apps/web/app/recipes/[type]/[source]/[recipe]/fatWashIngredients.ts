@@ -1,6 +1,6 @@
 import type { RecipeIngredient, RootIngredient } from '@cocktails/data';
 import { getTechniqueIngredient } from '@cocktails/data/ingredients';
-import { getFatWashIngredients } from './fatWash';
+import { getFatWashIngredients } from '#/modules/fatWash';
 
 /**
  * The ingredient file behind each fat a recipe's fat washes name, keyed by the

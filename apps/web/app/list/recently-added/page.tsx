@@ -3,12 +3,12 @@ import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
 import JsonLd from '#/components/JsonLd';
 import { getRecipeSource } from '#/modules/getRecipeSource';
-import { groupByAddedDay } from '#/modules/groupByAddedDay';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
 } from '#/modules/structuredData/list';
 import { getRecentlyAddedUrl, getRecipeUrl } from '#/modules/url';
+import { groupByAddedDay } from './groupByAddedDay';
 import RecentlyAddedList from './RecentlyAddedList';
 
 const DESCRIPTION =

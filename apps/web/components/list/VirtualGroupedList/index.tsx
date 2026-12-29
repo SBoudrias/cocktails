@@ -13,7 +13,7 @@ import { GroupedVirtuoso } from 'react-virtuoso';
 import IndexBar from '#/components/IndexBar';
 import { ListSubheader } from '#/components/ui/list';
 import { useStuck } from '#/hooks/useStuck';
-import { stuckGlass } from '#/modules/stuckGlass';
+import { stuckGlass } from '../stuckGlass';
 
 type VirtuosoContext = {
   onActiveGroupChange: (groupIndex: number) => void;
