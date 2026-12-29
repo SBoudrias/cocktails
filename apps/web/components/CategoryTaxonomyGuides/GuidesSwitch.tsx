@@ -47,7 +47,7 @@ export default function GuidesSwitch({
                 <TabsTab
                   key={guide.slug}
                   value={guide.slug}
-                  className="min-w-0 rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 pt-0 pb-1 text-xs font-normal text-muted-foreground shadow-none outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-selected:border-primary data-selected:bg-transparent data-selected:text-foreground"
+                  className="min-h-9 min-w-0 rounded-none border-0 border-b-2 border-transparent bg-transparent px-0 pt-0 pb-1 text-xs font-normal text-muted-foreground shadow-none outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 data-selected:border-primary data-selected:bg-transparent data-selected:text-foreground"
                 >
                   {guide.name}
                 </TabsTab>
