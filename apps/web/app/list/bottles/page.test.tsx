@@ -8,6 +8,7 @@ import { getBottleListUrl, getIngredientUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
+import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import BottlesPage from './page';
 
@@ -157,8 +158,7 @@ describe('BottlesPage', () => {
   it('shows no results when search has no matches', async () => {
     const { user } = await setupApp(await BottlesPage());
 
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'xyznonexistent');
+    await searchNoMatches(user);
 
     expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
   });
@@ -166,8 +166,7 @@ describe('BottlesPage', () => {
   it('does not show SearchAllLink when no results (not searching recipes)', async () => {
     const { user } = await setupApp(await BottlesPage());
 
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'xyznonexistent');
+    await searchNoMatches(user);
 
     expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
     expect(

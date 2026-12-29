@@ -26,6 +26,7 @@ import {
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
+import { searchNoMatches } from '#/testing/searchNoMatches';
 import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import IngredientPage from './page';
@@ -1553,8 +1554,7 @@ describe('IngredientPage', () => {
     it('shows SearchAllLink in no results state', async () => {
       const { user } = await setupApp(getPage(TEST_JUICE.slug));
 
-      const input = screen.getByRole('searchbox');
-      await user.type(input, 'xyznonexistent');
+      await searchNoMatches(user);
 
       expect(
         screen.getByRole('heading', { name: 'No results found' }),

@@ -6,6 +6,7 @@ import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
 import { getBarListUrl, getBarRecipesUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
+import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import BarListPage from './page';
 
@@ -136,8 +137,7 @@ describe('BarListPage', () => {
   it('shows no results when search has no matches', async () => {
     const { user } = await setupApp(await BarListPage());
 
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'xyznonexistent');
+    await searchNoMatches(user);
 
     expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
   });
@@ -145,8 +145,7 @@ describe('BarListPage', () => {
   it('does not show SearchAllLink when no results (not searching recipes)', async () => {
     const { user } = await setupApp(await BarListPage());
 
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'xyznonexistent');
+    await searchNoMatches(user);
 
     expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
     expect(

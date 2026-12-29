@@ -29,6 +29,7 @@ import { getCategoryEditUrl, getCategoryUrl, getIngredientUrl } from '#/modules/
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { bottle, byFixtureCount, category, shelf } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
+import { searchNoMatches } from '#/testing/searchNoMatches';
 import {
   failJson,
   hangJson,
@@ -1369,8 +1370,7 @@ describe('CategoryPage', () => {
     it('shows SearchAllLink in no results state', async () => {
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
-      const input = screen.getByRole('searchbox');
-      await user.type(input, 'xyznonexistent');
+      await searchNoMatches(user);
 
       expect(
         screen.getByRole('heading', { name: 'No results found' }),
