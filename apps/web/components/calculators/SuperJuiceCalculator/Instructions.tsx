@@ -35,7 +35,7 @@ export default function SuperJuiceInstructions() {
     ]);
 
   return (
-    <Card className="m-2">
+    <Card className="mx-(--page-inset-tight) my-2">
       <CardContent>
         <InstructionSteps id="super-juice-instructions" steps={steps} />
       </CardContent>

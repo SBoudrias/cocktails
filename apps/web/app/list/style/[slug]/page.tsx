@@ -94,7 +94,7 @@ export default async function StyleRecipesPage({ params }: { params: Promise<Par
         recipeCount={recipes.length}
         listHeader="All Recipes"
       >
-        <Card className="m-4">
+        <Card className="mx-(--page-inset) my-4">
           <CardContent>
             <p>{style.description}</p>
           </CardContent>

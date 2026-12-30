@@ -52,7 +52,7 @@ export default function JuiceClarificationCalculator() {
   const agarWeight = isJuiceWeightValid ? juiceWeight * AGAR_RATIO : Number.NaN;
 
   return (
-    <Card className="m-2">
+    <Card className="mx-(--page-inset-tight) my-2">
       <CardHeader>
         <CardTitle>Juice Clarification</CardTitle>
       </CardHeader>

@@ -19,7 +19,7 @@ export default function JuiceClarificationCalculatorPage() {
       <Suspense>
         <JuiceClarificationCalculator />
       </Suspense>
-      <Card className="m-2">
+      <Card className="mx-(--page-inset-tight) my-2">
         <CardContent>
           <InstructionSteps
             id="juice-clarification-instructions"
@@ -35,7 +35,7 @@ export default function JuiceClarificationCalculatorPage() {
           />
         </CardContent>
       </Card>
-      <Card className="m-2">
+      <Card className="mx-(--page-inset-tight) my-2">
         <CardContent>
           <p className="mb-4 text-sm">Juice clarification technique by Kate McGraw.</p>
           <Video video={{ videoId: '_5iicQymdTU', start: 193 }} />

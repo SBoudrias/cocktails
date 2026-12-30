@@ -64,7 +64,7 @@ export default async function IngredientListPage() {
           capitalizeNames
           emptyState={
             <>
-              <Card className="m-4">
+              <Card className="mx-(--page-inset) my-4">
                 <CardHeader>
                   <CardTitle>No results found</CardTitle>
                 </CardHeader>

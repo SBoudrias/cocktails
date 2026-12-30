@@ -59,7 +59,7 @@ export default async function BarRecipesPage({ params }: Props) {
       recipeCount={barRecipes.length}
       listHeader={`Recipes from ${bar.name}`}
     >
-      <BarAboutCard bar={bar} className="m-4" />
+      <BarAboutCard bar={bar} className="mx-(--page-inset) my-4" />
     </SearchableRecipePage>
   );
 }

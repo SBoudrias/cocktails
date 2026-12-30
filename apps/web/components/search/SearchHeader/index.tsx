@@ -47,7 +47,7 @@ export default function SearchHeader(
         />
       </AppBar>
       {!searchTerm && title != null && (
-        <h1 className="mx-4 my-2 text-2xl leading-[1.334] font-normal md:mt-5 md:mb-3">
+        <h1 className="mx-(--page-inset) my-2 text-2xl leading-[1.334] font-normal md:mt-5 md:mb-3">
           {title}
         </h1>
       )}

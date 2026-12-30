@@ -446,7 +446,7 @@ export default function AcidAdjustingCalculator({
 
   return (
     <>
-      <Card className="m-2">
+      <Card className="mx-(--page-inset-tight) my-2">
         <CardHeader>
           <CardTitle>Acid Adjusting</CardTitle>
         </CardHeader>
@@ -486,7 +486,7 @@ export default function AcidAdjustingCalculator({
           page, and only for the solution technique (the powder card carries
           its own acid profile selector). */}
       {!compact && type === 'solution' && (
-        <Card className="m-2">
+        <Card className="mx-(--page-inset-tight) my-2">
           <CardContent>
             <SolutionRecipe profile={profile} onProfileChange={setProfile} />
           </CardContent>

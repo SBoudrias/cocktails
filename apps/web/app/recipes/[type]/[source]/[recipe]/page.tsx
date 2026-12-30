@@ -115,11 +115,14 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           chapterName={recipe.chapter?.name}
           refs={recipe.refs}
           sourceUrl={getSourceUrl(recipe.source)}
-          className="m-2"
+          className="mx-(--page-inset-tight) my-2"
         />
-        <VideoListCard refs={videos} className="m-2" />
-        <WebsiteListCard refs={websites} className="m-2" />
-        <FixBugCard fixUrl={getRecipeEditUrl(recipe)} className="m-2" />
+        <VideoListCard refs={videos} className="mx-(--page-inset-tight) my-2" />
+        <WebsiteListCard refs={websites} className="mx-(--page-inset-tight) my-2" />
+        <FixBugCard
+          fixUrl={getRecipeEditUrl(recipe)}
+          className="mx-(--page-inset-tight) my-2"
+        />
       </PageColumn>
     </>
   );

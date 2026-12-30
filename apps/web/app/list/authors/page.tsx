@@ -54,7 +54,7 @@ export default async function AuthorListPage() {
         <SearchableList
           rows={rows}
           emptyState={
-            <Card className="m-4">
+            <Card className="mx-(--page-inset) my-4">
               <CardHeader>
                 <CardTitle>No results found</CardTitle>
               </CardHeader>

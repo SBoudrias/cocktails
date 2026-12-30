@@ -306,7 +306,7 @@ export default function FatWashCalculator({
 
   return (
     <>
-      <Card className="m-2">
+      <Card className="mx-(--page-inset-tight) my-2">
         <CardHeader>
           <CardTitle>Fat Wash</CardTitle>
         </CardHeader>

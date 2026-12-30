@@ -107,7 +107,10 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         recipeCount={relatedRecipes.length}
         listHeader={`Recipes using ${category.name}`}
         footer={
-          <FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} className="m-2" />
+          <FixBugCard
+            fixUrl={getCategoryEditUrl(category, taxonomy)}
+            className="mx-(--page-inset-tight) my-2"
+          />
         }
       >
         <Video video={firstVideo} />
@@ -127,8 +130,12 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
             recipeCounts={recipeCounts}
           />
         </CategoryBottlesDrawerProvider>
-        <VideoListCard title="Other videos" refs={additionalVideos} className="m-2" />
-        <WebsiteListCard refs={websites} className="m-2" />
+        <VideoListCard
+          title="Other videos"
+          refs={additionalVideos}
+          className="mx-(--page-inset-tight) my-2"
+        />
+        <WebsiteListCard refs={websites} className="mx-(--page-inset-tight) my-2" />
       </SearchableRecipePage>
     </>
   );

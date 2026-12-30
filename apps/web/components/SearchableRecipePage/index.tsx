@@ -97,7 +97,7 @@ function CatalogListState({
         {bakedRecipes.length > 0 && (
           <LinkList header={listHeader} items={bakedRecipes} renderItem={renderRecipe} />
         )}
-        <Card m={1}>
+        <Card className="mx-(--page-inset-tight) my-2">
           <CardHeader>
             <CardTitle>
               {bakedRecipes.length > 0
@@ -234,7 +234,7 @@ export default function SearchableRecipePage({
             searchTerm={searchTerm}
             emptyState={
               <>
-                <Card m={2}>
+                <Card className="mx-(--page-inset) my-4">
                   <CardHeader>
                     <CardTitle>No results found</CardTitle>
                   </CardHeader>

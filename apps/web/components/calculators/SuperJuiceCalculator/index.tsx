@@ -72,7 +72,7 @@ export default function SuperJuiceCalculator() {
   const superJuice = calculateSuperJuice({ citrus, inputWeight });
 
   return (
-    <Card className="m-2">
+    <Card className="mx-(--page-inset-tight) my-2">
       <CardHeader>
         <CardTitle>Super Juice</CardTitle>
         {/* CardHeader subheader: body2 metrics, inheriting the

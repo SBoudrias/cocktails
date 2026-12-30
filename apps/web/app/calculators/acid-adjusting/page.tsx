@@ -23,7 +23,7 @@ export default async function CalculatorsPage() {
       <Suspense>
         <AcidAdjustingCalculator defaultAcidity={1} />
       </Suspense>
-      <Card className="m-2">
+      <Card className="mx-(--page-inset-tight) my-2">
         <CardContent>
           <Video video={{ videoId: 'dcw6IJSice4' }} />
         </CardContent>

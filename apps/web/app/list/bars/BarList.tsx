@@ -3,6 +3,7 @@
 import { useQueryState } from 'nuqs';
 import PageColumn from '#/components/layout/PageColumn';
 import { LinkListItem } from '#/components/list/LinkList';
+import ListControls from '#/components/list/ListControls';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
@@ -44,7 +45,7 @@ export default function BarList({ bars }: { bars: Bar[] }) {
         onSearchChange={setSearchTerm}
         underTitle={
           hasLocations && !isSearching ? (
-            <div className="mx-4 flex justify-end md:mx-0">
+            <ListControls>
               <ToggleGroup
                 value={groupMode}
                 onChange={(newValue) => {
@@ -57,7 +58,7 @@ export default function BarList({ bars }: { bars: Bar[] }) {
                 <ToggleGroupItem value="alpha">A-Z</ToggleGroupItem>
                 <ToggleGroupItem value="city">By City</ToggleGroupItem>
               </ToggleGroup>
-            </div>
+            </ListControls>
           ) : undefined
         }
       />
@@ -76,7 +77,7 @@ export default function BarList({ bars }: { bars: Bar[] }) {
         )}
         searchTerm={searchTerm}
         emptyState={
-          <Card className="m-4">
+          <Card className="mx-(--page-inset) my-4">
             <CardHeader>
               <CardTitle>No results found</CardTitle>
             </CardHeader>
