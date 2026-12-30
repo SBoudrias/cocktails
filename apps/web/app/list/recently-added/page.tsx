@@ -2,6 +2,7 @@ import { getRecentlyAddedRecipeEntries } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import { getRecipeSource } from '#/modules/recipe/getRecipeSource';
 import {
   getCollectionPageJsonLd,
@@ -54,8 +55,10 @@ export default async function RecentlyAddedPage() {
           path: getRecentlyAddedUrl(),
         })}
       />
-      <AppHeader title="Recently Added" />
-      <RecentlyAddedList entries={rows} />
+      <PageColumn>
+        <AppHeader title="Recently Added" />
+        <RecentlyAddedList entries={rows} />
+      </PageColumn>
     </>
   );
 }

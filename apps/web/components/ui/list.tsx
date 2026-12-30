@@ -28,7 +28,7 @@ export function ListSubheader({
   return (
     <div
       className={cn(
-        'my-4 px-4 text-sm leading-[1.4rem] font-medium text-muted-foreground',
+        'my-4 px-4 text-sm leading-[1.4rem] font-medium text-muted-foreground md:mt-6 md:mb-2',
         className,
       )}
       {...props}

@@ -52,7 +52,11 @@ export default async function SourcePage({ params }: { params: Promise<Params> }
         <SearchableRecipePage recipes={recipes} listHeader="All Recipes">
           {/* The about card's title is the page's heading: these pages set no
               title of their own above the list. */}
-          <SourceAboutCard source={source} pageHeading className="m-4" />
+          <SourceAboutCard
+            source={source}
+            pageHeading
+            className="mx-(--page-inset) my-4"
+          />
         </SearchableRecipePage>
       )}
     </>

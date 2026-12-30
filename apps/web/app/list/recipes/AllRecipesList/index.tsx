@@ -2,6 +2,7 @@
 
 import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkRow } from '#/components/list/LinkList';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import VirtualGroupedList from '#/components/list/VirtualGroupedList';
@@ -81,7 +82,7 @@ export default function AllRecipesList({
   );
 
   const emptyState = (
-    <Card className="m-4">
+    <Card className="mx-(--page-inset) my-4">
       <CardHeader>
         <CardTitle>No results found</CardTitle>
       </CardHeader>
@@ -94,14 +95,14 @@ export default function AllRecipesList({
   );
 
   return (
-    <>
+    <PageColumn>
       <SearchHeader
         title="All Recipes"
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
       />
       {searchTerm ? (
-        <>
+        <div className="pt-2">
           <EntitySuggestions suggestions={entitySuggestions} />
           <RecipeSearchableList
             items={recipes}
@@ -110,7 +111,7 @@ export default function AllRecipesList({
             searchTerm={searchTerm}
             emptyState={emptyState}
           />
-        </>
+        </div>
       ) : (
         <VirtualGroupedList
           groups={groups}
@@ -118,6 +119,6 @@ export default function AllRecipesList({
           renderItem={renderRecipeRow}
         />
       )}
-    </>
+    </PageColumn>
   );
 }

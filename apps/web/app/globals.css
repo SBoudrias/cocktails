@@ -140,6 +140,24 @@
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --app-bar-height: calc(56px + var(--safe-area-top));
+  /* The app shell's width (app/layout.tsx): the 600px mobile PWA column,
+     widened at md and lg below. The app bar's toolbar centers on it too. */
+  --shell-max-w: 600px;
+  /* The page's own content column (components/layout/PageColumn): every list
+     block and card inside it shares its width; it stays under the cards'
+     668px shear limit. */
+  --reading-max-w: 640px;
+  /* The docked index rail (components/list/RailLayout): its width and the gap
+     between it and the reading column. RailLayout hangs its grid out by
+     --rail-w + --rail-gap on each side, inside the shell's own margin. */
+  --rail-w: 2.25rem;
+  --rail-gap: 0.75rem;
+  /* The page-edge gutter, for what sits straight on the screen edge below md:
+     --page-inset around headings and control rows, --page-inset-tight around
+     cards. Both reach 0 at md, where the reading column separates the content
+     from the edges. */
+  --page-inset: 1rem;
+  --page-inset-tight: 0.5rem;
   /* Icon-art palette (TikiMark, RecipeBadges): fixed shade steps for the
      icon art. --paper is the solid surface color; --card carries the glass
      surface alpha. */
@@ -176,6 +194,24 @@
   }
 }
 
+/* The shell widens where the responsive layouts start: at md for the list
+   pages' index rail, at lg for the fading shell art. The page-edge gutters go
+   at the same md: the reading column is what holds the content off the
+   screen's edges from there. */
+@media (min-width: 768px) {
+  :root {
+    --shell-max-w: 740px;
+    --page-inset: 0px;
+    --page-inset-tight: 0px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --shell-max-w: 1040px;
+  }
+}
+
 @layer base {
   html,
   body {
@@ -201,6 +237,11 @@
     line-height: 1.5;
     color: var(--foreground);
     background-color: var(--background);
+    /* The night sky (app/layout.tsx inlines its layers here): one 750px
+       strip, centered on the viewport and repeated both ways. */
+    background-size: 750px auto;
+    background-position: center top;
+    background-repeat: repeat;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 
@@ -252,6 +293,61 @@
   background-color: var(--card);
   background-image: var(--surface-overlay);
   box-shadow: var(--surface-shadow);
+}
+
+/* From md up a list block is framed as a block floating on the night sky,
+   with no divider running along the inside of the rounded bottom edge. The
+   bare .surface stays square: VirtualGroupedList paints it on single rows
+   (see components/list/VirtualGroupedList). */
+@media (min-width: 768px) {
+  ul.surface {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  /* LinkListItem puts the divider on the row (<a> or <div>) inside the <li>;
+     an ungrouped list's row may sit straight in the <ul>. */
+  ul.surface > :last-child,
+  ul.surface > :last-child > :is(a, div) {
+    border-bottom-width: 0;
+  }
+}
+
+/* On a wide viewport the single 750px sky strip would repeat across the
+   screen. From md up each of the shell's layers becomes its own 750px
+   column, offset by a different phase down the 3000px strip so neighbours
+   never show the same sky; six cover 4500px around the center. The 375px is
+   half the strip: a percentage background-position resolves against the
+   area minus the image. */
+@media (min-width: 768px) {
+  body {
+    background-repeat: repeat-y;
+    background-position:
+      calc(50% - 1875px) 0px,
+      calc(50% - 1125px) 600px,
+      calc(50% - 375px) 1200px,
+      calc(50% + 375px) 1800px,
+      calc(50% + 1125px) 2400px,
+      calc(50% + 1875px) 300px;
+  }
+}
+
+/* The shell's tiki art is 750px wide. Below lg the shell is no wider than
+   that (600px, then 740px at md), but at lg its 1040px would crop the art
+   against the night sky along a vertical seam. Fade the art's own outer
+   80px into the sky instead: the transparent stops land on the webp's crop
+   lines, 375px either side of center. */
+@media (min-width: 1024px) {
+  .shell-art {
+    mask-image: linear-gradient(
+      to right,
+      transparent calc(50% - 375px),
+      #000 calc(50% - 295px),
+      #000 calc(50% + 295px),
+      transparent calc(50% + 375px)
+    );
+  }
 }
 
 /* The installed app's overscroll: contain, never glow or rubber-band the

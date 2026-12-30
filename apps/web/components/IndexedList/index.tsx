@@ -3,6 +3,7 @@
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import IndexBar from '#/components/IndexBar';
 import { LinkList } from '#/components/list/LinkList';
+import RailLayout from '#/components/list/RailLayout';
 import type { ListConfig } from '#/modules/lists/type';
 
 /** How long a rail jump's flight holds the marker before an unconfirmed
@@ -153,12 +154,20 @@ export default function IndexedList<const T>({
     return [...unique].toSorted(config.sortHeaderBy);
   }, [items, config]);
 
+  // A single group has nothing to jump between: no rail, and no rail column.
+  const hasRail = headers.length > 1;
+
   return (
     <div ref={listRef}>
-      {/* More than one group to jump between. Before the list, so keyboard
-        users reach it without tabbing through every row */}
-      {headers.length > 1 && <ListIndexBar listRef={listRef} headers={headers} />}
-      <LinkList items={items} renderItem={renderItem} config={config} />
+      <RailLayout
+        rail={
+          /* More than one group to jump between. Before the list, so keyboard
+            users reach it without tabbing through every row */
+          hasRail ? <ListIndexBar listRef={listRef} headers={headers} /> : undefined
+        }
+      >
+        <LinkList items={items} renderItem={renderItem} config={config} />
+      </RailLayout>
     </div>
   );
 }

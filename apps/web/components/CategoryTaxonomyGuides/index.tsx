@@ -73,7 +73,13 @@ export default function CategoryTaxonomyGuides({
               {websites.length > 0 && <Citations refs={websites} />}
             </>
           ),
-          below: <VideoListCard title="Videos" refs={videos} className="m-2" />,
+          below: (
+            <VideoListCard
+              title="Videos"
+              refs={videos}
+              className="mx-(--page-inset-tight) my-2"
+            />
+          ),
         };
       })}
     />

@@ -129,6 +129,10 @@ export default function IndexBar({
     onIndexSelect(index, { focus: true });
   };
 
+  // Short labels (the #/A–Z group index) read as letters from md up; long
+  // ones (a city, a day) stay dots, titled with the group name.
+  const usesLetters = indexes.every((label) => label.length <= 2);
+
   // Roving focus: one tab stop for the whole bar, on the active group when
   // it belongs to the current domain, or the first dot otherwise
   const tabStop =
@@ -156,15 +160,16 @@ export default function IndexBar({
 
   return (
     <>
-      {/* Fixed on the content's right edge, below the app bar (z-1000 < --z-app-bar),
-        using the app bar's dark glass so rows scrolling beneath read as beneath glass.
-        The max-height keeps a clamped rail inside a band that starts below the
-        pinned group header (app bar + a header's own height) — the centered
-        placement never lets it climb over the stuck header */}
+      {/* Fixed on the content's right edge below md, below the app bar
+        (z-1000 < --z-app-bar), using the app bar's dark glass so rows
+        scrolling beneath read as beneath glass. The max-height keeps a
+        clamped rail inside a band that starts below the pinned group header
+        (app bar + a header's own height) — the centered placement never lets
+        it climb over the stuck header. From md up the rail's place in the
+        grid is components/list/RailLayout's: the bar itself only draws. */}
       <nav
         aria-label={ariaLabel}
-        className="fixed right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none"
-        style={{ top: 'calc(50% + var(--app-bar-height) / 2)' }}
+        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:static md:max-h-[min(36rem,calc(100vh-var(--app-bar-height)-3rem))] md:translate-y-0 md:rounded-full md:border md:border-border md:bg-card md:px-1 md:py-2 md:shadow-(--surface-shadow)"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -178,20 +183,40 @@ export default function IndexBar({
               key={index}
               type="button"
               aria-label={`Jump to ${index}`}
+              title={usesLetters ? undefined : index}
               aria-current={active ? 'true' : undefined}
               tabIndex={index === tabStop ? 0 : -1}
               onClick={(e) => handleClick(e, index)}
               onKeyDown={handleKeyDown}
-              className="flex min-h-0 shrink cursor-pointer items-center justify-center overflow-hidden rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-(--ring)"
+              className={cn(
+                'group flex min-h-0 shrink cursor-pointer items-center justify-center overflow-hidden rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-(--ring)',
+                'md:size-5 md:rounded-full md:p-0 md:hover:bg-muted',
+                active && 'md:bg-primary/20',
+              )}
             >
-              {/* The dot: jade and bigger on the active group */}
+              {/* Either marker is decoration: the button's aria-label names
+                  the group. */}
               <span
                 aria-hidden
                 className={cn(
                   'block rounded-full',
+                  usesLetters && 'md:hidden',
                   active ? 'size-2 bg-(--primary-light)' : 'size-1.5 bg-foreground/50',
                 )}
               />
+              {usesLetters && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    'hidden text-[11px] leading-none font-medium md:block',
+                    active
+                      ? 'text-(--primary-light)'
+                      : 'text-foreground/60 group-hover:text-foreground',
+                  )}
+                >
+                  {index}
+                </span>
+              )}
             </button>
           );
         })}

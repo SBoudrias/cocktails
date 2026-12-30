@@ -31,7 +31,7 @@ export default function GuidesSwitch({
     <>
       <section
         aria-label={`${categoryName} styles`}
-        className="m-2 rounded-[20px_8px_20px_8px] surface"
+        className="mx-(--page-inset-tight) my-2 rounded-[20px_8px_20px_8px] surface"
       >
         {description !== undefined && (
           <p className="px-4 py-3 text-base leading-snug text-foreground/85">

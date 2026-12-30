@@ -11,6 +11,7 @@ import WebsiteListCard from '#/components/card/WebsiteListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import { recipeCardContent, recipeCardImage } from '#/modules/seo/recipeCard';
 import {
   recipeDescription,
@@ -92,10 +93,10 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
     <>
       <JsonLd data={getRecipeJsonLd(recipe)} />
       <JsonLd data={getRecipeBreadcrumbJsonLd(recipe)} />
-      <AppHeader title={recipe.name} />
       {/* The root layout carries the one <main> landmark; per-page mains
           would nest (Lighthouse landmark-one-main). */}
-      <div>
+      <PageColumn>
+        <AppHeader title={recipe.name} />
         <RecipeBadges recipe={recipe} />
         <RecipePreparation
           ingredients={recipe.ingredients}
@@ -114,12 +115,15 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           chapterName={recipe.chapter?.name}
           refs={recipe.refs}
           sourceUrl={getSourceUrl(recipe.source)}
-          className="m-2"
+          className="mx-(--page-inset-tight) my-2"
         />
-        <VideoListCard refs={videos} className="m-2" />
-        <WebsiteListCard refs={websites} className="m-2" />
-        <FixBugCard fixUrl={getRecipeEditUrl(recipe)} className="m-2" />
-      </div>
+        <VideoListCard refs={videos} className="mx-(--page-inset-tight) my-2" />
+        <WebsiteListCard refs={websites} className="mx-(--page-inset-tight) my-2" />
+        <FixBugCard
+          fixUrl={getRecipeEditUrl(recipe)}
+          className="mx-(--page-inset-tight) my-2"
+        />
+      </PageColumn>
     </>
   );
 }

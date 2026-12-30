@@ -1,7 +1,9 @@
 'use client';
 
 import { useQueryState } from 'nuqs';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkListItem } from '#/components/list/LinkList';
+import ListControls from '#/components/list/ListControls';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
@@ -36,28 +38,30 @@ export default function BarList({ bars }: { bars: Bar[] }) {
   const showLocation = !isCityMode || isSearching;
 
   return (
-    <>
+    <PageColumn>
       <SearchHeader
         title="All Bars"
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
+        underTitle={
+          hasLocations && !isSearching ? (
+            <ListControls>
+              <ToggleGroup
+                value={groupMode}
+                onChange={(newValue) => {
+                  if (newValue === 'alpha' || newValue === 'city') {
+                    setGroupMode(newValue);
+                  }
+                }}
+                aria-label="Bar grouping"
+              >
+                <ToggleGroupItem value="alpha">A-Z</ToggleGroupItem>
+                <ToggleGroupItem value="city">By City</ToggleGroupItem>
+              </ToggleGroup>
+            </ListControls>
+          ) : undefined
+        }
       />
-      {hasLocations && !isSearching && (
-        <div className="mx-4 flex justify-end">
-          <ToggleGroup
-            value={groupMode}
-            onChange={(newValue) => {
-              if (newValue === 'alpha' || newValue === 'city') {
-                setGroupMode(newValue);
-              }
-            }}
-            aria-label="Bar grouping"
-          >
-            <ToggleGroupItem value="alpha">A-Z</ToggleGroupItem>
-            <ToggleGroupItem value="city">By City</ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-      )}
       <SearchableList
         items={bars}
         getSearchText={getBarSearchText}
@@ -73,13 +77,13 @@ export default function BarList({ bars }: { bars: Bar[] }) {
         )}
         searchTerm={searchTerm}
         emptyState={
-          <Card className="m-4">
+          <Card className="mx-(--page-inset) my-4">
             <CardHeader>
               <CardTitle>No results found</CardTitle>
             </CardHeader>
           </Card>
         }
       />
-    </>
+    </PageColumn>
   );
 }

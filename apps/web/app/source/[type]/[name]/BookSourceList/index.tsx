@@ -5,6 +5,8 @@ import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
 import SourceAboutCard from '#/components/card/SourceAboutCard';
 import IndexedList from '#/components/IndexedList';
+import PageColumn from '#/components/layout/PageColumn';
+import ListControls from '#/components/list/ListControls';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import RecipeSearchableList from '#/components/search/RecipeSearchableList';
 import SearchAllLink from '#/components/search/SearchAllLink';
@@ -65,7 +67,7 @@ export default function BookSourceList({
 
   const emptyState = (
     <>
-      <Card className="m-4">
+      <Card className="mx-(--page-inset) my-4">
         <CardHeader>
           <CardTitle>No results found</CardTitle>
         </CardHeader>
@@ -82,7 +84,7 @@ export default function BookSourceList({
   // When searching, use SearchableList
   if (isSearching) {
     return (
-      <>
+      <PageColumn>
         <SearchHeader searchTerm={searchTerm} onSearchChange={setSearchTerm} />
         <RecipeSearchableList
           items={recipes}
@@ -90,7 +92,7 @@ export default function BookSourceList({
           searchTerm={searchTerm}
           emptyState={emptyState}
         />
-      </>
+      </PageColumn>
     );
   }
 
@@ -100,18 +102,29 @@ export default function BookSourceList({
   const listRenderRecipe = isChapterGrouped ? renderRecipeWithoutChapter : renderRecipe;
 
   return (
-    <>
-      <SearchHeader searchTerm={searchTerm} onSearchChange={setSearchTerm} />
-      <SourceAboutCard source={source} pageHeading className="m-4" />
-      {hasChapters && (
-        <div className="mx-4 flex justify-end">
-          <GroupModeToggle value={groupMode} onChange={setGroupMode} />
-        </div>
-      )}
+    <PageColumn>
+      <SearchHeader
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        underTitle={
+          <>
+            <SourceAboutCard
+              source={source}
+              pageHeading
+              className="mx-(--page-inset) my-4"
+            />
+            {hasChapters && (
+              <ListControls>
+                <GroupModeToggle value={groupMode} onChange={setGroupMode} />
+              </ListControls>
+            )}
+          </>
+        }
+      />
       {/* The index bar follows the grouping: one dot per chapter in chapter
         mode, one dot per letter in A-Z mode */}
       <IndexedList items={recipes} config={listConfig} renderItem={listRenderRecipe} />
-    </>
+    </PageColumn>
   );
 }
 

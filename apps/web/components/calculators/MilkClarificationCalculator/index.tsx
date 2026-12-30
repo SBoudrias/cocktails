@@ -185,7 +185,7 @@ export default function MilkClarificationCalculator() {
 
   return (
     <>
-      <Card className="m-2">
+      <Card className="mx-(--page-inset-tight) my-2">
         <CardContent>
           <section aria-label="Milk quantity" className="flex flex-col gap-4">
             <LabeledField

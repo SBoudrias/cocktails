@@ -30,13 +30,24 @@ function renderDragBar() {
 }
 
 describe('IndexBar', () => {
-  it('renders one dot per group, with no text on the rail', () => {
+  it('marks each group with its letter when the labels are short', () => {
     render(<IndexBar indexes={groups} onIndexSelect={vi.fn()} />);
 
     const nav = screen.getByRole('navigation', { name: 'Group index' });
-    // Dots are position markers: the rail itself carries no label text
-    expect(nav.textContent).toBe('');
+    expect(nav.textContent).toBe(groups.join(''));
     expect(screen.getAllByRole('button')).toHaveLength(groups.length);
+  });
+
+  it('keeps dots, titled by their group, when the labels are long', () => {
+    const cities = ['Chicago, IL', 'Toronto, ON'];
+    render(<IndexBar indexes={cities} onIndexSelect={vi.fn()} />);
+
+    const nav = screen.getByRole('navigation', { name: 'Group index' });
+    expect(nav.textContent).toBe('');
+    expect(screen.getByRole('button', { name: 'Jump to Chicago, IL' })).toHaveAttribute(
+      'title',
+      'Chicago, IL',
+    );
   });
 
   it('renders nothing when there is at most one group', () => {

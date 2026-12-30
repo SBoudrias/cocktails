@@ -1,10 +1,12 @@
 'use client';
 
+import { cn } from 'cn';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GroupedVirtuosoHandle } from 'react-virtuoso';
 import { GroupedVirtuoso } from 'react-virtuoso';
+import RailLayout from '#/components/list/RailLayout';
 import { ListSubheader } from '#/components/ui/list';
 import { createActiveLabelStore } from './activeLabelStore';
 import { groupOutline } from './groupOutline';
@@ -155,12 +157,17 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // back: a plain `<li>` there fails the listitem audit (its parent is a
     // wrapper, not a list) and `<li role="listitem">` is the redundant-role
     // lint error.
-    <>
-      <VirtuosoIndexBar
-        indexes={groupLabels}
-        activeLabelStore={activeLabelStore}
-        onIndexSelect={handleIndexSelect}
-      />
+    <RailLayout
+      rail={
+        groupLabels.length > 1 ? (
+          <VirtuosoIndexBar
+            indexes={groupLabels}
+            activeLabelStore={activeLabelStore}
+            onIndexSelect={handleIndexSelect}
+          />
+        ) : undefined
+      }
+    >
       <div role="list" ref={listRef}>
         <GroupedVirtuoso
           ref={ref}
@@ -183,16 +190,29 @@ export default function VirtualGroupedList<const T extends { href: string }>({
               aria-setsize={setSize}
               aria-posinset={groupPositions[groupIndex]}
             >
-              <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
+              <ListSubheader role="heading" aria-level={2} className="my-0 py-4 md:my-0">
                 {groups[groupIndex]?.label}
               </ListSubheader>
             </div>
           )}
-          itemContent={(index) => {
+          itemContent={(index, groupIndex) => {
             const item = items[index];
+            // Each row is its own surface block (virtuoso puts positioning
+            // wrappers between rows, so a group cannot be one <ul>): the
+            // first row of a group closes the frame at the top, the last
+            // one at the bottom.
+            const groupStart = groupStarts[groupIndex] ?? 0;
+            const isFirst = index === groupStart;
+            const isLast = index === groupStart + (groupCounts[groupIndex] ?? 0) - 1;
+
             return (
               <div
-                className="surface"
+                className={cn(
+                  'surface md:border-x md:border-border',
+                  isFirst && 'md:overflow-hidden md:rounded-t-[0.5rem] md:border-t',
+                  isLast &&
+                    'md:overflow-hidden md:rounded-b-[0.5rem] md:border-b md:[&>*]:border-b-0',
+                )}
                 role="listitem"
                 aria-setsize={setSize}
                 aria-posinset={itemPositions[index]}
@@ -203,6 +223,6 @@ export default function VirtualGroupedList<const T extends { href: string }>({
           }}
         />
       </div>
-    </>
+    </RailLayout>
   );
 }

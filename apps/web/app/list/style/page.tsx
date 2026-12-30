@@ -2,6 +2,7 @@ import { getRecipeStyles, getRecipesByStyle } from '@cocktails/data/styles';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import {
   getCollectionPageJsonLd,
@@ -48,21 +49,23 @@ export default async function StyleListPage() {
           path: getStyleListUrl(),
         })}
       />
-      <AppHeader title="Cocktails by Style" />
-      <LinkList
-        className="mt-4"
-        header="Styles"
-        items={styles}
-        renderItem={({ style, recipeCount }) => (
-          <LinkListItem
-            key={style.slug}
-            href={getStyleRecipesUrl(style)}
-            primary={style.name}
-            secondary={style.description}
-            count={recipeCount}
-          />
-        )}
-      />
+      <PageColumn>
+        <AppHeader title="Cocktails by Style" />
+        <LinkList
+          className="mt-4"
+          header="Styles"
+          items={styles}
+          renderItem={({ style, recipeCount }) => (
+            <LinkListItem
+              key={style.slug}
+              href={getStyleRecipesUrl(style)}
+              primary={style.name}
+              secondary={style.description}
+              count={recipeCount}
+            />
+          )}
+        />
+      </PageColumn>
     </>
   );
 }

@@ -79,7 +79,11 @@ export function StickyTopItemList({
   return (
     <div
       ref={ref}
-      className="sticky z-1"
+      className={
+        stuck
+          ? 'sticky z-1 border-b md:border-x md:border-border md:shadow-(--surface-shadow)'
+          : 'sticky z-1'
+      }
       style={{ ...style, top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
       {children}

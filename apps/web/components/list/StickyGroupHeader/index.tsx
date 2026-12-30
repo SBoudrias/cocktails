@@ -41,10 +41,13 @@ export default function StickyGroupHeader({
       // background and bottom seam come separately (useStuck): the header stays
       // see-through in flow and only wears glass + border once rows slide
       // beneath it.
-      className={cn('sticky z-1', stuck && 'border-b')}
+      className={cn(
+        'sticky z-1',
+        stuck && 'border-b md:border-x md:border-border md:shadow-(--surface-shadow)',
+      )}
       style={{ top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
-      <ListSubheader className="my-0 pt-3 pb-2" caption={caption}>
+      <ListSubheader className="my-0 pt-3 pb-2 md:my-0" caption={caption}>
         <span id={id}>{children}</span>
       </ListSubheader>
     </div>

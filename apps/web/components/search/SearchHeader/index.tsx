@@ -46,8 +46,10 @@ export default function SearchHeader(
           onFocusAction={preloadSearchIndex}
         />
       </AppBar>
-      {!searchTerm && title && (
-        <h1 className="mx-4 my-2 text-2xl leading-[1.334] font-normal">{title}</h1>
+      {!searchTerm && title != null && (
+        <h1 className="mx-(--page-inset) my-2 text-2xl leading-[1.334] font-normal md:mt-5 md:mb-3">
+          {title}
+        </h1>
       )}
       {!searchTerm && underTitle}
     </>

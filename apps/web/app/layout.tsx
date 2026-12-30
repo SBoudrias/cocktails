@@ -46,6 +46,10 @@ const description =
 // /pr-preview/pr-N on PR previews). Metadata URLs must follow it, or
 // previews emit links to the production site (broken icons, manifest,
 // sitemap, canonicals).
+// The night-sky layers listed below: globals.css staggers them into side-by-side
+// 750px columns from md up, so a wide window never repeats the same stars.
+const SKY_LAYERS = 6;
+
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 // The origin metadata URLs resolve against: the production domain by
@@ -147,27 +151,38 @@ export default function RootLayout({
           href={`${basePath}/sitemap.xml`}
         />
       </head>
-      <body className={spaceGrotesk.variable}>
+      <body
+        className={spaceGrotesk.variable}
+        style={{
+          // The night sky is the document's ground, not the shell's, so a
+          // wide screen's shell widens over one unbroken sky: the 750px strip
+          // (sky color, glowing stars and cloud wisps in an opaque webp)
+          // tiles the whole viewport. The asset import is inlined here;
+          // globals.css places the layers, because it alone can change them
+          // at a breakpoint.
+          backgroundImage: Array.from(
+            { length: SKY_LAYERS },
+            () => `url(${nightSkyStrip.src})`,
+          ).join(', '),
+        }}
+      >
         <NuqsAdapter>
-          {/* The app shell: a 600px column carrying the night sky as fixed
-              background layers, painted here topmost first: the tiki leaves
-              at the top, the beach scene anchored to the bottom (its sky
-              fades in over ~190px via alpha baked into the webp), and one
-              night-sky strip beneath both — an opaque webp holding the sky
-              color, the beach-style glowing stars and the amplified cloud
-              wisps, with wisps faded to nothing at the column's crop lines
-              (75/675) so nothing is sliced against the flat body on
-              desktop. The strip is 750px wide, wider than the column, so its
-              left/right tile seams stay clipped out of view. */}
-          <div
-            className="mx-auto flex min-h-screen max-w-[600px] flex-col"
-            style={{
-              backgroundImage: `url(${tikiLeavesTop.src}), url(${tikiBeachDivider.src}), url(${nightSkyStrip.src})`,
-              backgroundSize: 'min(100%,750px) auto, min(100%,750px) auto, 750px auto',
-              backgroundPosition: 'center 40px, bottom center, center top',
-              backgroundRepeat: 'no-repeat, no-repeat, repeat-y',
-            }}
-          >
+          {/* The app shell (--shell-max-w). Its art — the tiki leaves at the
+              top and the beach scene anchored to the bottom (its sky fades in
+              over ~190px via alpha baked into the webp) — rides a layer behind
+              the content, centered at min(100%,750px), faded into the night
+              sky at lg (.shell-art). */}
+          <div className="relative mx-auto flex min-h-screen max-w-(--shell-max-w) flex-col lg:px-6">
+            <div
+              aria-hidden
+              className="shell-art pointer-events-none absolute inset-0 -z-10"
+              style={{
+                backgroundImage: `url(${tikiLeavesTop.src}), url(${tikiBeachDivider.src})`,
+                backgroundSize: 'min(100%,750px) auto, min(100%,750px) auto',
+                backgroundPosition: 'center 40px, bottom center',
+                backgroundRepeat: 'no-repeat, no-repeat',
+              }}
+            />
             {/* The one <main> landmark for every page (Lighthouse
                 landmark-one-main; from the PWA audit's unmerged fix). */}
             <main className="grow">{children}</main>

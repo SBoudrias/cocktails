@@ -93,7 +93,7 @@ function IngredientControls({
   const showServingControl = controls === 'all' || controls === 'serving';
 
   return (
-    <div className="flex min-h-14 items-center gap-2 px-2 min-[600px]:min-h-16 min-[600px]:px-6">
+    <div className="flex min-h-14 items-center gap-2 px-(--page-inset-tight) min-[600px]:min-h-16">
       {showUnitControl && <UnitSelector value={preferredUnit} onChange={onUnitChange} />}
       {showServingControl && (
         <div className="ml-auto">

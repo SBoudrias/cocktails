@@ -8,6 +8,15 @@
   padding-bottom: 56.25%;
 }
 
+/* From md up the player takes the cards' corner and hairline. */
+@media (min-width: 768px) {
+  .player {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+}
+
 .player > lite-youtube {
   position: absolute;
   top: 0;

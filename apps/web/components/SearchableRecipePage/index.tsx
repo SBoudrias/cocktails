@@ -5,6 +5,7 @@ import { useQueryState } from 'nuqs';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import AppHeader from '#/components/AppHeader';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkList } from '#/components/list/LinkList';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import Quantity from '#/components/Quantity';
@@ -96,7 +97,7 @@ function CatalogListState({
         {bakedRecipes.length > 0 && (
           <LinkList header={listHeader} items={bakedRecipes} renderItem={renderRecipe} />
         )}
-        <Card className="m-2">
+        <Card className="mx-(--page-inset-tight) my-2">
           <CardHeader>
             <CardTitle>
               {bakedRecipes.length > 0
@@ -205,7 +206,7 @@ export default function SearchableRecipePage({
   const catalogLoading = fromCatalog && catalog == null;
 
   return (
-    <>
+    <PageColumn>
       {!fromCatalog && allRecipes.length === 0 && title != null ? (
         <AppHeader title={title} underTitle={underTitle} />
       ) : (
@@ -233,7 +234,7 @@ export default function SearchableRecipePage({
             searchTerm={searchTerm}
             emptyState={
               <>
-                <Card className="m-4">
+                <Card className="mx-(--page-inset) my-4">
                   <CardHeader>
                     <CardTitle>No results found</CardTitle>
                   </CardHeader>
@@ -247,6 +248,6 @@ export default function SearchableRecipePage({
         ))
       )}
       {!isSearching && footer}
-    </>
+    </PageColumn>
   );
 }
