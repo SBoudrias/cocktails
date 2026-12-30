@@ -1,6 +1,7 @@
 import { getAllIngredients } from '@cocktails/data/ingredients';
 import type { Metadata } from 'next';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
@@ -49,17 +50,19 @@ export default async function BottlesPage() {
           path: getBottleListUrl(),
         })}
       />
-      <SearchHeader title="All Bottles" />
-      <SearchableList
-        rows={rows}
-        emptyState={
-          <Card className="m-4">
-            <CardHeader>
-              <CardTitle>No results found</CardTitle>
-            </CardHeader>
-          </Card>
-        }
-      />
+      <PageColumn>
+        <SearchHeader title="All Bottles" />
+        <SearchableList
+          rows={rows}
+          emptyState={
+            <Card className="m-4">
+              <CardHeader>
+                <CardTitle>No results found</CardTitle>
+              </CardHeader>
+            </Card>
+          }
+        />
+      </PageColumn>
     </>
   );
 }

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import AppHeader from '#/components/AppHeader';
+import PageColumn from '#/components/layout/PageColumn';
 import TikiMark from '#/components/TikiMark';
 import { getRecipeListUrl } from '#/modules/url';
 
@@ -24,7 +25,7 @@ export default function OfflinePage() {
     <>
       {/* The root layout carries the one <main> landmark; per-page mains
           would nest (Lighthouse landmark-one-main). */}
-      <div className="mx-auto w-full max-w-(--reading-max-w)">
+      <PageColumn>
         <AppHeader title="Indexotica" />
         <div className="flex flex-col items-center gap-4 px-4 pt-16 text-center">
           <TikiMark variant="detailed" size={80} opacity={0.65} />
@@ -39,7 +40,7 @@ export default function OfflinePage() {
             Go to all recipes
           </Link>
         </div>
-      </div>
+      </PageColumn>
     </>
   );
 }

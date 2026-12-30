@@ -2,6 +2,7 @@
 
 import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkRow } from '#/components/list/LinkList';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import VirtualGroupedList from '#/components/list/VirtualGroupedList';
@@ -94,14 +95,14 @@ export default function AllRecipesList({
   );
 
   return (
-    <>
+    <PageColumn>
       <SearchHeader
         title="All Recipes"
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
       />
       {searchTerm ? (
-        <div className="mx-auto w-full max-w-(--reading-max-w) pt-2">
+        <div className="pt-2">
           <EntitySuggestions suggestions={entitySuggestions} />
           <RecipeSearchableList
             items={recipes}
@@ -118,6 +119,6 @@ export default function AllRecipesList({
           renderItem={renderRecipeRow}
         />
       )}
-    </>
+    </PageColumn>
   );
 }

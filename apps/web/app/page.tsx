@@ -6,6 +6,7 @@ import { siYoutube } from 'simple-icons';
 import AppHeader from '#/components/AppHeader';
 import BrandIcon from '#/components/icons/BrandIcon';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import CalculatorTiles from '#/components/list/CalculatorTiles';
 import { LinkListItem } from '#/components/list/LinkList';
 import { List, ListSubheader } from '#/components/ui/list';
@@ -79,7 +80,7 @@ export default async function HomePage() {
     <>
       <JsonLd data={getWebsiteJsonLd()} />
       <JsonLd data={getOrganizationJsonLd()} />
-      <div className="mx-auto w-full max-w-(--reading-max-w)">
+      <PageColumn>
         <AppHeader title="Indexotica" />
         <List className="mt-4">
           <li>
@@ -137,7 +138,7 @@ export default async function HomePage() {
             <LinkListItem href={getIngredientListUrl()} primary="All Ingredients" />
           </HomeSection>
         </List>
-      </div>
+      </PageColumn>
     </>
   );
 }

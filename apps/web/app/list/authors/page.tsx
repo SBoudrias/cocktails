@@ -1,6 +1,7 @@
 import { getAuthorCredits } from '@cocktails/data/credits';
 import type { Metadata } from 'next';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardHeader, CardTitle } from '#/components/ui/card';
@@ -48,17 +49,19 @@ export default async function AuthorListPage() {
           path: getAuthorListUrl(),
         })}
       />
-      <SearchHeader title="All Authors" />
-      <SearchableList
-        rows={rows}
-        emptyState={
-          <Card className="m-4">
-            <CardHeader>
-              <CardTitle>No results found</CardTitle>
-            </CardHeader>
-          </Card>
-        }
-      />
+      <PageColumn>
+        <SearchHeader title="All Authors" />
+        <SearchableList
+          rows={rows}
+          emptyState={
+            <Card className="m-4">
+              <CardHeader>
+                <CardTitle>No results found</CardTitle>
+              </CardHeader>
+            </Card>
+          }
+        />
+      </PageColumn>
     </>
   );
 }

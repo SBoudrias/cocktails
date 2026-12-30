@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { GroupedVirtuosoHandle } from 'react-virtuoso';
 import { GroupedVirtuoso } from 'react-virtuoso';
+import RailLayout from '#/components/list/RailLayout';
 import { ListSubheader } from '#/components/ui/list';
 import { createActiveLabelStore } from './activeLabelStore';
 import { groupOutline } from './groupOutline';
@@ -156,82 +157,72 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // back: a plain `<li>` there fails the listitem audit (its parent is a
     // wrapper, not a list) and `<li role="listitem">` is the redundant-role
     // lint error.
-    <>
-      {/* From md up the rail docks beside the list: a symmetric grid holds the
-          reading column in the middle track with a 2.25rem rail track each
-          side, so the list stays dead-centered. */}
-      <div
-        className={cn(
-          // A one-group list draws no rail, so it takes no rail column.
-          groupLabels.length > 1 &&
-            'md:grid md:grid-cols-[2.25rem_minmax(0,var(--reading-max-w))_2.25rem] md:justify-center md:gap-3',
-        )}
-      >
-        <VirtuosoIndexBar
-          indexes={groupLabels}
-          activeLabelStore={activeLabelStore}
-          onIndexSelect={handleIndexSelect}
-        />
-        <div role="list" ref={listRef} className="md:col-start-2 md:row-start-1">
-          <GroupedVirtuoso
-            ref={ref}
-            useWindowScroll
-            context={virtuosoContext}
-            groupCounts={groupCounts}
-            initialItemCount={Math.min(
-              items.length,
-              totalCount,
-              prerenderRows ?? totalCount,
-            )}
-            increaseViewportBy={800}
-            restoreStateFrom={restoreStateFrom}
-            itemsRendered={handleItemsRendered}
-            computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
-            components={virtuosoComponents}
-            groupContent={(groupIndex) => (
+    <RailLayout
+      rail={
+        groupLabels.length > 1 ? (
+          <VirtuosoIndexBar
+            indexes={groupLabels}
+            activeLabelStore={activeLabelStore}
+            onIndexSelect={handleIndexSelect}
+          />
+        ) : undefined
+      }
+    >
+      <div role="list" ref={listRef}>
+        <GroupedVirtuoso
+          ref={ref}
+          useWindowScroll
+          context={virtuosoContext}
+          groupCounts={groupCounts}
+          initialItemCount={Math.min(
+            items.length,
+            totalCount,
+            prerenderRows ?? totalCount,
+          )}
+          increaseViewportBy={800}
+          restoreStateFrom={restoreStateFrom}
+          itemsRendered={handleItemsRendered}
+          computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
+          components={virtuosoComponents}
+          groupContent={(groupIndex) => (
+            <div
+              role="listitem"
+              aria-setsize={setSize}
+              aria-posinset={groupPositions[groupIndex]}
+            >
+              <ListSubheader role="heading" aria-level={2} className="my-0 py-4 md:my-0">
+                {groups[groupIndex]?.label}
+              </ListSubheader>
+            </div>
+          )}
+          itemContent={(index, groupIndex) => {
+            const item = items[index];
+            // Each row is its own surface block (virtuoso puts positioning
+            // wrappers between rows, so a group cannot be one <ul>): the
+            // first row of a group closes the frame at the top, the last
+            // one at the bottom.
+            const groupStart = groupStarts[groupIndex] ?? 0;
+            const isFirst = index === groupStart;
+            const isLast = index === groupStart + (groupCounts[groupIndex] ?? 0) - 1;
+
+            return (
               <div
+                className={cn(
+                  'surface md:border-x md:border-border',
+                  isFirst && 'md:overflow-hidden md:rounded-t-[0.5rem] md:border-t',
+                  isLast &&
+                    'md:overflow-hidden md:rounded-b-[0.5rem] md:border-b md:[&>*]:border-b-0',
+                )}
                 role="listitem"
                 aria-setsize={setSize}
-                aria-posinset={groupPositions[groupIndex]}
+                aria-posinset={itemPositions[index]}
               >
-                <ListSubheader
-                  role="heading"
-                  aria-level={2}
-                  className="my-0 py-4 md:my-0"
-                >
-                  {groups[groupIndex]?.label}
-                </ListSubheader>
+                {item ? renderItem(item) : placeholder}
               </div>
-            )}
-            itemContent={(index, groupIndex) => {
-              const item = items[index];
-              // Each row is its own surface block (virtuoso puts positioning
-              // wrappers between rows, so a group cannot be one <ul>): the
-              // first row of a group closes the frame at the top, the last
-              // one at the bottom.
-              const groupStart = groupStarts[groupIndex] ?? 0;
-              const isFirst = index === groupStart;
-              const isLast = index === groupStart + (groupCounts[groupIndex] ?? 0) - 1;
-
-              return (
-                <div
-                  className={cn(
-                    'surface md:border-x md:border-border',
-                    isFirst && 'md:overflow-hidden md:rounded-t-[0.5rem] md:border-t',
-                    isLast &&
-                      'md:overflow-hidden md:rounded-b-[0.5rem] md:border-b md:[&>*]:border-b-0',
-                  )}
-                  role="listitem"
-                  aria-setsize={setSize}
-                  aria-posinset={itemPositions[index]}
-                >
-                  {item ? renderItem(item) : placeholder}
-                </div>
-              );
-            }}
-          />
-        </div>
+            );
+          }}
+        />
       </div>
-    </>
+    </RailLayout>
   );
 }

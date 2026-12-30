@@ -5,6 +5,7 @@ import { useQueryState } from 'nuqs';
 import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import AppHeader from '#/components/AppHeader';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkList } from '#/components/list/LinkList';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import Quantity from '#/components/Quantity';
@@ -205,8 +206,7 @@ export default function SearchableRecipePage({
   const catalogLoading = fromCatalog && catalog == null;
 
   return (
-    // The content column stays the reading width: past 668px the cards shear.
-    <div className="mx-auto w-full max-w-(--reading-max-w)">
+    <PageColumn>
       {!fromCatalog && allRecipes.length === 0 && title != null ? (
         <AppHeader title={title} underTitle={underTitle} />
       ) : (
@@ -248,6 +248,6 @@ export default function SearchableRecipePage({
         ))
       )}
       {!isSearching && footer}
-    </div>
+    </PageColumn>
   );
 }

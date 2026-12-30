@@ -165,14 +165,11 @@ export default function IndexBar({
         scrolling beneath read as beneath glass. The max-height keeps a
         clamped rail inside a band that starts below the pinned group header
         (app bar + a header's own height) — the centered placement never lets
-        it climb over the stuck header.
-        From md up the rail is sticky in the list's own grid
-        (components/list/VirtualGroupedList, IndexedList) rather than fixed
-        to the viewport. Its mt-14 starts it one group header down, on the
-        first card. */}
+        it climb over the stuck header. From md up the rail's place in the
+        grid is components/list/RailLayout's: the bar itself only draws. */}
       <nav
         aria-label={ariaLabel}
-        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:sticky md:top-[calc(var(--app-bar-height)+1rem)] md:col-start-3 md:row-start-1 md:mt-14 md:max-h-[min(36rem,calc(100vh-var(--app-bar-height)-3rem))] md:translate-y-0 md:self-start md:justify-self-center md:rounded-full md:border md:border-border md:bg-card md:px-1 md:py-2 md:shadow-(--surface-shadow)"
+        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:max-h-[min(36rem,calc(100vh-var(--app-bar-height)-3rem))] md:translate-y-0 md:rounded-full md:border md:border-border md:bg-card md:px-1 md:py-2 md:shadow-(--surface-shadow)"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

@@ -143,9 +143,21 @@
   /* The app shell's width (app/layout.tsx): the 600px mobile PWA column,
      widened at md and lg below. The app bar's toolbar centers on it too. */
   --shell-max-w: 600px;
-  /* The width every list block and card shares from md up; it stays under
-     the cards' 668px shear limit. */
+  /* The page's own content column (components/layout/PageColumn): every list
+     block and card inside it shares its width; it stays under the cards'
+     668px shear limit. */
   --reading-max-w: 640px;
+  /* The docked index rail (components/list/RailLayout): its width and the gap
+     between it and the reading column. RailLayout hangs its grid out by
+     --rail-w + --rail-gap on each side, inside the shell's own margin. */
+  --rail-w: 2.25rem;
+  --rail-gap: 0.75rem;
+  /* The page-edge gutter, for what sits straight on the screen edge below md:
+     --page-inset around headings and control rows, --page-inset-tight around
+     cards. Both reach 0 at md, where the reading column separates the content
+     from the edges. */
+  --page-inset: 1rem;
+  --page-inset-tight: 0.5rem;
   /* Icon-art palette (TikiMark, RecipeBadges): fixed shade steps for the
      icon art. --paper is the solid surface color; --card carries the glass
      surface alpha. */
@@ -183,10 +195,14 @@
 }
 
 /* The shell widens where the responsive layouts start: at md for the list
-   pages' index rail, at lg for the fading shell art. */
+   pages' index rail, at lg for the fading shell art. The page-edge gutters go
+   at the same md: the reading column is what holds the content off the
+   screen's edges from there. */
 @media (min-width: 768px) {
   :root {
     --shell-max-w: 740px;
+    --page-inset: 0px;
+    --page-inset-tight: 0px;
   }
 }
 

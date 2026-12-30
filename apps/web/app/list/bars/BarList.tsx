@@ -1,6 +1,7 @@
 'use client';
 
 import { useQueryState } from 'nuqs';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkListItem } from '#/components/list/LinkList';
 import SearchableList from '#/components/search/SearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
@@ -36,7 +37,7 @@ export default function BarList({ bars }: { bars: Bar[] }) {
   const showLocation = !isCityMode || isSearching;
 
   return (
-    <>
+    <PageColumn>
       <SearchHeader
         title="All Bars"
         searchTerm={searchTerm}
@@ -82,6 +83,6 @@ export default function BarList({ bars }: { bars: Bar[] }) {
           </Card>
         }
       />
-    </>
+    </PageColumn>
   );
 }

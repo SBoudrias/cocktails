@@ -5,6 +5,7 @@ import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
 import SourceAboutCard from '#/components/card/SourceAboutCard';
 import IndexedList from '#/components/IndexedList';
+import PageColumn from '#/components/layout/PageColumn';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import RecipeSearchableList from '#/components/search/RecipeSearchableList';
 import SearchAllLink from '#/components/search/SearchAllLink';
@@ -82,7 +83,7 @@ export default function BookSourceList({
   // When searching, use SearchableList
   if (isSearching) {
     return (
-      <>
+      <PageColumn>
         <SearchHeader searchTerm={searchTerm} onSearchChange={setSearchTerm} />
         <RecipeSearchableList
           items={recipes}
@@ -90,7 +91,7 @@ export default function BookSourceList({
           searchTerm={searchTerm}
           emptyState={emptyState}
         />
-      </>
+      </PageColumn>
     );
   }
 
@@ -100,7 +101,7 @@ export default function BookSourceList({
   const listRenderRecipe = isChapterGrouped ? renderRecipeWithoutChapter : renderRecipe;
 
   return (
-    <>
+    <PageColumn>
       <SearchHeader
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
@@ -118,7 +119,7 @@ export default function BookSourceList({
       {/* The index bar follows the grouping: one dot per chapter in chapter
         mode, one dot per letter in A-Z mode */}
       <IndexedList items={recipes} config={listConfig} renderItem={listRenderRecipe} />
-    </>
+    </PageColumn>
   );
 }
 

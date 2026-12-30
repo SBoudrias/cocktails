@@ -2,6 +2,7 @@ import { getRecipeStyles, getRecipesByStyle } from '@cocktails/data/styles';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import {
   getCollectionPageJsonLd,
@@ -48,7 +49,7 @@ export default async function StyleListPage() {
           path: getStyleListUrl(),
         })}
       />
-      <div className="mx-auto w-full max-w-(--reading-max-w)">
+      <PageColumn>
         <AppHeader title="Cocktails by Style" />
         <LinkList
           className="mt-4"
@@ -64,7 +65,7 @@ export default async function StyleListPage() {
             />
           )}
         />
-      </div>
+      </PageColumn>
     </>
   );
 }

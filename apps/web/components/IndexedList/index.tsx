@@ -1,9 +1,9 @@
 'use client';
 
-import { cn } from 'cn';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import IndexBar from '#/components/IndexBar';
 import { LinkList } from '#/components/list/LinkList';
+import RailLayout from '#/components/list/RailLayout';
 import type { ListConfig } from '#/modules/lists/type';
 
 /** How long a rail jump's flight holds the marker before an unconfirmed
@@ -158,22 +158,16 @@ export default function IndexedList<const T>({
   const hasRail = headers.length > 1;
 
   return (
-    <div
-      ref={listRef}
-      className={cn(
-        hasRail &&
-          'md:grid md:grid-cols-[2.25rem_minmax(0,var(--reading-max-w))_2.25rem] md:justify-center md:gap-3',
-      )}
-    >
-      {/* More than one group to jump between. Before the list, so keyboard
-        users reach it without tabbing through every row */}
-      {hasRail && <ListIndexBar listRef={listRef} headers={headers} />}
-      <LinkList
-        items={items}
-        renderItem={renderItem}
-        config={config}
-        className={cn(hasRail && 'md:col-start-2 md:row-start-1')}
-      />
+    <div ref={listRef}>
+      <RailLayout
+        rail={
+          /* More than one group to jump between. Before the list, so keyboard
+            users reach it without tabbing through every row */
+          hasRail ? <ListIndexBar listRef={listRef} headers={headers} /> : undefined
+        }
+      >
+        <LinkList items={items} renderItem={renderItem} config={config} />
+      </RailLayout>
     </div>
   );
 }

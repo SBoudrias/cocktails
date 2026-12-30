@@ -4,6 +4,7 @@ import { getTaxonomies } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import { LinkList, LinkListItem } from '#/components/list/LinkList';
 import {
   getCollectionPageJsonLd,
@@ -66,7 +67,7 @@ export default async function TaxonomyListPage() {
           path: getTaxonomyListUrl(),
         })}
       />
-      <div className="mx-auto w-full max-w-(--reading-max-w)">
+      <PageColumn>
         <AppHeader title="Taxonomies" />
         <div className="mt-4">
           <LinkList
@@ -93,7 +94,7 @@ export default async function TaxonomyListPage() {
             )}
           />
         </div>
-      </div>
+      </PageColumn>
     </>
   );
 }

@@ -11,6 +11,7 @@ import WebsiteListCard from '#/components/card/WebsiteListCard';
 import FatWashInstructions from '#/components/FatWashInstructions';
 import InstructionList from '#/components/InstructionList';
 import JsonLd from '#/components/JsonLd';
+import PageColumn from '#/components/layout/PageColumn';
 import { recipeCardContent, recipeCardImage } from '#/modules/seo/recipeCard';
 import {
   recipeDescription,
@@ -93,10 +94,8 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
       <JsonLd data={getRecipeJsonLd(recipe)} />
       <JsonLd data={getRecipeBreadcrumbJsonLd(recipe)} />
       {/* The root layout carries the one <main> landmark; per-page mains
-          would nest (Lighthouse landmark-one-main). The reading column: one
-          column until the recipe's own two-column layout lands, capped at
-          640px so no card shears past its 668px limit on a wide shell. */}
-      <div className="mx-auto w-full max-w-(--reading-max-w)">
+          would nest (Lighthouse landmark-one-main). */}
+      <PageColumn>
         <AppHeader title={recipe.name} />
         <RecipeBadges recipe={recipe} />
         <RecipePreparation
@@ -121,7 +120,7 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
         <VideoListCard refs={videos} className="m-2" />
         <WebsiteListCard refs={websites} className="m-2" />
         <FixBugCard fixUrl={getRecipeEditUrl(recipe)} className="m-2" />
-      </div>
+      </PageColumn>
     </>
   );
 }
