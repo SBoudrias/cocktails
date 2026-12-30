@@ -31,21 +31,21 @@ describe('findChrome', () => {
     const missing = path.join(workDir, 'no-chrome-here');
     const chrome = await writeBinary('chrome', 0o755);
 
-    expect(findChrome([missing, chrome])).toBe(chrome);
+    await expect(findChrome([missing, chrome])).resolves.toBe(chrome);
   });
 
   it('skips a candidate that exists but is not executable', async () => {
     const notExecutable = await writeBinary('not-a-binary', 0o644);
     const chrome = await writeBinary('chrome', 0o755);
 
-    expect(findChrome([notExecutable, chrome])).toBe(chrome);
+    await expect(findChrome([notExecutable, chrome])).resolves.toBe(chrome);
   });
 
   it('throws listing every candidate it tried when none is usable', async () => {
     const missing = path.join(workDir, 'no-chrome-here');
     const notExecutable = await writeBinary('not-a-binary', 0o644);
 
-    expect(() => findChrome([missing, notExecutable])).toThrow(
+    await expect(findChrome([missing, notExecutable])).rejects.toThrow(
       `no Chrome/Chromium binary found (tried ${missing}, ${notExecutable}) — set $CHROME_BIN`,
     );
   });

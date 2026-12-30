@@ -163,7 +163,7 @@ await assertFile(`${VISITED_BAR}.html`);
 // Chrome discovery, before anything else runs.
 // ---------------------------------------------------------------------------
 
-const chromePath = findChrome();
+const chromePath = await findChrome();
 
 // ---------------------------------------------------------------------------
 // The server: mirrors GitHub Pages' clean-URL resolution over the export. The

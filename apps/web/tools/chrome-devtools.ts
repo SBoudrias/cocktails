@@ -5,7 +5,8 @@
  * new dependency), and the typed evaluators the checks read the page through.
  */
 import { spawn } from 'node:child_process';
-import { accessSync, constants as fsConstants } from 'node:fs';
+import { constants as fsConstants } from 'node:fs';
+import { access } from 'node:fs/promises';
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_BIN,
@@ -17,9 +18,9 @@ const CHROME_CANDIDATES = [
 ].filter((candidate): candidate is string => typeof candidate === 'string');
 
 /** Whether a path is a file we can run: it exists and carries the execute bit. */
-function isExecutable(candidate: string): boolean {
+async function isExecutable(candidate: string): Promise<boolean> {
   try {
-    accessSync(candidate, fsConstants.F_OK | fsConstants.X_OK);
+    await access(candidate, fsConstants.F_OK | fsConstants.X_OK);
     return true;
   } catch {
     return false;
@@ -27,14 +28,17 @@ function isExecutable(candidate: string): boolean {
 }
 
 /** The Chrome/Chromium binary to drive: $CHROME_BIN or the usual installed paths. */
-export function findChrome(candidates: readonly string[] = CHROME_CANDIDATES): string {
-  const chromePath = candidates.find(isExecutable);
-  if (!chromePath) {
-    throw new Error(
-      `no Chrome/Chromium binary found (tried ${candidates.join(', ')}) — set $CHROME_BIN`,
-    );
+export async function findChrome(
+  candidates: readonly string[] = CHROME_CANDIDATES,
+): Promise<string> {
+  // Candidate by candidate, in order: the first installed binary wins, and the
+  // awaits are what make a missing or non-executable path actually skip.
+  for (const candidate of candidates) {
+    if (await isExecutable(candidate)) return candidate;
   }
-  return chromePath;
+  throw new Error(
+    `no Chrome/Chromium binary found (tried ${candidates.join(', ')}) — set $CHROME_BIN`,
+  );
 }
 
 export type Chrome = {
