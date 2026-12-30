@@ -7,7 +7,7 @@ import TikiMark from '#/components/TikiMark';
 // row — Indexotica's home on the left, the GitHub link on the right.
 export default function AppFooter() {
   return (
-    <div className="flex min-h-[350px] items-end justify-between p-4">
+    <div className="mx-auto flex min-h-[350px] w-full max-w-(--reading-max-w) items-end justify-between p-4 md:px-0">
       {/* The row pulls both links to its bottom edge, and the two are not the
           same height: the mark makes this one 32px against the GitHub link's
           24px. `items-center` therefore centred the wordmark in a 32px box and

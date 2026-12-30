@@ -171,10 +171,14 @@ export default function IndexBar({
         From md up the bar is no longer fixed to the viewport: it sits in the
         list's own grid (components/list/VirtualGroupedList, IndexedList) as a
         sticky rail docked beside the rows, so it travels with the list's top
-        edge and stops floating over its middle. */}
+        edge and stops floating over its middle. There it wears the lists'
+        moonlit glass — a bordered pill whose height is capped so a long run
+        of city dots can never reach the bottom of the screen — and starts one
+        group header down (mt-10) so its first marker lines up with the first
+        card rather than floating in the leaves above it. */}
       <nav
         aria-label={ariaLabel}
-        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:sticky md:top-[calc(var(--app-bar-height)+1rem)] md:col-start-3 md:row-start-1 md:max-h-[calc(100vh-var(--app-bar-height)-2rem)] md:translate-y-0 md:self-start md:justify-self-center md:px-1"
+        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:sticky md:top-[calc(var(--app-bar-height)+1rem)] md:col-start-3 md:row-start-1 md:mt-10 md:max-h-[min(36rem,calc(100vh-var(--app-bar-height)-3rem))] md:translate-y-0 md:self-start md:justify-self-center md:rounded-full md:border md:border-border md:bg-card md:px-1 md:py-2 md:shadow-(--surface-shadow)"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -193,7 +197,11 @@ export default function IndexBar({
               tabIndex={index === tabStop ? 0 : -1}
               onClick={(e) => handleClick(e, index)}
               onKeyDown={handleKeyDown}
-              className="flex min-h-0 shrink cursor-pointer items-center justify-center overflow-hidden rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-(--ring)"
+              className={cn(
+                'group flex min-h-0 shrink cursor-pointer items-center justify-center overflow-hidden rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-(--ring)',
+                'md:size-5 md:rounded-full md:p-0 md:hover:bg-muted',
+                active && 'md:bg-primary/20',
+              )}
             >
               {/* The dot marks the group on the thumb rail, and stands in for
                   a long label's letters everywhere; the letter itself is the
@@ -212,7 +220,9 @@ export default function IndexBar({
                   aria-hidden
                   className={cn(
                     'hidden text-[11px] leading-none font-medium md:block',
-                    active ? 'text-(--primary-light)' : 'text-foreground/60',
+                    active
+                      ? 'text-(--primary-light)'
+                      : 'text-foreground/60 group-hover:text-foreground',
                   )}
                 >
                   {index}

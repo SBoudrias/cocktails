@@ -6,6 +6,12 @@
   margin-block: 8px;
 }
 
+@media (min-width: 768px) {
+  .badges {
+    margin-block: 20px 12px;
+  }
+}
+
 .badge {
   display: flex;
   flex-direction: column;

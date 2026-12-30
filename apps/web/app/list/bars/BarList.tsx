@@ -44,7 +44,7 @@ export default function BarList({ bars }: { bars: Bar[] }) {
           onSearchChange={setSearchTerm}
         />
         {hasLocations && !isSearching && (
-          <div className="mx-4 flex justify-end">
+          <div className="mx-4 flex justify-end md:mx-0">
             <ToggleGroup
               value={groupMode}
               onChange={(newValue) => {

@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import { Search } from 'lucide-react';
 import { useRef } from 'react';
 
@@ -27,10 +28,15 @@ export default function SearchInput({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex grow items-stretch">
+    // Below md: the field's own glass box and a Clear button outside it, to
+    // its right. From md up: the row itself is the pill — one rounded glass
+    // that spans the whole reading column, with Clear inside its right end —
+    // so the search box lines up edge to edge with the lists beneath it.
+    <div className="flex grow items-stretch md:rounded-lg md:bg-foreground/15 md:pr-1 md:focus-within:ring-3 md:focus-within:ring-ring/50 md:hover:bg-foreground/25">
       {/* The field box carries the keyboard focus ring (focus-within): the
-          input itself is outline-none, so the ring is the visible focus. */}
-      <div className="relative w-full rounded-lg bg-foreground/15 focus-within:ring-3 focus-within:ring-ring/50 hover:bg-foreground/25">
+          input itself is outline-none, so the ring is the visible focus. From
+          md up the pill around it owns the glass and the ring. */}
+      <div className="relative w-full rounded-lg bg-foreground/15 focus-within:ring-3 focus-within:ring-ring/50 hover:bg-foreground/25 md:bg-transparent md:focus-within:ring-0 md:hover:bg-transparent">
         <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center justify-center px-4">
           <Search aria-hidden="true" className="size-6" />
         </div>
@@ -58,7 +64,12 @@ export default function SearchInput({
           onChangeAction(null);
           inputRef.current?.focus();
         }}
-        className="min-w-16 shrink-0 rounded-lg px-2 py-1.5 text-sm leading-[1.75] font-medium text-primary uppercase outline-none hover:bg-primary/8 focus-visible:bg-primary/12"
+        className={cn(
+          'min-w-16 shrink-0 rounded-lg px-2 py-1.5 text-sm leading-[1.75] font-medium text-primary uppercase outline-none hover:bg-primary/8 focus-visible:bg-primary/12',
+          'md:my-1.5 md:min-w-0 md:px-3 md:py-0 md:text-xs',
+          // Inside the wide pill an empty field needs no clear affordance.
+          value.length > 0 ? undefined : 'md:hidden',
+        )}
       >
         Clear
       </button>

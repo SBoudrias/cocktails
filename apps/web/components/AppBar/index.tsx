@@ -34,7 +34,7 @@ export default function AppBar({
   return (
     <>
       <header className="fixed inset-x-0 top-0 z-(--z-app-bar) bg-header [background-image:var(--app-bar-overlay)] text-foreground shadow-(--app-bar-shadow) backdrop-blur-sm">
-        <div className="mx-auto flex min-h-(--app-bar-height) w-full max-w-(--shell-max-w) items-center px-4 min-[600px]:px-6 md:grid md:grid-cols-[minmax(3.5rem,1fr)_minmax(0,var(--reading-max-w))_minmax(3.5rem,1fr)] md:gap-3">
+        <div className="mx-auto flex min-h-(--app-bar-height) w-full max-w-(--shell-max-w) items-center px-4 min-[600px]:px-6 md:grid md:grid-cols-[minmax(2.75rem,1fr)_minmax(0,var(--reading-max-w))_minmax(2.75rem,1fr)] md:gap-2 md:px-4 lg:gap-3 lg:px-6">
           {isHome ? (
             <button
               type="button"
