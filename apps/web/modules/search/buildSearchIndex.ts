@@ -139,8 +139,12 @@ export async function toSearchIndexEntityItems(
   return [
     ...citedCategories,
     ...citedIngredients,
-    ...toReferenceEntries(authors, toAuthorEntry),
-    ...toReferenceEntries(bars, toBarEntry),
+    ...[...authors.values()]
+      .filter(({ count }) => count >= MIN_ENTITY_REFERENCES)
+      .map(toAuthorEntry),
+    ...[...bars.values()]
+      .filter(({ count }) => count >= MIN_ENTITY_REFERENCES)
+      .map(toBarEntry),
     ...sources
       .filter((source) => source.recipeAmount >= MIN_ENTITY_REFERENCES)
       .map(toSourceEntry),
@@ -213,16 +217,6 @@ function countAttributions(recipes: Recipe[]): {
   }
 
   return { authors, bars };
-}
-
-/** The credited entities that clear `MIN_ENTITY_REFERENCES`, as index entries. */
-function toReferenceEntries<T extends { name: string; count: number }>(
-  credits: Map<string, T>,
-  toEntry: (credit: T) => SearchIndexEntityEntry & { href: string },
-): (SearchIndexEntityEntry & { href: string })[] {
-  return [...credits.values()]
-    .filter(({ count }) => count >= MIN_ENTITY_REFERENCES)
-    .map(toEntry);
 }
 
 function toAuthorEntry(author: AuthorCredit): SearchIndexEntityEntry & { href: string } {
