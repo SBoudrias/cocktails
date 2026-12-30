@@ -152,4 +152,15 @@ describe('SuperJuiceCalculatorPage', () => {
     expect(instructions).toHaveTextContent('Muddle the kumquats with the citric acid');
     expect(instructions).toHaveTextContent('ascorbic acid');
   });
+
+  it('explains the calculator purpose directly under the page heading', async () => {
+    await setupApp(<SuperJuiceCalculatorPage />);
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Super Juice' });
+    const [intro] = screen.getAllByRole('paragraph');
+    expect(intro).toHaveTextContent(/stretch a handful of citrus/i);
+    expect(
+      heading.compareDocumentPosition(intro!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
 });

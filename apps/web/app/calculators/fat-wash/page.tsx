@@ -12,7 +12,7 @@ import { FAT_TYPES, getFatWashIngredients } from '#/modules/techniques/fatWash';
 export const metadata: Metadata = {
   title: 'Fat Wash Calculator',
   description:
-    'Work out how much fat to use to fat-wash a spirit, with room-temperature and sous-vide ratios and the fat-washed recipes on Indexotica.',
+    'Scale butter, bacon fat, or oil to fat-wash a spirit, with room-temperature and sous-vide steps and the fat-washed recipes on Indexotica.',
 };
 
 export default async function FatWashCalculatorPage() {
@@ -41,7 +41,16 @@ export default async function FatWashCalculatorPage() {
 
   return (
     <>
-      <AppHeader title="Fat Wash" />
+      <AppHeader
+        title="Fat Wash"
+        underTitle={
+          <p className="px-4 text-sm text-muted-foreground">
+            Infuse a spirit with butter, bacon fat, coconut oil, or sesame oil, then
+            freeze and strain the fat back out. Enter your spirit volume and fat to get a
+            starting ratio and room-temperature or sous-vide steps.
+          </p>
+        }
+      />
       <Suspense>
         <FatWashCalculator fatUrls={fatUrls} />
       </Suspense>

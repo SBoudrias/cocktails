@@ -365,4 +365,18 @@ describe('MilkClarificationCalculatorPage', () => {
     );
     expect(screen.queryByRole('button', { name: /^See all/ })).not.toBeInTheDocument();
   });
+
+  it('explains the calculator purpose directly under the page heading', async () => {
+    await setupApp(await MilkClarificationCalculatorPage());
+
+    const heading = screen.getByRole('heading', {
+      level: 1,
+      name: 'Milk Clarification',
+    });
+    const [intro] = screen.getAllByRole('paragraph');
+    expect(intro).toHaveTextContent(/clarify a cocktail batch into a silky/i);
+    expect(
+      heading.compareDocumentPosition(intro!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
 });

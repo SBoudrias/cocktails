@@ -307,4 +307,15 @@ describe('FatWashCalculatorPage', () => {
       screen.getByRole('button', { name: `See all ${testRecipes.length} recipes` }),
     ).toBeInTheDocument();
   });
+
+  it('explains the calculator purpose directly under the page heading', async () => {
+    await setupApp(await FatWashCalculatorPage());
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Fat Wash' });
+    const [intro] = screen.getAllByRole('paragraph');
+    expect(intro).toHaveTextContent(/infuse a spirit with butter, bacon fat/i);
+    expect(
+      heading.compareDocumentPosition(intro!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
 });

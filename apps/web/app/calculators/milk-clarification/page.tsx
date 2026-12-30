@@ -9,7 +9,7 @@ import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
 export const metadata: Metadata = {
   title: 'Milk Clarification Calculator',
   description:
-    'How much milk to add to a cocktail batch for milk clarification, scaled to the batch volume, with the milk-clarified recipes on Indexotica.',
+    'Scale whole or plant milk for a clarified milk punch batch (25% default ratio), with straining steps and milk-clarified recipes.',
 };
 
 export default async function MilkClarificationCalculatorPage() {
@@ -17,7 +17,16 @@ export default async function MilkClarificationCalculatorPage() {
 
   return (
     <>
-      <AppHeader title="Milk Clarification" />
+      <AppHeader
+        title="Milk Clarification"
+        underTitle={
+          <p className="px-4 text-sm text-muted-foreground">
+            Clarify a cocktail batch into a silky, crystal-clear milk punch that keeps in
+            the fridge for weeks. Enter your batch volume and milk type to scale the milk
+            (25% by default) and follow the straining steps.
+          </p>
+        }
+      />
       <Suspense>
         <MilkClarificationCalculator />
       </Suspense>

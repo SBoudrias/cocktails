@@ -6,14 +6,25 @@ import BrixCalculator from '#/components/calculators/BrixCalculator';
 export const metadata: Metadata = {
   title: 'Sugar Adjusting Calculator',
   description:
-    'Work out how much sugar to add to a juice or syrup to hit a target Brix: enter the weight, its current Brix and the target.',
+    'Work out how much sugar to add to a juice or syrup to hit a target Brix — from 50°Bx standard to 66°Bx rich — by weight and current Brix.',
 };
 
 export default function BrixCalculatorPage() {
   return (
-    <Suspense>
-      <AppHeader title="Sugar Adjusting" />
-      <BrixCalculator />
-    </Suspense>
+    <>
+      <AppHeader
+        title="Sugar Adjusting"
+        underTitle={
+          <p className="px-4 text-sm text-muted-foreground">
+            Turn any juice into a consistent syrup or hit an exact sweetness, from 50°Bx
+            standard to 66°Bx rich. Enter the liquid weight, current Brix, and target Brix
+            to get the grams of sugar to add.
+          </p>
+        }
+      />
+      <Suspense>
+        <BrixCalculator />
+      </Suspense>
+    </>
   );
 }

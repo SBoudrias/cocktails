@@ -11,7 +11,7 @@ import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
 export const metadata: Metadata = {
   title: 'Acid Adjusting Calculator',
   description:
-    'Work out how much acid to add to a juice to reach lime or lemon acidity, and browse the acid-adjusted recipes on Indexotica.',
+    'Raise orange, grapefruit, or pineapple juice to lime or lemon acidity (6%) with a 1% acid solution or acid powders, plus acid-adjusted recipes.',
 };
 
 export default async function CalculatorsPage() {
@@ -19,7 +19,16 @@ export default async function CalculatorsPage() {
 
   return (
     <>
-      <AppHeader title="Acid Adjusting" />
+      <AppHeader
+        title="Acid Adjusting"
+        underTitle={
+          <p className="px-4 text-sm text-muted-foreground">
+            Raise orange, grapefruit, or pineapple juice to lime or lemon acidity (6%) so
+            it balances a sour on its own. Dose a 1% acid solution by volume, or weigh
+            citric and malic acid directly by juice weight.
+          </p>
+        }
+      />
       <Suspense>
         <AcidAdjustingCalculator defaultAcidity={1} />
       </Suspense>

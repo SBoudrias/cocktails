@@ -227,6 +227,19 @@ describe('AcidAdjustingPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('explains the calculator purpose directly under the page heading', async () => {
+    await setupApp(await AcidAdjustingPage());
+
+    const heading = screen.getByRole('heading', { level: 1, name: 'Acid Adjusting' });
+    const [intro] = screen.getAllByRole('paragraph');
+    expect(intro).toHaveTextContent(
+      /raise orange, grapefruit, or pineapple juice to lime or lemon acidity/i,
+    );
+    expect(
+      heading.compareDocumentPosition(intro!) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+
   it('keeps the full acid-adjusted list in the closed sheet, crawlable', async () => {
     // keepMounted: the drawer's content renders while closed, so every
     // recipe link ships in the static export's HTML.
