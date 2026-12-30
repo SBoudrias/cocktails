@@ -5,57 +5,6 @@ import path from 'node:path';
 import { parseArgs } from 'node:util';
 import slugify from '@sindresorhus/slugify';
 import type { FormatConfig } from 'oxfmt';
-import { combinedAuthors, milkClarification } from './checks/per-file/attributions.ts';
-import { authorSources } from './checks/per-file/author-sources.ts';
-import {
-  canonicalNames,
-  categoryParents,
-  categoryReferences,
-  ingredientCategories,
-  ingredientOrder,
-} from './checks/per-file/canonicalization.ts';
-import {
-  categoryCasing,
-  normalizeCategoryCasing,
-} from './checks/per-file/category-casing.ts';
-import {
-  fileName,
-  ingredientFolder,
-  schemaPath,
-  schemaValidity,
-} from './checks/per-file/file-integrity.ts';
-import { keyOrder } from './checks/per-file/key-order.ts';
-import { metadataStubs } from './checks/per-file/metadata-creation.ts';
-import { servingsFloors } from './checks/per-file/servings.ts';
-import { barCasing } from './checks/report/bar-casing.ts';
-import {
-  barLocations,
-  inconsistentBarLocations,
-  similarBarNames,
-} from './checks/report/bar-locations-check.ts';
-import { batchSizedServings } from './checks/report/batch-sized-servings.ts';
-import { bookChapters } from './checks/report/book-chapters.ts';
-import { bookCredits } from './checks/report/duplicate-book-attribution.ts';
-import { duplicateRecipes } from './checks/report/duplicate-recipes.ts';
-import { fixmeMarkers } from './checks/report/fixme-markers.ts';
-import { floatingIngredients } from './checks/report/floating-ingredients.ts';
-import { missingEntitiesOf, missingEntities } from './checks/report/missing-entities.ts';
-import { redundantCategories } from './checks/report/redundant-categories.ts';
-import { duplicateIngredientSlugs, registries } from './checks/report/registries.ts';
-import {
-  approvedOverlapsRegistry,
-  similarIngredientNames,
-  similarNames,
-} from './checks/report/similar-names.ts';
-import { substitutableCategories } from './checks/report/substitutable-categories.ts';
-import { taxonomyCategoryHome } from './checks/report/taxonomies/category-home.ts';
-import { taxonomyDuplicateFiles } from './checks/report/taxonomies/duplicate-files.ts';
-import { taxonomyHierarchy } from './checks/report/taxonomies/hierarchy.ts';
-import { taxonomyMapping } from './checks/report/taxonomies/mapping.ts';
-import { taxonomyNodeIdentity } from './checks/report/taxonomies/node-identity.ts';
-import { taxonomyShape } from './checks/report/taxonomies/shape.ts';
-import { taxonomyParity } from './checks/report/taxonomy-parity.ts';
-import { untrackedChannels } from './checks/report/untracked-channels.ts';
 import { logger, type RunMode } from './cli-util.ts';
 import { buildCorpus, dataSegments, type Corpus } from './corpus/corpus.ts';
 import { createParser } from './corpus/data-file.ts';
@@ -67,6 +16,57 @@ import { createJsonWriter, OXFMT_CONFIG_PATH } from './engine/writer.ts';
 import { PACKAGE_ROOT } from './infra/paths.ts';
 import { printReport } from './infra/report.ts';
 import { loadSchemas } from './infra/schemas.ts';
+import { combinedAuthors, milkClarification } from './rules/per-file/attributions.ts';
+import { authorSources } from './rules/per-file/author-sources.ts';
+import {
+  canonicalNames,
+  categoryParents,
+  categoryReferences,
+  ingredientCategories,
+  ingredientOrder,
+} from './rules/per-file/canonicalization.ts';
+import {
+  categoryCasing,
+  normalizeCategoryCasing,
+} from './rules/per-file/category-casing.ts';
+import {
+  fileName,
+  ingredientFolder,
+  schemaPath,
+  schemaValidity,
+} from './rules/per-file/file-integrity.ts';
+import { keyOrder } from './rules/per-file/key-order.ts';
+import { metadataStubs } from './rules/per-file/metadata-creation.ts';
+import { servingsFloors } from './rules/per-file/servings.ts';
+import { barCasing } from './rules/report/bar-casing.ts';
+import {
+  barLocations,
+  inconsistentBarLocations,
+  similarBarNames,
+} from './rules/report/bar-locations-check.ts';
+import { batchSizedServings } from './rules/report/batch-sized-servings.ts';
+import { bookChapters } from './rules/report/book-chapters.ts';
+import { bookCredits } from './rules/report/duplicate-book-attribution.ts';
+import { duplicateRecipes } from './rules/report/duplicate-recipes.ts';
+import { fixmeMarkers } from './rules/report/fixme-markers.ts';
+import { floatingIngredients } from './rules/report/floating-ingredients.ts';
+import { missingEntitiesOf, missingEntities } from './rules/report/missing-entities.ts';
+import { redundantCategories } from './rules/report/redundant-categories.ts';
+import { duplicateIngredientSlugs, registries } from './rules/report/registries.ts';
+import {
+  approvedOverlapsRegistry,
+  similarIngredientNames,
+  similarNames,
+} from './rules/report/similar-names.ts';
+import { substitutableCategories } from './rules/report/substitutable-categories.ts';
+import { taxonomyCategoryHome } from './rules/report/taxonomies/category-home.ts';
+import { taxonomyDuplicateFiles } from './rules/report/taxonomies/duplicate-files.ts';
+import { taxonomyHierarchy } from './rules/report/taxonomies/hierarchy.ts';
+import { taxonomyMapping } from './rules/report/taxonomies/mapping.ts';
+import { taxonomyNodeIdentity } from './rules/report/taxonomies/node-identity.ts';
+import { taxonomyShape } from './rules/report/taxonomies/shape.ts';
+import { taxonomyParity } from './rules/report/taxonomy-parity.ts';
+import { untrackedChannels } from './rules/report/untracked-channels.ts';
 
 /**
  * Every rule, in report order. Within a pass, the fixes of the rules on one

@@ -19,62 +19,62 @@
     },
     "operation.check_data::approved_overlaps": {
       "signatures": {
-        "packages::check-data::src::checks::report::approved-overlaps::isApprovedOverlap": {
-          "file": "packages/check-data/src/checks/report/approved-overlaps.ts",
+        "packages::check-data::src::rules::report::approved-overlaps::isApprovedOverlap": {
+          "file": "packages/check-data/src/rules/report/approved-overlaps.ts",
           "signature_hash": "627b6ba4e5ffc60a4acdafb01ebba0eea4fc0a8748aa0b2aae27f63eb92cad01"
         },
-        "packages::check-data::src::checks::report::approved-overlaps::validateApprovedOverlaps": {
-          "file": "packages/check-data/src/checks/report/approved-overlaps.ts",
+        "packages::check-data::src::rules::report::approved-overlaps::validateApprovedOverlaps": {
+          "file": "packages/check-data/src/rules/report/approved-overlaps.ts",
           "signature_hash": "78df33a223b674ba750cf99cb9e91f61bbd23a1c3fe54b680794495241c664f7"
         }
       },
       "verifier_symbols": {
-        "packages::check-data::src::checks::report::approved-overlaps.test::isapprovedoverlap::does_not_suppress_when_only_one_name_is_approved": {
-          "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
+        "packages::check-data::src::rules::report::approved-overlaps.test::isapprovedoverlap::does_not_suppress_when_only_one_name_is_approved": {
+          "file": "packages/check-data/src/rules/report/approved-overlaps.test.ts",
           "body_hash": "613233de3f37943e50acf84f7f1bf7381362a014b79dfcb4e0c4987f28cb0e23"
         },
-        "packages::check-data::src::checks::report::approved-overlaps.test::isapprovedoverlap::scopes_approvals_to_the_ingredient_kind": {
-          "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
+        "packages::check-data::src::rules::report::approved-overlaps.test::isapprovedoverlap::scopes_approvals_to_the_ingredient_kind": {
+          "file": "packages/check-data/src/rules/report/approved-overlaps.test.ts",
           "body_hash": "92d450618bc75a60dc9875c380b5ea1f33a90f1a889f3c63a962a9a3f480b0cd"
         },
-        "packages::check-data::src::checks::report::approved-overlaps.test::isapprovedoverlap::suppresses_an_overlap_when_both_names_are_approved": {
-          "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
+        "packages::check-data::src::rules::report::approved-overlaps.test::isapprovedoverlap::suppresses_an_overlap_when_both_names_are_approved": {
+          "file": "packages/check-data/src/rules/report/approved-overlaps.test.ts",
           "body_hash": "e32efdccec78d5793d20cce08f8be77912855fdb1ad65170dda4096c4ab07ad1"
         },
-        "packages::check-data::src::checks::report::approved-overlaps.test::normalizename::is_stable_under_casing_whitespace_and_trailing_punctuation_noise": {
-          "file": "packages/check-data/src/checks/report/approved-overlaps.test.ts",
+        "packages::check-data::src::rules::report::approved-overlaps.test::normalizename::is_stable_under_casing_whitespace_and_trailing_punctuation_noise": {
+          "file": "packages/check-data/src/rules/report/approved-overlaps.test.ts",
           "body_hash": "2e12b7691861ecc8e1802ae568b75d507be3b3858b4a76001591d5b62ab8ee4a"
         }
       }
     },
     "operation.check_data::floating_ingredients": {
       "signatures": {
-        "packages::check-data::src::checks::report::floating-ingredients::findFloatingIngredients": {
-          "file": "packages/check-data/src/checks/report/floating-ingredients.ts",
+        "packages::check-data::src::rules::report::floating-ingredients::findFloatingIngredients": {
+          "file": "packages/check-data/src/rules/report/floating-ingredients.ts",
           "signature_hash": "65c161c48c3ccce81f505603fb582447b00336508ff4a5dbacb5d4f61284be87"
         }
       },
       "verifier_symbols": {
-        "packages::check-data::src::checks::report::floating-ingredients.test::findfloatingingredients::finds_unreferenced_ingredients_while_ignoring_spirits_and_liqueurs": {
-          "file": "packages/check-data/src/checks/report/floating-ingredients.test.ts",
+        "packages::check-data::src::rules::report::floating-ingredients.test::findfloatingingredients::finds_unreferenced_ingredients_while_ignoring_spirits_and_liqueurs": {
+          "file": "packages/check-data/src/rules/report/floating-ingredients.test.ts",
           "body_hash": "196be073e1143eea33514a5e161746762e53e290d0f51135db6b0c08b762fe2a"
         }
       }
     },
     "operation.check_data::validate_techniques": {
       "signatures": {
-        "packages::check-data::src::checks::per-file::milk-clarification::validateMilkClarification": {
-          "file": "packages/check-data/src/checks/per-file/milk-clarification.ts",
+        "packages::check-data::src::rules::per-file::milk-clarification::validateMilkClarification": {
+          "file": "packages/check-data/src/rules/per-file/milk-clarification.ts",
           "signature_hash": "b8e89d329905462ec8c6dbcbf83b4633c01b4ce3e9ca54dcaadfc9c1311137ba"
         }
       },
       "verifier_symbols": {
-        "packages::check-data::src::checks::per-file::milk-clarification.test::validatemilkclarification::rejects_milk_duplicated_in_the_recipe_ingredients": {
-          "file": "packages/check-data/src/checks/per-file/milk-clarification.test.ts",
+        "packages::check-data::src::rules::per-file::milk-clarification.test::validatemilkclarification::rejects_milk_duplicated_in_the_recipe_ingredients": {
+          "file": "packages/check-data/src/rules/per-file/milk-clarification.test.ts",
           "body_hash": "269fb8d987fb7392d3002e90e84487aabf9a3ae9438a17754d2bba3427eea00e"
         },
-        "packages::check-data::src::checks::per-file::milk-clarification.test::validatemilkclarification::requires_the_milk_type_to_name_a_canonical_ingredient": {
-          "file": "packages/check-data/src/checks/per-file/milk-clarification.test.ts",
+        "packages::check-data::src::rules::per-file::milk-clarification.test::validatemilkclarification::requires_the_milk_type_to_name_a_canonical_ingredient": {
+          "file": "packages/check-data/src/rules/per-file/milk-clarification.test.ts",
           "body_hash": "398143039fdd2d17722b40bb876d8dd3c3e0277fd75f609f5ff51b4259ef072b"
         }
       }

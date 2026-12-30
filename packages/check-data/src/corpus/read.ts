@@ -1,15 +1,15 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import type { ApprovedOverlaps } from '../checks/report/approved-overlaps.ts';
-import {
-  parseTaxonomyParityExemptions,
-  type TaxonomyParityExemptions,
-} from '../checks/report/taxonomy-parity.ts';
 import {
   APPROVED_OVERLAPS_PATH,
   PACKAGE_ROOT,
   TAXONOMY_PARITY_EXEMPTIONS_PATH,
 } from '../infra/paths.ts';
+import type { ApprovedOverlaps } from '../rules/report/approved-overlaps.ts';
+import {
+  parseTaxonomyParityExemptions,
+  type TaxonomyParityExemptions,
+} from '../rules/report/taxonomy-parity.ts';
 import type { BookFolders, CorpusInputs } from './corpus.ts';
 
 /**
