@@ -17,22 +17,28 @@ const CHROME_CANDIDATES = [
   '/usr/bin/chromium-browser',
 ].filter((candidate): candidate is string => typeof candidate === 'string');
 
-/** The Chrome/Chromium binary to drive: $CHROME_BIN or the usual installed paths. */
-export function findChrome(): string {
-  const chromePath: string | undefined = CHROME_CANDIDATES.find((candidate) => {
-    try {
-      void access(candidate, fsConstants.F_OK | fsConstants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  });
-  if (!chromePath) {
-    throw new Error(
-      `no Chrome/Chromium binary found (tried ${CHROME_CANDIDATES.join(', ')}) — set $CHROME_BIN`,
-    );
+/** Whether a path is a file we can run: it exists and carries the execute bit. */
+async function isExecutable(candidate: string): Promise<boolean> {
+  try {
+    await access(candidate, fsConstants.F_OK | fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
   }
-  return chromePath;
+}
+
+/** The Chrome/Chromium binary to drive: $CHROME_BIN or the usual installed paths. */
+export async function findChrome(
+  candidates: readonly string[] = CHROME_CANDIDATES,
+): Promise<string> {
+  // Candidate by candidate, in order: the first installed binary wins, and the
+  // awaits are what make a missing or non-executable path actually skip.
+  for (const candidate of candidates) {
+    if (await isExecutable(candidate)) return candidate;
+  }
+  throw new Error(
+    `no Chrome/Chromium binary found (tried ${candidates.join(', ')}) — set $CHROME_BIN`,
+  );
 }
 
 export type Chrome = {
