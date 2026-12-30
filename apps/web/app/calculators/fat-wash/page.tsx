@@ -40,7 +40,7 @@ export default async function FatWashCalculatorPage() {
   const recipes = toRecipeListItems(fatWashedRecipes);
 
   return (
-    <div className="mx-auto w-full max-w-(--reading-max-w)">
+    <>
       <AppHeader title="Fat Wash" />
       <Suspense>
         <FatWashCalculator fatUrls={fatUrls} />
@@ -50,6 +50,6 @@ export default async function FatWashCalculatorPage() {
         description="Every recipe with a fat-washed ingredient, alphabetically."
         recipes={recipes}
       />
-    </div>
+    </>
   );
 }

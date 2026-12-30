@@ -16,7 +16,7 @@ export default async function MilkClarificationCalculatorPage() {
   const recipes = toRecipeListItems(await getMilkClarifiedRecipes());
 
   return (
-    <div className="mx-auto w-full max-w-(--reading-max-w)">
+    <>
       <AppHeader title="Milk Clarification" />
       <Suspense>
         <MilkClarificationCalculator />
@@ -26,6 +26,6 @@ export default async function MilkClarificationCalculatorPage() {
         description="Every recipe whose data marks milk clarification, alphabetically."
         recipes={recipes}
       />
-    </div>
+    </>
   );
 }

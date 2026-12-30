@@ -46,12 +46,19 @@ export default function SearchHeader(
           onFocusAction={preloadSearchIndex}
         />
       </AppBar>
-      {!searchTerm && title && (
-        <h1 className="mx-4 my-2 text-2xl leading-[1.334] font-normal md:mt-5 md:mb-3">
-          {title}
-        </h1>
+      {/* The heading and whatever the page hangs under it ride the reading
+          column themselves, so a list page can render this header bare and
+          still keep its title on the same edges as the rows below. */}
+      {!searchTerm && (title != null || underTitle != null) && (
+        <div className="md:mx-auto md:w-full md:max-w-(--reading-max-w)">
+          {title != null && (
+            <h1 className="mx-4 my-2 text-2xl leading-[1.334] font-normal md:mt-5 md:mb-3">
+              {title}
+            </h1>
+          )}
+          {underTitle}
+        </div>
       )}
-      {!searchTerm && underTitle}
     </>
   );
 }

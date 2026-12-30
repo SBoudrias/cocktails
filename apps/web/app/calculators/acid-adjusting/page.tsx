@@ -18,7 +18,7 @@ export default async function CalculatorsPage() {
   const recipes = toRecipeListItems(await getAcidAdjustedRecipes());
 
   return (
-    <div className="mx-auto w-full max-w-(--reading-max-w)">
+    <>
       <AppHeader title="Acid Adjusting" />
       <Suspense>
         <AcidAdjustingCalculator defaultAcidity={1} />
@@ -33,6 +33,6 @@ export default async function CalculatorsPage() {
         description="Every recipe that acid-adjusts one of its juices, alphabetically."
         recipes={recipes}
       />
-    </div>
+    </>
   );
 }

@@ -95,16 +95,14 @@ export default function AllRecipesList({
 
   return (
     <>
-      {/* The page heading rides the reading column; the grouped list below
-          takes the shell's full width so its own grid can center the rows at
-          the same width with the rail docked beside them. */}
-      <div className="md:mx-auto md:w-full md:max-w-(--reading-max-w)">
-        <SearchHeader
-          title="All Recipes"
-          searchTerm={searchTerm}
-          onSearchChange={setSearchTerm}
-        />
-      </div>
+      {/* The heading caps itself to the reading column; the grouped list
+          below takes the shell's full width so its own grid can center the
+          rows at the same width with the rail docked beside them. */}
+      <SearchHeader
+        title="All Recipes"
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+      />
       {searchTerm ? (
         // The search results keep the reading column the rows have: the
         // entity suggestions stack above them, so a match appearing while the

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function SuperJuiceCalculatorPage() {
   return (
-    <div className="mx-auto w-full max-w-(--reading-max-w)">
+    <>
       <AppHeader title="Super Juice" />
       <Suspense>
         <SuperJuiceCalculator />
@@ -27,6 +27,6 @@ export default function SuperJuiceCalculatorPage() {
           <Video video={{ videoId: '2RA3AaCO7A8', start: 313 }} />
         </CardContent>
       </Card>
-    </div>
+    </>
   );
 }
