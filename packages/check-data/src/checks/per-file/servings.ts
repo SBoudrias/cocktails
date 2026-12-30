@@ -1,6 +1,5 @@
 import path from 'node:path';
 import { tryConvertVolume } from '@cocktails/conversion';
-import { ctx } from '../../context/data-context.ts';
 import { reporterFor } from '../../infra/report.ts';
 import type { FileCheckInput } from '../../infra/types.ts';
 
@@ -51,17 +50,10 @@ const FLOOR_TOLERANCE_ML = 1e-9;
 interface ServingsRecipe {
   name: string;
   servings?: number;
-  ingredients: Array<{
+  ingredients: ReadonlyArray<{
     name: string;
     quantity: { amount: number; unit: string };
   }>;
-}
-
-/** A batch-sized single serving collected for the servings report. */
-export interface BatchSizedServing {
-  message: string;
-  /** The recipe file, as the per-file pass found it. */
-  file: string;
 }
 
 function isVolumeUnit(unit: string): unit is VolumeUnit {
@@ -144,8 +136,9 @@ export function findBatchSizedServing(recipe: ServingsRecipe): string[] {
 }
 
 /**
- * Recipe-file pass: fails on per-serving quantities under the floors, and
- * collects batch-sized single servings for the cross-file report.
+ * Recipe-file pass: fails on per-serving quantities under the floors. The
+ * batch-sized single servings are reported by the rule that reads them off
+ * the corpus.
  */
 export function checkServings({ data, file, schemaPath }: FileCheckInput): void {
   if (schemaPath !== 'schemas/recipe.schema.json' || data.ingredients == null) return;
@@ -158,9 +151,5 @@ export function checkServings({ data, file, schemaPath }: FileCheckInput): void 
 
   for (const message of validateServings(servingsRecipe)) {
     report.fail(`${message} in ${path.basename(file)}`, file);
-  }
-
-  for (const message of findBatchSizedServing(servingsRecipe)) {
-    ctx.batchSizedServings.push({ message, file });
   }
 }

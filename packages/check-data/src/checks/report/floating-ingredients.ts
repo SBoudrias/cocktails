@@ -1,8 +1,5 @@
-import { logger } from '../../cli-util.ts';
-import { ctx } from '../../context/data-context.ts';
-import { reporterFor } from '../../infra/report.ts';
-
-const report = reporterFor('floating-ingredients');
+import slugify from '@sindresorhus/slugify';
+import { defineRule } from '../../rules/rule.ts';
 
 // The bar shelf holds bottles no recipe pours yet (the ouzo under Ouzo, the
 // palo cortado under Palo cortado, a beer nobody has built on), so every
@@ -34,19 +31,22 @@ export function findFloatingIngredients(
   );
 }
 
-/**
- * Fails on every ingredient file no recipe pours.
- */
-export function reportFloatingIngredients(): void {
-  logger.header('🛟 Checking for floating ingredients...');
-  for (const ingredient of findFloatingIngredients(
-    ctx.ingredients,
-    ctx.referencedIngredientSlugs,
-  )) {
-    report.fail(
-      `Floating ingredient "${ingredient.name}" in ${ingredient.filepath} is not referenced by any recipe`,
-      ingredient.filepath,
-    );
-  }
-  logger.footer('Done!');
-}
+/** Fails on every ingredient file no recipe pours. */
+export const floatingIngredients = defineRule({
+  id: 'floating-ingredients',
+  title: '🛟 Checking for floating ingredients...',
+  check: (corpus) =>
+    findFloatingIngredients(
+      corpus.ingredients.map(({ filepath, data }) => ({
+        name: data.name,
+        type: data.type,
+        slug: slugify(data.name),
+        filepath,
+      })),
+      corpus.referencedIngredientSlugs,
+    ).map((ingredient) => ({
+      severity: 'error',
+      file: ingredient.filepath,
+      message: `Floating ingredient "${ingredient.name}" in ${ingredient.filepath} is not referenced by any recipe`,
+    })),
+});

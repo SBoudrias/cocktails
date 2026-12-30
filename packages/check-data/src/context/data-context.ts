@@ -1,18 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
-import type { BatchSizedServing } from '../checks/per-file/servings.ts';
-import type { ApprovedOverlaps } from '../checks/report/approved-overlaps.ts';
-import type { BarLocationUsage } from '../checks/report/bar-locations.ts';
 import {
   findMissingEntities,
   type RecipeAttributions,
 } from '../checks/report/missing-entities.ts';
 import type { TaxonomyLike } from '../checks/report/taxonomies.ts';
-import {
-  parseTaxonomyParityExemptions,
-  type TaxonomyParityExemptions,
-} from '../checks/report/taxonomy-parity.ts';
+import { parseTaxonomyParityExemptions } from '../checks/report/taxonomy-parity.ts';
 import { logger } from '../cli-util.ts';
 import { readDataFile } from '../infra/file-cache.ts';
 import {
@@ -43,12 +37,6 @@ interface CategoryData {
 
 interface IngredientData {
   name: string;
-  type: string;
-}
-
-interface BarEntity {
-  name: string;
-  location?: string;
 }
 
 interface CollectedCategory {
@@ -63,18 +51,11 @@ interface CollectedCategory {
   taxonomySlug?: string;
 }
 
-interface IngredientRef {
-  name: string;
-  type: string;
-  slug: string;
-  filepath: string;
-}
-
 /**
- * The mutable data indexes every check reads and writes: canonical names,
- * slugs, usage maps. Filled once by {@link loadContext} before the per-file
- * pass; the creation autofixes mutate these maps mid-run so later files see
- * the new values.
+ * The mutable data indexes the per-file pass and the taxonomy check share:
+ * canonical names, slugs, type folders. Filled once by {@link loadContext}
+ * before the per-file pass; the creation autofixes mutate these maps mid-run
+ * so later files see the new values.
  */
 export interface DataContext {
   /** All category slugs, including ones created as stubs during the run. */
@@ -83,43 +64,18 @@ export interface DataContext {
   canonicalNames: Map<string, string>;
   /** slug -> categoryType, for recipe ingredient sorting. */
   categoryTypes: Map<string, string>;
-  /** Slugs of tracked youtube channels, to validate ref channel fields. */
-  youtubeChannelSlugs: Set<string>;
   /** Source slugs per type, to validate the sources refs on author entities. */
   sourceSlugsByType: Map<string, Set<string>>;
   authorEntitySlugs: Set<string>;
   barEntitySlugs: Set<string>;
-  /** Bar name/location usages from entity files and recipe attributions. */
-  barLocationUsages: BarLocationUsage[];
   /** slug -> canonical category name, for reference canonicalization. */
   categoryCanonicalNames: Map<string, string>;
-  /** Categories with a categoryType, for the redundancy check. */
+  /** Categories with a categoryType, for the taxonomy check. */
   allCategories: CollectedCategory[];
   /** ingredient slug -> folder type. */
   ingredientFolders: Map<string, string>;
-  /** ingredient slug -> filepath. */
-  ingredientFiles: Map<string, string>;
-  /** Every ingredient file, for the floating-ingredient check. */
-  ingredients: IngredientRef[];
-  ingredientNames: string[];
-  ingredientFilesByName: Map<string, string>;
-  /** lowercase bar name -> casing -> recipe files, for casing checks. */
-  barNameCasings: Map<string, Map<string, string[]>>;
-  approvedOverlaps: ApprovedOverlaps;
-  /** author name -> recipe files, for similarity checks. */
-  authorNameUsages: Map<string, string[]>;
-  /** ref channel slug -> ref count, for the untracked-channel report. */
-  untrackedRefChannels: Map<string, number>;
-  /** ingredient slugs referenced by at least one recipe. */
-  referencedIngredientSlugs: Set<string>;
-  /** batch-sized per-serving recipes collected by the per-file pass, for the
-   * servings report. */
-  batchSizedServings: BatchSizedServing[];
   /** Taxonomy definitions, for the taxonomy check. */
   taxonomies: TaxonomyLike[];
-  /** Reviewed no-fit bottle exemptions, for the taxonomy parity check.
-   * `undefined` when the registry file failed to load or parse. */
-  taxonomyParityExemptions: TaxonomyParityExemptions | undefined;
 }
 
 /** The single shared context; every check imports this object. */
@@ -127,26 +83,13 @@ export const ctx: DataContext = {
   categorySlugs: new Set<string>(),
   canonicalNames: new Map<string, string>(),
   categoryTypes: new Map<string, string>(),
-  youtubeChannelSlugs: new Set<string>(),
   sourceSlugsByType: new Map<string, Set<string>>(),
   authorEntitySlugs: new Set<string>(),
   barEntitySlugs: new Set<string>(),
-  barLocationUsages: [],
   categoryCanonicalNames: new Map<string, string>(),
   allCategories: [],
   ingredientFolders: new Map<string, string>(),
-  ingredientFiles: new Map<string, string>(),
-  ingredients: [],
-  ingredientNames: [],
-  ingredientFilesByName: new Map<string, string>(),
-  barNameCasings: new Map<string, Map<string, string[]>>(),
-  approvedOverlaps: { author: [], bar: [], ingredient: [] },
-  authorNameUsages: new Map<string, string[]>(),
-  untrackedRefChannels: new Map<string, number>(),
-  referencedIngredientSlugs: new Set<string>(),
-  batchSizedServings: [],
   taxonomies: [],
-  taxonomyParityExemptions: undefined,
 };
 
 /**
@@ -159,17 +102,16 @@ export async function loadContext(): Promise<void> {
     categorySlugs,
     canonicalNames,
     categoryTypes,
-    youtubeChannelSlugs,
     sourceSlugsByType,
     authorEntitySlugs,
     barEntitySlugs,
-    barLocationUsages,
     categoryCanonicalNames,
     allCategories,
     ingredientFolders,
-    ingredientFiles,
-    ingredients,
   } = ctx;
+  const youtubeChannelSlugs = new Set<string>();
+  // ingredient slug -> filepath, to report a second file claiming the same slug
+  const ingredientFiles = new Map<string, string>();
 
   logger.header('📦 Collecting category and ingredient data');
   const [
@@ -204,9 +146,8 @@ export async function loadContext(): Promise<void> {
     ),
   ]);
 
-  const [barRawContents, recipeRawContents, categoryRawContents, ingredientRawContents] =
+  const [recipeRawContents, categoryRawContents, ingredientRawContents] =
     await Promise.all([
-      Promise.all(barFiles.map(readDataFile)),
       Promise.all(recipeFiles.map(readDataFile)),
       Promise.all(categoryFiles.map(readDataFile)),
       Promise.all(ingredientFilesList.map(readDataFile)),
@@ -240,11 +181,6 @@ export async function loadContext(): Promise<void> {
   }
   for (const entityFile of barFiles) {
     barEntitySlugs.add(path.basename(entityFile, '.json'));
-  }
-
-  for (const [i, barFile] of barFiles.entries()) {
-    const bar: BarEntity = JSON.parse(barRawContents[i]!);
-    barLocationUsages.push({ name: bar.name, location: bar.location, filepath: barFile });
   }
 
   const recipeAttributions: RecipeAttributions[] = recipeFiles.map((recipeFile, i) => {
@@ -329,21 +265,15 @@ export async function loadContext(): Promise<void> {
     canonicalNames.set(ingredientSlug, data.name);
     ingredientFolders.set(ingredientSlug, folderType);
     ingredientFiles.set(ingredientSlug, ingredientFile);
-    ingredients.push({
-      name: data.name,
-      type: data.type,
-      slug: ingredientSlug,
-      filepath: ingredientFile,
-    });
   }
   logger.item(`Collected ${canonicalNames.size} canonical names`);
   logger.footer('Done!');
 
-  // Names of authors and bars known to be valid, so their similar-name
-  // overlaps are suppressed. Loaded from packages/data/approved-overlaps.json.
+  // The registry files are reported here: an unreadable registry is a fact of
+  // the run before any rule reads it, and the corpus takes what it can parse.
   try {
     if (!approvedOverlapsRaw.ok) throw approvedOverlapsRaw.error;
-    ctx.approvedOverlaps = JSON.parse(approvedOverlapsRaw.content);
+    JSON.parse(approvedOverlapsRaw.content);
   } catch (error) {
     report.fail(
       `Could not read approved overlaps registry: ${(error as Error).message}`,
@@ -363,8 +293,6 @@ export async function loadContext(): Promise<void> {
         `Invalid taxonomy parity exemptions registry: ${parsed.error}`,
         TAXONOMY_PARITY_EXEMPTIONS_PATH,
       );
-    } else {
-      ctx.taxonomyParityExemptions = parsed.exemptions;
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
@@ -373,11 +301,6 @@ export async function loadContext(): Promise<void> {
       TAXONOMY_PARITY_EXEMPTIONS_PATH,
     );
   }
-
-  ctx.ingredientNames = ingredients.map((ingredient) => ingredient.name);
-  ctx.ingredientFilesByName = new Map(
-    ingredients.map((ingredient) => [ingredient.name, ingredient.filepath] as const),
-  );
 
   // Taxonomy definitions: one taxonomy per file. Read raw, like
   // the rest of the corpus — the check reports what it reads. Their nodes are

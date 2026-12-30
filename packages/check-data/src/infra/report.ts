@@ -39,7 +39,8 @@ export class Report {
  */
 export const report = new Report();
 
-function emit(diagnostic: Diagnostic): void {
+/** Records one diagnostic in the run's report and prints it the way its severity prints. */
+export function emit(diagnostic: Diagnostic): void {
   report.add(diagnostic);
   PRINT[diagnostic.severity](diagnostic.message);
 }

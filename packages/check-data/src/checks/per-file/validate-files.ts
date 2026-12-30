@@ -11,16 +11,15 @@ import { canonicalizeFile } from './canonicalization.ts';
 import { checkFileIntegrity } from './file-integrity.ts';
 import { applyKeyOrdering } from './key-order.ts';
 import { createMissingMetadata } from './metadata-creation.ts';
-import { checkRefs } from './refs.ts';
 import { checkServings } from './servings.ts';
 
 const report = reporterFor('validate-files');
 
 /**
  * The per-file validation pass: walks every data file, runs the integrity
- * check (schema, $schema path, filename, folder), then the refs, author
- * sources and attributions checks, the canonicalization and metadata-creation
- * autofixes, and the silent key-ordering rewrite.
+ * check (schema, $schema path, filename, folder), then the author sources and
+ * attributions checks, the canonicalization and metadata-creation autofixes,
+ * and the silent key-ordering rewrite.
  */
 export async function validateFiles(): Promise<void> {
   logger.header('🔍 Validating data files...');
@@ -54,7 +53,6 @@ export async function validateFiles(): Promise<void> {
 
     const fileInput = { data, file: sourceFile, ...integrity };
 
-    checkRefs(fileInput);
     checkAuthorSources(fileInput);
     checkAttributions(fileInput);
     checkServings(fileInput);

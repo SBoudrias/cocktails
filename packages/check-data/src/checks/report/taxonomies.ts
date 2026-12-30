@@ -283,8 +283,9 @@ export function mergeCategoryFileIntoNode(
  * node on a field both set stays on disk and is reported instead: losing a
  * fact to an autofix is worse than a file left to reconcile.
  */
-async function fixDuplicateCategoryFiles(): Promise<void> {
+async function fixDuplicateCategoryFiles(): Promise<boolean> {
   logger.header('🧹 Dropping category files a taxonomy node defines...');
+  let changed = false;
 
   for (const taxonomy of ctx.taxonomies) {
     const taxonomyFile = path.join(
@@ -333,6 +334,7 @@ async function fixDuplicateCategoryFiles(): Promise<void> {
 
       await fs.unlink(category.filepath);
       deleteCachedDataFile(category.filepath);
+      changed = true;
       ctx.allCategories = ctx.allCategories.filter(
         (candidate) => candidate.filepath !== category.filepath,
       );
@@ -344,10 +346,16 @@ async function fixDuplicateCategoryFiles(): Promise<void> {
   }
 
   logger.footer('Done!');
+  return changed;
 }
 
-export async function reportTaxonomies(): Promise<void> {
-  await fixDuplicateCategoryFiles();
+/**
+ * Drops the category files a taxonomy node defines, then reports the
+ * taxonomy files' problems. Returns whether it changed the data tree: a store
+ * of the corpus read before it would be stale if it did.
+ */
+export async function reportTaxonomies(): Promise<boolean> {
+  const changed = await fixDuplicateCategoryFiles();
 
   for (const problem of findTaxonomyProblems(
     ctx.taxonomies,
@@ -355,4 +363,6 @@ export async function reportTaxonomies(): Promise<void> {
   )) {
     report.fail(problem);
   }
+
+  return changed;
 }

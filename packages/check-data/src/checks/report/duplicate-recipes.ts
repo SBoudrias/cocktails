@@ -1,11 +1,7 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
-import { logger } from '../../cli-util.ts';
-import { readDataFile } from '../../infra/file-cache.ts';
+import type { Corpus } from '../../corpus/corpus.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { reporterFor } from '../../infra/report.ts';
-
-const report = reporterFor('duplicate-recipes');
+import { defineRule } from '../../rules/rule.ts';
 
 /** One recipe file, as the duplicate check reads it. */
 export interface RecipeEntry {
@@ -140,70 +136,46 @@ export function findDuplicateRecipePairs(
   return pairs;
 }
 
-async function loadCategoryIndex(): Promise<CategoryIndex> {
-  const [categoryFiles, ingredientFiles] = await Promise.all([
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/categories/*.json'))),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/ingredients/**/*.json'))),
-  ]);
-
-  const [categoryRaws, ingredientRaws] = await Promise.all([
-    Promise.all(categoryFiles.map(readDataFile)),
-    Promise.all(ingredientFiles.map(readDataFile)),
-  ]);
-
-  const categoryNamesLower = new Set<string>();
-  for (const raw of categoryRaws) {
-    const data: { name: string } = JSON.parse(raw);
-    categoryNamesLower.add(data.name.toLowerCase());
-  }
-
-  const ingredientFirstCategory = new Map<string, string>();
-  for (const raw of ingredientRaws) {
-    const data: { name: string; categories?: string[] } = JSON.parse(raw);
-    const firstCategory = data.categories?.[0];
-    if (firstCategory) {
-      ingredientFirstCategory.set(data.name.toLowerCase(), firstCategory.toLowerCase());
-    }
-  }
-
-  return { categoryNamesLower, ingredientFirstCategory };
-}
-
 /**
  * Warns about recipes transcribed twice across sources (e.g. a book recipe
  * re-entered as a youtube-channel file): two files that share a name, an
  * attribution, the exact same quantities, and near-identical ingredient
  * names once bottles are collapsed to their categories.
  */
-export async function reportDuplicateRecipes(): Promise<void> {
-  logger.header('👯 Checking for duplicate recipes...');
-
-  const [index, allRecipeFiles] = await Promise.all([
-    loadCategoryIndex(),
-    Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/recipes/**/*.json'))),
-  ]);
-  const recipeFiles = allRecipeFiles.filter(
-    (recipeFile) => path.basename(recipeFile) !== '_source.json',
-  );
-  const recipeRaws = await Promise.all(recipeFiles.map(readDataFile));
-  const recipes: RecipeEntry[] = recipeFiles.map((recipeFile, i) => {
-    const data: RecipeEntry = JSON.parse(recipeRaws[i]!);
-    return {
-      file: path.relative(PACKAGE_ROOT, recipeFile),
+export const duplicateRecipes = defineRule({
+  id: 'duplicate-recipes',
+  title: '👯 Checking for duplicate recipes...',
+  check: (corpus) => {
+    const index = categoryIndex(corpus);
+    const recipes: RecipeEntry[] = corpus.recipes.map(({ filepath, data }) => ({
+      file: path.relative(PACKAGE_ROOT, filepath),
       name: data.name,
       attributions: data.attributions ?? [],
       ingredients: data.ingredients ?? [],
-    };
-  });
+    }));
 
-  for (const pair of findDuplicateRecipePairs(recipes, index)) {
-    report.warn(
-      `Possible duplicate recipe "${pair.name}":
+    return findDuplicateRecipePairs(recipes, index).map((pair) => ({
+      severity: 'warn',
+      message:
+        `Possible duplicate recipe "${pair.name}":
 ${pair.fileA} and ${pair.fileB} have the same ingredient spec and share ` +
         `${pair.sharedAttributions.join(', ')}.
 Keep one canonical file and merge the other's refs into it.`,
-    );
-  }
+    }));
+  },
+});
 
-  logger.footer('Done!');
+/** The loose categories and the bottles' first category, to collapse a bottle to its class. */
+function categoryIndex(corpus: Corpus): CategoryIndex {
+  const categoryNamesLower = new Set(
+    corpus.categories.map(({ data }) => data.name.toLowerCase()),
+  );
+  const ingredientFirstCategory = new Map<string, string>();
+  for (const { data } of corpus.ingredients) {
+    const firstCategory = data.categories?.[0];
+    if (firstCategory) {
+      ingredientFirstCategory.set(data.name.toLowerCase(), firstCategory.toLowerCase());
+    }
+  }
+  return { categoryNamesLower, ingredientFirstCategory };
 }

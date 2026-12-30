@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { findInertSubstitutableFlags } from './substitutable-categories.ts';
+import { corpusOf } from '../../corpus/corpus.ts';
+import {
+  findInertSubstitutableFlags,
+  substitutableCategories,
+} from './substitutable-categories.ts';
 
 const cat = (name: string, substitutable?: boolean, parents?: string[]) => ({
   name,
@@ -35,5 +39,31 @@ describe('findInertSubstitutableFlags', () => {
     expect(
       findInertSubstitutableFlags([cat('Gin', true), cat('Rum', undefined)]),
     ).toEqual([]);
+  });
+});
+
+describe('substitutable-categories rule', () => {
+  it('warns on a flag that cannot keep any siblings apart, off the corpus it reads', () => {
+    const diagnostics = substitutableCategories.check(
+      corpusOf({
+        categories: [
+          {
+            filepath: '/data/categories/parity-amaro.json',
+            data: { name: 'Parity amaro', categoryType: 'bitter', substitutable: false },
+          },
+        ],
+      }),
+    );
+
+    expect(diagnostics).toMatchInlineSnapshot(`
+      [
+        {
+          "file": "/data/categories/parity-amaro.json",
+          "message": ""substitutable": false on "Parity amaro" (/data/categories/parity-amaro.json) does nothing: fewer than two children, so no siblings are kept apart. Remove the flag or refile the category.",
+          "rule": "substitutable-categories",
+          "severity": "warn",
+        },
+      ]
+    `);
   });
 });

@@ -2,18 +2,15 @@ import path from 'node:path';
 import { ctx } from '../../context/data-context.ts';
 import { reporterFor } from '../../infra/report.ts';
 import type { FileCheckInput } from '../../infra/types.ts';
-import {
-  getMilkClarificationIngredientSlugs,
-  validateMilkClarification,
-} from './milk-clarification.ts';
+import { validateMilkClarification } from './milk-clarification.ts';
 
 const report = reporterFor('attributions');
 
 /**
  * Recipe-file pass: validates milk clarification against canonical names
- * (only when the file passed schema validation), then collects bar and
- * author attributions for the cross-file checks — bar name casings and
- * locations, author name usages — and fails on combined author names.
+ * (only when the file passed schema validation) and fails on combined author
+ * names. The attributions themselves are read back off the corpus by the bar
+ * and author rules, not collected here.
  */
 export function checkAttributions({
   data,
@@ -31,30 +28,9 @@ export function checkAttributions({
     )) {
       report.fail(`${message} in ${path.basename(file)}`, file);
     }
-    for (const ingredientSlug of getMilkClarificationIngredientSlugs(data)) {
-      ctx.referencedIngredientSlugs.add(ingredientSlug);
-    }
   }
 
   for (const attribution of data.attributions ?? []) {
-    if (attribution.relation === 'bar') {
-      const lowerName = attribution.source.toLowerCase();
-      if (!ctx.barNameCasings.has(lowerName)) {
-        ctx.barNameCasings.set(lowerName, new Map());
-      }
-      const casings = ctx.barNameCasings.get(lowerName)!;
-      if (!casings.has(attribution.source)) {
-        casings.set(attribution.source, []);
-      }
-      casings.get(attribution.source)!.push(file);
-
-      ctx.barLocationUsages.push({
-        name: attribution.source,
-        location: attribution.location,
-        filepath: file,
-      });
-    }
-
     // Check for combined author names (should be separate attributions)
     // We require 4+ words to avoid false positives on valid names like "Make and Drink".
     // This means rare cases like "Cher and Madonna" (3 words) won't be caught,
@@ -72,11 +48,6 @@ export function checkAttributions({
           file,
         );
       }
-
-      if (!ctx.authorNameUsages.has(attribution.source)) {
-        ctx.authorNameUsages.set(attribution.source, []);
-      }
-      ctx.authorNameUsages.get(attribution.source)!.push(file);
     }
   }
 }
