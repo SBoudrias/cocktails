@@ -4,7 +4,7 @@ import slugify from '@sindresorhus/slugify';
 import { describe, expect, it } from 'vitest';
 import { TAXONOMY_ROOT } from './constants';
 import { readJSONFile } from './fs';
-import { getTaxonomies, getTaxonomy } from './taxonomies';
+import { getTaxonomies, getTaxonomy, getTaxonomyNodeOrder } from './taxonomies';
 
 // The shipped definitions: these are the taxonomies the app and the data
 // checks read, so the tests assert the shape of the real files rather than a
@@ -28,6 +28,20 @@ describe('getTaxonomy', () => {
   it('throws for an unknown slug', async () => {
     await expect(getTaxonomy('no-such-taxonomy')).rejects.toThrow(
       'Taxonomy not found: no-such-taxonomy',
+    );
+  });
+});
+
+describe('getTaxonomyNodeOrder', () => {
+  it('places every node where its taxonomy declares it', async () => {
+    const order = await getTaxonomyNodeOrder();
+    const nodeSlugs = taxonomies.flatMap(({ nodes }) => nodes.map(({ slug }) => slug));
+
+    // Every node has a place, and the places run in the order the taxonomies
+    // and their nodes are declared: nothing between the first and the last.
+    expect([...order.keys()].toSorted()).toEqual(nodeSlugs.toSorted());
+    expect(nodeSlugs.map((slug) => order.get(slug))).toEqual(
+      nodeSlugs.map((unused, index) => index),
     );
   });
 });

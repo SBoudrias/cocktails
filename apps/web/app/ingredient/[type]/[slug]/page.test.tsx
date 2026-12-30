@@ -216,8 +216,8 @@ const jamaicanRumTaxonomyOptions: TaxonomySubstitutionOptions[] = [
   {
     taxonomy: { name: 'Test Minimalist Tiki', slug: 'test-minimalist-tiki' },
     options: [
-      { type: 'category', category: mappedStyleOne, bottleCount: 0 },
-      { type: 'category', category: mappedStyleTwo, bottleCount: 0 },
+      { type: 'category', category: mappedStyleOne },
+      { type: 'category', category: mappedStyleTwo },
     ],
   },
 ];
@@ -342,7 +342,6 @@ const taxonomyOnlyTaxonomyOptions: TaxonomySubstitutionOptions[] = [
     options: taxonomyOnlyOptions.map((mapped) => ({
       type: 'category',
       category: mapped,
-      bottleCount: 0,
     })),
   },
 ];
@@ -1297,13 +1296,13 @@ describe('IngredientPage', () => {
       );
 
       // The other taxonomy's styles, each linking to its category page with
-      // its bottle count trailing the name.
+      // no count: a mapped node holding bottles lists them instead.
       const optionsGroup = screen.getByRole('group', {
         name: 'Test Minimalist Tiki equivalents',
       });
       for (const mappedStyle of [mappedStyleOne, mappedStyleTwo]) {
         expect(
-          within(optionsGroup).getByRole('link', { name: `${mappedStyle.name} 0` }),
+          within(optionsGroup).getByRole('link', { name: mappedStyle.name }),
         ).toHaveAttribute('href', getCategoryUrl(mappedStyle));
       }
     });

@@ -7,7 +7,7 @@ import {
   getSiblingGroups,
 } from '@cocktails/data/categories';
 import { getCategoryBottleCounts } from '@cocktails/data/ingredients';
-import { getTaxonomies } from '@cocktails/data/taxonomies';
+import { getTaxonomies, getTaxonomyNodeOrder } from '@cocktails/data/taxonomies';
 
 /**
  * A category's ancestor paths: the chain from a root down to each parent, so
@@ -44,7 +44,7 @@ export type CategoryHierarchyData = {
   /** The direct subcategories, in taxonomy node order (alpha fallback), with their counts. */
   children: CategoryWithCount[];
   /** Sibling counts per parent whose children substitute for each other. */
-  siblingGroups: { parent: Category; siblingCount: number }[];
+  siblingGroups: Awaited<ReturnType<typeof getSiblingGroups>>;
   /** The taxonomies the category belongs to, each linking to its own guide
    * on its cover's page, where the taxonomy's tree is drawn. */
   taxonomies: { slug: string; name: string; cover: Category }[];
@@ -70,7 +70,7 @@ export async function getCategoryHierarchy(
     return undefined;
   }
 
-  const [childCategories, rawSiblingGroups, taxonomies, mappings] = await Promise.all([
+  const [childCategories, siblingGroups, taxonomies, mappings] = await Promise.all([
     getDirectChildCategories(category),
     getSiblingGroups(category),
     getCategoryTaxonomies(category),
@@ -79,6 +79,16 @@ export async function getCategoryHierarchy(
 
   const chains = ancestorChains(category);
   const ancestors = new Set(chains.flat().map(({ slug }) => slug));
+  if (
+    chains.length === 0 &&
+    childCategories.length === 0 &&
+    siblingGroups.length === 0 &&
+    taxonomies.length === 0 &&
+    mappings.length === 0
+  ) {
+    return undefined;
+  }
+
   const taxonomyLinks = await Promise.all(
     taxonomies.map(async (taxonomy) => {
       const found = allTaxonomies.find((candidate) => candidate.slug === taxonomy.slug);
@@ -91,53 +101,17 @@ export async function getCategoryHierarchy(
       };
     }),
   );
-  const siblingGroups = rawSiblingGroups.flatMap(({ parent, siblings }) => {
-    // A category one level deep in the hierarchy has the top-level spirit
-    // (Rum, Gin…) as its parent, whose page draws the taxonomy's tree: the
-    // box links there and counts the siblings that taxonomy lists, not the
-    // loose categories beside them. A cover can hold several taxonomies, so
-    // pick the one that classifies this category.
-    const taxonomy = allTaxonomies.find(
-      (candidate) =>
-        candidate.covers?.includes(parent.name) &&
-        taxonomies.some(({ slug }) => slug === candidate.slug),
-    );
-    if (!taxonomy) return [{ parent, siblingCount: siblings.length }];
-
-    const nodeSlugs = new Set(taxonomy.nodes.map(({ slug }) => slug));
-    const taxonomySiblings = siblings.filter(({ slug }) => nodeSlugs.has(slug));
-    return taxonomySiblings.length === 0
-      ? []
-      : [{ parent, siblingCount: taxonomySiblings.length }];
-  });
-
-  if (
-    chains.length === 0 &&
-    childCategories.length === 0 &&
-    siblingGroups.length === 0 &&
-    taxonomies.length === 0 &&
-    mappings.length === 0
-  ) {
-    return undefined;
-  }
 
   const counts =
     childCategories.length > 0
       ? await getCategoryBottleCounts(childCategories)
       : new Map<string, number>();
 
-  // Preserve the taxonomy JSON's author-declared node order for children that
-  // belong to a taxonomy; loose subcategories fall back to alphabetical order
-  // after any taxonomy nodes.
-  const nodeOrder = new Map<string, number>();
-  if (childCategories.length > 1) {
-    let order = 0;
-    for (const taxonomy of allTaxonomies) {
-      for (const node of taxonomy.nodes) {
-        if (!nodeOrder.has(node.slug)) nodeOrder.set(node.slug, order++);
-      }
-    }
-  }
+  // Taxonomy JSON's author-declared node order for the children that belong to
+  // a taxonomy; loose subcategories fall back to alphabetical order after any
+  // taxonomy nodes.
+  const nodeOrder =
+    childCategories.length > 1 ? await getTaxonomyNodeOrder() : new Map<string, number>();
 
   const children = childCategories
     .toSorted((a, b) => {

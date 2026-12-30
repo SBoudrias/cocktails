@@ -81,3 +81,23 @@ export const getTaxonomyNodes = memo(
     return nodes;
   },
 );
+
+/**
+ * Where each taxonomy node sits in the authors' declared node order, keyed by
+ * node slug: one running index across the taxonomies in file order, a node
+ * keeping the first place it was seen — check-data's taxonomy-node-identity
+ * rule declares every node in exactly one taxonomy, so no slug has two
+ * places. Category lists read this order for the children a taxonomy lists,
+ * alphabetical order for the loose ones.
+ */
+export const getTaxonomyNodeOrder = memo(async (): Promise<Map<string, number>> => {
+  const order = new Map<string, number>();
+
+  for (const taxonomy of await getTaxonomies()) {
+    for (const node of taxonomy.nodes) {
+      if (!order.has(node.slug)) order.set(node.slug, order.size);
+    }
+  }
+
+  return order;
+});

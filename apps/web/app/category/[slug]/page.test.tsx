@@ -18,7 +18,7 @@ import {
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getRecipeByCategory } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
-import { getTaxonomies } from '@cocktails/data/taxonomies';
+import { getTaxonomies, getTaxonomyNodeOrder } from '@cocktails/data/taxonomies';
 import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
@@ -63,6 +63,7 @@ vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
 vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
   ...(await importOriginal<typeof TaxonomiesModule>()),
   getTaxonomies: vi.fn(),
+  getTaxonomyNodeOrder: vi.fn(),
 }));
 
 /**
@@ -314,6 +315,7 @@ beforeEach(() => {
   vi.mocked(getCategoryBottleCounts).mockResolvedValue(new Map());
   vi.mocked(getTaxonomyNodeCounts).mockResolvedValue(new Map());
   vi.mocked(getTaxonomies).mockResolvedValue([]);
+  vi.mocked(getTaxonomyNodeOrder).mockResolvedValue(new Map());
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
 });
 
@@ -640,6 +642,13 @@ describe('CategoryPage', () => {
         looseAlpha,
         nodeZeta,
       ]);
+      vi.mocked(getTaxonomyNodeOrder).mockResolvedValue(
+        new Map([
+          [nodeZeta.slug, 0],
+          [nodeMid.slug, 1],
+          [nodeAlpha.slug, 2],
+        ]),
+      );
       vi.mocked(getCategoryBottleCounts).mockResolvedValue(
         new Map([
           [nodeZeta.slug, 1],
@@ -1113,9 +1122,8 @@ describe('CategoryPage', () => {
     });
 
     it('shows a sibling box at the same level for a single sibling, linking to its parent', async () => {
-      const sibling = category('Test sibling gin');
       const hierarchy = await hierarchyWithSiblings([
-        { parent: parentCategory, siblings: [sibling] },
+        { parent: parentCategory, siblingCount: 1 },
       ]);
 
       expect(
@@ -1124,77 +1132,23 @@ describe('CategoryPage', () => {
     });
 
     it('shows a sibling count box linking to the parent for multiple siblings', async () => {
-      const siblingSet = Array.from({ length: 12 }, (unused, index) =>
-        category(`Test sibling ${index + 1}`),
-      );
+      const siblingCount = 12;
       const hierarchy = await hierarchyWithSiblings([
-        { parent: parentCategory, siblings: siblingSet },
+        { parent: parentCategory, siblingCount },
       ]);
 
       expect(
         within(hierarchy).getByRole('link', {
-          name: `${siblingSet.length} nearby styles`,
+          name: `${siblingCount} nearby styles`,
         }),
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
     });
 
-    it('links to the cover page and counts only its siblings when the parent is the top-level spirit', async () => {
-      // One level deep, the parent is the spirit root (Rum, Gin…): its page
-      // draws the taxonomy covering it, so the box points there and counts the
-      // siblings that taxonomy lists. The cover holds two taxonomies and a
-      // loose category: only the taxonomy the box links to is counted.
-      const taxonomySibling = category('Test taxonomy sibling gin');
-      const otherTaxonomySibling = category('Test other taxonomy sibling gin');
-      const looseSibling = category('Test loose sibling gin');
-      const taxonomy = {
-        name: 'Test taxonomy',
-        slug: 'test-taxonomy',
-        covers: [rootGin.name],
-        nodes: [
-          {
-            name: taxonomySibling.name,
-            slug: taxonomySibling.slug,
-            categoryType: 'spirit' as const,
-          },
-        ],
-        refs: [],
-      };
-      const otherTaxonomy = {
-        name: 'Test other taxonomy',
-        slug: 'test-other-taxonomy',
-        covers: [rootGin.name],
-        nodes: [
-          {
-            name: otherTaxonomySibling.name,
-            slug: otherTaxonomySibling.slug,
-            categoryType: 'spirit' as const,
-          },
-        ],
-        refs: [],
-      };
-      const taxonomyRef = { name: taxonomy.name, slug: taxonomy.slug };
-      vi.mocked(getTaxonomies).mockResolvedValue([otherTaxonomy, taxonomy]);
-      vi.mocked(getCategoryTaxonomies).mockResolvedValue([taxonomyRef]);
-      const hierarchy = await hierarchyWithSiblings([
-        {
-          parent: rootGin,
-          siblings: [taxonomySibling, otherTaxonomySibling, looseSibling],
-        },
-      ]);
-
-      // The taxonomy's own sibling only, not the cover's three children.
-      const box = within(hierarchy).getByRole('link', { name: '1 nearby style' });
-      expect(box).toHaveAttribute('href', getCategoryUrl(rootGin));
-    });
-
     it('names each parent when a multi-parent category has multiple sibling groups', async () => {
-      const sibling = category('Test sibling gin');
-      const broadSet = Array.from({ length: 12 }, (unused, index) =>
-        category(`Test broad sibling ${index + 1}`),
-      );
+      const broadCount = 12;
       const hierarchy = await hierarchyWithSiblings([
-        { parent: parentCategory, siblings: [sibling] },
-        { parent: otherParentCategory, siblings: broadSet },
+        { parent: parentCategory, siblingCount: 1 },
+        { parent: otherParentCategory, siblingCount: broadCount },
       ]);
 
       expect(
@@ -1204,7 +1158,7 @@ describe('CategoryPage', () => {
       ).toHaveAttribute('href', getCategoryUrl(parentCategory));
       expect(
         within(hierarchy).getByRole('link', {
-          name: `${broadSet.length} nearby styles under ${otherParentCategory.name}`,
+          name: `${broadCount} nearby styles under ${otherParentCategory.name}`,
         }),
       ).toHaveAttribute('href', getCategoryUrl(otherParentCategory));
     });
