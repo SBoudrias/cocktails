@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import IndexBar from '#/components/IndexBar';
+import type { ActiveLabelStore } from './activeLabelStore';
+import { getServerActiveLabel } from './activeLabelStore';
 
 /**
  * Isolated index-bar state as a sibling of GroupedVirtuoso so active-dot
@@ -10,16 +12,18 @@ import IndexBar from '#/components/IndexBar';
  */
 export default function VirtuosoIndexBar({
   indexes,
-  subscribe,
+  activeLabelStore,
   onIndexSelect,
 }: {
   indexes: string[];
-  subscribe: (listener: (label: string | undefined) => void) => () => void;
+  activeLabelStore: ActiveLabelStore;
   onIndexSelect: (label: string, options: { focus: boolean }) => void;
 }) {
-  const [activeIndex, setActiveIndex] = useState<string | undefined>(undefined);
-
-  useEffect(() => subscribe(setActiveIndex), [subscribe]);
+  const activeIndex = useSyncExternalStore(
+    activeLabelStore.subscribe,
+    activeLabelStore.get,
+    getServerActiveLabel,
+  );
 
   return (
     <IndexBar
