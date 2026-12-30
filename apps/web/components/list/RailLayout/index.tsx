@@ -26,14 +26,16 @@ export default function RailLayout({
           'md:-mx-[calc(var(--rail-w)+var(--rail-gap))] md:grid md:grid-cols-[var(--rail-w)_minmax(0,1fr)_var(--rail-w)] md:gap-(--rail-gap)',
       )}
     >
-      <div className="md:col-start-2 md:row-start-1">{children}</div>
       {rail != null && (
         // The rail's place: sticky beside the rows, starting one group header
-        // down (mt-14) so its first marker lines up with the first card.
+        // down (mt-14) so its first marker lines up with the first card. It
+        // comes first in the DOM so a keyboard user reaches the jump rail
+        // before tabbing through every row.
         <div className="md:sticky md:top-[calc(var(--app-bar-height)+1rem)] md:col-start-3 md:row-start-1 md:mt-14 md:self-start md:justify-self-center">
           {rail}
         </div>
       )}
+      <div className="md:col-start-2 md:row-start-1">{children}</div>
     </div>
   );
 }

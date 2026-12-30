@@ -169,7 +169,7 @@ export default function IndexBar({
         grid is components/list/RailLayout's: the bar itself only draws. */}
       <nav
         aria-label={ariaLabel}
-        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:max-h-[min(36rem,calc(100vh-var(--app-bar-height)-3rem))] md:translate-y-0 md:rounded-full md:border md:border-border md:bg-card md:px-1 md:py-2 md:shadow-(--surface-shadow)"
+        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:static md:max-h-[min(36rem,calc(100vh-var(--app-bar-height)-3rem))] md:translate-y-0 md:rounded-full md:border md:border-border md:bg-card md:px-1 md:py-2 md:shadow-(--surface-shadow)"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
