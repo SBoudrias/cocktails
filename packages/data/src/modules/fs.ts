@@ -25,15 +25,13 @@ function isNotFoundError(error: unknown): boolean {
 export async function readJSONFile<T>(filepath: string): Promise<T | undefined> {
   // Prefer loading through the bundler's module graph so data files
   // participate in dev hot-reload (see ../../globs.ts). Loader results are
-  // shared module objects, so round-trip through JSON.parse both to give each
-  // caller a fresh object (matching a node:fs read) and to let JSON.parse's
-  // untyped return carry the T conversion.
+  // shared module objects, so clone each one before handing it out.
   const loader = getJSONLoader(path.relative(PACKAGE_ROOT, filepath));
   if (loader) {
-    // Module namespace objects from import.meta.glob throw DataCloneError in
-    // structuredClone, and JSON.parse also supplies the untyped T return.
-    // oxlint-disable-next-line unicorn/prefer-structured-clone
-    return JSON.parse(JSON.stringify(await loader()));
+    // structuredClone gives every caller its own object, matching a node:fs
+    // read (the module object Turbopack returns clones fine). The cast carries
+    // the untyped JSON to T, as JSON.parse's return did.
+    return structuredClone(await loader()) as T;
   }
 
   // Under Vitest, the data corpus (~4,800 JSON files, ~3.9 MB total) is
