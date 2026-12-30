@@ -6,13 +6,12 @@
  * Returns the cleanup.
  */
 export function onAnyUserInput(handle: () => void): () => void {
-  const listener = () => handle();
-  window.addEventListener('touchstart', listener, { capture: true, passive: true });
-  window.addEventListener('wheel', listener, { capture: true, passive: true });
-  window.addEventListener('keydown', listener, { capture: true, passive: true });
+  window.addEventListener('touchstart', handle, { capture: true, passive: true });
+  window.addEventListener('wheel', handle, { capture: true, passive: true });
+  window.addEventListener('keydown', handle, { capture: true, passive: true });
   return () => {
-    window.removeEventListener('touchstart', listener, { capture: true });
-    window.removeEventListener('wheel', listener, { capture: true });
-    window.removeEventListener('keydown', listener, { capture: true });
+    window.removeEventListener('touchstart', handle, { capture: true });
+    window.removeEventListener('wheel', handle, { capture: true });
+    window.removeEventListener('keydown', handle, { capture: true });
   };
 }

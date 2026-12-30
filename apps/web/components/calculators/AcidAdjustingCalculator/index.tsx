@@ -21,10 +21,6 @@ const juiceAmountParser = parseAsString.withDefault('1');
 
 type AcidProfile = 'lime' | 'lemon';
 
-function parseNumber(value: string) {
-  return Number.parseFloat(value);
-}
-
 function formatNumber(value: number) {
   return Number.isFinite(value)
     ? value.toLocaleString('en', { maximumFractionDigits: 2 })
@@ -72,8 +68,8 @@ function useAcidity({ defaultAcidity }: { defaultAcidity: number }) {
   );
   const [acidAmountValue, setAcidAmount] = useState(() => defaultAcidity.toString());
 
-  const targetAcidity = parseNumber(targetAcidityValue);
-  const acidAmount = parseNumber(acidAmountValue);
+  const targetAcidity = Number.parseFloat(targetAcidityValue);
+  const acidAmount = Number.parseFloat(acidAmountValue);
   const isAcidAmountValid = Number.isFinite(acidAmount) && acidAmount >= 0;
   const isTargetAcidityValid =
     Number.isFinite(targetAcidity) && targetAcidity > acidAmount;
@@ -163,7 +159,7 @@ function PowderCalculator({
     reset,
   } = useAcidity({ defaultAcidity });
 
-  const weight = parseNumber(weightValue);
+  const weight = Number.parseFloat(weightValue);
   const acidPercentages = match(profile)
     .with('lime', () => ({
       citric: targetAcidity * (2 / 3) - acidAmount,
@@ -261,7 +257,7 @@ function SolutionRecipe({
   const [solutionVolumeValue, setSolutionVolume] = useState(() =>
     DEFAULT_SOLUTION_VOLUME.toString(),
   );
-  const solutionVolume = parseNumber(solutionVolumeValue);
+  const solutionVolume = Number.parseFloat(solutionVolumeValue);
   const isSolutionVolumeValid = Number.isFinite(solutionVolume) && solutionVolume > 0;
   const scale = isSolutionVolumeValid
     ? solutionVolume / DEFAULT_SOLUTION_VOLUME
@@ -369,7 +365,7 @@ function SolutionCalculator({
     reset,
   } = useAcidity({ defaultAcidity });
 
-  const juiceAmount = parseNumber(juiceAmountValue);
+  const juiceAmount = Number.parseFloat(juiceAmountValue);
   const isJuiceAmountValid = Number.isFinite(juiceAmount) && juiceAmount > 0;
   const solutionAmount =
     isJuiceAmountValid && isAcidAmountValid && isTargetAcidityValid

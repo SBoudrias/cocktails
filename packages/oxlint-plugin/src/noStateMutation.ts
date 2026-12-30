@@ -301,9 +301,9 @@ export const noStateMutation = {
     const enterFunction = (node: AstNode) => {
       scopes.push(functionScope(node));
     };
-    const exitFunction = () => {
-      scopes.pop();
-    };
+    // A bound method: the visitor hook needs a function value and `pop` needs
+    // its receiver, so the binding is the handler.
+    const exitFunction = scopes.pop.bind(scopes);
 
     return {
       FunctionDeclaration: enterFunction,

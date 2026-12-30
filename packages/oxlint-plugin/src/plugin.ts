@@ -13,8 +13,13 @@
  * a mutating method call or assignment rooted at a parameter of the enclosing
  * function (see `noStateMutation.ts`). Locals, module-scope bindings and
  * reduce accumulators stay silent.
+ *
+ * `no-passthrough-wrapper` fails on a named function whose whole body is one
+ * forwarding call to another function — `const a = (x) => b(x)` adds a name,
+ * not behaviour (see `noPassthroughWrapper.ts`).
  */
 import { findConflictMarkers } from './detect.ts';
+import { noPassthroughWrapper } from './noPassthroughWrapper.ts';
 import { noStateMutation } from './noStateMutation.ts';
 import { preferNodePromises } from './preferNodePromises.ts';
 
@@ -68,6 +73,7 @@ export default {
   meta: { name: 'repo' },
   rules: {
     'no-conflict-markers': noConflictMarkers,
+    'no-passthrough-wrapper': noPassthroughWrapper,
     'no-state-mutation': noStateMutation,
     'prefer-node-promises': preferNodePromises,
   },
