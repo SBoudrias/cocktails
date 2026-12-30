@@ -218,43 +218,40 @@ describe('getDirectChildCategories', () => {
 });
 
 describe('getSiblingGroups', () => {
-  it('groups the siblings under the parent of a category', async () => {
+  it('counts the siblings under the parent of a category', async () => {
     const groups = await getSiblingGroups(await getCategory('blended-aged-rum-jamaica'));
 
-    expect(
-      groups.map(({ parent, siblings }) => ({
-        parent: parent.slug,
-        siblings: siblings.map(({ slug }) => slug).toSorted(),
-      })),
-    ).toEqual([
-      {
-        parent: 'blended-aged-rum',
-        siblings: ['blended-aged-rum-barbados', 'blended-aged-rum-demerara'],
-      },
-    ]);
+    expect(groups.map(({ parent, siblingCount }) => [parent.slug, siblingCount])).toEqual(
+      [['blended-aged-rum', 2]],
+    );
   });
 
   it('keeps a multi-parent node under the parent that has siblings for it', async () => {
     // Scotch (Islay) hangs under Scotch (single malt) and Whisky (peated);
-    // only the single malt parent holds other children to list.
+    // only the single malt parent holds other children to count.
     const groups = await getSiblingGroups(await getCategory('scotch-islay'));
 
-    expect(
-      groups.map(({ parent, siblings }) => ({
-        parent: parent.slug,
-        siblings: siblings.map(({ slug }) => slug).toSorted(),
-      })),
-    ).toEqual([
-      {
-        parent: 'scotch-single-malt',
-        siblings: [
-          'scotch-campbeltown',
-          'scotch-highland',
-          'scotch-lowland',
-          'scotch-speyside',
-        ],
-      },
-    ]);
+    expect(groups.map(({ parent, siblingCount }) => [parent.slug, siblingCount])).toEqual(
+      [['scotch-single-malt', 4]],
+    );
+  });
+
+  it('counts only the siblings the taxonomy covering the parent lists', async () => {
+    // Jamaican rum (moderately aged) hangs under Rum, whose page draws the
+    // taxonomy covering it: the box counts the siblings that taxonomy lists,
+    // a subset of every category the file tree puts under Rum.
+    const groups = await getSiblingGroups(
+      await getCategory('jamaican-rum-moderately-aged'),
+    );
+    const rumChildren = await getDirectChildCategories(await getCategory('rum'));
+
+    expect(groups.map(({ parent, siblingCount }) => [parent.slug, siblingCount])).toEqual(
+      [['rum', 9]],
+    );
+    const otherRumChildren = rumChildren.filter(
+      ({ slug }) => slug !== 'jamaican-rum-moderately-aged',
+    );
+    expect(otherRumChildren.length).toBeGreaterThan(9);
   });
 
   it('leaves out a parent whose children do not substitute for each other', async () => {

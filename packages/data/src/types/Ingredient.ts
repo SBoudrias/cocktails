@@ -174,12 +174,10 @@ export type RecipeIngredient = (RootIngredient | CategoryIngredient) & {
 /** One substitution option a taxonomy mapping supplies. */
 export type TaxonomySubstitutionOption =
   | {
+      // A mapped node holding no bottle of its own: it is offered as the
+      // category itself, with no count — its page lists the bottles.
       type: 'category';
       category: Category;
-      /** Bottles the mapped category classifies: its own and its child
-       * categories' (0 on a bottle's substitutions — a mapped node holding
-       * bottles offers those bottles instead of the category). */
-      bottleCount: number;
     }
   | { type: 'bottle'; bottle: RootIngredient };
 

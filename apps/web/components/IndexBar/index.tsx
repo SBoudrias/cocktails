@@ -10,6 +10,17 @@ const clamp = (value: number, max: number) => Math.min(max, Math.max(0, value));
 const TAP_SLOP_PX = 8;
 
 /**
+ * The pointer currently on the rail: which touch it is, where it went down
+ * (to tell a tap from a drag on release) and the group the scrub last jumped
+ * to — null while it still sits on the dot it landed on.
+ */
+type Drag = {
+  pointerId: number;
+  start: { x: number; y: number };
+  index: string | null;
+};
+
+/**
  * Dots share the rail's height evenly, so the group under the pointer is
  * arithmetic on a fresh rect. Clamped and ignoring X like the native iOS
  * index: past either end, or far left of the bar, the drag stays on the
@@ -53,22 +64,16 @@ export default function IndexBar({
   onIndexSelect: (index: string, options: { focus: boolean }) => void;
   ariaLabel?: string;
 }) {
-  // Synchronous drag tracking in refs so high-frequency pointermove bursts
+  // Synchronous drag tracking in a ref so high-frequency pointermove bursts
   // before React commits cannot fire duplicate scrolls, and a second touch
   // cannot hijack an active scrub. State only feeds the live-region status.
-  const activePointerIdRef = useRef<number | null>(null);
-  const dragStartRef = useRef<{ x: number; y: number } | null>(null);
-  const dragIndexRef = useRef<string | null>(null);
+  const dragRef = useRef<Drag | null>(null);
   const [announcement, setAnnouncement] = useState<string | null>(null);
 
   if (indexes.length <= 1) return null;
 
-  // Pointermove fires many times per dot: only scroll when the group changes
-  const scrubTo = (rail: HTMLElement, clientY: number) => {
-    const index = indexAt(rail, clientY, indexes);
-    if (!index || index === dragIndexRef.current) return;
-
-    dragIndexRef.current = index;
+  // Pending select of a group: the live region says where the finger is
+  const announce = (index: string) => {
     setAnnouncement(index);
     onIndexSelect(index, { focus: false });
   };
@@ -79,34 +84,41 @@ export default function IndexBar({
   const handlePointerDown = (e: React.PointerEvent<HTMLElement>) => {
     // Right and middle clicks never start a drag
     if (e.button !== 0) return;
-    activePointerIdRef.current = e.pointerId;
-    dragStartRef.current = { x: e.clientX, y: e.clientY };
-    dragIndexRef.current = null;
+    dragRef.current = {
+      pointerId: e.pointerId,
+      start: { x: e.clientX, y: e.clientY },
+      index: null,
+    };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerUp = (e: React.PointerEvent<HTMLElement>) => {
-    if (activePointerIdRef.current !== e.pointerId) return;
-    const start = dragStartRef.current;
-    if (start == null || dragIndexRef.current != null) return;
-    if (Math.hypot(e.clientX - start.x, e.clientY - start.y) >= TAP_SLOP_PX) return;
+    const drag = dragRef.current;
+    if (drag?.pointerId !== e.pointerId) return;
+    // A drag that already jumped has scrubbed, not tapped
+    if (drag.index != null) return;
+    const moved = Math.hypot(e.clientX - drag.start.x, e.clientY - drag.start.y);
+    if (moved >= TAP_SLOP_PX) return;
 
     const index = indexAt(e.currentTarget, e.clientY, indexes);
     if (!index) return;
-    setAnnouncement(index);
-    onIndexSelect(index, { focus: false });
+    announce(index);
   };
 
+  // Pointermove fires many times per dot: only jump when the group changes
   const handlePointerMove = (e: React.PointerEvent<HTMLElement>) => {
-    if (activePointerIdRef.current !== e.pointerId) return;
-    scrubTo(e.currentTarget, e.clientY);
+    const drag = dragRef.current;
+    if (drag?.pointerId !== e.pointerId) return;
+
+    const index = indexAt(e.currentTarget, e.clientY, indexes);
+    if (!index || index === drag.index) return;
+    drag.index = index;
+    announce(index);
   };
 
   const handleLostPointerCapture = (e: React.PointerEvent<HTMLElement>) => {
-    if (activePointerIdRef.current !== e.pointerId) return;
-    activePointerIdRef.current = null;
-    dragStartRef.current = null;
-    dragIndexRef.current = null;
+    if (dragRef.current?.pointerId !== e.pointerId) return;
+    dragRef.current = null;
     setAnnouncement(null);
   };
 

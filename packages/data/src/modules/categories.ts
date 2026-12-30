@@ -109,25 +109,59 @@ export const getDirectChildCategories = memo(
 );
 
 /**
- * A category's siblings, grouped by the parent they share: for each parent
- * whose children substitute for one another (a `substitutable: false` parent's
- * children are flavor or appellation islands and stay out), the parent's other
- * children. A category naming two parents has a group per parent; a parent
- * with no other child is left out.
+ * The siblings a parent's count covers: when a taxonomy covering the parent
+ * (a top-level spirit — Rum, Gin…) classifies the category, only the siblings
+ * that taxonomy lists — the box links to the cover page, whose tree draws
+ * that taxonomy — and every sibling otherwise.
+ */
+function countedSiblings(
+  parent: Category,
+  siblings: Category[],
+  taxonomies: Taxonomy[],
+  categoryTaxonomies: TaxonomyRef[],
+): Category[] {
+  const taxonomy = taxonomies.find(
+    (candidate) =>
+      candidate.covers?.includes(parent.name) &&
+      categoryTaxonomies.some(({ slug }) => slug === candidate.slug),
+  );
+  if (!taxonomy) return siblings;
+
+  const nodeSlugs = new Set(taxonomy.nodes.map(({ slug }) => slug));
+  return siblings.filter(({ slug }) => nodeSlugs.has(slug));
+}
+
+/**
+ * A category's siblings, grouped by the parent they share and counted the way
+ * the category page shows them: for each parent whose children substitute for
+ * one another (a `substitutable: false` parent's children are flavor or
+ * appellation islands and stay out), how many of the parent's other children
+ * count as siblings. A category naming two parents has a group per parent; a
+ * parent whose group counts no sibling is left out.
  */
 export const getSiblingGroups = memo(
-  async (category: Category): Promise<{ parent: Category; siblings: Category[] }[]> => {
-    const categoriesByParent = await getCategoriesPerParent();
+  async (category: Category): Promise<{ parent: Category; siblingCount: number }[]> => {
+    const [categoriesByParent, taxonomies, categoryTaxonomies] = await Promise.all([
+      getCategoriesPerParent(),
+      getTaxonomies(),
+      getCategoryTaxonomies(category),
+    ]);
 
     return category.parents
       .filter(({ substitutable }) => substitutable !== false)
       .map((parent) => ({
         parent,
-        siblings: (categoriesByParent[parent.slug] ?? []).filter(
-          ({ slug }) => slug !== category.slug,
+        siblings: countedSiblings(
+          parent,
+          (categoriesByParent[parent.slug] ?? []).filter(
+            ({ slug }) => slug !== category.slug,
+          ),
+          taxonomies,
+          categoryTaxonomies,
         ),
       }))
-      .filter(({ siblings }) => siblings.length > 0);
+      .filter(({ siblings }) => siblings.length > 0)
+      .map(({ parent, siblings }) => ({ parent, siblingCount: siblings.length }));
   },
   (category) => category.slug,
 );

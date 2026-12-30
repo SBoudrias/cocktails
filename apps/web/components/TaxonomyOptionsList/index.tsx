@@ -17,12 +17,11 @@ export function renderTaxonomyOption(
   recipeCounts?: Map<string, number>,
 ) {
   return match(option)
-    .with({ type: 'category' }, ({ category, bottleCount }) => (
+    .with({ type: 'category' }, ({ category }) => (
       <LinkListItem
         key={`category/${category.slug}`}
         href={getCategoryUrl(category)}
         primary={category.name}
-        count={bottleCount}
       />
     ))
     .with({ type: 'bottle' }, ({ bottle }) => (
