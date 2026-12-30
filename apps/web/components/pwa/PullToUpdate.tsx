@@ -39,20 +39,6 @@ const stampOf = (html: string) =>
   html.match(/<meta name="deploy-version" content="([^"]*)"/)?.[1];
 
 /**
- * The worker's own update check: sw.js is fetched past the HTTP cache
- * (updateViaCache: 'none' at registration), so a pull minutes after a deploy
- * sees the new worker, not Pages' max-age=600 window on it. Whatever the
- * page's verdict, this keeps the precaches warm for the next offline visit.
- * The registration comes back for the worker it may still be holding waiting.
- */
-async function updateWorker(): Promise<ServiceWorkerRegistration | undefined> {
-  if (!('serviceWorker' in navigator)) return undefined;
-  const registration = await navigator.serviceWorker.ready;
-  await registration.update();
-  return registration;
-}
-
-/**
  * Whether the deploy the origin still serves differs from the one this page
  * was built by: fetch the page past every cache — the worker serves it
  * network-first with cache: 'no-cache' — and compare deploy stamps. A stamp
@@ -85,7 +71,15 @@ async function refreshApp(): Promise<Verdict> {
   let changed = true;
   let registration: ServiceWorkerRegistration | undefined;
   try {
-    registration = await updateWorker();
+    if ('serviceWorker' in navigator) {
+      registration = await navigator.serviceWorker.ready;
+      // The worker's own update check first: sw.js is fetched past the
+      // HTTP cache (updateViaCache: 'none' at registration), so a pull
+      // minutes after a deploy sees the new worker, not Pages'
+      // max-age=600 window on it. Whatever the page's verdict, this
+      // keeps the precaches warm for the next offline visit.
+      await registration.update();
+    }
     changed = await deployChanged();
   } catch {
     // Safari rejects the fetches while offline; only call it that when
