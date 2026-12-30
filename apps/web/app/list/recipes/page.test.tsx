@@ -2,12 +2,13 @@ import type { Recipe } from '@cocktails/data';
 import { getAllRecipes } from '@cocktails/data/recipes';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
+import { renderToString } from 'react-dom/server';
 import { vi, beforeEach, describe, it } from 'vitest';
 // The app's client setup: enables nuqs history sync, as in the browser.
 import '#/instrumentation-client';
 import { buildSearchIndex, toSearchIndexItems } from '#/modules/search/buildSearchIndex';
 import { getRecipeListUrl, getRecipeUrl } from '#/modules/url';
-import { pageHtml, withAppAdapter } from '#/testing/appAdapter';
+import { withAppAdapter } from '#/testing/appAdapter';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
 import { mockRecipe } from '#/testing/mockRecipe';
@@ -698,7 +699,9 @@ describe('RecipesPage with the app URL adapter', () => {
     vi.mocked(getAllRecipes).mockResolvedValue(recipes);
 
     // The static HTML stops after the letters filling the first 300 rows.
-    const html = pageHtml(await RecipesPage());
+    // react-dom/server's renderToString, not a Testing Library render.
+    // oxlint-disable-next-line testing-library/render-result-naming-convention
+    const html = renderToString(withAppAdapter(await RecipesPage()));
     expect(html).toContain(`href="${getRecipeUrl(firstApple)}"`);
     expect(html).not.toContain(`href="${getRecipeUrl(zombie)}"`);
   });
@@ -706,7 +709,9 @@ describe('RecipesPage with the app URL adapter', () => {
   it('prerenders the list even when the URL has a search', async () => {
     window.history.replaceState(null, '', '/list/recipes?search=margarita');
 
-    const html = pageHtml(await RecipesPage());
+    // react-dom/server's renderToString, not a Testing Library render.
+    // oxlint-disable-next-line testing-library/render-result-naming-convention
+    const html = renderToString(withAppAdapter(await RecipesPage()));
 
     for (const recipe of testRecipes) {
       expect(html).toContain(`href="${getRecipeUrl(recipe)}"`);
