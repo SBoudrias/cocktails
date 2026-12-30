@@ -64,23 +64,19 @@
   "rules": {
     "array-callback-return": "error",
     "arrow-body-style": "error",
-    // Function-shape limits, strict for app code: cyclomatic complexity counts
-    // branches, max-depth counts nested blocks, max-params counts positional
-    // arguments — branch soup, nesting, positional soup. App code is where a
-    // tangled flow costs bugs and confuses the next reader, so the caps are
-    // tight there. ts-pattern `match()` chains count as zero branches, so the
-    // dispatch tables stay well under them, and so do object-literal data
-    // tables. Build code and one-off scripts get a permissive set in the
-    // `overrides` block below.
+    // Function-shape limits: cyclomatic complexity counts branches, max-depth
+    // counts nested blocks, max-params counts positional arguments — branch
+    // soup, nesting, positional soup. A tangled flow costs bugs and confuses
+    // the next reader. ts-pattern `match()` chains count as zero branches, so
+    // the dispatch tables stay well under them, and so do object-literal data
+    // tables.
     //
-    // These caps are the default for every file not listed in that override,
-    // i.e. app code — `apps/web/{app,components,modules}/**`, `packages/data/src/**`,
-    // and the smaller app-runtime packages (`apps/web/hooks`, `apps/web/testing`,
-    // `packages/conversion`, `packages/ingredient-sorting`).
-    //
-    // Sites over a cap today are grandfathered with a per-line disable naming
-    // the reason; `reportUnusedDisableDirectives` above makes a stale exemption
-    // fail, so splitting the function deletes the comment by itself.
+    // The caps hold for every file in the repo, app code and build paths alike
+    // (CLI scripts, generators, verification harnesses) one function at a time:
+    // nothing in the `overrides` block below loosens them. A site that needs
+    // more room says why with a per-line disable naming the reason;
+    // `reportUnusedDisableDirectives` above makes a stale exemption fail, so
+    // splitting the function deletes the comment by itself.
     "complexity": ["error", 15],
     "curly": ["error", "multi-line"],
     "eqeqeq": ["error", "always", { "null": "ignore" }],
@@ -318,20 +314,6 @@
     "tailwindcss/no-hardcoded-colors": "error"
   },
   "overrides": [
-    {
-      // packages/check-data only: its migration is still in flight, and the
-      // biggest function there (findTaxonomyProblems, 45 branches) is above the
-      // app caps. The three rules stay on as a backstop, set above it, so no
-      // path here carries a per-line exemption. Every other build path
-      // (apps/web/tools, youtube-sync, oxlint-plugin, jsonschema-formatter,
-      // smoke) is back on the app caps above.
-      "files": ["packages/check-data/**"],
-      "rules": {
-        "complexity": ["error", 50],
-        "max-depth": ["error", 8],
-        "max-params": ["error", 8]
-      }
-    },
     {
       "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
       "rules": {

@@ -30,6 +30,7 @@ import {
   fixtures,
   isContractFixture,
   readDataFile,
+  type ContractFixture,
   type Fixture,
 } from './parity-fixtures.ts';
 import {
@@ -86,6 +87,31 @@ interface ContractOutcome {
   unmet: string[];
 }
 
+/** The scratch repo one run works in, and the ref it compares the working tree to. */
+interface Parity {
+  readonly scratch: Scratch;
+  readonly ref: string;
+  readonly semantic: boolean;
+}
+
+/** Every fixture captured: the compared ones on both sides, the contracts on the working tree. */
+interface CapturedRuns {
+  /** Each side's capture per fixture, keyed `${side}/${fixture}`. */
+  readonly runs: ReadonlyMap<string, RunCapture>;
+  readonly contractRuns: readonly ContractOutcome[];
+}
+
+/** What makes a run fail: fixtures that moved, lost their seed, or broke a contract. */
+interface Failures {
+  readonly differing: readonly ComparedOutcome[];
+  readonly lostSeeds: readonly ComparedOutcome[];
+  readonly failing: readonly ContractOutcome[];
+}
+
+/** The fixtures compared between the two sides, and the ones whose contract is asserted. */
+const comparedFixtures = fixtures.filter((fixture) => !isContractFixture(fixture));
+const contractedFixtures = fixtures.filter(isContractFixture);
+
 /** How one compared fixture ended, as the report's left column. */
 function comparedState(outcome: ComparedOutcome): string {
   if (outcome.missingExpectations.length > 0) return 'SEED LOST';
@@ -112,25 +138,23 @@ function heading(lines: string[]): void {
 
 /** Compares the two runs of a fixture in the requested mode. */
 async function compare(
-  scratch: Scratch,
+  parity: Parity,
   fixture: Fixture,
-  ref: string,
-  options: { semantic: boolean },
   runs: { ref: RunCapture; worktree: RunCapture },
 ): Promise<ComparedOutcome> {
-  const exact = options.semantic ? exactReport : runReport;
+  const exact = parity.semantic ? exactReport : runReport;
   // The expectations are substrings of the printed output, so they are matched
   // against the exact text in both modes: they guard the seed, not the diff.
   const missingExpectations = fixture.expects.filter(
     (text) => !runReport(runs.worktree).includes(text),
   );
-  const diff = await diffReports(scratch, fixture.name, ref, {
+  const diff = await diffReports(parity.scratch, fixture.name, parity.ref, {
     ref: exact(runs.ref),
     worktree: exact(runs.worktree),
   });
 
   const semanticDiff: string[] = [];
-  if (options.semantic) {
+  if (parity.semantic) {
     const { onlyInRef, onlyInWorktree } = itemDifference(
       diagnosticItems(runs.ref),
       diagnosticItems(runs.worktree),
@@ -144,104 +168,143 @@ async function compare(
   return { name: fixture.name, missingExpectations, diff, semanticDiff };
 }
 
+/** One asserted fixture, run on the working tree. */
+async function contractOutcome(
+  parity: Parity,
+  fixture: ContractFixture,
+): Promise<ContractOutcome> {
+  const capture = await runFixture(parity.scratch, fixture.name);
+  return {
+    name: fixture.name,
+    unmet: await fixture.contract({
+      capture,
+      readData: (relativePath) => readDataFile(parity.scratch.root, relativePath),
+    }),
+  };
+}
+
+/**
+ * Seeds and captures every fixture: the compared ones on both sides, then the
+ * contracts on the working tree alone — they assert what it owes.
+ */
+async function captureRuns(parity: Parity): Promise<CapturedRuns> {
+  const runs = new Map<string, RunCapture>();
+  const contractRuns: ContractOutcome[] = [];
+
+  for (const side of ['ref', 'worktree'] as const) {
+    await prepareSide(parity.scratch, side, parity.ref);
+    for (const fixture of comparedFixtures) {
+      runs.set(`${side}/${fixture.name}`, await runFixture(parity.scratch, fixture.name));
+    }
+    if (side === 'ref') continue;
+    for (const fixture of contractedFixtures) {
+      contractRuns.push(await contractOutcome(parity, fixture));
+    }
+  }
+
+  return { runs, contractRuns };
+}
+
+/** Compares the two sides of every compared fixture. */
+async function compareRuns(
+  parity: Parity,
+  runs: ReadonlyMap<string, RunCapture>,
+): Promise<ComparedOutcome[]> {
+  const outcomes: ComparedOutcome[] = [];
+  for (const fixture of comparedFixtures) {
+    const refRun = runs.get(`ref/${fixture.name}`);
+    const worktreeRun = runs.get(`worktree/${fixture.name}`);
+    if (!refRun || !worktreeRun) throw new Error(`No run captured for ${fixture.name}`);
+    outcomes.push(await compare(parity, fixture, { ref: refRun, worktree: worktreeRun }));
+  }
+  return outcomes;
+}
+
+/** The outcomes that make a run fail. */
+function failuresOf(
+  outcomes: readonly ComparedOutcome[],
+  contractRuns: readonly ContractOutcome[],
+): Failures {
+  return {
+    differing: outcomes.filter((outcome) => comparedState(outcome) === 'DIFFERS'),
+    lostSeeds: outcomes.filter((outcome) => outcome.missingExpectations.length > 0),
+    failing: contractRuns.filter((contract) => contract.unmet.length > 0),
+  };
+}
+
+/** One line per fixture of the run, in fixture order, with how it ended. */
+function printOutcomes(
+  outcomes: readonly ComparedOutcome[],
+  contractRuns: readonly ContractOutcome[],
+): void {
+  for (const fixture of fixtures) {
+    const outcome = outcomes.find((candidate) => candidate.name === fixture.name);
+    if (outcome) {
+      console.log(`${comparedState(outcome).padEnd(10)} ${fixture.name}`);
+      continue;
+    }
+    const contract = contractRuns.find((candidate) => candidate.name === fixture.name);
+    const state = contract && contract.unmet.length > 0 ? 'FAILING' : 'pass';
+    console.log(`${state.padEnd(10)} ${fixture.name}`);
+  }
+}
+
+/** The sections detailing what failed, under the outcome lines. */
+function printFailures(failures: Failures, ref: string): void {
+  if (failures.lostSeeds.length > 0) {
+    heading(['seeds that no longer reach their check (the corpus moved under them):']);
+    for (const outcome of failures.lostSeeds) {
+      const fixture = fixtures.find((candidate) => candidate.name === outcome.name)!;
+      console.log(`  ${outcome.name}: ${fixture.summary}`);
+      for (const text of outcome.missingExpectations) {
+        console.log(`    missing: ${text}`);
+      }
+    }
+  }
+
+  if (failures.differing.length > 0) {
+    heading([
+      `${failures.differing.length} fixture(s) moved between ${ref} and the working tree:`,
+    ]);
+    for (const outcome of failures.differing) {
+      console.log(`\n  ${outcome.name}`);
+      if (outcome.diff) printDiff(outcome.diff);
+      for (const line of outcome.semanticDiff) console.log(`    ${line}`);
+    }
+  }
+
+  if (failures.failing.length > 0) {
+    heading([`${failures.failing.length} contract(s) do not hold:`]);
+    for (const contract of failures.failing) {
+      console.log(`  ${contract.name}`);
+      for (const assertion of contract.unmet) console.log(`    - ${assertion}`);
+    }
+  }
+}
+
 async function main(): Promise<number> {
   const options = parseArgs(process.argv.slice(2));
   const ref = options.against ?? (await mergeBaseWithMain());
-  const compared = fixtures.filter((fixture) => !isContractFixture(fixture));
-  const contracted = fixtures.filter(isContractFixture);
 
   const mode = options.semantic ? ' (semantic)' : '';
   console.log(`check-data parity${mode}: ${ref} vs the working tree`);
   const scratch = await createScratch();
   console.log(`scratch repo: ${scratch.root}\n`);
 
+  const parity: Parity = { scratch, ref, semantic: options.semantic };
   try {
-    /** Each side's capture per fixture, keyed `${side}/${fixture}`. */
-    const runs = new Map<string, RunCapture>();
-    const contractRuns: ContractOutcome[] = [];
+    const { runs, contractRuns } = await captureRuns(parity);
+    const outcomes = await compareRuns(parity, runs);
+    const failures = failuresOf(outcomes, contractRuns);
 
-    for (const side of ['ref', 'worktree'] as const) {
-      await prepareSide(scratch, side, ref);
-      for (const fixture of compared) {
-        runs.set(`${side}/${fixture.name}`, await runFixture(scratch, fixture.name));
-      }
-      if (side === 'ref') continue;
+    printOutcomes(outcomes, contractRuns);
+    printFailures(failures, ref);
 
-      // The contracts assert what the working tree owes, so the ref side has
-      // nothing to add for them.
-      for (const fixture of contracted) {
-        const capture = await runFixture(scratch, fixture.name);
-        contractRuns.push({
-          name: fixture.name,
-          unmet: await fixture.contract({
-            capture,
-            readData: (relativePath) => readDataFile(scratch.root, relativePath),
-          }),
-        });
-      }
-    }
-
-    const outcomes: ComparedOutcome[] = [];
-    for (const fixture of compared) {
-      const refRun = runs.get(`ref/${fixture.name}`);
-      const worktreeRun = runs.get(`worktree/${fixture.name}`);
-      if (!refRun || !worktreeRun) throw new Error(`No run captured for ${fixture.name}`);
-      outcomes.push(
-        await compare(scratch, fixture, ref, options, {
-          ref: refRun,
-          worktree: worktreeRun,
-        }),
-      );
-    }
-
-    const differing = outcomes.filter((outcome) => comparedState(outcome) === 'DIFFERS');
-    const lostSeeds = outcomes.filter(
-      (outcome) => outcome.missingExpectations.length > 0,
-    );
-    const failing = contractRuns.filter((contract) => contract.unmet.length > 0);
-
-    for (const fixture of fixtures) {
-      const outcome = outcomes.find((candidate) => candidate.name === fixture.name);
-      if (outcome) {
-        console.log(`${comparedState(outcome).padEnd(10)} ${fixture.name}`);
-        continue;
-      }
-      const contract = contractRuns.find((candidate) => candidate.name === fixture.name);
-      const state = contract && contract.unmet.length > 0 ? 'FAILING' : 'pass';
-      console.log(`${state.padEnd(10)} ${fixture.name}`);
-    }
-
-    if (lostSeeds.length > 0) {
-      heading(['seeds that no longer reach their check (the corpus moved under them):']);
-      for (const outcome of lostSeeds) {
-        const fixture = fixtures.find((candidate) => candidate.name === outcome.name)!;
-        console.log(`  ${outcome.name}: ${fixture.summary}`);
-        for (const text of outcome.missingExpectations) {
-          console.log(`    missing: ${text}`);
-        }
-      }
-    }
-
-    if (differing.length > 0) {
-      heading([
-        `${differing.length} fixture(s) moved between ${ref} and the working tree:`,
-      ]);
-      for (const outcome of differing) {
-        console.log(`\n  ${outcome.name}`);
-        if (outcome.diff) printDiff(outcome.diff);
-        for (const line of outcome.semanticDiff) console.log(`    ${line}`);
-      }
-    }
-
-    if (failing.length > 0) {
-      heading([`${failing.length} contract(s) do not hold:`]);
-      for (const contract of failing) {
-        console.log(`  ${contract.name}`);
-        for (const assertion of contract.unmet) console.log(`    - ${assertion}`);
-      }
-    }
-
-    return differing.length > 0 || lostSeeds.length > 0 || failing.length > 0 ? 1 : 0;
+    return failures.differing.length > 0 ||
+      failures.lostSeeds.length > 0 ||
+      failures.failing.length > 0
+      ? 1
+      : 0;
   } finally {
     await removeScratch(scratch);
   }

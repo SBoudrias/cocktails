@@ -211,12 +211,13 @@ function parseDataFile(ajv: Ajv, file: StoredFile): DataFile {
     return { kind: 'invalid', filepath, problem: { reason: 'no-schema' } };
   }
 
-  const kind = KIND_OF_SCHEMA.get(path.basename(schema));
-  if (kind === undefined || !ajv.getSchema(path.basename(schema))) {
+  const schemaId = path.basename(schema);
+  const kind = KIND_OF_SCHEMA.get(schemaId);
+  if (kind === undefined || !ajv.getSchema(schemaId)) {
     return { kind: 'invalid', filepath, problem: { reason: 'unknown-schema', schema } };
   }
 
-  return validated(ajv, kind, path.basename(schema), filepath, parsed);
+  return validated(ajv, { kind, schemaId, filepath }, parsed);
 }
 
 /** The `$schema` a parsed file declares, when it declares one. */
@@ -235,11 +236,10 @@ function accepts<T>(ajv: Ajv, schemaId: string, data: unknown): data is T {
 /** Narrows the parsed data to its kind through the kind's schema. */
 function validated(
   ajv: Ajv,
-  kind: DataKind,
-  schemaId: string,
-  filepath: string,
+  target: { kind: DataKind; schemaId: string; filepath: string },
   parsed: unknown,
 ): DataFile {
+  const { kind, schemaId, filepath } = target;
   const invalid = (): DataFile => ({
     kind: 'invalid',
     filepath,
