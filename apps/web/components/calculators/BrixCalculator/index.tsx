@@ -42,6 +42,12 @@ export default function BrixCalculator() {
         <CardHeader>
           <CardTitle>Sugar Adjusting</CardTitle>
         </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">
+            Turn fresh juice into a consistent syrup or match a recipe’s sweetness despite
+            seasonal fruit variations.
+          </p>
+        </CardContent>
         <CardContent className="flex flex-col gap-4">
           {/* An unconditional row (the other calculators stack below
               600px). Cramped on phones, kept as-is. */}

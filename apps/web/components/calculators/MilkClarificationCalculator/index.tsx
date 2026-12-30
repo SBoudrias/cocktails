@@ -2,12 +2,12 @@
 
 import { tryConvertVolume } from '@cocktails/conversion';
 import { useSearchParams } from 'next/navigation';
-import { useReducer } from 'react';
+import { Suspense, useReducer } from 'react';
 import { match } from 'ts-pattern';
 import { CalculatorInstructions } from '#/components/calculators/CalculatorInstructions';
 import UnitSelector, { type Unit } from '#/components/Quantity/Selector';
 import { Alert } from '#/components/ui/alert';
-import { Card, CardContent } from '#/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
 import { LabeledField } from '#/components/ui/labeled-field';
 import { Select } from '#/components/ui/select';
 import { formatAmount } from '#/modules/recipe/formatAmount';
@@ -153,7 +153,21 @@ function calculatorReducer(
     .exhaustive();
 }
 
-export default function MilkClarificationCalculator() {
+const milkClarificationCardHeader = (
+  <>
+    <CardHeader>
+      <CardTitle>Milk Clarification</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <p className="text-muted-foreground">
+        Soften harsh tannins into a crystal-clear, silky milk punch that stays fresh in
+        the fridge for weeks.
+      </p>
+    </CardContent>
+  </>
+);
+
+function MilkClarificationCalculatorContent() {
   const searchParams = useSearchParams();
   const [state, dispatch] = useReducer(calculatorReducer, searchParams, getInitialState);
   const {
@@ -186,6 +200,7 @@ export default function MilkClarificationCalculator() {
   return (
     <>
       <Card className="mx-(--page-inset-tight) my-2">
+        {milkClarificationCardHeader}
         <CardContent>
           <section aria-label="Milk quantity" className="flex flex-col gap-4">
             <LabeledField
@@ -270,5 +285,21 @@ export default function MilkClarificationCalculator() {
       </Card>
       <CalculatorInstructions steps={instructions} />
     </>
+  );
+}
+
+export default function MilkClarificationCalculator() {
+  return (
+    // Render the card header and intro as the Suspense fallback so the static
+    // export ships them in HTML while useSearchParams suspends the inputs.
+    <Suspense
+      fallback={
+        <Card className="mx-(--page-inset-tight) my-2">
+          {milkClarificationCardHeader}
+        </Card>
+      }
+    >
+      <MilkClarificationCalculatorContent />
+    </Suspense>
   );
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import AppHeader from '#/components/AppHeader';
 import { InstructionSteps } from '#/components/calculators/InstructionSteps';
 import JuiceClarificationCalculator from '#/components/calculators/JuiceClarificationCalculator';
@@ -9,16 +8,14 @@ import Video from '#/components/Video';
 export const metadata: Metadata = {
   title: 'Juice Clarification Calculator',
   description:
-    'How much agar agar and water to use to clarify a weight of juice: the calculation, the steps and a video to follow.',
+    'Measure agar agar (0.3%) and water (30%) to clarify any weight of cloudy juice, with gel-filtration steps and a walkthrough video.',
 };
 
 export default function JuiceClarificationCalculatorPage() {
   return (
     <>
       <AppHeader title="Juice Clarification" />
-      <Suspense>
-        <JuiceClarificationCalculator />
-      </Suspense>
+      <JuiceClarificationCalculator />
       <Card className="mx-(--page-inset-tight) my-2">
         <CardContent>
           <InstructionSteps

@@ -2,7 +2,6 @@ import { getAllIngredients } from '@cocktails/data/ingredients';
 import { getFatWashedRecipes } from '@cocktails/data/recipes';
 import slugify from '@sindresorhus/slugify';
 import type { Metadata, Route } from 'next';
-import { Suspense } from 'react';
 import AppHeader from '#/components/AppHeader';
 import FatWashCalculator from '#/components/calculators/FatWashCalculator';
 import TechniqueRecipes from '#/components/calculators/TechniqueRecipes';
@@ -12,7 +11,7 @@ import { FAT_TYPES, getFatWashIngredients } from '#/modules/techniques/fatWash';
 export const metadata: Metadata = {
   title: 'Fat Wash Calculator',
   description:
-    'Work out how much fat to use to fat-wash a spirit, with room-temperature and sous-vide ratios and the fat-washed recipes on Indexotica.',
+    'Scale butter, bacon fat, or oil to fat-wash a spirit, with room-temperature and sous-vide steps and the fat-washed recipes on Indexotica.',
 };
 
 export default async function FatWashCalculatorPage() {
@@ -42,9 +41,7 @@ export default async function FatWashCalculatorPage() {
   return (
     <>
       <AppHeader title="Fat Wash" />
-      <Suspense>
-        <FatWashCalculator fatUrls={fatUrls} />
-      </Suspense>
+      <FatWashCalculator fatUrls={fatUrls} />
       <TechniqueRecipes
         title="Fat-washed recipes"
         description="Every recipe with a fat-washed ingredient, alphabetically."

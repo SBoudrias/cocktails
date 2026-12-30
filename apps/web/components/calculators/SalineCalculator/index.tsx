@@ -27,6 +27,12 @@ export default function SalineCalculator() {
         <CardHeader>
           <CardTitle>Saline Solution Calculator</CardTitle>
         </CardHeader>
+        <CardContent>
+          <p className="text-muted-foreground">
+            A few drops brighten citrus and tame bitterness, seasoning a cocktail without
+            making it taste salty.
+          </p>
+        </CardContent>
         <CardContent className="flex flex-col gap-4">
           {/* An unconditional row here (8px gap), the two fields
               stretching to equal height. */}

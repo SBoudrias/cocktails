@@ -9,7 +9,7 @@ import Video from '#/components/Video';
 export const metadata: Metadata = {
   title: 'Super Juice Calculator',
   description:
-    'How much citric acid, malic acid, MSG and water to blend with a citrus peel for super juice, by fruit and peel weight.',
+    'How much citric acid, malic acid, MSG, and water to blend with citrus peels for lemon, lime, orange, grapefruit, or kumquat super juice.',
 };
 
 export default function SuperJuiceCalculatorPage() {

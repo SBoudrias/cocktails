@@ -450,6 +450,14 @@ export default function AcidAdjustingCalculator({
         <CardHeader>
           <CardTitle>Acid Adjusting</CardTitle>
         </CardHeader>
+        {!compact && (
+          <CardContent>
+            <p className="text-muted-foreground">
+              Give a sweeter juice the tartness of lime or lemon so it can anchor a sour
+              on its own.
+            </p>
+          </CardContent>
+        )}
         {/* The technique switch on its own full-width line under the title
             — it used to sit in the header's corner, too close to the
             frame's top edge; this is the same form-line pattern as the acid
