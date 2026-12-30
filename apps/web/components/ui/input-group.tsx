@@ -53,6 +53,14 @@ function InputGroupAddon({
         if ((e.target as HTMLElement).closest('button')) {
           return;
         }
+        // Leave non-primary mouse buttons (context menu) alone.
+        if (e.pointerType === 'mouse' && e.button !== 0) {
+          return;
+        }
+        // Cancel the compatibility mousedown the browser would run next: on a
+        // non-focusable div its default action moves focus back to <body>,
+        // which would undo the focus() below.
+        e.preventDefault();
         e.currentTarget.parentElement?.querySelector('input')?.focus();
       }}
       {...props}
