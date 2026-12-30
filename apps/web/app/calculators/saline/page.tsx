@@ -12,16 +12,7 @@ export const metadata: Metadata = {
 export default function SalineCalculatorPage() {
   return (
     <>
-      <AppHeader
-        title="Saline Solution Calculator"
-        underTitle={
-          <p className="px-4 text-sm text-muted-foreground">
-            Mix a dropper bottle of saline solution to brighten citrus and tame bitterness
-            with a few drops per drink. Enter your water weight and target salinity — 20%
-            is standard — to get the exact grams of salt.
-          </p>
-        }
-      />
+      <AppHeader title="Saline Solution Calculator" />
       <Suspense>
         <SalineCalculator />
       </Suspense>

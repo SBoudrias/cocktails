@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import AppHeader from '#/components/AppHeader';
 import { InstructionSteps } from '#/components/calculators/InstructionSteps';
 import JuiceClarificationCalculator from '#/components/calculators/JuiceClarificationCalculator';
@@ -15,19 +14,8 @@ export const metadata: Metadata = {
 export default function JuiceClarificationCalculatorPage() {
   return (
     <>
-      <AppHeader
-        title="Juice Clarification"
-        underTitle={
-          <p className="px-4 text-sm text-muted-foreground">
-            Clarify cloudy juice with agar agar for crystal-clear drinks, cleaner
-            carbonation, and longer shelf life. Enter your raw juice weight to measure the
-            agar (0.3%) and water (30%), then follow the gel-filtration steps below.
-          </p>
-        }
-      />
-      <Suspense>
-        <JuiceClarificationCalculator />
-      </Suspense>
+      <AppHeader title="Juice Clarification" />
+      <JuiceClarificationCalculator />
       <Card className="mx-(--page-inset-tight) my-2">
         <CardContent>
           <InstructionSteps

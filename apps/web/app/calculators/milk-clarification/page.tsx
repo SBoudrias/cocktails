@@ -1,6 +1,5 @@
 import { getMilkClarifiedRecipes } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
-import { Suspense } from 'react';
 import AppHeader from '#/components/AppHeader';
 import MilkClarificationCalculator from '#/components/calculators/MilkClarificationCalculator';
 import TechniqueRecipes from '#/components/calculators/TechniqueRecipes';
@@ -17,19 +16,8 @@ export default async function MilkClarificationCalculatorPage() {
 
   return (
     <>
-      <AppHeader
-        title="Milk Clarification"
-        underTitle={
-          <p className="px-4 text-sm text-muted-foreground">
-            Clarify a cocktail batch into a silky, crystal-clear milk punch that keeps in
-            the fridge for weeks. Enter your batch volume and milk type to scale the milk
-            (25% by default) and follow the straining steps.
-          </p>
-        }
-      />
-      <Suspense>
-        <MilkClarificationCalculator />
-      </Suspense>
+      <AppHeader title="Milk Clarification" />
+      <MilkClarificationCalculator />
       <TechniqueRecipes
         title="Milk-clarified recipes"
         description="Every recipe whose data marks milk clarification, alphabetically."

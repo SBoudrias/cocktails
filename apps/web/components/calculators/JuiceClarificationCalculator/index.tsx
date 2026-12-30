@@ -3,7 +3,7 @@
 import { tryConvertVolume } from '@cocktails/conversion';
 import type { RecipeIngredient } from '@cocktails/data';
 import { useSearchParams } from 'next/navigation';
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
 import { match } from 'ts-pattern';
 import { Button } from '#/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
@@ -39,7 +39,7 @@ function getDefaultJuiceWeight(searchParams: Pick<URLSearchParams, 'get'>) {
   return Math.max(approximateWeight, MINIMUM_CONTEXTUAL_JUICE_WEIGHT);
 }
 
-export default function JuiceClarificationCalculator() {
+function JuiceClarificationForm() {
   const searchParams = useSearchParams();
   const [defaultJuiceWeight] = useState(() => getDefaultJuiceWeight(searchParams));
   const [juiceWeightValue, setJuiceWeight] = useState<string | number>(
@@ -52,51 +52,67 @@ export default function JuiceClarificationCalculator() {
   const agarWeight = isJuiceWeightValid ? juiceWeight * AGAR_RATIO : Number.NaN;
 
   return (
+    <CardContent className="flex flex-col gap-4">
+      <LabeledField
+        label="Raw juice weight"
+        unit="grams"
+        value={juiceWeightValue}
+        type="number"
+        onChange={(event) => {
+          setJuiceWeight(event.target.value);
+        }}
+        error={!isJuiceWeightValid}
+        helperText={!isJuiceWeightValid ? 'Must be greater than 0' : undefined}
+        min={0}
+        step="any"
+      />
+      <div className="flex flex-col gap-2 min-[600px]:flex-row">
+        <LabeledField
+          label="Water"
+          unit="grams"
+          value={Number.isNaN(waterWeight) ? '' : formatAmount(waterWeight, 2)}
+          readOnly
+          className="min-w-0 flex-1"
+        />
+        <LabeledField
+          label="Agar agar"
+          unit="grams"
+          value={Number.isNaN(agarWeight) ? '' : formatAmount(agarWeight, 3)}
+          readOnly
+          className="min-w-0 flex-1"
+        />
+      </div>
+      <div className="flex justify-end">
+        <Button
+          variant="text-secondary"
+          onClick={() => {
+            setJuiceWeight(defaultJuiceWeight);
+          }}
+        >
+          Reset to defaults
+        </Button>
+      </div>
+    </CardContent>
+  );
+}
+
+export default function JuiceClarificationCalculator() {
+  return (
     <Card className="mx-(--page-inset-tight) my-2">
       <CardHeader>
         <CardTitle>Juice Clarification</CardTitle>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        <LabeledField
-          label="Raw juice weight"
-          unit="grams"
-          value={juiceWeightValue}
-          type="number"
-          onChange={(event) => {
-            setJuiceWeight(event.target.value);
-          }}
-          error={!isJuiceWeightValid}
-          helperText={!isJuiceWeightValid ? 'Must be greater than 0' : undefined}
-          min={0}
-          step="any"
-        />
-        <div className="flex flex-col gap-2 min-[600px]:flex-row">
-          <LabeledField
-            label="Water"
-            unit="grams"
-            value={Number.isNaN(waterWeight) ? '' : formatAmount(waterWeight, 2)}
-            readOnly
-            className="min-w-0 flex-1"
-          />
-          <LabeledField
-            label="Agar agar"
-            unit="grams"
-            value={Number.isNaN(agarWeight) ? '' : formatAmount(agarWeight, 3)}
-            readOnly
-            className="min-w-0 flex-1"
-          />
-        </div>
-        <div className="flex justify-end">
-          <Button
-            variant="text-secondary"
-            onClick={() => {
-              setJuiceWeight(defaultJuiceWeight);
-            }}
-          >
-            Reset to defaults
-          </Button>
-        </div>
+      <CardContent>
+        <p className="text-muted-foreground">
+          Strip pulp from cloudy juice for crystal-clear drinks, cleaner carbonation, and
+          longer shelf life.
+        </p>
       </CardContent>
+      {/* Keep the card header and intro outside Suspense so the static export
+          bakes them into HTML even when useSearchParams suspends the inputs. */}
+      <Suspense>
+        <JuiceClarificationForm />
+      </Suspense>
     </Card>
   );
 }

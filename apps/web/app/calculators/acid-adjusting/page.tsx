@@ -19,16 +19,7 @@ export default async function CalculatorsPage() {
 
   return (
     <>
-      <AppHeader
-        title="Acid Adjusting"
-        underTitle={
-          <p className="px-4 text-sm text-muted-foreground">
-            Raise orange, grapefruit, or pineapple juice to lime or lemon acidity (6%) so
-            it balances a sour on its own. Dose a 1% acid solution by volume, or weigh
-            citric and malic acid directly by juice weight.
-          </p>
-        }
-      />
+      <AppHeader title="Acid Adjusting" />
       <Suspense>
         <AcidAdjustingCalculator defaultAcidity={1} />
       </Suspense>

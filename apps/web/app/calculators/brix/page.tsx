@@ -12,16 +12,7 @@ export const metadata: Metadata = {
 export default function BrixCalculatorPage() {
   return (
     <>
-      <AppHeader
-        title="Sugar Adjusting"
-        underTitle={
-          <p className="px-4 text-sm text-muted-foreground">
-            Turn any juice into a consistent syrup or hit an exact sweetness, from 50°Bx
-            standard to 66°Bx rich. Enter the liquid weight, current Brix, and target Brix
-            to get the grams of sugar to add.
-          </p>
-        }
-      />
+      <AppHeader title="Sugar Adjusting" />
       <Suspense>
         <BrixCalculator />
       </Suspense>

@@ -78,10 +78,15 @@ export default function SuperJuiceCalculator() {
         {/* CardHeader subheader: body2 metrics, inheriting the
             foreground. */}
         <CardSubheader className="text-sm text-foreground">
-          Acid-adjusted, peel-oleated citrus juice. Technique by Nickle Morris; ratios
-          after Kevin Kos’s published recipes.
+          Technique by Nickle Morris; ratios after Kevin Kos’s published recipes.
         </CardSubheader>
       </CardHeader>
+      <CardContent>
+        <p className="text-muted-foreground">
+          Multiply citrus yield from a handful of fruit by extracting peel oils into a
+          bright, longer-lasting juice.
+        </p>
+      </CardContent>
       <CardContent className="flex flex-col gap-4">
         <CitrusSelector citrus={citrus} onChange={setCitrus} />
         <LabeledField

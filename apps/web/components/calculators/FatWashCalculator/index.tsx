@@ -5,7 +5,7 @@ import type { FatWashMethod, RecipeIngredient } from '@cocktails/data';
 import slugify from '@sindresorhus/slugify';
 import type { Route } from 'next';
 import { useSearchParams } from 'next/navigation';
-import { useReducer } from 'react';
+import { Suspense, useReducer } from 'react';
 import { match } from 'ts-pattern';
 import { CalculatorInstructions } from '#/components/calculators/CalculatorInstructions';
 import IngredientList from '#/components/IngredientList';
@@ -245,12 +245,22 @@ function WashIngredients({
   );
 }
 
-export default function FatWashCalculator({
+const fatWashCardHeader = (
+  <>
+    <CardHeader>
+      <CardTitle>Fat Wash</CardTitle>
+    </CardHeader>
+    <CardContent>
+      <p className="text-muted-foreground">
+        Infuse a spirit with rich flavor and a silky mouthfeel, leaving the grease behind.
+      </p>
+    </CardContent>
+  </>
+);
+
+function FatWashCalculatorContent({
   fatUrls = EMPTY_FAT_URLS,
 }: {
-  /** Known fat ingredient pages keyed by slug, resolved on the server so
-   * every fat links to its actual type folder (e.g. Baileys under liqueur/)
-   * and unknown fats stay plain text instead of 404ing. */
   fatUrls?: Record<string, Route<`/ingredient/${string}/${string}`>>;
 }) {
   const searchParams = useSearchParams();
@@ -307,9 +317,7 @@ export default function FatWashCalculator({
   return (
     <>
       <Card className="mx-(--page-inset-tight) my-2">
-        <CardHeader>
-          <CardTitle>Fat Wash</CardTitle>
-        </CardHeader>
+        {fatWashCardHeader}
         <CardContent>
           <section aria-label="Fat quantity" className="flex flex-col gap-4">
             <LabeledField
@@ -368,5 +376,24 @@ export default function FatWashCalculator({
       />
       <CalculatorInstructions steps={instructions} controls={instructionControls} />
     </>
+  );
+}
+
+export default function FatWashCalculator({
+  fatUrls = EMPTY_FAT_URLS,
+}: {
+  /** Known fat ingredient pages keyed by slug, resolved on the server so
+   * every fat links to its actual type folder (e.g. Baileys under liqueur/)
+   * and unknown fats stay plain text instead of 404ing. */
+  fatUrls?: Record<string, Route<`/ingredient/${string}/${string}`>>;
+}) {
+  return (
+    // Render the card header and intro as the Suspense fallback so the static
+    // export ships them in HTML while useSearchParams suspends the inputs.
+    <Suspense
+      fallback={<Card className="mx-(--page-inset-tight) my-2">{fatWashCardHeader}</Card>}
+    >
+      <FatWashCalculatorContent fatUrls={fatUrls} />
+    </Suspense>
   );
 }
