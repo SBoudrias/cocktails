@@ -26,6 +26,7 @@ on:
       - 'apps/**/*.tsx'
       - 'packages/**/*.ts'
       - 'packages/**/*.tsx'
+      - 'tools/**/*.ts'
       - '.github/workflows/ael-gate.yml'
   push:
     branches: [main]
@@ -35,6 +36,7 @@ on:
       - 'apps/**/*.tsx'
       - 'packages/**/*.ts'
       - 'packages/**/*.tsx'
+      - 'tools/**/*.ts'
       - '.github/workflows/ael-gate.yml'
 
 permissions:
