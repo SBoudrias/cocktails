@@ -10,6 +10,7 @@ export function createActiveLabelStore() {
   return {
     get: () => label,
     set: (next: string | undefined) => {
+      if (next === label) return;
       label = next;
       for (const listener of listeners) {
         listener();
