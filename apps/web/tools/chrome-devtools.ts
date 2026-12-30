@@ -5,8 +5,7 @@
  * new dependency), and the typed evaluators the checks read the page through.
  */
 import { spawn } from 'node:child_process';
-import { constants as fsConstants } from 'node:fs';
-import { access } from 'node:fs/promises';
+import { accessSync, constants as fsConstants } from 'node:fs';
 
 const CHROME_CANDIDATES = [
   process.env.CHROME_BIN,
@@ -17,19 +16,22 @@ const CHROME_CANDIDATES = [
   '/usr/bin/chromium-browser',
 ].filter((candidate): candidate is string => typeof candidate === 'string');
 
+/** Whether a path is a file we can run: it exists and carries the execute bit. */
+function isExecutable(candidate: string): boolean {
+  try {
+    accessSync(candidate, fsConstants.F_OK | fsConstants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** The Chrome/Chromium binary to drive: $CHROME_BIN or the usual installed paths. */
-export function findChrome(): string {
-  const chromePath: string | undefined = CHROME_CANDIDATES.find((candidate) => {
-    try {
-      void access(candidate, fsConstants.F_OK | fsConstants.X_OK);
-      return true;
-    } catch {
-      return false;
-    }
-  });
+export function findChrome(candidates: readonly string[] = CHROME_CANDIDATES): string {
+  const chromePath = candidates.find(isExecutable);
   if (!chromePath) {
     throw new Error(
-      `no Chrome/Chromium binary found (tried ${CHROME_CANDIDATES.join(', ')}) — set $CHROME_BIN`,
+      `no Chrome/Chromium binary found (tried ${candidates.join(', ')}) — set $CHROME_BIN`,
     );
   }
   return chromePath;
