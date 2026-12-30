@@ -10,11 +10,10 @@ import { iconButton } from './icon-button';
 // white overlay and elevation-4 shadow around a toolbar row — the mark at
 // the left edge, the header's own content (a centered title, or the
 // searchbox) filling the rest of the row. The glass spans the whole
-// viewport; the toolbar row inside it is centered on the shell's width.
-// From md up the row turns into three columns — the mark in the first, the
-// header's content in a 640px middle track that matches the page's reading
-// column exactly, and an empty track balancing the mark — so the title and
-// the searchbox sit dead-center on the page below them.
+// viewport; the row inside it is centered on the shell's width. From md up
+// the row turns into three columns — the mark, the reading column, an empty
+// track balancing the mark — so the title and the searchbox sit dead-center
+// on the page below them.
 // The spacer div below reserves the toolbar's height so page content starts under the bar, never behind
 // it. On the home page the mark's slot holds a disabled placeholder instead
 // of a link: nothing to go back to, and the title stays centered.
@@ -24,8 +23,7 @@ export default function AppBar({
   trailing,
 }: {
   children: ReactNode;
-  /** The toolbar's right end (the search button): below md the row's last
-   * flex child, from md up the third grid track, balancing the mark. */
+  /** The toolbar's right end (the search button). */
   trailing?: ReactNode;
 }) {
   const pathname = usePathname();

@@ -28,10 +28,8 @@ export default function SearchInput({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    // Below md: the field's own glass box and a Clear button outside it, to
-    // its right. From md up: the row itself is the pill — one rounded glass
-    // that spans the whole reading column, with Clear inside its right end —
-    // so the search box lines up edge to edge with the lists beneath it.
+    // Below md the field's box is the pill and Clear sits outside it; from md
+    // up the row is the pill, Clear inside its right end.
     <div className="flex grow items-stretch md:rounded-lg md:bg-foreground/15 md:pr-1 md:focus-within:ring-3 md:focus-within:ring-ring/50 md:hover:bg-foreground/25">
       {/* The field box carries the keyboard focus ring (focus-within): the
           input itself is outline-none, so the ring is the visible focus. From
@@ -67,7 +65,6 @@ export default function SearchInput({
         className={cn(
           'min-w-16 shrink-0 rounded-lg px-2 py-1.5 text-sm leading-[1.75] font-medium text-primary uppercase outline-none hover:bg-primary/8 focus-visible:bg-primary/12',
           'md:my-1.5 md:min-w-0 md:px-3 md:py-0 md:text-xs',
-          // Inside the wide pill an empty field needs no clear affordance.
           value.length > 0 ? undefined : 'md:hidden',
         )}
       >

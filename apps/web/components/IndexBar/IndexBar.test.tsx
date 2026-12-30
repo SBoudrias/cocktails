@@ -34,8 +34,6 @@ describe('IndexBar', () => {
     render(<IndexBar indexes={groups} onIndexSelect={vi.fn()} />);
 
     const nav = screen.getByRole('navigation', { name: 'Group index' });
-    // The A–Z rail draws readable letters, one per group, all decoration:
-    // the button beside each names the jump
     expect(nav.textContent).toBe(groups.join(''));
     expect(screen.getAllByRole('button')).toHaveLength(groups.length);
   });
@@ -45,7 +43,6 @@ describe('IndexBar', () => {
     render(<IndexBar indexes={cities} onIndexSelect={vi.fn()} />);
 
     const nav = screen.getByRole('navigation', { name: 'Group index' });
-    // A city names too long to letter: the rail draws position markers
     expect(nav.textContent).toBe('');
     expect(screen.getByRole('button', { name: 'Jump to Chicago, IL' })).toHaveAttribute(
       'title',

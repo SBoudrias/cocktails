@@ -1,6 +1,6 @@
-// The calculators' reading column: one wrapper for all seven calculator
-// routes, the width every card and list block on them shares
-// (--reading-max-w — under the cards' 668px shear limit).
+// The calculators' reading column: every card and list block on the seven
+// routes shares --reading-max-w, which stays under the cards' 668px shear
+// limit.
 export default function CalculatorsLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {

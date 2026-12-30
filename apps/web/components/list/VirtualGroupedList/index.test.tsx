@@ -85,7 +85,6 @@ describe('VirtualGroupedList', () => {
     await setupList();
 
     const nav = screen.getByRole('navigation', { name: 'Alphabet index' });
-    // The groups are letters, so the rail draws the letters themselves
     expect(nav.textContent).toBe(groups.map((group) => group.label).join(''));
     expect(within(nav).getAllByRole('button')).toHaveLength(groups.length);
   });

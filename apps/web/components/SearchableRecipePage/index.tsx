@@ -205,9 +205,7 @@ export default function SearchableRecipePage({
   const catalogLoading = fromCatalog && catalog == null;
 
   return (
-    // The single-column reading cap: until the recipe pages grow their own
-    // two-column layout, their content column stays narrow enough that no
-    // card shears past its 668px limit on the wide shell.
+    // The content column stays the reading width: past 668px the cards shear.
     <div className="mx-auto w-full max-w-(--reading-max-w)">
       {!fromCatalog && allRecipes.length === 0 && title != null ? (
         <AppHeader title={title} underTitle={underTitle} />

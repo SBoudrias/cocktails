@@ -8,8 +8,7 @@
   padding-bottom: 56.25%;
 }
 
-/* From md up the 16:9 player sits inside a rounded card: give it the same
-   corner and hairline so a hard-edged thumbnail never overlaps one. */
+/* From md up the player takes the cards' corner and hairline. */
 @media (min-width: 768px) {
   .player {
     border: 1px solid var(--border);

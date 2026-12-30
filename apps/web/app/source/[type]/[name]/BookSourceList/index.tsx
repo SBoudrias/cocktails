@@ -82,7 +82,7 @@ export default function BookSourceList({
   // When searching, use SearchableList
   if (isSearching) {
     return (
-      <div className="md:mx-auto md:w-full md:max-w-(--reading-max-w)">
+      <>
         <SearchHeader searchTerm={searchTerm} onSearchChange={setSearchTerm} />
         <RecipeSearchableList
           items={recipes}
@@ -90,7 +90,7 @@ export default function BookSourceList({
           searchTerm={searchTerm}
           emptyState={emptyState}
         />
-      </div>
+      </>
     );
   }
 
@@ -101,18 +101,20 @@ export default function BookSourceList({
 
   return (
     <>
-      {/* The page's heading and its about card ride the reading column; the
-          list below takes the shell's full width so its own grid can center
-          the rows at the same 640px with the rail docked beside them. */}
-      <div className="md:mx-auto md:w-full md:max-w-(--reading-max-w)">
-        <SearchHeader searchTerm={searchTerm} onSearchChange={setSearchTerm} />
-        <SourceAboutCard source={source} pageHeading className="m-4" />
-        {hasChapters && (
-          <div className="mx-4 flex justify-end md:mx-0">
-            <GroupModeToggle value={groupMode} onChange={setGroupMode} />
-          </div>
-        )}
-      </div>
+      <SearchHeader
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        underTitle={
+          <>
+            <SourceAboutCard source={source} pageHeading className="m-4" />
+            {hasChapters && (
+              <div className="mx-4 flex justify-end md:mx-0">
+                <GroupModeToggle value={groupMode} onChange={setGroupMode} />
+              </div>
+            )}
+          </>
+        }
+      />
       {/* The index bar follows the grouping: one dot per chapter in chapter
         mode, one dot per letter in A-Z mode */}
       <IndexedList items={recipes} config={listConfig} renderItem={listRenderRecipe} />

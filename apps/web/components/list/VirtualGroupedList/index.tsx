@@ -156,18 +156,12 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // wrapper, not a list) and `<li role="listitem">` is the redundant-role
     // lint error.
     <>
-      {/* On md and up the rail is docked beside the list instead of floating
-          over the viewport edge: a symmetric grid holds the list's reading
-          column (--reading-max-w, the width of the cards and the page's
-          headers) in the middle track, with a 2.25rem track on each side —
-          the rail docked in the right one, the left one its mirror so the
-          list stays dead-centered on the page. Below md the rail is fixed
-          and the grid never engages, so the mobile layout is the list
-          alone. */}
+      {/* From md up the rail docks beside the list: a symmetric grid holds the
+          reading column in the middle track with a 2.25rem rail track each
+          side, so the list stays dead-centered. */}
       <div
         className={cn(
-          // A one-group list draws no rail (IndexBar renders nothing), so it
-          // takes no second column either: the list stays centered alone.
+          // A one-group list draws no rail, so it takes no rail column.
           groupLabels.length > 1 &&
             'md:grid md:grid-cols-[2.25rem_minmax(0,var(--reading-max-w))_2.25rem] md:justify-center md:gap-3',
         )}
@@ -211,10 +205,9 @@ export default function VirtualGroupedList<const T extends { href: string }>({
             itemContent={(index, groupIndex) => {
               const item = items[index];
               // Each row is its own surface block (virtuoso puts positioning
-              // wrappers between them, so a group cannot be one <ul>): on md+
-              // the first row of a group closes the frame at the top and the
-              // last one at the bottom, the way a ul.surface group is
-              // rounded and hairlined on all four sides.
+              // wrappers between rows, so a group cannot be one <ul>): the
+              // first row of a group closes the frame at the top, the last
+              // one at the bottom.
               const groupStart = groupStarts[groupIndex] ?? 0;
               const isFirst = index === groupStart;
               const isLast = index === groupStart + (groupCounts[groupIndex] ?? 0) - 1;

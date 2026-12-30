@@ -154,8 +154,7 @@ export default function IndexedList<const T>({
     return [...unique].toSorted(config.sortHeaderBy);
   }, [items, config]);
 
-  // A single group has nothing to jump between, so there is no rail — and
-  // no second grid column either: a rail-less list stays centered.
+  // A single group has nothing to jump between: no rail, and no rail column.
   const hasRail = headers.length > 1;
 
   return (

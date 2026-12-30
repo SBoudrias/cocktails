@@ -46,9 +46,8 @@ const description =
 // /pr-preview/pr-N on PR previews). Metadata URLs must follow it, or
 // previews emit links to the production site (broken icons, manifest,
 // sitemap, canonicals).
-// How many night-sky layers the shell lays down: globals.css staggers them
-// into side-by-side columns from md up (the strip is 750px, so a 1440px
-// window would otherwise show the same stars left and right of the column).
+// The night-sky layers listed below: globals.css staggers them into side-by-side
+// 750px columns from md up, so a wide window never repeats the same stars.
 const SKY_LAYERS = 6;
 
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
@@ -155,22 +154,12 @@ export default function RootLayout({
       <body
         className={spaceGrotesk.variable}
         style={{
-          // The night sky is the document's own ground, not the shell's:
-          // the opaque strip (750px wide, holding the sky color, the
-          // beach-style glowing stars and the amplified cloud wisps) tiles
-          // across the whole viewport, so a wide screen's shell widens over
-          // one unbroken sky. Below md it is still centered on a column that
-          // is centered in the viewport, so it lands exactly where the
-          // column's own sky layer did. Its tile seams are flat sky color at
-          // the strip's edges — no visible join.
-          //
-          // The image is the one thing this element has to inline (the strip
-          // is a hashed asset import); globals.css places the layers, since
-          // it alone can change them at a breakpoint. The strip is listed
-          // once per layer it needs from md up, where each one becomes its
-          // own 750px column at a different phase down the strip; below md
-          // every layer sits on top of the last and the sky is one tile
-          // repeated both ways.
+          // The night sky is the document's ground, not the shell's, so a
+          // wide screen's shell widens over one unbroken sky: the 750px strip
+          // (sky color, glowing stars and cloud wisps in an opaque webp)
+          // tiles the whole viewport. The asset import is inlined here;
+          // globals.css places the layers, because it alone can change them
+          // at a breakpoint.
           backgroundImage: Array.from(
             { length: SKY_LAYERS },
             () => `url(${nightSkyStrip.src})`,
@@ -178,13 +167,11 @@ export default function RootLayout({
         }}
       >
         <NuqsAdapter>
-          {/* The app shell: the 600px mobile column, widening at md and lg
-              (--shell-max-w). Its own art — the tiki leaves at the top and
-              the beach scene anchored to the bottom (its sky fades in over
-              ~190px via alpha baked into the webp) — rides a layer behind
-              the content, centered at min(100%,750px); at lg the art's
-              outer edges fade into the night sky (.shell-art) instead of
-              cropping at the 750px webp's edge. */}
+          {/* The app shell (--shell-max-w). Its art — the tiki leaves at the
+              top and the beach scene anchored to the bottom (its sky fades in
+              over ~190px via alpha baked into the webp) — rides a layer behind
+              the content, centered at min(100%,750px), faded into the night
+              sky at lg (.shell-art). */}
           <div className="relative mx-auto flex min-h-screen max-w-(--shell-max-w) flex-col lg:px-6">
             <div
               aria-hidden

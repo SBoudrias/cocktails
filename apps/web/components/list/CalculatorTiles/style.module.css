@@ -31,9 +31,8 @@
   --tile-radius-soft: 11px 7px 11px 7px;
 }
 
-/* The desktop row: all seven calculators in one line beside the lists, the
-   compact tile of the ingredient page's row stretched to seven equal
-   columns so the row's edges meet the lists above and below it. */
+/* The desktop row: all seven calculators in one line, the compact tile of
+   the ingredient page's row. */
 .rowGrid {
   /* No display here: Tailwind's `hidden md:grid` on the element owns it, and
      an unlayered `display: grid` in this module would beat the layered

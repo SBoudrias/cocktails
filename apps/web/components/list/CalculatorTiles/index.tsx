@@ -102,8 +102,6 @@ export function CalculatorTileRow({
 export default function CalculatorTiles() {
   return (
     <>
-      {/* Below md the seven calculators page through a carousel: three square
-          tiles to a page, the seventh on page two. */}
       <Carousel
         aria-label="Calculators"
         // items-stretch: web.css's centered grid tracks would shrink the viewport.
@@ -152,8 +150,6 @@ export default function CalculatorTiles() {
           </CarouselNext>
         </div>
       </Carousel>
-      {/* From md up all seven fit one row beside the lists: the same compact
-          tiles as the ingredient page's row, no paging, no controls. */}
       <ul aria-label="Calculators" className={`${styles.rowGrid} hidden md:grid`}>
         {CALCULATORS.map((calculator) => (
           <CalculatorTile

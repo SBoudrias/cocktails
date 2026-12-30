@@ -140,15 +140,11 @@
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --app-bar-height: calc(56px + var(--safe-area-top));
-  /* The width of the app shell (app/layout.tsx): the 600px mobile PWA
-     column, widening at md and lg where the responsive layouts lay their
-     columns out. Everything that leaves the page's content column — the
-     full-width app bar's centered toolbar, the shell itself — reads it, so
-     the chrome and the content stay on the same edges. */
+  /* The app shell's width (app/layout.tsx): the 600px mobile PWA column,
+     widened at md and lg below. The app bar's toolbar centers on it too. */
   --shell-max-w: 600px;
-  /* The single-column reading width: the one width every list block and
-     every card shares from md up (safely under the cards' 668px shear
-     limit), so a card's frame and a list's frame line up to the pixel. */
+  /* The width every list block and card shares from md up; it stays under
+     the cards' 668px shear limit. */
   --reading-max-w: 640px;
   /* Icon-art palette (TikiMark, RecipeBadges): fixed shade steps for the
      icon art. --paper is the solid surface color; --card carries the glass
@@ -186,11 +182,8 @@
   }
 }
 
-/* The shell widens where the responsive layouts start: at md the list pages
-   dock their index rail beside the reading column (--reading-max-w) and the
-   app bar's toolbar centers on it; at lg the shell has room for the leaf and
-   beach art to fade into the sky at its edges and the toasts dock in the
-   corner. */
+/* The shell widens where the responsive layouts start: at md for the list
+   pages' index rail, at lg for the fading shell art. */
 @media (min-width: 768px) {
   :root {
     --shell-max-w: 740px;
@@ -228,7 +221,7 @@
     line-height: 1.5;
     color: var(--foreground);
     background-color: var(--background);
-    /* The night sky (app/layout.tsx inlines its image layers): one 750px
+    /* The night sky (app/layout.tsx inlines its layers here): one 750px
        strip, centered on the viewport and repeated both ways. */
     background-size: 750px auto;
     background-position: center top;
@@ -286,13 +279,10 @@
   box-shadow: var(--surface-shadow);
 }
 
-/* From md up the page is wide enough that a list block reads as a block
-   floating on the night sky rather than the page's own paper: a hairline
-   border and a soft corner frame it, and the last row's divider comes off
-   so no rule runs along the inside of the rounded bottom edge. The bare
-   .surface utility stays square — VirtualGroupedList paints every single
-   row with it, and rows are not blocks (they take their side hairlines on
-   the row itself; see components/list/VirtualGroupedList). */
+/* From md up a list block is framed as a block floating on the night sky,
+   with no divider running along the inside of the rounded bottom edge. The
+   bare .surface stays square: VirtualGroupedList paints it on single rows
+   (see components/list/VirtualGroupedList). */
 @media (min-width: 768px) {
   ul.surface {
     border: 1px solid var(--border);
@@ -308,15 +298,12 @@
   }
 }
 
-/* On a wide viewport the 750px sky strip repeats across the screen: a 1440px
-   window showed the same stars once left and once right of the column. From
-   md up each of the shell's sky layers becomes its own 750px column that
-   repeats vertically only, and each is a different way down the 3000px
-   strip, so neighbouring columns never show the same sky. Six columns cover
-   4500px around the center; the columns meet where the strip's wisps have
-   already faded to flat sky color, so their join is invisible. The x
-   positions are the viewport center plus half the strip's width (375px,
-   since a percentage resolves against the area minus the image). */
+/* On a wide viewport the single 750px sky strip would repeat across the
+   screen. From md up each of the shell's layers becomes its own 750px
+   column, offset by a different phase down the 3000px strip so neighbours
+   never show the same sky; six cover 4500px around the center. The 375px is
+   half the strip: a percentage background-position resolves against the
+   area minus the image. */
 @media (min-width: 768px) {
   body {
     background-repeat: repeat-y;
@@ -330,14 +317,11 @@
   }
 }
 
-/* The shell's tiki art (the leaves at the top, the beach at the bottom) is
-   750px wide. Below lg the shell is no wider than that (600px, then 740px
-   at md), so the art bleeds past the column edges or meets them exactly; at
-   lg the 1040px shell is wider than the art, and its hard crop against the
-   night sky would show as a vertical seam. Fade the art's own outer 80px
-   into the sky instead: the mask's transparent stops land on the webp's
-   crop lines (375px either side of center), the opaque band is the picture
-   and the 80px ramps are the bleed. */
+/* The shell's tiki art is 750px wide. Below lg the shell is no wider than
+   that (600px, then 740px at md), but at lg its 1040px would crop the art
+   against the night sky along a vertical seam. Fade the art's own outer
+   80px into the sky instead: the transparent stops land on the webp's crop
+   lines, 375px either side of center. */
 @media (min-width: 1024px) {
   .shell-art {
     mask-image: linear-gradient(

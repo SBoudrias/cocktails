@@ -77,7 +77,6 @@ describe('IndexedList', () => {
     render(<IndexedList items={fruits} renderItem={renderItem} config={letterConfig} />);
 
     const nav = screen.getByRole('navigation', { name: 'Group index' });
-    // Short group labels (the fruits' initials) ride the rail as letters
     expect(nav.textContent).toBe('AB');
     expect(screen.getAllByRole('button')).toHaveLength(
       fruits

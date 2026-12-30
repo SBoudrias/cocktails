@@ -9,9 +9,8 @@
    a toast must cover the chrome. */
 /* Centered with equal 1rem gutters, instead of ui-sdk's fixed 22rem docked
    to the right edge (which left uneven gutters on phones and floated off the
-   column on desktop). The width follows the viewport, never a column: the
-   shell widens at md and lg, and a toast capped at the old 600px column
-   would sit off-center in it. */
+   column on desktop). The width follows the viewport, never the shell: that
+   one widens at md and lg. */
 [data-slot='toast-region'] {
   z-index: calc(var(--z-app-bar) + 2);
   inset-inline: 0;
@@ -24,8 +23,8 @@
 }
 
 /* From lg up the shell is wide and the lists run long: a centered toast
-   would land over the rows the reader is looking at, so it docks in the
-   bottom-right corner, clear of the reading column. */
+   would land over the rows, so it docks in the bottom-right corner, clear
+   of the reading column. */
 @media (min-width: 1024px) {
   [data-slot='toast-region'] {
     inset-inline: auto 0;

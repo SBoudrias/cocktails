@@ -168,8 +168,7 @@ function RowsList({
   );
 
   if (searchMatches.length > 0) {
-    // When searching, show flat list (no grouping), in the same reading
-    // column the grouped list's rows keep
+    // When searching, show flat list (no grouping)
     return (
       <LinkList
         items={searchMatches}
@@ -218,7 +217,7 @@ function ItemsList<const T>({
   );
 
   if (searchMatches.length > 0) {
-    // When searching, show flat list (no grouping), in the reading column
+    // When searching, show flat list (no grouping)
     return (
       <LinkList
         items={searchMatches}

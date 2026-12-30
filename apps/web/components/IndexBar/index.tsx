@@ -129,10 +129,8 @@ export default function IndexBar({
     onIndexSelect(index, { focus: true });
   };
 
-  // Short labels — the #/A–Z group index — read as letters when the rail has
-  // room for them (md and up); long ones (a city, a day) stay dots, whose
-  // title names the group on hover. Below md the rail is a thumb-sized strip
-  // at the screen edge and always draws dots.
+  // Short labels (the #/A–Z group index) read as letters from md up; long
+  // ones (a city, a day) stay dots, titled with the group name.
   const usesLetters = indexes.every((label) => label.length <= 2);
 
   // Roving focus: one tab stop for the whole bar, on the active group when
@@ -168,14 +166,10 @@ export default function IndexBar({
         clamped rail inside a band that starts below the pinned group header
         (app bar + a header's own height) — the centered placement never lets
         it climb over the stuck header.
-        From md up the bar is no longer fixed to the viewport: it sits in the
-        list's own grid (components/list/VirtualGroupedList, IndexedList) as a
-        sticky rail docked beside the rows, so it travels with the list's top
-        edge and stops floating over its middle. There it wears the lists'
-        moonlit glass — a bordered pill whose height is capped so a long run
-        of city dots can never reach the bottom of the screen — and starts one
-        group header down (mt-14) so its first marker lines up with the first
-        card rather than floating in the leaves above it. */}
+        From md up the rail is sticky in the list's own grid
+        (components/list/VirtualGroupedList, IndexedList) rather than fixed
+        to the viewport. Its mt-14 starts it one group header down, on the
+        first card. */}
       <nav
         aria-label={ariaLabel}
         className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:sticky md:top-[calc(var(--app-bar-height)+1rem)] md:col-start-3 md:row-start-1 md:mt-14 md:max-h-[min(36rem,calc(100vh-var(--app-bar-height)-3rem))] md:translate-y-0 md:self-start md:justify-self-center md:rounded-full md:border md:border-border md:bg-card md:px-1 md:py-2 md:shadow-(--surface-shadow)"
@@ -203,10 +197,8 @@ export default function IndexBar({
                 active && 'md:bg-primary/20',
               )}
             >
-              {/* The dot marks the group on the thumb rail, and stands in for
-                  a long label's letters everywhere; the letter itself is the
-                  wide rail's marker. Either is decoration: the button's
-                  aria-label names the group. */}
+              {/* Either marker is decoration: the button's aria-label names
+                  the group. */}
               <span
                 aria-hidden
                 className={cn(
