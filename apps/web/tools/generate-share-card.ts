@@ -44,16 +44,14 @@ const FONT = 'Helvetica Neue, Helvetica, Arial, sans-serif';
 /** The card's own art: night sky, the aura behind the icon, stars, wordmark. */
 function cardScene(): string {
   const stars = [
-    [92, 92, 9, '#FFEEB0', 0.9],
-    [214, 54, 7, '#FFF9E2', 0.85],
-    [452, 96, 6, '#FFE4A2', 0.7],
-    [1122, 118, 8, '#FFD894', 0.75],
-    [1052, 520, 7, '#FFECB8', 0.7],
-    [164, 528, 6, '#FFD4B4', 0.6],
+    { cx: 92, cy: 92, r: 9, fill: '#FFEEB0', opacity: 0.9 },
+    { cx: 214, cy: 54, r: 7, fill: '#FFF9E2', opacity: 0.85 },
+    { cx: 452, cy: 96, r: 6, fill: '#FFE4A2', opacity: 0.7 },
+    { cx: 1122, cy: 118, r: 8, fill: '#FFD894', opacity: 0.75 },
+    { cx: 1052, cy: 520, r: 7, fill: '#FFECB8', opacity: 0.7 },
+    { cx: 164, cy: 528, r: 6, fill: '#FFD4B4', opacity: 0.6 },
   ]
-    .map(([cx, cy, r, fill, opacity]) =>
-      star4(Number(cx), Number(cy), Number(r), String(fill), Number(opacity)),
-    )
+    .map(star4)
     .join('\n  ');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">

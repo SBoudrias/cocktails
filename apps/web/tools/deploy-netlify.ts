@@ -771,6 +771,66 @@ function entriesToUpload(
   return toUpload;
 }
 
+/** The deploy a run asks Netlify to create: the manifest and the alias it names. */
+interface DeployRequest {
+  siteId: string;
+  alias: string;
+  message?: string;
+  /** The file manifest, keyed by the path Netlify serves each file at. */
+  files: Record<string, string>;
+  /** How many files the manifest holds, which decides sync vs async diffing. */
+  fileCount: number;
+}
+
+/**
+ * Create the deploy with the whole file manifest and parse what Netlify made
+ * of it. Above SYNC_FILE_LIMIT files the create is asynchronous: Netlify
+ * answers before it has diffed the manifest, and the caller polls for the
+ * hashes it still needs.
+ */
+async function createDeploy(
+  client: ApiClient,
+  request: DeployRequest,
+): Promise<DeployResponse> {
+  const createUrl = new URL(
+    `${API_BASE}/sites/${encodeURIComponent(request.siteId)}/deploys`,
+  );
+  if (request.message) {
+    createUrl.searchParams.set('title', request.message);
+  }
+  return parseDeployResponse(
+    await apiRequest(client, {
+      url: createUrl.href,
+      method: 'POST',
+      contentType: 'application/json',
+      body: JSON.stringify({
+        files: request.files,
+        draft: false,
+        branch: request.alias,
+        async: request.fileCount > SYNC_FILE_LIMIT,
+      }),
+    }),
+  );
+}
+
+/**
+ * Refuse a deploy that is not the alias's own: preview links that point at
+ * another branch, or at production, are worse than no preview at all. The
+ * caller cancels the deploy and rethrows.
+ */
+function assertPreviewDeploy(deploy: DeployResponse, alias: string): void {
+  if (deploy.branch && deploy.branch !== alias) {
+    throw new Error(
+      `Netlify deploy ${deploy.id} ignored branch alias "${alias}" (got "${deploy.branch}")`,
+    );
+  }
+  if (deploy.context === 'production') {
+    throw new Error(
+      `Netlify deploy ${deploy.id} unexpectedly targeted production context for alias "${alias}"`,
+    );
+  }
+}
+
 /**
  * Deploy a static directory to Netlify as a named alias deploy via the
  * File Digest REST API with SHA-1 deduplication and adaptive concurrency.
@@ -807,36 +867,17 @@ export async function deployNetlify(
   );
 
   const diffStart = performance.now();
-  const createUrl = new URL(`${API_BASE}/sites/${encodeURIComponent(siteId)}/deploys`);
-  if (message) {
-    createUrl.searchParams.set('title', message);
-  }
-  const created = parseDeployResponse(
-    await apiRequest(client, {
-      url: createUrl.href,
-      method: 'POST',
-      contentType: 'application/json',
-      body: JSON.stringify({
-        files,
-        draft: false,
-        branch: alias,
-        async: entries.length > SYNC_FILE_LIMIT,
-      }),
-    }),
-  );
+  const created = await createDeploy(client, {
+    siteId,
+    alias,
+    message,
+    files,
+    fileCount: entries.length,
+  });
   const deployId = created.id;
 
   try {
-    if (created.branch && created.branch !== alias) {
-      throw new Error(
-        `Netlify deploy ${deployId} ignored branch alias "${alias}" (got "${created.branch}")`,
-      );
-    }
-    if (created.context === 'production') {
-      throw new Error(
-        `Netlify deploy ${deployId} unexpectedly targeted production context for alias "${alias}"`,
-      );
-    }
+    assertPreviewDeploy(created, alias);
 
     const diffed = DIFFED_STATES.has(created.state)
       ? created
