@@ -100,6 +100,8 @@ export const getRecipeIndex = memo(async () => {
     );
 
   return {
+    /** The catalog in catalog order — the order a page that narrows it keeps. */
+    recipes,
     /** The recipes whose own lines list the category. */
     directByCategory: lists((citation) => citation.directCategories),
     /** The recipes whose bottles belong to the category. */
@@ -107,8 +109,5 @@ export const getRecipeIndex = memo(async () => {
     byIngredient: lists((citation) => citation.ingredientSlugs),
     byAuthor: lists((citation) => citation.authorSlugs),
     byBar: lists((citation) => citation.barSlugs),
-    /** Where each recipe sits in the catalog: a category page that matches a
-     * recipe twice keeps the one the catalog lists first. */
-    catalogOrder: new Map(recipes.map((recipe, index) => [recipe, index])),
   };
 });

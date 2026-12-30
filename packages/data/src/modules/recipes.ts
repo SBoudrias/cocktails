@@ -243,17 +243,22 @@ export const getFatWashedRecipes = memo(async (): Promise<Recipe[]> => {
 
 export const getRecipeByCategory = memo(
   async (category: Category): Promise<Recipe[]> => {
-    const [{ directByCategory, bottleByCategory, catalogOrder }, childCategories] =
+    const [{ recipes, directByCategory, bottleByCategory }, childCategories] =
       await Promise.all([getRecipeIndex(), getChildCategories(category)]);
 
-    const relatedRecipes = [
+    const matched = new Set<Recipe>([
       ...(directByCategory.get(category.slug) ?? []),
       ...[category.slug, ...childCategories.map((c) => c.slug)].flatMap(
         (slug) => bottleByCategory.get(slug) ?? [],
       ),
-    ].toSorted((a, b) => (catalogOrder.get(a) ?? 0) - (catalogOrder.get(b) ?? 0));
+    ]);
 
-    return toAlphaSort(uniqBy(relatedRecipes, 'slug'));
+    return toAlphaSort(
+      uniqBy(
+        recipes.filter((recipe) => matched.has(recipe)),
+        'slug',
+      ),
+    );
   },
   (category) => category.slug,
 );
