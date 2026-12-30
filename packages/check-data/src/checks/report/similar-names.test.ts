@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusOf } from '../../corpus/corpus.ts';
-import { PACKAGE_ROOT } from '../../infra/paths.ts';
+import { PACKAGE_ROOT, REPO_ROOT } from '../../infra/paths.ts';
 import {
   approvedOverlapsRegistry,
   similarIngredientNames,
@@ -150,10 +150,15 @@ describe('similar-ingredient-names', () => {
       }),
     );
 
-    expect(diagnostics).toMatchInlineSnapshot(`
+    expect(
+      diagnostics.map((diagnostic) => ({
+        ...diagnostic,
+        file: path.relative(REPO_ROOT, diagnostic.file ?? ''),
+      })),
+    ).toMatchInlineSnapshot(`
       [
         {
-          "file": "/Users/simon.boudrias/.bise/worktrees/cocktails-8c282b7a/check-data-corpus/cocktails/packages/data/data/ingredients/syrup/parity-grenadine.json",
+          "file": "data/data/ingredients/syrup/parity-grenadine.json",
           "message": "Similar ingredient names — possible misspelling: "Parity grenadine" (data/data/ingredients/syrup/parity-grenadine.json) vs "Parity grenadina" (data/data/ingredients/syrup/parity-grenadina.json). Review and standardize spelling. If genuinely different ingredients, register both names in the "ingredient" list of data/approved-overlaps.json to allow this overlap.",
           "rule": "similar-ingredient-names",
           "severity": "error",

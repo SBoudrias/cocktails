@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusOf } from '../../corpus/corpus.ts';
-import { PACKAGE_ROOT } from '../../infra/paths.ts';
+import { PACKAGE_ROOT, REPO_ROOT } from '../../infra/paths.ts';
 import {
   barLocations,
   inconsistentBarLocations,
@@ -23,10 +23,15 @@ describe('bar-locations', () => {
       }),
     );
 
-    expect(diagnostics).toMatchInlineSnapshot(`
+    expect(
+      diagnostics.map((diagnostic) => ({
+        ...diagnostic,
+        file: path.relative(REPO_ROOT, diagnostic.file ?? ''),
+      })),
+    ).toMatchInlineSnapshot(`
       [
         {
-          "file": "/Users/simon.boudrias/.bise/worktrees/cocktails-8c282b7a/check-data-corpus/cocktails/packages/data/data/bars/parity-bar-brooklyn-new-york.json",
+          "file": "data/data/bars/parity-bar-brooklyn-new-york.json",
           "message": "Bar "Parity Bar" has a non-standard location "Brooklyn, New York" in data/data/bars/parity-bar-brooklyn-new-york.json. Use the 2-letter code instead, e.g. "Brooklyn, NY".",
           "rule": "bar-locations",
           "severity": "error",
@@ -50,29 +55,29 @@ describe('bar-locations', () => {
   });
 });
 
+/** One bar whose entity file and recipe attribution disagree on the location. */
+const driftedLocationCorpus = () =>
+  corpusOf({
+    bars: [
+      {
+        filepath: barFile('parity-bar'),
+        data: { name: 'Parity Bar', location: 'Brooklyn, NY' },
+      },
+    ],
+    recipes: [
+      {
+        filepath: path.join(PACKAGE_ROOT, 'data/recipes/one.json'),
+        data: {
+          name: 'Recipe',
+          attributions: [{ relation: 'bar', source: 'Parity Bar', location: 'Brooklyn' }],
+        },
+      },
+    ],
+  });
+
 describe('inconsistent-bar-locations', () => {
   it('warns when the same bar is credited at two locations', () => {
-    const diagnostics = inconsistentBarLocations.check(
-      corpusOf({
-        bars: [
-          {
-            filepath: barFile('parity-bar'),
-            data: { name: 'Parity Bar', location: 'Brooklyn, NY' },
-          },
-        ],
-        recipes: [
-          {
-            filepath: path.join(PACKAGE_ROOT, 'data/recipes/one.json'),
-            data: {
-              name: 'Recipe',
-              attributions: [
-                { relation: 'bar', source: 'Parity Bar', location: 'Brooklyn' },
-              ],
-            },
-          },
-        ],
-      }),
-    );
+    const diagnostics = inconsistentBarLocations.check(driftedLocationCorpus());
 
     expect(diagnostics).toMatchInlineSnapshot(`
       [
@@ -88,28 +93,10 @@ describe('inconsistent-bar-locations', () => {
   });
 
   it('stays quiet about a name the registry approves', () => {
-    const diagnostics = inconsistentBarLocations.check(
-      corpusOf({
-        bars: [
-          {
-            filepath: barFile('parity-bar'),
-            data: { name: 'Parity Bar', location: 'Brooklyn, NY' },
-          },
-        ],
-        recipes: [
-          {
-            filepath: path.join(PACKAGE_ROOT, 'data/recipes/one.json'),
-            data: {
-              name: 'Recipe',
-              attributions: [
-                { relation: 'bar', source: 'Parity Bar', location: 'Brooklyn' },
-              ],
-            },
-          },
-        ],
-        approvedOverlaps: { author: [], bar: ['parity bar'], ingredient: [] },
-      }),
-    );
+    const diagnostics = inconsistentBarLocations.check({
+      ...driftedLocationCorpus(),
+      approvedOverlaps: { author: [], bar: ['parity bar'], ingredient: [] },
+    });
 
     expect(diagnostics).toEqual([]);
   });

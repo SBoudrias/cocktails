@@ -1,7 +1,7 @@
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusOf } from '../../corpus/corpus.ts';
-import { PACKAGE_ROOT } from '../../infra/paths.ts';
+import { PACKAGE_ROOT, REPO_ROOT } from '../../infra/paths.ts';
 import { redundantCategories } from './redundant-categories.ts';
 
 const categoryFile = (slug: string) =>
@@ -24,10 +24,15 @@ describe('redundant-categories', () => {
       }),
     );
 
-    expect(diagnostics).toMatchInlineSnapshot(`
+    expect(
+      diagnostics.map((diagnostic) => ({
+        ...diagnostic,
+        file: path.relative(REPO_ROOT, diagnostic.file ?? ''),
+      })),
+    ).toMatchInlineSnapshot(`
       [
         {
-          "file": "/Users/simon.boudrias/.bise/worktrees/cocktails-8c282b7a/check-data-corpus/cocktails/packages/data/data/categories/parity-cordial.json",
+          "file": "data/data/categories/parity-cordial.json",
           "message": "Similar category names — possible duplicate:
       "Parity cordial" (data/data/categories/parity-cordial.json) vs "Parity cordial liqueur" (data/data/categories/parity-cordial-liqueur.json).
       Both are liqueur categories. Merge them into one, or — for a generic parent grouping substitution-friendly variants (e.g. "Falernum" → "Falernum liqueur") — declare the relationship with "parents".",

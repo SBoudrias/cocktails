@@ -58,11 +58,13 @@ async function run(): Promise<number> {
   await loadContext();
   await validateFiles();
 
-  runRules(corpusRules, await readCorpus());
+  const corpus = await readCorpus();
+  runRules(corpusRules, corpus);
 
-  await reportTaxonomies();
-
-  runRules(postTaxonomyRules, await readCorpus());
+  // The taxonomy check may drop category files: the rules after it read a
+  // fresh snapshot when it did, and the same one when the tree is untouched.
+  const taxonomyChangedFiles = await reportTaxonomies();
+  runRules(postTaxonomyRules, taxonomyChangedFiles ? await readCorpus() : corpus);
 
   await reportDuplicateBookAttributions();
 
