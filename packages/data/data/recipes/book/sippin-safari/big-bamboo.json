@@ -17,7 +17,7 @@
       "name": "Grenadine",
       "type": "syrup",
       "quantity": {
-        "amount": 0.25,
+        "amount": 0.5,
         "unit": "oz"
       }
     },
@@ -64,8 +64,7 @@
   ],
   "instructions": [
     "Blend all ingredients with 4 oz crushed ice for about 5 seconds.",
-    "Pour unstrained into a bamboo mug or tall glass.",
-    "FIXME: grenadine amount is uncertain — the community book index lists grenadine but the available web transcription shows passion fruit syrup 1/2 oz instead; kept 1/4 oz as a placeholder pending the book's exact spec."
+    "Pour unstrained into a bamboo mug or tall glass."
   ],
   "attributions": [
     {

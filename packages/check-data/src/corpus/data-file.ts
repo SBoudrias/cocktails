@@ -64,6 +64,7 @@ interface Recipe {
   name: string;
   servings?: number;
   ingredients?: readonly RecipeIngredient[];
+  instructions?: readonly string[];
   attributions?: readonly Attribution[];
   refs?: readonly Ref[];
   techniques?: readonly RecipeTechnique[];

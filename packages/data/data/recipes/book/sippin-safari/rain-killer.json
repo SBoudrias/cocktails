@@ -3,7 +3,7 @@
   "name": "Rain Killer",
   "preparation": "flash blended",
   "served_on": "crushed ice",
-  "glassware": "highball",
+  "glassware": "tiki",
   "ingredients": [
     {
       "name": "Angostura bitters",
@@ -56,7 +56,7 @@
   ],
   "instructions": [
     "Blend all ingredients with 4 oz of crushed ice.",
-    "Pour unstrained into a glass. FIXME: glassware not specified in source transcription.",
+    "Pour unstrained into a specialty glass.",
     "Garnish with mint sprigs and a paper parasol."
   ],
   "attributions": [

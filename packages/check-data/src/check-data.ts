@@ -36,6 +36,7 @@ import { batchSizedServings } from './checks/report/batch-sized-servings.ts';
 import { bookChapters } from './checks/report/book-chapters.ts';
 import { bookCredits } from './checks/report/duplicate-book-attribution.ts';
 import { duplicateRecipes } from './checks/report/duplicate-recipes.ts';
+import { fixmeMarkers } from './checks/report/fixme-markers.ts';
 import { floatingIngredients } from './checks/report/floating-ingredients.ts';
 import { missingEntitiesOf, missingEntities } from './checks/report/missing-entities.ts';
 import { redundantCategories } from './checks/report/redundant-categories.ts';
@@ -103,6 +104,7 @@ const rules = [
   bookChapters,
   duplicateRecipes,
   bookCredits,
+  fixmeMarkers,
 ];
 
 async function readOxfmtConfig(): Promise<FormatConfig> {
