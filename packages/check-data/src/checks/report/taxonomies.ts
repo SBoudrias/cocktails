@@ -325,7 +325,6 @@ async function fixDuplicateCategoryFiles(): Promise<boolean> {
             candidate.name === node.name ? merged : candidate,
           );
           await writeJSON(taxonomyFile, taxonomyData);
-          changed = true;
           report.fix(
             `Moved ${carried.join(', ')} from ${path.basename(category.filepath)} to node "${node.name}" in ${taxonomy.slug}.json`,
             taxonomyFile,
