@@ -241,7 +241,7 @@ function TreeHierarchyCard({ data }: { data: CategoryHierarchyData }) {
   );
 
   return (
-    <Card m={1} role="group" aria-labelledby={titleId} className="py-3">
+    <Card role="group" aria-labelledby={titleId} className="m-2 py-3">
       <div className="mx-4 flex flex-wrap items-center justify-between gap-2 gap-y-1 border-b py-2.5">
         <span className="text-xs font-medium tracking-wider text-muted-foreground uppercase">
           <span id={titleId}>Hierarchy</span>

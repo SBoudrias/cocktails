@@ -28,7 +28,7 @@ const controlClass =
 
 function CategoryCard({ category }: { category: Category }) {
   return (
-    <Card m={1}>
+    <Card className="m-2">
       <CardHeader>
         <CardTitle className="text-xl">
           <Tag className="mr-1 inline size-5 align-text-bottom" aria-hidden="true" />

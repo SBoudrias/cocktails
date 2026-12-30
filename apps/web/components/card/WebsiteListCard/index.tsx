@@ -1,13 +1,7 @@
 import type { WebsiteRef } from '@cocktails/data';
 import { Globe } from 'lucide-react';
 import { buttonVariants } from '#/components/ui/button-variants';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  type CardMargin,
-} from '#/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
 
 // Website refs are links to external pages documenting this item (blog
 // reviews, recipe posts, classification articles); the card names each site
@@ -15,16 +9,16 @@ import {
 export default function WebsiteListCard({
   refs,
   title = 'Also documented at',
-  m,
+  className,
 }: {
   refs?: WebsiteRef[];
   title?: string;
-  m?: CardMargin;
+  className?: string;
 }) {
   if (refs === undefined || refs.length === 0) return null;
 
   return (
-    <Card m={m}>
+    <Card className={className}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>

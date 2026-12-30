@@ -9,7 +9,7 @@ export default function DescriptionCard({ text }: { text?: string }) {
   if (text === undefined || text === '') return null;
 
   return (
-    <Card m={1}>
+    <Card className="m-2">
       <CardContent>
         <p className="text-base leading-snug">{text}</p>
       </CardContent>

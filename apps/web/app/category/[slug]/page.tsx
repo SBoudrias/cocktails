@@ -106,7 +106,9 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         catalogKey={relatedRecipes.length > 0 ? `category/${category.slug}` : undefined}
         recipeCount={relatedRecipes.length}
         listHeader={`Recipes using ${category.name}`}
-        footer={<FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} m={1} />}
+        footer={
+          <FixBugCard fixUrl={getCategoryEditUrl(category, taxonomy)} className="m-2" />
+        }
       >
         <Video video={firstVideo} />
         {/* A cover's description leads its guide card instead. */}
@@ -125,8 +127,8 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
             recipeCounts={recipeCounts}
           />
         </CategoryBottlesDrawerProvider>
-        <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
-        <WebsiteListCard refs={websites} m={1} />
+        <VideoListCard title="Other videos" refs={additionalVideos} className="m-2" />
+        <WebsiteListCard refs={websites} className="m-2" />
       </SearchableRecipePage>
     </>
   );

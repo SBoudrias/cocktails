@@ -5,7 +5,6 @@ import type { Route } from 'next';
 import Link from 'next/link';
 import { buttonVariants } from '#/components/ui/button-variants';
 import {
-  type CardMargin,
   Card,
   CardActions,
   CardContent,
@@ -30,7 +29,7 @@ export default function BookAboutCard({
   pages = NO_PAGES,
   sourceUrl,
   pageHeading = false,
-  m,
+  className,
 }: {
   source: Book;
   chapterName?: string;
@@ -40,12 +39,12 @@ export default function BookAboutCard({
   sourceUrl?: Route<`/source/${string}/${string}`>;
   /** The card sits on the book's own page: its title is that page's one <h1>. */
   pageHeading?: boolean;
-  m?: CardMargin;
+  className?: string;
 }) {
   const Title = pageHeading ? CardHeading : CardTitle;
 
   return (
-    <Card m={m}>
+    <Card className={className}>
       <CardHeader>
         <Title>
           <BookOpen aria-hidden="true" />

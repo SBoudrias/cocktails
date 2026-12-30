@@ -6,7 +6,6 @@ import { siFacebook, siInstagram, siX, siYoutube } from 'simple-icons';
 import { match, P } from 'ts-pattern';
 import BrandIcon from '#/components/icons/BrandIcon';
 import { buttonVariants } from '#/components/ui/button-variants';
-import type { CardMargin } from '#/components/ui/card';
 import {
   Card,
   CardActions,
@@ -88,10 +87,10 @@ function LinkButtons({ links }: { links?: [string, ...string[]] }) {
  */
 export function AuthorAboutCard({
   author,
-  m,
+  className,
 }: {
   author: Author | undefined;
-  m?: CardMargin;
+  className?: string;
 }) {
   if (!author) return null;
 
@@ -99,7 +98,7 @@ export function AuthorAboutCard({
   const sources = author.sources ?? [];
 
   return (
-    <Card m={m}>
+    <Card className={className}>
       <CardHeader>
         <CardHeading>
           <User aria-hidden="true" />
@@ -165,7 +164,13 @@ export function AuthorAboutCard({
  * renders — it is the page's title, shown once; location, description, and
  * links appear only when the entity has them.
  */
-export function BarAboutCard({ bar, m }: { bar: Bar | undefined; m?: CardMargin }) {
+export function BarAboutCard({
+  bar,
+  className,
+}: {
+  bar: Bar | undefined;
+  className?: string;
+}) {
   if (!bar) return null;
 
   const mapUrl = bar.location
@@ -173,7 +178,7 @@ export function BarAboutCard({ bar, m }: { bar: Bar | undefined; m?: CardMargin 
     : undefined;
 
   return (
-    <Card m={m}>
+    <Card className={className}>
       <CardHeader>
         <CardHeading>
           <Martini aria-hidden="true" />

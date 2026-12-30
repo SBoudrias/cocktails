@@ -2,27 +2,13 @@ import { cn } from 'cn';
 import * as React from 'react';
 import styles from './card.module.css';
 
-// The card's margin step in the page flow, in 8px units.
-export type CardMargin = 1 | 2;
-
-const MARGIN_CLASS = { 1: 'm-2', 2: 'm-4' } as const satisfies Record<CardMargin, string>;
-
 // A card: the 4px radius on top of the shared `surface` utility (the glass
 // fill, its overlay gradient and elevation shadow).
-function Card({
-  className,
-  m,
-  ...props
-}: React.ComponentProps<'div'> & { m?: CardMargin }) {
+function Card({ className, ...props }: React.ComponentProps<'div'>) {
   return (
     <div
       data-slot="card"
-      className={cn(
-        'text-base text-card-foreground',
-        styles.frame,
-        m === undefined ? undefined : MARGIN_CLASS[m],
-        className,
-      )}
+      className={cn('text-base text-card-foreground', styles.frame, className)}
       {...props}
     />
   );

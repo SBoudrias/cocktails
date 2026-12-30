@@ -65,7 +65,7 @@ export default async function AuthorRecipesPage({ params }: Props) {
       recipeCount={authorRecipes.length}
       listHeader={`Recipes by ${author.name}`}
     >
-      <AuthorAboutCard author={author} m={2} />
+      <AuthorAboutCard author={author} className="m-4" />
     </SearchableRecipePage>
   );
 }

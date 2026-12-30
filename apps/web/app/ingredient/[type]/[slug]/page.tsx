@@ -119,7 +119,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
             )}
           </>
         }
-        footer={<FixBugCard fixUrl={getIngredientEditUrl(ingredient)} m={1} />}
+        footer={<FixBugCard fixUrl={getIngredientEditUrl(ingredient)} className="m-2" />}
       >
         <Video video={firstVideo} />
         <DescriptionCard text={ingredient.description} />
@@ -128,8 +128,8 @@ export default async function IngredientPage({ params }: { params: Promise<Param
         <InstructionList instructions={ingredient.instructions} />
         <IngredientCalculators ingredient={ingredient} />
         <IngredientCalculatorTiles ingredient={ingredient} />
-        <VideoListCard title="Other videos" refs={additionalVideos} m={1} />
-        <WebsiteListCard refs={websites} m={1} />
+        <VideoListCard title="Other videos" refs={additionalVideos} className="m-2" />
+        <WebsiteListCard refs={websites} className="m-2" />
       </SearchableRecipePage>
     </>
   );
