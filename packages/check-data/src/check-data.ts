@@ -2,6 +2,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import slugify from '@sindresorhus/slugify';
 import type { FormatConfig } from 'oxfmt';
 import { combinedAuthors, milkClarification } from './checks/per-file/attributions.ts';
@@ -50,12 +51,13 @@ import { substitutableCategories } from './checks/report/substitutable-categorie
 import { taxonomyDuplicateFiles, taxonomyProblems } from './checks/report/taxonomies.ts';
 import { taxonomyParity } from './checks/report/taxonomy-parity.ts';
 import { untrackedChannels } from './checks/report/untracked-channels.ts';
-import { logger } from './cli-util.ts';
+import { logger, type RunMode } from './cli-util.ts';
 import { buildCorpus, dataSegments, type Corpus } from './corpus/corpus.ts';
 import { createParser } from './corpus/data-file.ts';
 import { readCorpusInputs } from './corpus/read.ts';
 import { DataStore } from './engine/data-store.ts';
 import { runFixLoop } from './engine/fix-loop.ts';
+import { pendingChanges } from './engine/pending-changes.ts';
 import { createJsonWriter, OXFMT_CONFIG_PATH } from './engine/writer.ts';
 import { PACKAGE_ROOT } from './infra/paths.ts';
 import { printReport } from './infra/report.ts';
@@ -149,10 +151,11 @@ function printCorpusSummary(corpus: Corpus): void {
 
 /**
  * One check-data run: load the schemas and the store, run the rules and
- * their fixes until nothing is left to fix, write the store once, and exit 1
- * on any error left or any fix that needs a review.
+ * their fixes until nothing is left to fix, then write the store once — or,
+ * in `--check`, write nothing and report what it would have changed. Exits 1
+ * on any error left, any fix that needs a review, or any pending file.
  */
-async function run(): Promise<number> {
+async function run(mode: RunMode): Promise<number> {
   const startTime = performance.now();
   const { ajv, formatter } = await loadSchemas();
   const oxfmtConfig = await readOxfmtConfig();
@@ -173,14 +176,22 @@ async function run(): Promise<number> {
   });
 
   printCorpusSummary(outcome.first);
+  // A loop that did not settle writes nothing either: no run would write the
+  // files it leaves pending, so `--check` does not offer them.
+  const pending =
+    mode === 'check' && outcome.converged
+      ? await pendingChanges(store, PACKAGE_ROOT)
+      : [];
   const exitCode = printReport({
     rules,
     corpus: outcome.last,
     applied: outcome.applied,
     remaining: outcome.remaining,
     problems: outcome.problems,
+    mode,
+    pending,
   });
-  if (outcome.converged) await store.commit();
+  if (mode === 'fix' && outcome.converged) await store.commit();
 
   const elapsed = ((performance.now() - startTime) / 1000).toFixed(2);
   if (exitCode > 0) {
@@ -191,4 +202,14 @@ async function run(): Promise<number> {
   return exitCode;
 }
 
-process.exit(await run());
+/** The mode the CLI was asked for: `--check` reports the drift and writes nothing. */
+function parseMode(argv: readonly string[]): RunMode {
+  const { values } = parseArgs({
+    args: [...argv],
+    options: { check: { type: 'boolean' } },
+    allowPositionals: false,
+  });
+  return values.check === true ? 'check' : 'fix';
+}
+
+process.exit(await run(parseMode(process.argv.slice(2))));

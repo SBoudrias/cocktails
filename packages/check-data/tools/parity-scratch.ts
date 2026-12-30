@@ -283,9 +283,12 @@ export async function seedScratch(
 }
 
 /** Runs the CLI in the scratch repo and captures its streams and its writes. */
-export async function runCheckData(scratch: Scratch): Promise<RunCapture> {
+export async function runCheckData(
+  scratch: Scratch,
+  args: readonly string[] = [],
+): Promise<RunCapture> {
   const entry = path.join(scratch.root, CHECK_DATA_DIR, 'src/check-data.ts');
-  const run = await runCommand(process.execPath, ['--no-warnings', entry], {
+  const run = await runCommand(process.execPath, ['--no-warnings', entry, ...args], {
     cwd: scratch.root,
     env: CHECK_DATA_ENV,
   });

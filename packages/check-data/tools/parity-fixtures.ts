@@ -13,6 +13,8 @@ export interface Fixture {
   name: string;
   /** The rules and fix sites the seeds below exercise. */
   summary: string;
+  /** The CLI arguments the fixture runs with; none means a fixing run. */
+  args?: readonly string[];
   seed: Seed;
   /**
    * Lines the working-tree run must print for the seeds to still reach the
@@ -678,6 +680,85 @@ export const fixtures: readonly Fixture[] = [
         unmet.push(
           `the run exited ${capture.exitCode}, expected 0: both steps are autofixes`,
         );
+      }
+      return unmet;
+    },
+  },
+  {
+    name: 'check-mode-drift',
+    summary:
+      '--check: a wrong $schema path, a file only its key order sets off, and a missing ' +
+      'ingredient are reported as files it would change, and none of them is written',
+    args: ['--check'],
+    seed: {
+      write: {
+        [data(`${ANDERS}/parity-check-schema.json`)]: {
+          ...recipe('Parity Check Schema', [
+            { name: 'Lime juice', type: 'juice', quantity: ounce(1) },
+          ]),
+          $schema: '../../schemas/recipe.schema.json',
+        },
+        // Nothing else to fix: the quiet key-order rewrite is the whole drift.
+        [data(`${ANDERS}/parity-check-order.json`)]: {
+          name: 'Parity Check Order',
+          preparation: 'shaken',
+          $schema: recipeSchema,
+          served_on: 'up',
+          glassware: 'coupe',
+          ingredients: [{ name: 'Lime juice', type: 'juice', quantity: ounce(1) }],
+        },
+        // The run would create the stub for this bottle.
+        [data(`${ANDERS}/parity-check-stub.json`)]: recipe('Parity Check Stub', [
+          { name: 'Parity Check Syrup', type: 'syrup', quantity: ounce(0.5) },
+        ]),
+      },
+    },
+    expects: [
+      'data/recipes/youtube-channel/anders-erickson/parity-check-schema.json would be changed',
+      'data/recipes/youtube-channel/anders-erickson/parity-check-order.json would be changed',
+      'data/ingredients/syrup/parity-check-syrup.json would be created',
+    ],
+    contract: async ({ capture }) => {
+      const unmet: string[] = [];
+      if (capture.exitCode !== 1) {
+        unmet.push(
+          `the run exited ${capture.exitCode}, expected 1: --check reports drift`,
+        );
+      }
+      if (capture.status.trim() !== '') {
+        unmet.push(`--check wrote to the tree:
+${capture.status}`);
+      }
+      // The pending files print as errors, so they land on the error stream.
+      const printed = `${capture.stdout}${capture.stderr}`;
+      for (const line of [
+        'data/recipes/youtube-channel/anders-erickson/parity-check-schema.json would be changed',
+        'data/recipes/youtube-channel/anders-erickson/parity-check-order.json would be changed',
+        'data/ingredients/syrup/parity-check-syrup.json would be created',
+      ]) {
+        if (!printed.includes(line)) unmet.push(`no pending line for: ${line}`);
+      }
+      return unmet;
+    },
+  },
+  {
+    name: 'check-mode-clean',
+    summary:
+      '--check on the corpus as it stands: nothing to change, nothing listed, exit 0',
+    args: ['--check'],
+    seed: {},
+    expects: ['✅ All good!'],
+    contract: async ({ capture }) => {
+      const unmet: string[] = [];
+      if (capture.exitCode !== 0) {
+        unmet.push(`the run exited ${capture.exitCode}, expected 0: the corpus is clean`);
+      }
+      if (capture.stdout.includes('Files check-data would change')) {
+        unmet.push('the clean corpus listed pending files');
+      }
+      if (capture.status.trim() !== '') {
+        unmet.push(`--check wrote to the tree:
+${capture.status}`);
       }
       return unmet;
     },

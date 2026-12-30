@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { corpusOf } from '../corpus/corpus.ts';
 import { defineRule } from '../rules/rule.ts';
+import type { Diagnostic } from './diagnostic.ts';
 import { printReport } from './report.ts';
 
 /** Captures the three streams the reporter prints on, in one ordered list. */
@@ -32,6 +33,22 @@ const parity = defineRule({
   check: () => [],
 });
 
+/** The two fixes a run applies: one it prints, one quiet, both on one file. */
+const appliedFixes: readonly Diagnostic[] = [
+  {
+    rule: 'canonical-names',
+    severity: 'error',
+    message: 'Fixing "lime juice" → "Lime juice" in pendulum.json',
+    fix: { op: 'move', file: '/data/a.json', to: '/data/b.json' },
+  },
+  {
+    rule: 'canonical-names',
+    severity: 'error',
+    message: 'Sorting the ingredients of pendulum.json',
+    fix: { op: 'update', file: '/data/a.json', apply: (file) => file, quiet: true },
+  },
+];
+
 describe('printReport', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -43,20 +60,7 @@ describe('printReport', () => {
     const exitCode = printReport({
       rules: [canonical, stubs, parity],
       corpus: corpusOf(),
-      applied: [
-        {
-          rule: 'canonical-names',
-          severity: 'error',
-          message: 'Fixing "lime juice" → "Lime juice" in pendulum.json',
-          fix: { op: 'move', file: '/data/a.json', to: '/data/b.json' },
-        },
-        {
-          rule: 'canonical-names',
-          severity: 'error',
-          message: 'Sorting the ingredients of pendulum.json',
-          fix: { op: 'update', file: '/data/a.json', apply: (file) => file, quiet: true },
-        },
-      ],
+      applied: appliedFixes,
       remaining: [
         {
           rule: 'metadata-stubs',
@@ -65,6 +69,8 @@ describe('printReport', () => {
         },
       ],
       problems: [],
+      mode: 'fix',
+      pending: [],
     });
 
     expect(exitCode).toBe(0);
@@ -100,6 +106,8 @@ describe('printReport', () => {
       ],
       remaining: [],
       problems: [],
+      mode: 'fix',
+      pending: [],
     });
 
     expect(exitCode).toBe(1);
@@ -138,6 +146,8 @@ describe('printReport', () => {
           message: 'The fixes did not settle after 5 passes',
         },
       ],
+      mode: 'fix',
+      pending: [],
     });
 
     expect(exitCode).toBe(1);
@@ -149,6 +159,64 @@ describe('printReport', () => {
         "stdout: ╰ Done!
       ",
         "stderr: ├ ❌ The fixes did not settle after 5 passes",
+      ]
+    `);
+  });
+
+  it('prints the fixes a --check run would have written as failures, then the files', () => {
+    const lines = captureStreams();
+
+    const exitCode = printReport({
+      rules: [canonical],
+      corpus: corpusOf(),
+      applied: appliedFixes,
+      remaining: [],
+      problems: [],
+      mode: 'check',
+      pending: [
+        {
+          rule: 'check-mode',
+          severity: 'error',
+          file: '/data/a.json',
+          message: 'data/a.json would be changed',
+        },
+      ],
+    });
+
+    expect(exitCode).toBe(1);
+    expect(lines).toMatchInlineSnapshot(`
+      [
+        "stdout: ╭ 🔍 Validating data files...",
+        "stderr: ├ ❌ Fixing "lime juice" → "Lime juice" in pendulum.json",
+        "stdout: ╰ Done!
+      ",
+        "stdout: ╭ 🔎 Files check-data would change",
+        "stderr: ├ ❌ data/a.json would be changed",
+        "stdout: ╰ Run yarn check-data to write them.
+      ",
+      ]
+    `);
+  });
+
+  it('names no file when a --check run found nothing to write', () => {
+    const lines = captureStreams();
+
+    const exitCode = printReport({
+      rules: [canonical],
+      corpus: corpusOf(),
+      applied: [],
+      remaining: [],
+      problems: [],
+      mode: 'check',
+      pending: [],
+    });
+
+    expect(exitCode).toBe(0);
+    expect(lines).toMatchInlineSnapshot(`
+      [
+        "stdout: ╭ 🔍 Validating data files...",
+        "stdout: ╰ Done!
+      ",
       ]
     `);
   });

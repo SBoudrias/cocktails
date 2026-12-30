@@ -2,6 +2,9 @@
  * Shared CLI utilities for tools
  */
 
+/** What a run does with the fixes it finds: write them, or only report them. */
+export type RunMode = 'fix' | 'check';
+
 function withContinuation(prefix: string, ...messages: string[]): string {
   const lines = messages.flatMap((m) => m.split('\n'));
   return lines.map((line, i) => (i === 0 ? `${prefix}${line}` : `│ ${line}`)).join('\n');
