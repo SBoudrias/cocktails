@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /**
  * Post-export gate: no emitted page may link to a page the deploy does not
- * serve. The About-card bar links shipped broken (#627) — a plain `<a>`
+ * serve. The About-card bar links once shipped broken — a plain `<a>`
  * carried no basePath, so the link resolved to a path the deploy never
  * serves. Reading the emitted bytes catches every internal link however its
  * href was computed (a literal, a URL factory, a template string), which no
@@ -105,7 +105,7 @@ export async function verifyInternalLinks(
       }
 
       // Absolute-path hrefs must carry the export's basePath: a deploy only
-      // serves pages under it, and a href without it 404s (#627).
+      // serves pages under it, and a href without it 404s.
       if (pathPart !== basePath && !pathPart.startsWith(`${basePath}/`)) {
         failures.push(`${route}: href="${href}" is missing the basePath ${basePath}`);
         continue;

@@ -44,6 +44,9 @@ Start by reading @README.md
   <Link href={{ pathname: '/list/recipes', query: { search: term } }}>
   ```
 
+- A comment speaks to a fresh reader: it says why the code is this, never why a lint level was chosen (`// console.warn because the lint rule allows only warn/error` is noise — drop it) and never an issue or PR number (`repo/no-history-comments` fails on one). The reasoning an incident left behind stays in the comment, in plain words.
+- Complexity is a proxy: extract a helper only when it names a real concept and the call site reads like a sentence. Never split a function just to pass a cap, and never add an oxlint-disable comment to silence a finding.
+
 # Testing
 
 This project uses vitest and React testing library for testing. Test utilities are in `#/testing`.
@@ -282,6 +285,7 @@ Worktree note: bare `@cocktails/*` workspace imports do not resolve to internal 
 # Pull requests
 
 - The `react-doctor` bot posts review summaries and inline warnings on PR threads. Address its findings (fix, or justify per the repo rules) before reporting done, same as a human reviewer.
+- A PR description carries clickable links to what the user should open and test — short labelled markdown links (`[the style list](https://…)`), not raw URLs in code spans.
 - The preview workflow only deploys when the PR diff touches files that can reach the built export (see `paths` in `.github/workflows/preview.yml`); a docs-only or test-only PR correctly skips the preview — don't chase a preview link for it. Verify client-side pages (calculators are `'use client'` and render nothing in the static HTML) with a browser screenshot, not curl; recipe pages are server-rendered, so curl does carry their markup.
 
 # ui-sdk

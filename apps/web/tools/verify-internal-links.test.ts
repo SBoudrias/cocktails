@@ -4,9 +4,9 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { verifyInternalLinks } from './verify-internal-links.ts';
 
-// The export gate behind the fix for the About-card bar links (#627): a
-// plain `<a>` shipped without the basePath, so author pages linked to a
-// path no deploy serves. The fixtures below are miniature exports, each
+// The export gate behind the About-card bar links fix: a plain `<a>` once
+// shipped without the basePath, so author pages linked to a path no deploy
+// serves. The fixtures below are miniature exports, each
 // exercising one verdict the gate must hand back.
 
 const BASE_PATH = '/cocktails';

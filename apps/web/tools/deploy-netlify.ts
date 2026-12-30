@@ -21,7 +21,7 @@
  *     --dir apps/web/deploy \
  *     --site-id "$SITE_ID" \
  *     --alias "deploy-preview-123" \
- *     --message "PR #123 @ <sha>"
+ *     --message "PR <n> @ <sha>"
  *
  * Reads NETLIFY_AUTH_TOKEN from the environment (or --token).
  * Prints `{ deploy_id, deploy_url, ... }` JSON to stdout.

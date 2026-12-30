@@ -38,8 +38,8 @@ tester.run('no-conflict-markers', noConflictMarkers, {
   ],
   invalid: [
     {
-      // The #632 shape: a resolution script stripped the angle markers but
-      // kept the diff3 base section, which compiled as JSX text.
+      // The homepage-raw shape: a resolution script stripped the angle
+      // markers but kept the diff3 base section, which compiled as JSX text.
       name: 'a diff3 base section compiles as JSX text and renders raw',
       filename: 'conflicted.tsx',
       code: `export const Page = () => (\n  <p>\n${base}\n    old pre-rebase block\n${separator}\n    resolved block\n  </p>\n);`,

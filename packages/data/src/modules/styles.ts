@@ -388,8 +388,8 @@ const isHighballFamily = (recipe: Recipe) =>
  * (piña coladas and their kin). */
 /** Amari and bitter aperitifs as a named pour: campari, aperol, cynar,
  * fernet, and the amari by name. "Amari" is anchored so it cannot bite
- * inside "tamarind" — a falernum-and-tamarind cooler is not amaro-forward
- * (#665) — while "amaro" stays free to catch Cardamaro. */
+ * inside "tamarind" — a falernum-and-tamarind cooler is not amaro-forward —
+ * while "amaro" stays free to catch Cardamaro. */
 const amaroPattern =
   /amaro|\bamari\b|fernet|campari|aperol|cynar|braulio|montenegro|nonino|lucano|\bchina\b|amedeo|ciocor|rabarbaro|sfumato/;
 

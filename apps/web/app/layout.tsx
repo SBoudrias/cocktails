@@ -135,7 +135,7 @@ export default function RootLayout({
   // few members) it reaches well into the first screen and paints over the
   // leaves, so Chrome records it — not the leaves — as the LCP image. Left
   // to the CSS background it is discovered late and unhinted, which is
-  // exactly the lcp-discovery-insight failure the leaves lost in #823.
+  // exactly the lcp-discovery-insight failure the leaves once lost on.
   preload(tikiBeachDivider.src, { as: 'image', fetchPriority: 'high' });
   return (
     <html lang="en" data-prefers-color-scheme="dark" style={{ colorScheme: 'dark' }}>
