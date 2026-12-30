@@ -10,13 +10,7 @@ import {
   CarouselViewport,
 } from '@ui-sdk/react/carousel';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  type CardMargin,
-} from '#/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
 import Video from '#/components/Video';
 
 // The same video can appear twice at different timestamps, so the key
@@ -31,16 +25,16 @@ const controlClass =
 export default function VideoListCard({
   refs,
   title = 'Video',
-  m,
+  className,
 }: {
   refs?: YoutubeRef[];
   title?: string;
-  m?: CardMargin;
+  className?: string;
 }) {
   if (refs === undefined || refs.length === 0) return null;
 
   return (
-    <Card m={m}>
+    <Card className={className}>
       <CardHeader>
         <CardTitle>{title}</CardTitle>
       </CardHeader>

@@ -114,11 +114,11 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           chapterName={recipe.chapter?.name}
           refs={recipe.refs}
           sourceUrl={getSourceUrl(recipe.source)}
-          m={1}
+          className="m-2"
         />
-        <VideoListCard refs={videos} m={1} />
-        <WebsiteListCard refs={websites} m={1} />
-        <FixBugCard fixUrl={getRecipeEditUrl(recipe)} m={1} />
+        <VideoListCard refs={videos} className="m-2" />
+        <WebsiteListCard refs={websites} className="m-2" />
+        <FixBugCard fixUrl={getRecipeEditUrl(recipe)} className="m-2" />
       </div>
     </>
   );

@@ -5,7 +5,6 @@ import { siYoutube } from 'simple-icons';
 import BrandIcon from '#/components/icons/BrandIcon';
 import { buttonVariants } from '#/components/ui/button-variants';
 import {
-  type CardMargin,
   Card,
   CardActions,
   CardContent,
@@ -21,7 +20,7 @@ export default function YoutubeAboutCard({
   videoRef,
   sourceUrl,
   pageHeading = false,
-  m,
+  className,
 }: {
   source: YoutubeChannel;
   videoRef?: YoutubeRef;
@@ -29,12 +28,12 @@ export default function YoutubeAboutCard({
   sourceUrl?: Route<`/source/${string}/${string}`>;
   /** The card sits on the channel's own page: its title is that page's one <h1>. */
   pageHeading?: boolean;
-  m?: CardMargin;
+  className?: string;
 }) {
   const Title = pageHeading ? CardHeading : CardTitle;
 
   return (
-    <Card m={m}>
+    <Card className={className}>
       <CardHeader>
         <Title>
           <BrandIcon icon={siYoutube} />

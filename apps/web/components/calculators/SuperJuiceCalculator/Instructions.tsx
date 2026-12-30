@@ -35,7 +35,7 @@ export default function SuperJuiceInstructions() {
     ]);
 
   return (
-    <Card m={1}>
+    <Card className="m-2">
       <CardContent>
         <InstructionSteps id="super-juice-instructions" steps={steps} />
       </CardContent>

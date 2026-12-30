@@ -22,7 +22,7 @@ export default function SuperJuiceCalculatorPage() {
       <Suspense>
         <SuperJuiceInstructions />
       </Suspense>
-      <Card m={1}>
+      <Card className="m-2">
         <CardContent>
           <Video video={{ videoId: '2RA3AaCO7A8', start: 313 }} />
         </CardContent>

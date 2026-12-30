@@ -65,7 +65,7 @@ export default function BookSourceList({
 
   const emptyState = (
     <>
-      <Card m={2}>
+      <Card className="m-4">
         <CardHeader>
           <CardTitle>No results found</CardTitle>
         </CardHeader>
@@ -102,7 +102,7 @@ export default function BookSourceList({
   return (
     <>
       <SearchHeader searchTerm={searchTerm} onSearchChange={setSearchTerm} />
-      <SourceAboutCard source={source} pageHeading m={2} />
+      <SourceAboutCard source={source} pageHeading className="m-4" />
       {hasChapters && (
         <div className="mx-4 flex justify-end">
           <GroupModeToggle value={groupMode} onChange={setGroupMode} />

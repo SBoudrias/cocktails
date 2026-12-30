@@ -38,7 +38,7 @@ export default function BrixCalculator() {
 
   return (
     <Suspense>
-      <Card m={1}>
+      <Card className="m-2">
         <CardHeader>
           <CardTitle>Sugar Adjusting</CardTitle>
         </CardHeader>

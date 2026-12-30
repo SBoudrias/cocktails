@@ -2,7 +2,6 @@ import type { Ref, Book, BookRef, YoutubeRef, PodcastRef, Source } from '@cockta
 import slugify from '@sindresorhus/slugify';
 import type { Route } from 'next';
 import { match } from 'ts-pattern';
-import type { CardMargin } from '#/components/ui/card';
 import BookAboutCard from './Book';
 import PodcastAboutCard from './Podcast';
 import YoutubeAboutCard from './Youtube';
@@ -29,7 +28,7 @@ export default function SourceAboutCard({
   refs = EMPTY_REFS,
   sourceUrl,
   pageHeading = false,
-  m,
+  className,
 }: {
   source: Source;
   chapterName?: string;
@@ -41,7 +40,7 @@ export default function SourceAboutCard({
   /** The card sits on the source's own page, so its title is that page's one
    * <h1> — on a recipe page the AppBar carries the heading instead. */
   pageHeading?: boolean;
-  m?: CardMargin;
+  className?: string;
 }) {
   return match(source)
     .with({ type: 'book' }, (source) => {
@@ -60,7 +59,7 @@ export default function SourceAboutCard({
           pages={pages}
           sourceUrl={sourceUrl}
           pageHeading={pageHeading}
-          m={m}
+          className={className}
         />
       );
     })
@@ -72,7 +71,7 @@ export default function SourceAboutCard({
           videoRef={ref}
           sourceUrl={sourceUrl}
           pageHeading={pageHeading}
-          m={m}
+          className={className}
         />
       );
     })
@@ -85,7 +84,7 @@ export default function SourceAboutCard({
           episodeTitle={ref?.episodeTitle}
           episodeLink={ref?.episodeLink}
           pageHeading={pageHeading}
-          m={m}
+          className={className}
         />
       );
     })

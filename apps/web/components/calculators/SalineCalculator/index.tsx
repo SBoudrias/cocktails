@@ -23,7 +23,7 @@ export default function SalineCalculator() {
 
   return (
     <Suspense>
-      <Card m={1}>
+      <Card className="m-2">
         <CardHeader>
           <CardTitle>Saline Solution Calculator</CardTitle>
         </CardHeader>

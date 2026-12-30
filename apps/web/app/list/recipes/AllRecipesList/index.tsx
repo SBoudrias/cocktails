@@ -81,7 +81,7 @@ export default function AllRecipesList({
   );
 
   const emptyState = (
-    <Card m={2}>
+    <Card className="m-4">
       <CardHeader>
         <CardTitle>No results found</CardTitle>
       </CardHeader>

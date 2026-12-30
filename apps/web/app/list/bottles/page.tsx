@@ -53,7 +53,7 @@ export default async function BottlesPage() {
       <SearchableList
         rows={rows}
         emptyState={
-          <Card m={2}>
+          <Card className="m-4">
             <CardHeader>
               <CardTitle>No results found</CardTitle>
             </CardHeader>
