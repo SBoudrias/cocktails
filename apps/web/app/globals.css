@@ -303,16 +303,17 @@
    at md), so the art bleeds past the column edges or meets them exactly; at
    lg the 1040px shell is wider than the art, and its hard crop against the
    night sky would show as a vertical seam. Fade the art's own outer 80px
-   into the sky instead: the opaque band is the picture, the ramps are the
-   bleed. 375px is half the art's width. */
+   into the sky instead: the mask's transparent stops land on the webp's
+   crop lines (375px either side of center), the opaque band is the picture
+   and the 80px ramps are the bleed. */
 @media (min-width: 1024px) {
   .shell-art {
     mask-image: linear-gradient(
       to right,
-      transparent,
+      transparent calc(50% - 375px),
       #000 calc(50% - 295px),
       #000 calc(50% + 295px),
-      transparent
+      transparent calc(50% + 375px)
     );
   }
 }

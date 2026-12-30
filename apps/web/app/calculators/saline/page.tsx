@@ -12,8 +12,10 @@ export const metadata: Metadata = {
 export default function SalineCalculatorPage() {
   return (
     <Suspense>
-      <AppHeader title="Saline Solution Calculator" />
-      <SalineCalculator />
+      <div className="mx-auto w-full max-w-[640px]">
+        <AppHeader title="Saline Solution Calculator" />
+        <SalineCalculator />
+      </div>
     </Suspense>
   );
 }
