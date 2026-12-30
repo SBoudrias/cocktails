@@ -288,24 +288,13 @@
   },
   "overrides": [
     {
-      // Build code and one-off scripts: the complexity caps above exist to
-      // keep the app's flows followable, and these paths are not that. A deploy
-      // script, a data-check pass or the schema formatter runs at build time,
-      // is read by whoever wrote it, and is not a flow a future agent has to
-      // trace to change a page — so the same three rules stay on as a backstop
-      // only, set above the biggest function in the repo
-      // (findTaxonomyProblems, 45 branches) so no build path carries an
-      // exemption. packages/jsonschema-formatter and packages/smoke are here
-      // for the same reason: only packages/check-data consumes the formatter,
-      // and smoke is a CLI with a bin entry.
-      "files": [
-        "apps/web/tools/**",
-        "packages/check-data/**",
-        "packages/youtube-sync/**",
-        "packages/oxlint-plugin/**",
-        "packages/jsonschema-formatter/**",
-        "packages/smoke/**"
-      ],
+      // packages/check-data only: its migration is still in flight, and the
+      // biggest function there (findTaxonomyProblems, 45 branches) is above the
+      // app caps. The three rules stay on as a backstop, set above it, so no
+      // path here carries a per-line exemption. Every other build path
+      // (apps/web/tools, youtube-sync, oxlint-plugin, jsonschema-formatter,
+      // smoke) is back on the app caps above.
+      "files": ["packages/check-data/**"],
       "rules": {
         "complexity": ["error", 50],
         "max-depth": ["error", 8],
