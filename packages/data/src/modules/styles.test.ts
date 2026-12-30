@@ -243,9 +243,9 @@ describe('getRecipesByStyle', () => {
     // An americano is campari and vermouth as the whole pour.
     expect(keysOf(amaroForward)).toContain(`${americano.name} (anders-erickson)`);
     // "Amari" must not bite inside "tamarind": a falernum-and-tamarind
-    // cooler is not amaro-forward (#665). Falernum itself never files a
-    // drink here — only its campari or fernet pour can (a Wingman, a
-    // Farewell to Arms).
+    // cooler is not amaro-forward. Falernum itself never files a drink
+    // here — only its campari or fernet pour can (a Wingman, a Farewell to
+    // Arms).
     expect(keysOf(amaroForward)).not.toContain(
       `${tangaroaCooler.name} (${tangaroaCooler.source.slug})`,
     );

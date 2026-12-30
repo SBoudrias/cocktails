@@ -14,18 +14,17 @@
  * Why budgets instead of a comparison to the previous run: Lighthouse scores
  * are integers and a single run moves by a couple of points from network and
  * CPU jitter alone (the same page scored 91 and 98 on two consecutive mobile
- * runs in #826). The floors are calibrated on the 13 runs the job recorded
- * between #830 and #838 (every run of every branch, 91 mobile samples): the
- * swing is mostly the runner, not the page. The median mobile score of a run
- * moved between 81 and 94 across those 13, while a page's own distance from
- * its run's median stayed inside 4 points (sd 1.4-3.7) — so a run that lands
- * on a slow runner drags every page down together, and nothing on the page
+ * runs). The floors are calibrated on the 13 runs the job recorded before
+ * they were set (every run of every branch, 91 mobile samples): the swing is
+ * mostly the runner, not the page. The median mobile score of a run moved
+ * between 81 and 94 across those 13, while a page's own distance from its
+ * run's median stayed inside 4 points (sd 1.4-3.7) — so a run that lands on
+ * a slow runner drags every page down together, and nothing on the page
  * explains it. Each floor is therefore the lowest score that page type
  * recorded in those runs, less 5 points: 85 was chasing the runner's noise
- * (two PRs that could not move performance — #836's JSON data, #835's two
- * CSS classes — went red on it), while 65-80 still catches a real regression
- * (the 300 ms server delay that validated the gate in #830 cost 18-30 mobile
- * points).
+ * (PRs that could not move performance — JSON data, two CSS classes — went
+ * red on it), while 65-80 still catches a real regression (a 300 ms server
+ * delay, which the gate was calibrated against, cost 18-30 mobile points).
  *
  * A page that misses a budget is re-run twice more and judged on the median
  * of the three runs: the first score alone can be a noisy sample, three
@@ -102,8 +101,8 @@ type Scores = { performance: number; accessibility: number; seo: number };
 // 89-94 for the other eleven) — and those two runs are the reason the old 85
 // mobile floor went red on PRs whose diff cannot move performance. The 5
 // points of headroom is what keeps that inside the budget while a real
-// regression still lands under it: the 300 ms server delay that validated the
-// gate in #830 cost 18-30 mobile points.
+// regression still lands under it: a 300 ms server delay, which the gate was
+// calibrated against, cost 18-30 mobile points.
 //
 // Desktop keeps its 95: it measured 99-100 in every run of every page type —
 // the desktop preset throttles far less, so the runner's CPU has no say.

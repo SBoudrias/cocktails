@@ -922,7 +922,7 @@ describe('IngredientPage', () => {
       const { user } = await setupApp(getPage(TEST_SOLITARY.slug));
 
       // An in-app Link, not a plain anchor: a plain anchor skips the router
-      // and the site's basePath (#627).
+      // and the site's basePath.
       await user.click(
         screen.getByRole('link', {
           name: `Learn more about ${solitaryCategory.name}`,

@@ -7,10 +7,10 @@ import type { RecipeListItem } from '#/modules/recipe/recipeListItem';
 /**
  * The recipes that use a calculator's technique, on the calculator's own
  * page — the acid-adjusted list, the milk-clarified list. The same two
- * shapes a category's member bottles take (#628): a short list (5 or
- * fewer) renders as plain rows — a drawer behind a trigger would be
- * ceremony over three rows — while a longer one previews three rows with a
- * see-all row opening the drawer that holds the full list.
+ * shapes a category's member bottles take: a short list (5 or fewer)
+ * renders as plain rows — a drawer behind a trigger would be ceremony over
+ * three rows — while a longer one previews three rows with a see-all row
+ * opening the drawer that holds the full list.
  */
 const INLINE_LIMIT = 5;
 

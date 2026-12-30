@@ -121,9 +121,9 @@ const catalog = JSON.parse(
 const VISITED_CATEGORY = 'category/rum';
 const UNVISITED_CATEGORY = 'category/absinthe';
 const VISITED_INGREDIENT = 'ingredient/juice/lime-juice';
-// The author/bar pages became catalog-rendered (#554); the non-alcoholic
-// style list (#553) bakes no rows at all, so it can only render through the
-// precached catalog — the strongest fresh-install offline check there is.
+// The author and bar pages are catalog-rendered; the non-alcoholic style
+// list bakes no rows at all, so it can only render through the precached
+// catalog — the strongest fresh-install offline check there is.
 const NON_ALCOHOLIC_HUB = 'list/style/non-alcoholic';
 const VISITED_AUTHOR = 'list/authors/anders-erickson';
 const VISITED_BAR = 'list/bars/death-and-co-new-york-ny';
@@ -402,9 +402,9 @@ await check('a list hub renders its rows offline (baked list)', async () => {
 await check(
   'a catalog-only list hub renders offline on a fresh install (no baked rows)',
   async () => {
-    // The non-alcoholic hub bakes no rows at all (#553): every row comes
-    // from the catalog fetch, so this only renders offline through the
-    // precached data — a plain (non-virtualized) list, so rows count high.
+    // The non-alcoholic hub bakes no rows at all: every row comes from the
+    // catalog fetch, so this only renders offline through the precached
+    // data — a plain (non-virtualized) list, so rows count high.
     await page.navigate(`/${NON_ALCOHOLIC_HUB}`);
     await untilCount(
       page,

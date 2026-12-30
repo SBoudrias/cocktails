@@ -17,7 +17,11 @@
   // below under the "repo/" prefix — `repo/no-conflict-markers`, which fails
   // on left-behind merge-conflict marker lines (`<<<<<<<`, diff3 `|||||||`
   // base sections, `=======`, `>>>>>>>`): a stray diff3 base once compiled as
-  // JSX text and rendered raw on the homepage (#632); and
+  // JSX text and rendered raw on the homepage; `repo/no-history-comments`,
+  // which fails on a comment carrying an issue or PR number — a comment
+  // speaks to a fresh reader, and the thread it cites is not in the file
+  // (hex colours, `#` anchors and markdown headings in a JSDoc block stay
+  // silent);
   // `repo/no-state-mutation`, which fails on a function mutating a parameter
   // it was handed — a mutating method call or assignment rooted at a
   // parameter of an enclosing function. Locals, module-scope bindings and
@@ -293,6 +297,7 @@
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
 
     "repo/no-conflict-markers": "error",
+    "repo/no-history-comments": "error",
     "repo/no-passthrough-wrapper": ["error", { "ignore": ["generateStaticParams"] }],
     "repo/no-state-mutation": "error",
     "repo/prefer-node-promises": "error",

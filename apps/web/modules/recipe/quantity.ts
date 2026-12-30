@@ -53,8 +53,7 @@ const unitType: Record<
 };
 
 // Amounts that sit on a fraction glyph (an eighth of a teaspoon of absinthe)
-// render as that fraction. (Ported from #712's inline guards into this
-// extracted module.)
+// render as that fraction.
 function formatSubMeasure(amount: number) {
   const rounded = Math.round(amount * 1000) / 1000;
   return displayFraction[rounded] ?? rounded;
