@@ -143,10 +143,11 @@ function configureFonts(): void {
 /** Codepoints the committed face has a glyph for, read from its cmap once. */
 let coveredCodepoints: Set<number> | undefined;
 
-function fontCodepoints(): Set<number> {
-  if (coveredCodepoints) return coveredCodepoints;
-
-  const font = readFileSync(CARD_FONT_PATH);
+/**
+ * The byte offset of the font's cmap table, read from its table directory: the
+ * one table a renderer needs to know which characters the face draws.
+ */
+function cmapOffset(font: Buffer): number {
   const tables = font.readUInt16BE(4);
   let cmap = 0;
   for (let i = 0; i < tables; i += 1) {
@@ -160,41 +161,69 @@ function fontCodepoints(): Set<number> {
       `${CARD_FONT_PATH} has no cmap table — it is not a font this renderer can read`,
     );
   }
+  return cmap;
+}
 
+/**
+ * The codepoints a format 4 subtable maps: one segment per range of
+ * characters, each mapping through its id-delta or, when it carries an
+ * idRangeOffset, through the glyph index that offset points at. Either way
+ * glyph 0 is the missing-glyph: a character without one is not covered.
+ */
+function format4Codepoints(font: Buffer, subtable: number): Set<number> {
+  const codepoints = new Set<number>();
+  const segments = font.readUInt16BE(subtable + 6) / 2;
+  const ends = subtable + 14;
+  const starts = ends + segments * 2 + 2;
+  const deltas = starts + segments * 2;
+  const ranges = deltas + segments * 2;
+  for (let s = 0; s < segments; s += 1) {
+    const start = font.readUInt16BE(starts + s * 2);
+    const end = font.readUInt16BE(ends + s * 2);
+    const delta = font.readInt16BE(deltas + s * 2);
+    const rangeOffset = font.readUInt16BE(ranges + s * 2);
+    for (let cp = start; cp <= end && cp !== 0xffff; cp += 1) {
+      const glyphIndex =
+        rangeOffset === 0
+          ? (cp + delta) & 0xffff
+          : font.readUInt16BE(ranges + s * 2 + rangeOffset + (cp - start) * 2);
+      if (glyphIndex !== 0) codepoints.add(cp);
+    }
+  }
+  return codepoints;
+}
+
+/** The codepoints a format 12 subtable maps: one start/end group per range. */
+function format12Codepoints(font: Buffer, subtable: number): Set<number> {
+  const codepoints = new Set<number>();
+  const groups = font.readUInt32BE(subtable + 12);
+  for (let g = 0; g < groups; g += 1) {
+    const group = subtable + 16 + g * 12;
+    const start = font.readUInt32BE(group);
+    const end = font.readUInt32BE(group + 4);
+    for (let cp = start; cp <= end; cp += 1) codepoints.add(cp);
+  }
+  return codepoints;
+}
+
+/** The codepoints one cmap subtable maps, by the format it declares. */
+function subtableCodepoints(font: Buffer, subtable: number): Set<number> {
+  return match(font.readUInt16BE(subtable))
+    .with(4, () => format4Codepoints(font, subtable))
+    .with(12, () => format12Codepoints(font, subtable))
+    .otherwise(() => new Set<number>());
+}
+
+function fontCodepoints(): Set<number> {
+  if (coveredCodepoints) return coveredCodepoints;
+
+  const font = readFileSync(CARD_FONT_PATH);
+  const cmap = cmapOffset(font);
   const codepoints = new Set<number>();
   const subtables = font.readUInt16BE(cmap + 2);
   for (let i = 0; i < subtables; i += 1) {
     const subtable = cmap + font.readUInt32BE(cmap + 4 + i * 8 + 4);
-    const format = font.readUInt16BE(subtable);
-    if (format === 4) {
-      const segments = font.readUInt16BE(subtable + 6) / 2;
-      const ends = subtable + 14;
-      const starts = ends + segments * 2 + 2;
-      const deltas = starts + segments * 2;
-      const ranges = deltas + segments * 2;
-      for (let s = 0; s < segments; s += 1) {
-        const start = font.readUInt16BE(starts + s * 2);
-        const end = font.readUInt16BE(ends + s * 2);
-        const delta = font.readInt16BE(deltas + s * 2);
-        const rangeOffset = font.readUInt16BE(ranges + s * 2);
-        for (let cp = start; cp <= end && cp !== 0xffff; cp += 1) {
-          if (rangeOffset === 0) {
-            if ((cp + delta) & 0xffff) codepoints.add(cp);
-            continue;
-          }
-          const glyph = ranges + s * 2 + rangeOffset + (cp - start) * 2;
-          if (font.readUInt16BE(glyph) !== 0) codepoints.add(cp);
-        }
-      }
-    } else if (format === 12) {
-      const groups = font.readUInt32BE(subtable + 12);
-      for (let g = 0; g < groups; g += 1) {
-        const group = subtable + 16 + g * 12;
-        const start = font.readUInt32BE(group);
-        const end = font.readUInt32BE(group + 4);
-        for (let cp = start; cp <= end; cp += 1) codepoints.add(cp);
-      }
-    }
+    for (const cp of subtableCodepoints(font, subtable)) codepoints.add(cp);
   }
 
   coveredCodepoints = codepoints;
@@ -401,8 +430,17 @@ async function fitName(name: string): Promise<{ size: number; lines: RenderedLin
 
 // --- the scene ------------------------------------------------------------
 
-/** The app's moonlit-glass icon: outline, drink gradient, ice, in the card's palette. */
-function iconSvg(shape: Shape, id: string, size: number, x: number, y: number): string {
+/**
+ * The app's moonlit-glass icon: outline, drink gradient, ice, in the card's
+ * palette. It is drawn at `size` px around the centre of its bubble, whose
+ * centre and `id` (for the gradient and clip) the caller owns.
+ */
+function iconSvg(
+  shape: Shape,
+  { id, size, center }: { id: string; size: number; center: { x: number; y: number } },
+): string {
+  const x = center.x - size / 2;
+  const y = center.y - size / 2;
   const scale = size / 24;
   const liquid = shape.liquid ?? shape.body;
   const strokeWidth = (value: number) => (value / scale).toFixed(3);
@@ -464,13 +502,11 @@ function sceneSvg(
     .join('');
 
   const badges = content.badges
-    .map(
-      (
-        badge,
-        index,
-      ) => `<circle cx="${centers[index]!}" cy="${cy}" r="${radius}" fill="${COLOR.paper}" fill-opacity="0.75" stroke="${COLOR.ice}" stroke-opacity="0.35"/>
-  ${iconSvg(badge.shape, `badge-${index}`, iconSize, centers[index]! - iconSize / 2, cy - iconSize / 2)}`,
-    )
+    .map((badge, index) => {
+      const center = { x: centers[index]!, y: cy };
+      return `<circle cx="${center.x}" cy="${center.y}" r="${radius}" fill="${COLOR.paper}" fill-opacity="0.75" stroke="${COLOR.ice}" stroke-opacity="0.35"/>
+  ${iconSvg(badge.shape, { id: `badge-${index}`, size: iconSize, center })}`;
+    })
     .join('');
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">

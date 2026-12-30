@@ -37,26 +37,24 @@ function renderStars(maskable: boolean): string {
   // On maskable icons, pull the 6 decorative stars inside the 80% safe-zone
   // circle (r <= 204 around (256, 256)) so circular launcher crops never slice
   // corner stars in half.
-  const specs: [number, number, number, string, number][] = maskable
+  const specs = maskable
     ? [
-        [118, 146, 10, '#FFEEB0', 0.92],
-        [394, 152, 9.5, '#FFD894', 0.88],
-        [192, 106, 8, '#FFF9E2', 0.94],
-        [352, 102, 8.5, '#FFE4A2', 0.9],
-        [118, 360, 8, '#FFD4B4', 0.76],
-        [396, 362, 9.5, '#FFECB8', 0.82],
+        { cx: 118, cy: 146, r: 10, fill: '#FFEEB0', opacity: 0.92 },
+        { cx: 394, cy: 152, r: 9.5, fill: '#FFD894', opacity: 0.88 },
+        { cx: 192, cy: 106, r: 8, fill: '#FFF9E2', opacity: 0.94 },
+        { cx: 352, cy: 102, r: 8.5, fill: '#FFE4A2', opacity: 0.9 },
+        { cx: 118, cy: 360, r: 8, fill: '#FFD4B4', opacity: 0.76 },
+        { cx: 396, cy: 362, r: 9.5, fill: '#FFECB8', opacity: 0.82 },
       ]
     : [
-        [88, 114, 12, '#FFEEB0', 0.92],
-        [424, 122, 11, '#FFD894', 0.88],
-        [186, 86, 9, '#FFF9E2', 0.94],
-        [368, 78, 10, '#FFE4A2', 0.9],
-        [84, 386, 9, '#FFD4B4', 0.76],
-        [432, 388, 11, '#FFECB8', 0.82],
+        { cx: 88, cy: 114, r: 12, fill: '#FFEEB0', opacity: 0.92 },
+        { cx: 424, cy: 122, r: 11, fill: '#FFD894', opacity: 0.88 },
+        { cx: 186, cy: 86, r: 9, fill: '#FFF9E2', opacity: 0.94 },
+        { cx: 368, cy: 78, r: 10, fill: '#FFE4A2', opacity: 0.9 },
+        { cx: 84, cy: 386, r: 9, fill: '#FFD4B4', opacity: 0.76 },
+        { cx: 432, cy: 388, r: 11, fill: '#FFECB8', opacity: 0.82 },
       ];
-  return specs
-    .map(([cx, cy, r, fill, opacity]) => star4(cx, cy, r, fill, opacity))
-    .join('\n  ');
+  return specs.map(star4).join('\n  ');
 }
 
 /**
