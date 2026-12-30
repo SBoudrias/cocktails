@@ -99,7 +99,7 @@ async function runFixture(scratch: Scratch, name: string): Promise<RunCapture> {
   if (!fixture) throw new Error(`Unknown fixture: ${name}`);
   await resetScratch(scratch);
   await seedScratch(scratch, fixture.seed, `seed: ${fixture.name}`);
-  return runCheckData(scratch);
+  return runCheckData(scratch, fixture.args);
 }
 
 function printDiff(diff: string): void {

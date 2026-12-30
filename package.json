@@ -13,7 +13,7 @@
     "lighthouse-gate": "node apps/web/tools/lighthouse-gate.ts",
     "lint": "yarn workspaces foreach -A --exclude cocktails-monorepo -p --interlaced run lint && oxlint . --type-aware && oxfmt . --check && node packages/oxlint-plugin/src/scan-conflicts.ts",
     "test": "vitest --run --coverage",
-    "check-data": "turbo run check-data --filter=@cocktails/data",
+    "check-data": "turbo run check-data --filter=@cocktails/data --",
     "youtube-inventory": "yarn workspace @cocktails/youtube-sync inventory",
     "youtube-sync": "yarn workspace @cocktails/youtube-sync youtube-sync",
     "prepare": "git config --local include.path ../.gitconfig || true"

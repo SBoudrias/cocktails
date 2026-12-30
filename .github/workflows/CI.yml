@@ -48,18 +48,19 @@ jobs:
           restore-keys: |
             turbo-check-data-${{ runner.os }}-
 
-      - name: JSON Schema 💽
-        run: yarn check-data
-
-      # check-data autofixes some drift (key order, $schema paths, casing).
-      # In CI it must never write silently: a tree it would change fails the
-      # build, so the fix is committed instead of regenerated on every run —
+      # --check writes nothing: the drift a fixing run would write fails the
+      # step, so the fix is committed instead of regenerated on every run —
       # the bug that swept generated stub files into unrelated PRs (#549, #551).
+      - name: JSON Schema 💽
+        run: yarn check-data --check
+
+      # The guard the flag itself gives: a --check that ever wrote would show
+      # here rather than be trusted away.
       - name: No data drift 🧾
         run: |
           if [[ -n "$(git status --porcelain)" ]]; then
             git status --porcelain
-            echo "::error::yarn check-data modified files — run it locally and commit the results"
+            echo "::error::yarn check-data --check modified files — report it, the check mode must not write"
             exit 1
           fi
 
