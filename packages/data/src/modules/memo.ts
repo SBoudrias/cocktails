@@ -37,8 +37,6 @@ async function watchDataFiles() {
       if (typeof filename !== 'string' || !filename.endsWith('.json')) continue;
 
       for (const cache of caches) cache.clear();
-      // console.warn because the lint rule allows only warn/error; a dev-only
-      // notice still belongs in the terminal, next to the watch errors below.
       console.warn(`[cocktails/data] ${filename} changed, cache cleared`);
     }
   } catch (error) {
