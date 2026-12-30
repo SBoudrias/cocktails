@@ -79,6 +79,16 @@ export async function getCategoryHierarchy(
 
   const chains = ancestorChains(category);
   const ancestors = new Set(chains.flat().map(({ slug }) => slug));
+  if (
+    chains.length === 0 &&
+    childCategories.length === 0 &&
+    siblingGroups.length === 0 &&
+    taxonomies.length === 0 &&
+    mappings.length === 0
+  ) {
+    return undefined;
+  }
+
   const taxonomyLinks = await Promise.all(
     taxonomies.map(async (taxonomy) => {
       const found = allTaxonomies.find((candidate) => candidate.slug === taxonomy.slug);
@@ -91,15 +101,6 @@ export async function getCategoryHierarchy(
       };
     }),
   );
-  if (
-    chains.length === 0 &&
-    childCategories.length === 0 &&
-    siblingGroups.length === 0 &&
-    taxonomies.length === 0 &&
-    mappings.length === 0
-  ) {
-    return undefined;
-  }
 
   const counts =
     childCategories.length > 0

@@ -175,7 +175,7 @@ export type RecipeIngredient = (RootIngredient | CategoryIngredient) & {
 export type TaxonomySubstitutionOption =
   | {
       // A mapped node holding no bottle of its own: it is offered as the
-      // category itself, with no count — its page lists the bottles.
+      // category itself, with no count.
       type: 'category';
       category: Category;
     }
