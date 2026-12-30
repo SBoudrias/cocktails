@@ -59,9 +59,8 @@ describe('UnitSelector', () => {
     render(<StatefulUnitSelector />);
 
     const components = agent.snapshot().filter((entry) => !entry.offPage);
-    for (const entry of components) {
-      expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
-    }
+    const unnamed = components.filter((entry) => !entry.label);
+    expect(unnamed.map((entry) => `${entry.component} ${entry.ref}`)).toEqual([]);
     const labels = components.map((entry) => entry.label);
     expect(labels).toContain('Preferred measurement unit');
 

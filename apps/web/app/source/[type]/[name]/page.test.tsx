@@ -5,7 +5,7 @@ import { getSource } from '@cocktails/data/sources';
 import type * as SourcesModule from '@cocktails/data/sources';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getSourceUrl } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { mockRecipe } from '#/testing/mockRecipe';
@@ -13,11 +13,11 @@ import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import SourcePage, { generateMetadata } from './page';
 
-vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/recipes'), async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipesFromSource: vi.fn(),
 }));
-vi.mock('@cocktails/data/sources', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/sources'), async (importOriginal) => ({
   ...(await importOriginal<typeof SourcesModule>()),
   getSource: vi.fn(),
 }));
@@ -150,12 +150,9 @@ async function getSourcePage(source: Book | YoutubeChannel | Podcast) {
   });
 }
 
-beforeEach(() => {
-  localStorage.clear();
-});
-
 describe('SourcePage', () => {
   it('titles the page by the source and its kind, and counts its recipes', async () => {
+    localStorage.clear();
     const metadata = await generateMetadata({
       params: Promise.resolve({ type: youtubeSource.type, name: youtubeSource.slug }),
     });
@@ -167,6 +164,7 @@ describe('SourcePage', () => {
   });
 
   it('gives the page the source name as its one <h1>', async () => {
+    localStorage.clear();
     await setupApp(await getSourcePage(youtubeSource));
 
     // The about card's header is the page's only heading: the source pages
@@ -179,6 +177,7 @@ describe('SourcePage', () => {
 
   describe('structured data', () => {
     it('emits the channel as an Organization and the page in a breadcrumb', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(youtubeSource));
 
       expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
@@ -214,6 +213,7 @@ describe('SourcePage', () => {
     });
 
     it('emits a book as a Book, with the book page as its url', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(plainBook));
 
       expect(getJsonLdDocument('Book')).toMatchInlineSnapshot(`
@@ -234,6 +234,7 @@ describe('SourcePage', () => {
     });
 
     it('emits a podcast as a PodcastSeries', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(podcastSource));
 
       expect(getJsonLdDocument('PodcastSeries')).toMatchInlineSnapshot(`
@@ -253,12 +254,14 @@ describe('SourcePage', () => {
 
   describe('basic rendering', () => {
     it('renders SearchHeader with searchbox', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(youtubeSource));
 
       expect(screen.getByRole('searchbox')).toBeInTheDocument();
     });
 
     it('renders recipe list with header', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(youtubeSource));
 
       expect(screen.getByRole('group', { name: 'All Recipes' })).toBeInTheDocument();
@@ -270,6 +273,7 @@ describe('SourcePage', () => {
 
   describe('search functionality', () => {
     it('search filters recipes within source', async () => {
+      localStorage.clear();
       const { user } = await setupApp(await getSourcePage(youtubeSource));
 
       const input = screen.getByRole('searchbox');
@@ -281,6 +285,7 @@ describe('SourcePage', () => {
     });
 
     it('URL updates with search param', async () => {
+      localStorage.clear();
       const onUrlUpdate = vi.fn();
       const { user } = await setupApp(await getSourcePage(youtubeSource), {
         nuqsOptions: { onUrlUpdate },
@@ -295,6 +300,7 @@ describe('SourcePage', () => {
     });
 
     it('shows SearchAllLink in no results state', async () => {
+      localStorage.clear();
       const { user } = await setupApp(await getSourcePage(youtubeSource));
 
       await searchNoMatches(user);
@@ -308,6 +314,7 @@ describe('SourcePage', () => {
     });
 
     it('loads with search term from URL', async () => {
+      localStorage.clear();
       mockRouter.setCurrentUrl('?search=margarita');
       await setupApp(await getSourcePage(youtubeSource));
 
@@ -319,6 +326,7 @@ describe('SourcePage', () => {
     });
 
     it('clearing search restores full page content', async () => {
+      localStorage.clear();
       mockRouter.setCurrentUrl('?search=margarita');
       const { user } = await setupApp(await getSourcePage(youtubeSource));
 
@@ -330,6 +338,7 @@ describe('SourcePage', () => {
     });
 
     it('search works with the alternate channel recipes', async () => {
+      localStorage.clear();
       const { user } = await setupApp(await getSourcePage(altYoutubeSource));
 
       const input = screen.getByRole('searchbox');
@@ -344,6 +353,7 @@ describe('SourcePage', () => {
 describe('SourcePage - Book sources', () => {
   describe('book with chapters', () => {
     it('renders grouping toggle for books with chapters', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(chapterBook));
 
       expect(
@@ -354,6 +364,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('keeps the browse-book link off the book’s own page', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(chapterBook));
 
       expect(
@@ -362,6 +373,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('defaults to chapter grouping view', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(chapterBook));
 
       // Check that chapter toggle shows chapter is selected
@@ -375,6 +387,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('switches to alphabetical view when A-Z is clicked', async () => {
+      localStorage.clear();
       const { user } = await setupApp(await getSourcePage(chapterBook));
 
       const azButton = screen.getByRole('radio', { name: /a-z/i });
@@ -387,6 +400,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('persists grouping preference in localStorage', async () => {
+      localStorage.clear();
       const { user } = await setupApp(await getSourcePage(chapterBook));
 
       // Switch to A-Z
@@ -396,6 +410,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('loads grouping preference from localStorage', async () => {
+      localStorage.clear();
       localStorage.setItem('book-grouping', '"alphabetical"');
 
       await setupApp(await getSourcePage(chapterBook));
@@ -407,6 +422,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('hides grouping toggle when searching', async () => {
+      localStorage.clear();
       const { user } = await setupApp(await getSourcePage(chapterBook));
 
       // Toggle visible initially
@@ -424,6 +440,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('shows recipes grouped by chapter with correct sorting', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(chapterBook));
 
       // Verify the first chapter's group is present
@@ -443,6 +460,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('keeps the chapter in the row secondary text in A-Z view', async () => {
+      localStorage.clear();
       const { user } = await setupApp(await getSourcePage(chapterBook));
 
       await user.click(screen.getByRole('radio', { name: /a-z/i }));
@@ -453,6 +471,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('shows one index-bar dot per chapter in chapter mode', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(chapterBook));
 
       // The bar draws position markers, one per group, labelled by
@@ -468,6 +487,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('switches the index bar domain when toggling grouping mode', async () => {
+      localStorage.clear();
       const { user } = await setupApp(await getSourcePage(chapterBook));
 
       // Chapter mode first: chapter-labelled dots
@@ -491,6 +511,7 @@ describe('SourcePage - Book sources', () => {
 
   describe('book without chapters', () => {
     it('does not render grouping toggle for books without chapters', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(plainBook));
 
       expect(
@@ -499,6 +520,7 @@ describe('SourcePage - Book sources', () => {
     });
 
     it('shows recipes grouped alphabetically by default', async () => {
+      localStorage.clear();
       await setupApp(await getSourcePage(plainBook));
 
       // The fixture recipe's name decides the group, not the corpus.

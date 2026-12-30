@@ -3,14 +3,14 @@ import { getRecipe, getRecipesByAuthor } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import { getAuthorSourcePicker } from '#/modules/recipe/recipeListItem';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import AuthorRecipesPage, { generateMetadata } from './page';
 
-vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/recipes'), async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipesByAuthor: vi.fn(),
 }));
@@ -71,16 +71,18 @@ const testCatalog = buildCatalog(
   })),
 );
 
-beforeEach(() => {
-  mockRouter.setCurrentUrl('/');
-  vi.mocked(getRecipesByAuthor).mockImplementation(
-    async (author) => authorRecipes[author.slug] ?? [],
-  );
+vi.mocked(getRecipesByAuthor).mockImplementation(
+  async (author) => authorRecipes[author.slug] ?? [],
+);
+
+/** The catalog handler the author page's list reads, for the test at hand. */
+function serveAuthorCatalog(): void {
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
-});
+}
 
 describe('AuthorRecipesPage', () => {
   it('heads the page with the author’s name', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'brian-maxwell' }),
@@ -96,6 +98,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it('titles and describes the page from the author and their recipes', async () => {
+    serveAuthorCatalog();
     const metadata = await generateMetadata({
       params: Promise.resolve({ name: 'brian-maxwell' }),
     });
@@ -107,6 +110,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it('gives the authors who share a bio their own description', async () => {
+    serveAuthorCatalog();
     // Nineteen Death & Co bartenders share one bio; each page still gets a
     // description of its own, or search engines fold the pages together.
     const sharedBio = ['alex-day', 'aj-stocak'];
@@ -121,6 +125,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it('renders the About card with link and description for a verified author', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'brian-maxwell' }),
@@ -140,6 +145,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it('renders the card header for a name-only author, without extra links', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'aj-stocak' }),
@@ -152,6 +158,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it("links the author's known-for bars and the sources behind them", async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'anders-erickson' }),
@@ -175,6 +182,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it("navigates in-app to the author's bar page from the About card", async () => {
+    serveAuthorCatalog();
     const { user } = await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'alex-day' }),
@@ -193,6 +201,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it("navigates in-app to the author's source page from the About card", async () => {
+    serveAuthorCatalog();
     const { user } = await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'anders-erickson' }),
@@ -205,6 +214,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it('renders social links as brand icons with @handle labels', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'sam-ross' }),
@@ -223,6 +233,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it('renders website links as globe icon with domain label', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'garret-richard' }),
@@ -238,6 +249,7 @@ describe('AuthorRecipesPage', () => {
   });
 
   it('lets the action links wrap when they run wider than the card', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'garret-richard' }),
@@ -263,6 +275,7 @@ describe('AuthorRecipesPage catalog-driven recipe list', () => {
   }
 
   it('shows the loading state before the catalog lands', async () => {
+    serveAuthorCatalog();
     sharedJsonServer.use(hangJson('/data/catalog.json'));
 
     await setupApp(
@@ -279,6 +292,7 @@ describe('AuthorRecipesPage catalog-driven recipe list', () => {
   });
 
   it('renders the full list from the catalog once loaded', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'brian-maxwell' }),
@@ -292,6 +306,7 @@ describe('AuthorRecipesPage catalog-driven recipe list', () => {
   });
 
   it('search filters the recipes within the author', async () => {
+    serveAuthorCatalog();
     const { user } = await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'brian-maxwell' }),
@@ -324,6 +339,7 @@ describe('AuthorRecipesPage secondary line', () => {
   }
 
   it('leads an original in another book with the relationship, then the source', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'brian-maxwell' }),
@@ -337,6 +353,7 @@ describe('AuthorRecipesPage secondary line', () => {
   });
 
   it('keeps an original on the author own channel to the relationship alone', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'anders-erickson' }),
@@ -352,6 +369,7 @@ describe('AuthorRecipesPage secondary line', () => {
   });
 
   it('names the origin of an adaptation — its creator or its documenting book', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'anders-erickson' }),
@@ -366,6 +384,7 @@ describe('AuthorRecipesPage secondary line', () => {
   });
 
   it('renders every secondary line as the relationship, not the raw source', async () => {
+    serveAuthorCatalog();
     await setupApp(
       await AuthorRecipesPage({
         params: Promise.resolve({ name: 'anders-erickson' }),

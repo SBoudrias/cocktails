@@ -2,14 +2,14 @@ import type { BarCredit } from '@cocktails/data';
 import { getBarCredits } from '@cocktails/data/credits';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect, onTestFinished } from 'vitest';
 import { getBarListUrl, getBarRecipesUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import BarListPage from './page';
 
-vi.mock('@cocktails/data/credits', () => ({ getBarCredits: vi.fn() }));
+vi.mock(import('@cocktails/data/credits'), () => ({ getBarCredits: vi.fn() }));
 
 // The bars the catalog credits; the counting itself is the data package's
 // (see its credits tests).
@@ -20,14 +20,24 @@ const TEST_BAR = {
   recipeCount: 2,
 } satisfies BarCredit;
 
-beforeEach(() => {
-  localStorage.removeItem('bars-grouping');
-  vi.mocked(getBarCredits).mockResolvedValue([TEST_BAR]);
-});
+vi.mocked(getBarCredits).mockResolvedValue([TEST_BAR]);
+
+/** Store a bars grouping preference for the test at hand. */
+function storeGrouping(value: 'alpha' | 'city'): void {
+  localStorage.setItem('bars-grouping', JSON.stringify(value));
+}
+
+/** Render the bar list, dropping any grouping preference the test saves. */
+async function renderBarsPage(options?: Parameters<typeof setupApp>[1]) {
+  onTestFinished(() => {
+    localStorage.removeItem('bars-grouping');
+  });
+  return setupApp(await BarListPage(), options);
+}
 
 describe('BarListPage', () => {
   it('shows search input, title and list', async () => {
-    await setupApp(await BarListPage());
+    await renderBarsPage();
 
     expect(screen.getByRole('heading', { name: 'All Bars' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
@@ -36,7 +46,7 @@ describe('BarListPage', () => {
   });
 
   it('emits the page as a CollectionPage listing its bars, with a breadcrumb', async () => {
-    await setupApp(await BarListPage());
+    await renderBarsPage();
 
     const page = getJsonLdDocument('CollectionPage');
     expect(page).toMatchObject({
@@ -77,7 +87,7 @@ describe('BarListPage', () => {
   });
 
   it('typing filters bar list', async () => {
-    const { user } = await setupApp(await BarListPage());
+    const { user } = await renderBarsPage();
 
     const input = screen.getByRole('searchbox');
     await user.type(input, 'sunken');
@@ -87,7 +97,7 @@ describe('BarListPage', () => {
   });
 
   it('filters bars by location', async () => {
-    const { user } = await setupApp(await BarListPage());
+    const { user } = await renderBarsPage();
 
     const input = screen.getByRole('searchbox');
     await user.type(input, 'brooklyn');
@@ -98,7 +108,7 @@ describe('BarListPage', () => {
 
   it('clearing search shows all bars grouped by letter', async () => {
     mockRouter.setCurrentUrl('?search=sunken');
-    const { user } = await setupApp(await BarListPage());
+    const { user } = await renderBarsPage();
 
     const input = screen.getByRole('searchbox');
     expect(input).toHaveValue('sunken');
@@ -111,7 +121,7 @@ describe('BarListPage', () => {
 
   it('URL updates with search param when typing', async () => {
     const onUrlUpdate = vi.fn();
-    const { user } = await setupApp(await BarListPage(), {
+    const { user } = await renderBarsPage({
       nuqsOptions: { onUrlUpdate },
     });
 
@@ -124,7 +134,7 @@ describe('BarListPage', () => {
   });
 
   it('shows no results when search has no matches', async () => {
-    const { user } = await setupApp(await BarListPage());
+    const { user } = await renderBarsPage();
 
     await searchNoMatches(user);
 
@@ -132,7 +142,7 @@ describe('BarListPage', () => {
   });
 
   it('does not show SearchAllLink when no results (not searching recipes)', async () => {
-    const { user } = await setupApp(await BarListPage());
+    const { user } = await renderBarsPage();
 
     await searchNoMatches(user);
 
@@ -143,7 +153,7 @@ describe('BarListPage', () => {
   });
 
   it('bar items link to correct bar recipes pages', async () => {
-    await setupApp(await BarListPage());
+    await renderBarsPage();
 
     const link = screen.getByRole('link', { name: new RegExp(TEST_BAR.name, 'i') });
     expect(link).toHaveAttribute('href', getBarRecipesUrl(TEST_BAR));
@@ -151,7 +161,7 @@ describe('BarListPage', () => {
 
   it('loads with search term from URL', async () => {
     mockRouter.setCurrentUrl('?search=sunken');
-    await setupApp(await BarListPage());
+    await renderBarsPage();
 
     const input = screen.getByRole('searchbox');
     expect(input).toHaveValue('sunken');
@@ -161,7 +171,7 @@ describe('BarListPage', () => {
   });
 
   it('groups bars by first letter when not searching', async () => {
-    await setupApp(await BarListPage());
+    await renderBarsPage();
 
     // The toggle group has aria-label; list groups are labeled by their header
     const groups = screen
@@ -175,21 +185,21 @@ describe('BarListPage', () => {
   });
 
   it('shows recipe count for each bar', async () => {
-    await setupApp(await BarListPage());
+    await renderBarsPage();
 
     const link = screen.getByRole('link', { name: new RegExp(TEST_BAR.name, 'i') });
     expect(link).toHaveTextContent(/\d+/);
   });
 
   it('shows bar location as secondary text', async () => {
-    await setupApp(await BarListPage());
+    await renderBarsPage();
 
     const link = screen.getByRole('link', { name: new RegExp(TEST_BAR.name, 'i') });
     expect(link).toHaveTextContent(TEST_BAR.location);
   });
 
   it('shows grouping toggle with A-Z selected by default', async () => {
-    await setupApp(await BarListPage());
+    await renderBarsPage();
 
     expect(screen.getByRole('radiogroup', { name: /bar grouping/i })).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: /a-z/i })).toHaveAttribute(
@@ -203,8 +213,8 @@ describe('BarListPage', () => {
   });
 
   it('loads city grouping mode from localStorage', async () => {
-    localStorage.setItem('bars-grouping', '"city"');
-    await setupApp(await BarListPage());
+    storeGrouping('city');
+    await renderBarsPage();
 
     expect(screen.getByRole('radio', { name: /by city/i })).toHaveAttribute(
       'aria-checked',
@@ -213,7 +223,7 @@ describe('BarListPage', () => {
   });
 
   it('persists grouping preference in localStorage', async () => {
-    const { user } = await setupApp(await BarListPage());
+    const { user } = await renderBarsPage();
 
     await user.click(screen.getByRole('radio', { name: /by city/i }));
 
@@ -221,7 +231,7 @@ describe('BarListPage', () => {
   });
 
   it('hides grouping toggle when searching', async () => {
-    const { user } = await setupApp(await BarListPage());
+    const { user } = await renderBarsPage();
 
     expect(screen.getByRole('radiogroup', { name: /bar grouping/i })).toBeInTheDocument();
 
@@ -245,12 +255,14 @@ const multiCityCredits: BarCredit[] = [
 ];
 
 describe('BarListPage city grouping', () => {
-  beforeEach(() => {
+  /** Hand the page the multi-city bar credits the grouping tests read. */
+  function mockMultiCityCredits(): void {
     vi.mocked(getBarCredits).mockResolvedValue(multiCityCredits);
-  });
+  }
 
   it('switches to city grouping when By City is clicked', async () => {
-    const { user } = await setupApp(await BarListPage());
+    mockMultiCityCredits();
+    const { user } = await renderBarsPage();
 
     await user.click(screen.getByRole('radio', { name: /by city/i }));
 
@@ -262,7 +274,8 @@ describe('BarListPage city grouping', () => {
   });
 
   it('hides the location sub-label in city mode: the header already carries it', async () => {
-    const { user } = await setupApp(await BarListPage());
+    mockMultiCityCredits();
+    const { user } = await renderBarsPage();
 
     await user.click(screen.getByRole('radio', { name: /by city/i }));
 
@@ -271,15 +284,17 @@ describe('BarListPage city grouping', () => {
   });
 
   it('keeps the location sub-label in A-Z mode', async () => {
-    await setupApp(await BarListPage());
+    mockMultiCityCredits();
+    await renderBarsPage();
 
     const link = screen.getByRole('link', { name: new RegExp(TEST_BAR.name, 'i') });
     expect(link).toHaveTextContent(TEST_BAR.location);
   });
 
   it('switches back to A-Z grouping when the toggle is clicked back', async () => {
-    localStorage.setItem('bars-grouping', '"city"');
-    const { user } = await setupApp(await BarListPage());
+    mockMultiCityCredits();
+    storeGrouping('city');
+    const { user } = await renderBarsPage();
 
     await user.click(screen.getByRole('radio', { name: /a-z/i }));
 
@@ -287,8 +302,9 @@ describe('BarListPage city grouping', () => {
   });
 
   it('orders locations alphabetically, Unknown last', async () => {
-    localStorage.setItem('bars-grouping', '"city"');
-    await setupApp(await BarListPage());
+    mockMultiCityCredits();
+    storeGrouping('city');
+    await renderBarsPage();
 
     const groups = screen.getAllByRole('group');
     const headerNames = groups.map((group) => group.getAttribute('aria-labelledby'));
@@ -301,8 +317,9 @@ describe('BarListPage city grouping', () => {
   });
 
   it('groups bars without a location under Unknown', async () => {
-    localStorage.setItem('bars-grouping', '"city"');
-    await setupApp(await BarListPage());
+    mockMultiCityCredits();
+    storeGrouping('city');
+    await renderBarsPage();
 
     const unknownGroup = screen.getByRole('group', { name: 'Unknown' });
     expect(unknownGroup).toHaveTextContent('Mystery Bar');

@@ -3,7 +3,7 @@ import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
-import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect } from 'vitest';
 import { getBottleListUrl, getIngredientUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
 import { getJsonLdDocument } from '#/testing/jsonLd';
@@ -12,7 +12,7 @@ import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import BottlesPage from './page';
 
-vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/ingredients'), async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
   getAllIngredients: vi.fn(),
 }));
@@ -34,9 +34,7 @@ const testIngredients = [
   ])),
 ];
 
-beforeEach(() => {
-  vi.mocked(getAllIngredients).mockResolvedValue(testIngredients);
-});
+vi.mocked(getAllIngredients).mockResolvedValue(testIngredients);
 
 describe('BottlesPage', () => {
   it('shows search input, title and list', async () => {

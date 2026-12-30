@@ -3,17 +3,17 @@ import { getRecentlyAddedRecipes } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
 import { screen, within } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
-import { beforeEach, expect, vi } from 'vitest';
+import { expect, vi } from 'vitest';
 import { getTaxonomyListUrl } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { setupApp } from '#/vitest.setup';
 import HomePage from './page';
 
-vi.mock('@cocktails/data/recipes', () => ({
+vi.mock(import('@cocktails/data/recipes'), () => ({
   getRecentlyAddedRecipes: vi.fn(),
 }));
 
-vi.mock('@cocktails/data/sources', () => ({
+vi.mock(import('@cocktails/data/sources'), () => ({
   getAllSources: vi.fn(),
 }));
 
@@ -38,10 +38,8 @@ const testRecipe: Recipe = {
 
 const testSources: Source[] = [];
 
-beforeEach(() => {
-  vi.mocked(getAllSources).mockResolvedValue(testSources);
-  vi.mocked(getRecentlyAddedRecipes).mockResolvedValue([testRecipe]);
-});
+vi.mocked(getAllSources).mockResolvedValue(testSources);
+vi.mocked(getRecentlyAddedRecipes).mockResolvedValue([testRecipe]);
 
 describe('HomePage', () => {
   it('pages calculators in a 6-per-page carousel with Fat Wash on page 1 and Juice Clarification on page 2', async () => {
@@ -101,9 +99,8 @@ describe('HomePage', () => {
 
     const agent = createAgent();
     const components = agent.snapshot().filter((entry) => !entry.offPage);
-    for (const entry of components) {
-      expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
-    }
+    const unnamed = components.filter((entry) => !entry.label);
+    expect(unnamed.map((entry) => `${entry.component} ${entry.ref}`)).toEqual([]);
     expect(components.map((entry) => entry.label)).toContain('Calculators');
   });
   it('links to recently added recipes when recent recipe data is available', async () => {
@@ -116,7 +113,7 @@ describe('HomePage', () => {
   });
 
   it('hides the recently added link when recent recipe data is unavailable', async () => {
-    vi.mocked(getRecentlyAddedRecipes).mockResolvedValue([]);
+    vi.mocked(getRecentlyAddedRecipes).mockResolvedValueOnce([]);
 
     await setupApp(await HomePage());
 

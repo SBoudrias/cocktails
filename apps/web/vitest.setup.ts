@@ -12,9 +12,18 @@ import { VirtuosoMockContext } from 'react-virtuoso';
 import { beforeEach, expect, vi } from 'vitest';
 import { getPendingSharedJsonLoads } from '#/modules/catalog/sharedJson';
 
-vi.mock('next/router', async () => import('next-router-mock'));
-vi.mock('next/navigation', async () => import('next-router-mock/navigation'));
-vi.mock('lite-youtube-embed', () => ({}));
+vi.mock(import('next/navigation'), async () => {
+  const navigation = await import('next-router-mock/navigation');
+  return {
+    usePathname: navigation.usePathname,
+    useParams: navigation.useParams,
+    useRouter: navigation.useRouter,
+    useSearchParams: navigation.useSearchParams,
+    useSelectedLayoutSegment: navigation.useSelectedLayoutSegment,
+    useSelectedLayoutSegments: navigation.useSelectedLayoutSegments,
+  };
+});
+vi.mock(import('lite-youtube-embed'), () => ({}));
 
 // The mock router is a singleton: start every test from a clean URL, so a
 // query set by one test (mockRouter.setCurrentUrl) never leaks into the next.

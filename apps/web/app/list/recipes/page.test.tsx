@@ -3,7 +3,7 @@ import { getAllRecipes } from '@cocktails/data/recipes';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { renderToString } from 'react-dom/server';
-import { vi, beforeEach, describe, it } from 'vitest';
+import { vi, describe, it, onTestFinished } from 'vitest';
 // The app's client setup: enables nuqs history sync, as in the browser.
 import '#/instrumentation-client';
 import { buildSearchIndex, toSearchIndexItems } from '#/modules/search/buildSearchIndex';
@@ -16,7 +16,7 @@ import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import RecipesPage, { generateMetadata } from './page';
 
-vi.mock('@cocktails/data/recipes', async () => {
+vi.mock(import('@cocktails/data/recipes'), async () => {
   const actual = await vi.importActual('@cocktails/data/recipes');
   return {
     ...actual,
@@ -32,9 +32,15 @@ const theLastWord = mockRecipe('The Last Word');
 
 const testRecipes: Recipe[] = [mojito, margarita, maiTai, daiquiri, theLastWord];
 
-beforeEach(() => {
-  vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
-});
+vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
+
+/** Point the recipe loader at a fixture list for the test at hand. */
+function mockRecipes(recipes: Recipe[]): void {
+  vi.mocked(getAllRecipes).mockResolvedValue(recipes);
+  onTestFinished(() => {
+    vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
+  });
+}
 
 /** 300 "A" recipes (the prerendered rows) and one "Z" recipe past them. */
 function mockLongList() {
@@ -93,7 +99,7 @@ describe('RecipesPage', () => {
   });
 
   it('always identifies recipes by source and book chapter', async () => {
-    vi.mocked(getAllRecipes).mockResolvedValue([
+    mockRecipes([
       mockRecipe('Book Chapter Recipe', {
         chapter: { order: 1, name: 'Classic Cocktails' },
         attributions: [
@@ -208,7 +214,7 @@ describe('RecipesPage', () => {
       attributions: [{ relation: 'recipe author', source: 'Jane Doe' }],
     });
     const recipes = [...testRecipes, bartenderRecipe];
-    vi.mocked(getAllRecipes).mockResolvedValue(recipes);
+    mockRecipes(recipes);
     sharedJsonServer.use(
       serveJson('/data/search-index.json', buildSearchIndex(toSearchIndexItems(recipes))),
     );
@@ -232,7 +238,7 @@ describe('RecipesPage', () => {
 
   it('suggests strongly matching entities above the recipe results', async () => {
     const ginRecipes = [...testRecipes, mockRecipe('Gin Rickey')];
-    vi.mocked(getAllRecipes).mockResolvedValue(ginRecipes);
+    mockRecipes(ginRecipes);
     sharedJsonServer.use(
       serveJson('/data/search-index.json', {
         ...buildSearchIndex(toSearchIndexItems(ginRecipes)),
@@ -264,7 +270,7 @@ describe('RecipesPage', () => {
     const recipeLink = screen.getByRole('link', { name: /gin rickey/i });
     expect(
       entityLink.compareDocumentPosition(recipeLink) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('suggests at most two entities, prefix matches first', async () => {
@@ -335,7 +341,7 @@ describe('RecipesPage', () => {
 
   it('recipe items link to correct recipe detail pages', async () => {
     const mojito = mockRecipe('Test Recipe');
-    vi.mocked(getAllRecipes).mockResolvedValue([mojito]);
+    mockRecipes([mojito]);
     await setupApp(await RecipesPage());
 
     const link = screen.getByRole('link', { name: /test recipe/i });
@@ -437,7 +443,7 @@ describe('RecipesPage', () => {
 
   it('lists recipes beyond the prerendered letters from the search index', async () => {
     const { zombie, recipes } = mockLongList();
-    vi.mocked(getAllRecipes).mockResolvedValue(recipes);
+    mockRecipes(recipes);
     sharedJsonServer.use(
       serveJson('/data/search-index.json', buildSearchIndex(toSearchIndexItems(recipes))),
     );
@@ -682,7 +688,7 @@ describe('RecipesPage', () => {
   });
 
   it('hides the alphabet index bar when all recipes fall under one letter', async () => {
-    vi.mocked(getAllRecipes).mockResolvedValue([mockRecipe('Mojito')]);
+    mockRecipes([mockRecipe('Mojito')]);
     await setupApp(await RecipesPage());
 
     expect(screen.queryByRole('navigation', { name: 'Alphabet index' })).toBeNull();
@@ -696,7 +702,7 @@ describe('RecipesPage', () => {
 describe('RecipesPage with the app URL adapter', () => {
   it('prerenders the first letters only; the rest waits for the index', async () => {
     const { firstApple, zombie, recipes } = mockLongList();
-    vi.mocked(getAllRecipes).mockResolvedValue(recipes);
+    mockRecipes(recipes);
 
     // The static HTML stops after the letters filling the first 300 rows.
     // react-dom/server's renderToString, not a Testing Library render.

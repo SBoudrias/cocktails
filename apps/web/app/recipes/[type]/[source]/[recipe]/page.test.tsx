@@ -7,7 +7,7 @@ import type {
 import { getRecipe } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { recipeCardContent, recipeCardImage } from '#/modules/seo/recipeCard';
 import {
   getAuthorRecipesUrl,
@@ -24,7 +24,7 @@ import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import RecipePage, { generateMetadata } from './page';
 
-vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/recipes'), async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipe: vi.fn(),
 }));
@@ -289,11 +289,8 @@ function getRecipePageParams(recipe: Recipe) {
 }
 
 describe('RecipePage', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
   it('heads the page with the recipe name', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     expect(
@@ -302,6 +299,7 @@ describe('RecipePage', () => {
   });
 
   it('titles the page with the recipe and its source, leaving the brand to the layout', async () => {
+    window.localStorage.clear();
     const metadata = await generateMetadata({
       params: getRecipePageParams(attributedRecipe),
     });
@@ -310,6 +308,7 @@ describe('RecipePage', () => {
   });
 
   it('describes the recipe by its first ingredients and how it is served', async () => {
+    window.localStorage.clear();
     const metadata = await generateMetadata({
       params: getRecipePageParams(attributedRecipe),
     });
@@ -320,6 +319,7 @@ describe('RecipePage', () => {
   });
 
   it('gives the recipe its own card as the social image, in place of the brand card', async () => {
+    window.localStorage.clear();
     const metadata = await generateMetadata({
       params: getRecipePageParams(attributedRecipe),
     });
@@ -332,6 +332,7 @@ describe('RecipePage', () => {
   });
 
   it('keeps a recipe with many bottles inside the description budget', async () => {
+    window.localStorage.clear();
     const metadata = await generateMetadata({
       params: getRecipePageParams(optionalRecipe),
     });
@@ -345,6 +346,7 @@ describe('RecipePage', () => {
   });
 
   it('links author and bar attributions to their list pages', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     const authorLink = screen.getByRole('link', { name: /test author/i });
@@ -360,6 +362,7 @@ describe('RecipePage', () => {
   });
 
   it('captions the preparation, serve and glassware badges', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     const badges = within(
@@ -373,6 +376,7 @@ describe('RecipePage', () => {
   });
 
   it('promotes the book page and chapter into a bookmark band in the book card', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(chapterRecipe) }));
 
     const band = screen.getByRole('group', { name: 'Page in the book' });
@@ -381,6 +385,7 @@ describe('RecipePage', () => {
   });
 
   it('matches a book ref by the book name when the slug shortens it', async () => {
+    window.localStorage.clear();
     await setupApp(
       await RecipePage({ params: getRecipePageParams(longNamedBookRecipe) }),
     );
@@ -390,6 +395,7 @@ describe('RecipePage', () => {
   });
 
   it('lists the pages of a spread in page order, once each', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(spreadRecipe) }));
 
     expect(screen.getByRole('group', { name: 'Page in the book' })).toHaveTextContent(
@@ -398,6 +404,7 @@ describe('RecipePage', () => {
   });
 
   it('leaves another book’s page number out of the card', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(foreignRefRecipe) }));
 
     const band = screen.getByRole('group', { name: 'Chapter in the book' });
@@ -409,6 +416,7 @@ describe('RecipePage', () => {
   });
 
   it('links the recipe to its book page from the card actions', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(chapterRecipe) }));
 
     const browseLink = screen.getByRole('link', {
@@ -418,6 +426,7 @@ describe('RecipePage', () => {
   });
 
   it('marks optional ingredients and preserves the marker when servings change', async () => {
+    window.localStorage.clear();
     const { user } = await setupApp(
       await RecipePage({ params: getRecipePageParams(optionalRecipe) }),
     );
@@ -441,6 +450,7 @@ describe('RecipePage', () => {
   });
 
   it('renders milk clarification as an instruction section after cocktail instructions and scales with unit and servings', async () => {
+    window.localStorage.clear();
     const { user } = await setupApp(
       await RecipePage({ params: getRecipePageParams(clarifiedRecipe) }),
     );
@@ -475,7 +485,7 @@ describe('RecipePage', () => {
     expect(
       instructionsSection.compareDocumentPosition(clarificationSection) &
         Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     const calculatorLink = within(clarificationSection).getByRole('link', {
       name: 'Calculator',
@@ -524,6 +534,7 @@ describe('RecipePage', () => {
   });
 
   it('links each recipe style to its list page from the Style row of the Origins card', async () => {
+    window.localStorage.clear();
     const recipe = mockRecipe('Test Attributed Toddy', {
       source: bookSource,
       served_on: 'warm',
@@ -548,6 +559,7 @@ describe('RecipePage', () => {
   });
 
   it('keeps the Style row of a recipe with no attributions under the same Origins label', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(warmRecipe) }));
 
     const card = screen.getByRole('list', { name: 'Origins' });
@@ -559,6 +571,7 @@ describe('RecipePage', () => {
   });
 
   it('leaves out the Style row on a recipe no style matches', async () => {
+    window.localStorage.clear();
     await setupApp(
       await RecipePage({ params: getRecipePageParams(straightSpiritRecipe) }),
     );
@@ -567,6 +580,7 @@ describe('RecipePage', () => {
   });
 
   it('links fat-washed ingredients to the bottle and renders a multi-step Fat wash section before instructions', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(fatWashRecipe) }));
 
     const bourbon = screen.getByRole('link', {
@@ -626,10 +640,11 @@ describe('RecipePage', () => {
     expect(
       fatWashSection.compareDocumentPosition(instructionsSection) &
         Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('renders sous-vide fat-wash steps and calculator params on sous-vide recipes', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(sousVideRecipe) }));
 
     const fatWashSection = screen.getByRole('region', { name: 'Fat wash' });
@@ -659,6 +674,7 @@ describe('RecipePage', () => {
   });
 
   it('renders the extra videos as a named carousel, one video per slide', async () => {
+    window.localStorage.clear();
     const videos = carouselRecipe.refs.filter(
       (ref): ref is YoutubeRef => ref.type === 'youtube',
     );
@@ -705,6 +721,7 @@ describe('RecipePage', () => {
   });
 
   it('keeps a single extra video as a plain embed, no carousel', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(singleVideoRecipe) }));
 
     const cardTitle = screen.getByRole('heading', { name: 'Video' });
@@ -716,6 +733,7 @@ describe('RecipePage', () => {
   });
 
   it('renders the Origins card before the source card, keeping lists and cards apart', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     const originsCard = screen.getByRole('list', { name: 'Origins' });
@@ -725,10 +743,11 @@ describe('RecipePage', () => {
     // renders between list-styled sections and the mui cards.
     expect(
       originsCard.compareDocumentPosition(aboutCard) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 
   it('links the source card back to every recipe of its channel or podcast', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     expect(
@@ -737,6 +756,7 @@ describe('RecipePage', () => {
   });
 
   it('renders website refs in an also-documented-at card', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(websiteRecipe) }));
 
     // The card names the site; the accessible name carries the full url.
@@ -747,6 +767,7 @@ describe('RecipePage', () => {
   });
 
   it('emits the recipe as Recipe structured data, with its ingredients and build steps', async () => {
+    window.localStorage.clear();
     const instructions = ['Shake with ice and strain into a coupe.'];
     const recipe = mockRecipe('Test Structured Drink', {
       slug: 'test-structured-drink',
@@ -776,6 +797,7 @@ describe('RecipePage', () => {
   });
 
   it('emits a BreadcrumbList from the home page through the source to the recipe', async () => {
+    window.localStorage.clear();
     await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
 
     const breadcrumb = getJsonLdDocument('BreadcrumbList');
@@ -803,6 +825,7 @@ describe('RecipePage', () => {
   });
 
   it('leaves out recipeInstructions when the recipe has no instructions', async () => {
+    window.localStorage.clear();
     const recipe = mockRecipe('Test Data-Only Drink', {
       source: youtubeSource,
       ingredients: [juice('Test Gin', 2)],

@@ -1,10 +1,10 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Recipe } from '../types/Recipe.ts';
 import { getAuthorCredits, getBarCredits } from './credits.ts';
 import { getRecipeIndex } from './recipe-index.ts';
 import { getAllRecipes } from './recipes';
 
-vi.mock('./recipes', () => ({ getAllRecipes: vi.fn() }));
+vi.mock(import('./recipes'), () => ({ getAllRecipes: vi.fn() }));
 
 const source = {
   type: 'book',
@@ -30,12 +30,14 @@ function recipeCrediting(slug: string, attributions: Recipe['attributions']): Re
   };
 }
 
-beforeEach(() => {
+/** Drop the memoized data reads a previous test's mocks filled. */
+function clearDataCaches(): void {
   for (const cache of globalThis.__cocktailsDataCaches ?? []) cache.clear();
-});
+}
 
 describe('getAuthorCredits', () => {
   it('counts a recipe once per author, even when it credits them twice', async () => {
+    clearDataCaches();
     vi.mocked(getAllRecipes).mockResolvedValue([
       // The same writer and adapter is one reference, not two.
       recipeCrediting('r1', [
@@ -52,6 +54,7 @@ describe('getAuthorCredits', () => {
   });
 
   it('ignores book attributions and lists authors by name', async () => {
+    clearDataCaches();
     vi.mocked(getAllRecipes).mockResolvedValue([
       recipeCrediting('r1', [
         { relation: 'book', source: 'Zed Book' },
@@ -67,6 +70,7 @@ describe('getAuthorCredits', () => {
   });
 
   it('keeps the first credited spelling of a name', async () => {
+    clearDataCaches();
     vi.mocked(getAllRecipes).mockResolvedValue([
       recipeCrediting('r1', [
         { relation: 'recipe author', source: 'Jeff Berry' },
@@ -83,6 +87,7 @@ describe('getAuthorCredits', () => {
 
 describe('getBarCredits', () => {
   it('keeps bars of the same name in different cities apart', async () => {
+    clearDataCaches();
     vi.mocked(getAllRecipes).mockResolvedValue([
       recipeCrediting('r1', [{ relation: 'bar', source: 'Trader Vic' }]),
       recipeCrediting('r2', [
@@ -105,6 +110,7 @@ describe('getBarCredits', () => {
   });
 
   it('keeps the first bar name and the latest stated location', async () => {
+    clearDataCaches();
     vi.mocked(getAllRecipes).mockResolvedValue([
       recipeCrediting('r1', [
         { relation: 'bar', source: 'Trader Vic', location: 'Oakland, CA' },
@@ -123,6 +129,7 @@ describe('getBarCredits', () => {
   });
 
   it('counts a recipe once per bar, even when it credits it twice', async () => {
+    clearDataCaches();
     vi.mocked(getAllRecipes).mockResolvedValue([
       recipeCrediting('r1', [
         { relation: 'bar', source: 'Sunken Harbor Club', location: 'Brooklyn, NY' },
@@ -145,7 +152,8 @@ describe('getBarCredits', () => {
 });
 
 describe('credits against the recipe index', () => {
-  beforeEach(() => {
+  /** The recipes both index comparisons credit. */
+  function mockIndexRecipes(): void {
     vi.mocked(getAllRecipes).mockResolvedValue([
       recipeCrediting('r1', [
         { relation: 'recipe author', source: 'Jeff Berry' },
@@ -157,9 +165,11 @@ describe('credits against the recipe index', () => {
       ]),
       recipeCrediting('r3', [{ relation: 'bar', source: 'Quiet Bar' }]),
     ]);
-  });
+  }
 
   it('counts the recipes the index files under each author', async () => {
+    clearDataCaches();
+    mockIndexRecipes();
     const { byAuthor } = await getRecipeIndex();
 
     for (const { slug, recipeCount } of await getAuthorCredits()) {
@@ -168,6 +178,8 @@ describe('credits against the recipe index', () => {
   });
 
   it('counts the recipes the index files under each bar', async () => {
+    clearDataCaches();
+    mockIndexRecipes();
     const { byBar } = await getRecipeIndex();
 
     for (const { slug, recipeCount } of await getBarCredits()) {

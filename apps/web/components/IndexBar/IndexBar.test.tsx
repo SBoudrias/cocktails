@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
+import { onTestFinished } from 'vitest';
 import IndexBar from './index';
 
 const groups = ['A', 'D', 'M', 'Z'];
@@ -12,11 +13,10 @@ function mockRailRect() {
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(
     DOMRect.fromRect({ x: 0, y: 0, width: 20, height: groups.length * DOT_HEIGHT }),
   );
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
 }
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 // The drag tests' shared setup: a mocked rail rect, a spy, and the bar
 // rendered with the group domain

@@ -301,6 +301,18 @@
     "vitest/require-mock-type-parameters": "off",
     // Vitest's expect(actual, message) accepts an optional failure message as 2nd arg.
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    // The test-file rules, from the vitest plugin oxlint ships. Together they
+    // keep a test honest about its own state: no setup/teardown hook shared
+    // between cases (each test builds its own fixtures), a top-level describe
+    // per file, vi.mock's module named as an import() so the factory is
+    // type-checked against the real module, and toBe(true)/toBe(false) instead
+    // of toBeTruthy()/toBeFalsy(), which also pass for a non-empty string.
+    // Left off for the next stricter pass, with the findings they report
+    // today: prefer-strict-equal, no-conditional-in-test, max-expects.
+    "vitest/no-hooks": "error",
+    "vitest/prefer-import-in-mock": "error",
+    "vitest/prefer-strict-boolean-matchers": "error",
+    "vitest/require-top-level-describe": "error",
 
     "repo/no-conflict-markers": "error",
     "repo/no-history-comments": "error",
@@ -348,6 +360,21 @@
       "files": ["apps/web/vitest.setup.ts"],
       "rules": {
         "react/no-children-prop": "off"
+      }
+    },
+    {
+      // The suite's lifecycle modules: vitest setup files exist to register
+      // beforeAll/afterEach for every test in a project, and carry no test
+      // case to describe, so the two lifecycle rules do not apply to them.
+      // Everything else in them is held to the vitest rules like a test file.
+      "files": [
+        "apps/web/vitest.setup.ts",
+        "apps/web/testing/appAdapter.tsx",
+        "apps/web/testing/mswSetup.ts"
+      ],
+      "rules": {
+        "vitest/no-hooks": "off",
+        "vitest/require-top-level-describe": "off"
       }
     },
     {

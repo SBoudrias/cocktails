@@ -23,7 +23,7 @@ import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import { getCategoryEditUrl, getCategoryUrl, getIngredientUrl } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
@@ -39,7 +39,7 @@ import {
 import { setupApp } from '#/vitest.setup';
 import CategoryPage, { generateMetadata } from './page';
 
-vi.mock('@cocktails/data/categories', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/categories'), async (importOriginal) => ({
   ...(await importOriginal<typeof CategoriesModule>()),
   getCategory: vi.fn(),
   getCategoryTaxonomies: vi.fn(),
@@ -49,18 +49,18 @@ vi.mock('@cocktails/data/categories', async (importOriginal) => ({
   getMappedCategories: vi.fn(),
   getSiblingGroups: vi.fn(),
 }));
-vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/ingredients'), async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
   getCategoryBottleCounts: vi.fn(),
   getIngredientsForCategory: vi.fn(),
   getIngredientRecipeCounts: vi.fn(),
   getTaxonomyNodeCounts: vi.fn(),
 }));
-vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/recipes'), async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipeByCategory: vi.fn(),
 }));
-vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/taxonomies'), async (importOriginal) => ({
   ...(await importOriginal<typeof TaxonomiesModule>()),
   getTaxonomies: vi.fn(),
   getTaxonomyNodeOrder: vi.fn(),
@@ -303,7 +303,9 @@ async function getCategoryPage(slug: string) {
   return CategoryPage({ params: Promise.resolve({ slug }) });
 }
 
-beforeEach(() => {
+/** The loaders' empty or test answers, and the catalog holding the test
+ * recipes: what each test's page starts from before it overrides any of it. */
+function setupCategoryPage(): void {
   vi.mocked(getDirectChildCategories).mockResolvedValue([]);
   vi.mocked(getSiblingGroups).mockResolvedValue([]);
   vi.mocked(getCategoryTaxonomies).mockResolvedValue([]);
@@ -317,10 +319,11 @@ beforeEach(() => {
   vi.mocked(getTaxonomies).mockResolvedValue([]);
   vi.mocked(getTaxonomyNodeOrder).mockResolvedValue(new Map());
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
-});
+}
 
 describe('CategoryPage', () => {
   it('titles and describes the page from the category, its bottles and its recipes', async () => {
+    setupCategoryPage();
     const metadata = await generateMetadata({
       params: Promise.resolve({ slug: testCategory.slug }),
     });
@@ -334,11 +337,13 @@ describe('CategoryPage', () => {
   describe('member bottles', () => {
     // The drawer shape needs the many-member shelf, not the file-wide
     // three-member mock.
-    beforeEach(() => {
+    function setupBigCategory(): void {
+      setupCategoryPage();
       vi.mocked(getIngredientsForCategory).mockResolvedValue(bigMembers);
-    });
+    }
 
     it('previews the most-used members, with a see-all row opening the drawer', async () => {
+      setupBigCategory();
       await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
 
       const membersGroup = screen.getByRole('group', {
@@ -357,6 +362,7 @@ describe('CategoryPage', () => {
     });
 
     it('orders the preview by recipe count and shows the count', async () => {
+      setupBigCategory();
       await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
 
       const membersGroup = screen.getByRole('group', {
@@ -386,6 +392,7 @@ describe('CategoryPage', () => {
     });
 
     it('keeps the full member list in the closed sheet, crawlable', async () => {
+      setupBigCategory();
       // keepMounted: the drawer's content renders while closed, so every
       // bottle link ships in the static export's HTML.
       await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
@@ -407,6 +414,7 @@ describe('CategoryPage', () => {
     }
 
     it('trails the ancestor path from the root, each ancestor a link', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const hierarchy = hierarchyGroup();
@@ -418,6 +426,7 @@ describe('CategoryPage', () => {
     });
 
     it('nests the ancestor path one rail generation per level down to the current category', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(deepLeafGin.slug));
 
       const hierarchy = hierarchyGroup();
@@ -458,6 +467,7 @@ describe('CategoryPage', () => {
     });
 
     it('breaks a long unbreakable active category name mid-word inside its row', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(longNamedCategory.slug));
 
       const activeButton = within(hierarchyGroup()).getByRole('button', {
@@ -471,6 +481,7 @@ describe('CategoryPage', () => {
     });
 
     it('grows the interactive active row to fit a long parenthesised name instead of spilling out of its box', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(longParenthesisedCategory.slug));
 
       const activeButton = within(hierarchyGroup()).getByRole('button', {
@@ -487,6 +498,7 @@ describe('CategoryPage', () => {
     });
 
     it('wraps a long subcategory name inside its tree row without pushing the count pill or chevron out', async () => {
+      setupCategoryPage();
       vi.mocked(getDirectChildCategories).mockResolvedValue([longNamedChildCategory]);
       vi.mocked(getCategoryBottleCounts).mockResolvedValue(
         new Map([[longNamedChildCategory.slug, 4]]),
@@ -509,6 +521,7 @@ describe('CategoryPage', () => {
     });
 
     it('wraps a long taxonomy name in the header and a long equivalent pill inside the card', async () => {
+      setupCategoryPage();
       const longTaxonomy = {
         name: 'Long taxonomic system of rum classes',
         slug: 'test-long-taxonomy',
@@ -542,6 +555,7 @@ describe('CategoryPage', () => {
     });
 
     it('marks the category itself, with its bottle count', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const hierarchy = hierarchyGroup();
@@ -552,6 +566,7 @@ describe('CategoryPage', () => {
     });
 
     it('lists the direct subcategories, with the bottles each classifies', async () => {
+      setupCategoryPage();
       vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
       // The counts the data layer gives each child category — its own
       // bottles and its child categories' (getIngredientsForCategory).
@@ -574,6 +589,7 @@ describe('CategoryPage', () => {
     });
 
     it('displays every direct subcategory inline in alphabetical order with no drawer', async () => {
+      setupCategoryPage();
       const broadChildren = [
         category('Test broad child 3'),
         category('Test broad child 7'),
@@ -609,7 +625,7 @@ describe('CategoryPage', () => {
         expect(
           childLinks[index - 1]!.compareDocumentPosition(link) &
             Node.DOCUMENT_POSITION_FOLLOWING,
-        ).toBeTruthy();
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       }
       expect(
         within(hierarchy).queryByRole('button', { name: /direct subcategories/i }),
@@ -617,6 +633,7 @@ describe('CategoryPage', () => {
     });
 
     it('orders taxonomy-node direct subcategories in their taxonomy JSON node order with loose children trailing alphabetically', async () => {
+      setupCategoryPage();
       const nodeZeta = category('Test zeta style');
       const nodeAlpha = category('Test alpha style');
       const nodeMid = category('Test mid style');
@@ -678,6 +695,7 @@ describe('CategoryPage', () => {
     });
 
     it('links every taxonomy the category belongs to, each at its own guide on the cover page', async () => {
+      setupCategoryPage();
       const taxonomy = {
         name: 'Test taxonomy',
         slug: 'test-taxonomy',
@@ -712,6 +730,7 @@ describe('CategoryPage', () => {
     });
 
     it('links no taxonomy for a loose category', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const taxonomyHrefs = within(hierarchyGroup())
@@ -722,6 +741,7 @@ describe('CategoryPage', () => {
     });
 
     it('stacks both ancestor trails of a multi-parent category', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(MULTI_PARENT_CATEGORY.slug));
 
       const hierarchy = hierarchyGroup();
@@ -736,14 +756,15 @@ describe('CategoryPage', () => {
       // The first trail runs root → parent; the second parent's trail follows.
       expect(
         rootLink.compareDocumentPosition(parentLink) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(
         parentLink.compareDocumentPosition(otherParentLink) &
           Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('quiets an empty subcategory next to populated ones', async () => {
+      setupCategoryPage();
       vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
       vi.mocked(getCategoryBottleCounts).mockResolvedValue(
         new Map([
@@ -764,6 +785,7 @@ describe('CategoryPage', () => {
     });
 
     it('keeps empty subcategories at full weight when none holds a bottle', async () => {
+      setupCategoryPage();
       vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
       vi.mocked(getCategoryBottleCounts).mockResolvedValue(
         new Map(childCategories.map((child) => [child.slug, 0])),
@@ -780,6 +802,7 @@ describe('CategoryPage', () => {
     });
 
     it('opens the bottle drawer when clicking the active category row in the hierarchy card', async () => {
+      setupCategoryPage();
       vi.mocked(getIngredientsForCategory).mockResolvedValue(bigMembers);
       vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
       const { user } = await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
@@ -797,6 +820,7 @@ describe('CategoryPage', () => {
     });
 
     it('opens the bottle drawer from the active category row even on a small category', async () => {
+      setupCategoryPage();
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const activeButton = within(hierarchyGroup()).getByRole('button', {
@@ -811,6 +835,7 @@ describe('CategoryPage', () => {
     });
 
     it('renders the active category as non-interactive text when it holds zero bottles', async () => {
+      setupCategoryPage();
       vi.mocked(getIngredientsForCategory).mockResolvedValue([]);
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
@@ -823,6 +848,7 @@ describe('CategoryPage', () => {
     });
 
     it('draws the taxonomy covering a cover category in place of the hierarchy card', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy]);
       vi.mocked(getCategoryTaxonomies).mockResolvedValue([
         { name: coverTaxonomy.name, slug: coverTaxonomy.slug },
@@ -859,6 +885,7 @@ describe('CategoryPage', () => {
     });
 
     it('switches between the two classifications covering the spirit', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
       vi.mocked(getCategoryTaxonomies).mockResolvedValue([
         { name: tikiTaxonomy.name, slug: tikiTaxonomy.slug },
@@ -929,9 +956,8 @@ describe('CategoryPage', () => {
           (entry) =>
             !entry.offPage && entry.component !== 'closed' && entry.component !== 'more',
         );
-      for (const entry of components) {
-        expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
-      }
+      const unnamed = components.filter((entry) => !entry.label);
+      expect(unnamed.map((entry) => `${entry.component} ${entry.ref}`)).toEqual([]);
       expect(components.map((entry) => entry.label)).toContain(
         `${coverRum.name} classification`,
       );
@@ -954,6 +980,7 @@ describe('CategoryPage', () => {
     });
 
     it('opens on the guide the URL names, so the taxonomy list deep links one', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
       vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
       // The listing's row for the second guide: the cover's default would
@@ -971,6 +998,7 @@ describe('CategoryPage', () => {
     });
 
     it('opens on the default guide when the URL names one this cover draws no guide for', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
       vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
       mockRouter.setCurrentUrl(`${getCategoryUrl(coverRum)}?guide=no-such-guide`);
@@ -984,6 +1012,7 @@ describe('CategoryPage', () => {
     });
 
     it('sets the taxonomy intro and the category description at the same size', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy]);
       vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
 
@@ -1001,6 +1030,7 @@ describe('CategoryPage', () => {
     });
 
     it('gives parent and leaf styles the same quiet box and count treatment', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy]);
       vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
       vi.mocked(getTaxonomyNodeCounts).mockResolvedValue(
@@ -1029,6 +1059,7 @@ describe('CategoryPage', () => {
     });
 
     it('draws a cover without a description directly from its styles header', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([agaveTaxonomy]);
       vi.mocked(getCoveredCategories).mockResolvedValue([coverRum, coverWhiskey]);
 
@@ -1044,6 +1075,7 @@ describe('CategoryPage', () => {
     });
 
     it('draws only the section its own cover roots of a taxonomy spanning two covers', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([agaveTaxonomy]);
       vi.mocked(getCoveredCategories).mockResolvedValue([coverRum, coverWhiskey]);
 
@@ -1061,6 +1093,7 @@ describe('CategoryPage', () => {
     });
 
     it('chips what the other taxonomy calls the category using singular/plural equivalent labels in source order', async () => {
+      setupCategoryPage();
       const mappedStyle = category('Test mapped style');
       const otherMappedZebra = category('Test zebra mapped');
       const otherMappedAlpha = category('Test alpha mapped');
@@ -1097,7 +1130,7 @@ describe('CategoryPage', () => {
       expect(alphaLink).toHaveAttribute('href', getCategoryUrl(otherMappedAlpha));
       expect(
         zebraLink.compareDocumentPosition(alphaLink) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     /** The category page's hierarchy when its parents have siblings to show. */
@@ -1110,18 +1143,21 @@ describe('CategoryPage', () => {
     }
 
     it('renders inside a dedicated glass card distinct from the surface lists below', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       expect(hierarchyGroup()).toHaveAttribute('data-slot', 'card');
     });
 
     it('notes the path count when a category has multiple ancestor trails', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(MULTI_PARENT_CATEGORY.slug));
 
       expect(within(hierarchyGroup()).getByText(/2 paths/)).toBeInTheDocument();
     });
 
     it('shows a sibling box at the same level for a single sibling, linking to its parent', async () => {
+      setupCategoryPage();
       const hierarchy = await hierarchyWithSiblings([
         { parent: parentCategory, siblingCount: 1 },
       ]);
@@ -1132,6 +1168,7 @@ describe('CategoryPage', () => {
     });
 
     it('shows a sibling count box linking to the parent for multiple siblings', async () => {
+      setupCategoryPage();
       const siblingCount = 12;
       const hierarchy = await hierarchyWithSiblings([
         { parent: parentCategory, siblingCount },
@@ -1145,6 +1182,7 @@ describe('CategoryPage', () => {
     });
 
     it('names each parent when a multi-parent category has multiple sibling groups', async () => {
+      setupCategoryPage();
       const broadCount = 12;
       const hierarchy = await hierarchyWithSiblings([
         { parent: parentCategory, siblingCount: 1 },
@@ -1164,12 +1202,14 @@ describe('CategoryPage', () => {
     });
 
     it('renders no hierarchy block for a category with no lineage at all', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
 
       expect(screen.queryByRole('group', { name: 'Hierarchy' })).not.toBeInTheDocument();
     });
 
     it('sits between the description card and the member list', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const description = screen.getByText(testCategory.description!);
@@ -1179,14 +1219,15 @@ describe('CategoryPage', () => {
       });
       expect(
         description.compareDocumentPosition(hierarchy) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(
         hierarchy.compareDocumentPosition(membersGroup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('sets a plain category description at the cover description size', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // The card's own content block is text-sm; DescriptionCard's paragraph
@@ -1198,6 +1239,7 @@ describe('CategoryPage', () => {
 
   describe('basic rendering', () => {
     it('links the fix card to the taxonomy file of a node-defined category', async () => {
+      setupCategoryPage();
       // The node has no file of its own: its definition lives in the
       // taxonomy file.
       const taxonomy = { name: 'Test taxonomy', slug: 'test-taxonomy' };
@@ -1212,6 +1254,7 @@ describe('CategoryPage', () => {
     });
 
     it('links the fix card to the loose category file of a loose category', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
@@ -1224,6 +1267,7 @@ describe('CategoryPage', () => {
     });
 
     it('renders example ingredients for the category', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       expect(
@@ -1240,6 +1284,7 @@ describe('CategoryPage', () => {
     });
 
     it('labels the member list counts as recipes', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // The hierarchy block above counts bottles; the member list's numbers
@@ -1251,6 +1296,7 @@ describe('CategoryPage', () => {
     });
 
     it('renders search header with title', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       expect(
@@ -1262,6 +1308,7 @@ describe('CategoryPage', () => {
 
   describe('recipe list', () => {
     it('renders recipes using the category with header', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // setupApp flushes the catalog load: the rows and header are already there.
@@ -1279,6 +1326,7 @@ describe('CategoryPage', () => {
 
   describe('recipe list quantity display', () => {
     it('displays ingredient quantity for each recipe', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // The recipe citing the category itself: 0.5 oz of it.
@@ -1297,6 +1345,7 @@ describe('CategoryPage', () => {
 
   describe('search functionality', () => {
     it('search filters recipes within category', async () => {
+      setupCategoryPage();
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const input = screen.getByRole('searchbox');
@@ -1308,6 +1357,7 @@ describe('CategoryPage', () => {
     });
 
     it('URL updates with search param', async () => {
+      setupCategoryPage();
       const onUrlUpdate = vi.fn();
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug), {
         nuqsOptions: { onUrlUpdate },
@@ -1322,6 +1372,7 @@ describe('CategoryPage', () => {
     });
 
     it('shows SearchAllLink in no results state', async () => {
+      setupCategoryPage();
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       await searchNoMatches(user);
@@ -1335,6 +1386,7 @@ describe('CategoryPage', () => {
     });
 
     it('hides the hierarchy block when searching', async () => {
+      setupCategoryPage();
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // The lineage block is visible initially
@@ -1348,6 +1400,7 @@ describe('CategoryPage', () => {
     });
 
     it('hides ingredient members list when searching', async () => {
+      setupCategoryPage();
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       // Members list is visible initially
@@ -1365,6 +1418,7 @@ describe('CategoryPage', () => {
     });
 
     it('loads with search term from URL', async () => {
+      setupCategoryPage();
       mockRouter.setCurrentUrl('?search=one');
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
@@ -1378,6 +1432,7 @@ describe('CategoryPage', () => {
     });
 
     it('clearing search shows all content', async () => {
+      setupCategoryPage();
       mockRouter.setCurrentUrl('?search=one');
       const { user } = await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
@@ -1434,11 +1489,14 @@ describe('CategoryPage', () => {
       return screen.getByRole('group', { name: `Recipes using ${TEST_CATEGORY.name}` });
     }
 
-    beforeEach(() => {
+    /** The catalog-driven rows, on top of the file-wide page setup. */
+    function setupCatalogRecipes(): void {
+      setupCategoryPage();
       vi.mocked(getRecipeByCategory).mockResolvedValue(catalogRecipes);
-    });
+    }
 
     it('shows the loading state before the catalog lands', async () => {
+      setupCatalogRecipes();
       sharedJsonServer.use(hangJson('/data/catalog.json'));
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
@@ -1451,6 +1509,7 @@ describe('CategoryPage', () => {
     });
 
     it('renders the full list from the catalog once loaded', async () => {
+      setupCatalogRecipes();
       sharedJsonServer.use(serveJson('/data/catalog.json', catalog));
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
@@ -1461,6 +1520,7 @@ describe('CategoryPage', () => {
     });
 
     it('shows the loading state while searching, not a false no-results', async () => {
+      setupCatalogRecipes();
       sharedJsonServer.use(hangJson('/data/catalog.json'));
       mockRouter.setCurrentUrl('?search=zebra');
 
@@ -1475,6 +1535,7 @@ describe('CategoryPage', () => {
     });
 
     it('offers a reload when a search outlives a failed catalog fetch', async () => {
+      setupCatalogRecipes();
       vi.mocked(getRecipeByCategory).mockResolvedValue(longCatalogRecipes);
       sharedJsonServer.use(failJson('/data/catalog.json', 500));
       mockRouter.setCurrentUrl('?search=zebra');
@@ -1492,6 +1553,7 @@ describe('CategoryPage', () => {
     });
 
     it('offers a reload when the catalog fails to load', async () => {
+      setupCatalogRecipes();
       vi.mocked(getRecipeByCategory).mockResolvedValue(longCatalogRecipes);
       sharedJsonServer.use(failJson('/data/catalog.json', 500));
 
@@ -1508,6 +1570,7 @@ describe('CategoryPage', () => {
     });
 
     it('keeps a whole baked list with no reload when the catalog fails', async () => {
+      setupCatalogRecipes();
       sharedJsonServer.use(failJson('/data/catalog.json', 500));
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
@@ -1524,6 +1587,7 @@ describe('CategoryPage', () => {
 
   describe('websites', () => {
     it('renders deduplicated website refs after videos', async () => {
+      setupCategoryPage();
       const firstUrl = 'https://example.com/sc-rum-list';
       const secondUrl = 'https://example.com/inao-rhum-agricole';
       vi.mocked(getCategory).mockResolvedValueOnce({
@@ -1544,7 +1608,7 @@ describe('CategoryPage', () => {
       expect(
         otherVideos.compareDocumentPosition(websiteHeading) &
           Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
       const firstLinks = screen.getAllByRole('link', { name: firstUrl });
       expect(firstLinks).toHaveLength(1);
@@ -1557,6 +1621,7 @@ describe('CategoryPage', () => {
     });
 
     it('renders only WebsiteListCard with no empty video block when a category carries only website refs', async () => {
+      setupCategoryPage();
       const websiteUrl = 'https://example.com/cane-pot-still-notes';
       vi.mocked(getCategory).mockResolvedValueOnce({
         ...testCategory,
@@ -1581,6 +1646,7 @@ describe('CategoryPage', () => {
 
   describe('structured data', () => {
     it('emits the category as a CollectionPage whose ItemList is the member bottles the page links', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       const jsonLd = getJsonLdDocument('CollectionPage');
@@ -1621,6 +1687,7 @@ describe('CategoryPage', () => {
     });
 
     it('emits the styles a cover page draws as its ItemList, in the order the trees render them', async () => {
+      setupCategoryPage();
       vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
       vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
 
@@ -1655,6 +1722,7 @@ describe('CategoryPage', () => {
     });
 
     it('emits a BreadcrumbList from the home page to the category', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
       expect(getJsonLdDocument('BreadcrumbList')).toEqual({
@@ -1678,12 +1746,14 @@ describe('CategoryPage', () => {
     });
 
     it('leaves the description out of the collection page when the category has none', async () => {
+      setupCategoryPage();
       await setupApp(await getCategoryPage(TEST_BIG_CATEGORY.slug));
 
       expect(getJsonLdDocument('CollectionPage')).not.toHaveProperty('description');
     });
 
     it('emits no ItemList when the category lists no bottle', async () => {
+      setupCategoryPage();
       vi.mocked(getIngredientsForCategory).mockResolvedValue([]);
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));

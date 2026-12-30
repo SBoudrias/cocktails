@@ -1,19 +1,20 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { useStuck } from './useStuck';
 
-// The hook measures inside the rAF the browser would run on scroll; a
-// microtask stub keeps it async like the real one, and act() flushes it.
-beforeEach(() => {
+/** The hook measures inside the rAF the browser would run on scroll; a
+ * microtask stub keeps it async like the real one, and act() flushes it.
+ * The stubs outlive the test so a late unmount can still cancel its frame. */
+function stubAnimationFrames(): void {
   vi.stubGlobal('requestAnimationFrame', (frame: FrameRequestCallback) => {
     queueMicrotask(() => frame(0));
     return 1;
   });
   vi.stubGlobal('cancelAnimationFrame', () => {});
-});
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+}
 
 /** A box on the page reporting its own place: the sticky header and the
  * content that follows it, each with a controllable rect. */
@@ -87,6 +88,7 @@ async function scroll() {
 
 describe('useStuck', () => {
   it('is false in flow, true once rows slide under the header, false when its group has fully ridden out', async () => {
+    stubAnimationFrames();
     const page = stickyWithContent();
     const ref = { current: page.el };
     const { result } = renderHook(() => useStuck(ref));
@@ -112,6 +114,7 @@ describe('useStuck', () => {
   });
 
   it('stays true through the bottom overscroll: the rubber-band shifts the whole document while scrollY clamps', async () => {
+    stubAnimationFrames();
     const page = stickyWithContent();
     const ref = { current: page.el };
     const { result } = renderHook(() => useStuck(ref));
@@ -134,6 +137,7 @@ describe('useStuck', () => {
   });
 
   it('resolves the painted content through the caller-provided lookup', async () => {
+    stubAnimationFrames();
     const page = stickyWithContent();
     // The caller (react-virtuoso) resolves the rendered rows instead of
     // the scroller, whose box spans empty space above its first row.
@@ -171,6 +175,7 @@ describe('useStuck', () => {
   });
 
   it('re-measures when the viewport resizes', async () => {
+    stubAnimationFrames();
     const page = stickyWithContent();
     const ref = { current: page.el };
     const { result } = renderHook(() => useStuck(ref));

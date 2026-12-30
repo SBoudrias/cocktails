@@ -1,13 +1,13 @@
 import type { Recipe } from '@cocktails/data';
 import { getRecentlyAddedRecipeEntries } from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
-import { vi, beforeEach, describe, expect, it } from 'vitest';
+import { vi, describe, expect, it } from 'vitest';
 import { getRecentlyAddedUrl, getRecipeUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { setupApp } from '#/vitest.setup';
 import RecentlyAddedPage from './page';
 
-vi.mock('@cocktails/data/recipes', () => ({
+vi.mock(import('@cocktails/data/recipes'), () => ({
   getRecentlyAddedRecipeEntries: vi.fn(),
 }));
 
@@ -34,13 +34,11 @@ const daiquiri = mockRecipe('Daiquiri', 'daiquiri');
 const mojito = mockRecipe('Mojito', 'mojito');
 const negroni = mockRecipe('Negroni', 'negroni');
 
-beforeEach(() => {
-  vi.mocked(getRecentlyAddedRecipeEntries).mockResolvedValue([
-    { recipe: daiquiri, day: '2026-05-18' },
-    { recipe: mojito, day: '2026-05-18' },
-    { recipe: negroni, day: '2026-05-16' },
-  ]);
-});
+vi.mocked(getRecentlyAddedRecipeEntries).mockResolvedValue([
+  { recipe: daiquiri, day: '2026-05-18' },
+  { recipe: mojito, day: '2026-05-18' },
+  { recipe: negroni, day: '2026-05-16' },
+]);
 
 describe('RecentlyAddedPage', () => {
   it('groups recipes under the day they were added, newest day first', async () => {
@@ -122,7 +120,7 @@ describe('RecentlyAddedPage', () => {
   });
 
   it('renders no groups without recent recipes', async () => {
-    vi.mocked(getRecentlyAddedRecipeEntries).mockResolvedValue([]);
+    vi.mocked(getRecentlyAddedRecipeEntries).mockResolvedValueOnce([]);
 
     await setupApp(await RecentlyAddedPage());
 

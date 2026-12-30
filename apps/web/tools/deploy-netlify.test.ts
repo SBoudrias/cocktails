@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import {
   AdaptiveLimiter,
   deployNetlify,
@@ -10,18 +10,19 @@ import {
   parseRateLimitWaitMs,
 } from './deploy-netlify.ts';
 
-let deployDir: string;
+/** A throwaway deploy folder for one test, removed when the test ends. */
+async function makeDeployDir(): Promise<string> {
+  const dir = await mkdtemp(path.join(tmpdir(), 'netlify-deploy-'));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
 
-beforeEach(async () => {
-  deployDir = await mkdtemp(path.join(tmpdir(), 'netlify-deploy-'));
-});
-
-afterEach(async () => {
-  await rm(deployDir, { recursive: true, force: true });
-});
-
-async function writeFixture(relativePath: string, content: string): Promise<string> {
-  const fullPath = path.join(deployDir, relativePath);
+async function writeFixture(
+  dir: string,
+  relativePath: string,
+  content: string,
+): Promise<string> {
+  const fullPath = path.join(dir, relativePath);
   await mkdir(path.dirname(fullPath), { recursive: true });
   await writeFile(fullPath, content, 'utf8');
   return createHash('sha1').update(content).digest('hex');
@@ -105,9 +106,10 @@ describe('AdaptiveLimiter', () => {
 
 describe('deployNetlify', () => {
   it('hashes files, deduplicates identical SHAs, uploads only required files, and waits for ready', async () => {
-    const indexSha = await writeFixture('index.html', '<h1>hello</h1>');
-    const dupSha = await writeFixture('nested/copy.html', '<h1>hello</h1>');
-    const cachedSha = await writeFixture('cached.txt', 'already on netlify');
+    const dir = await makeDeployDir();
+    const indexSha = await writeFixture(dir, 'index.html', '<h1>hello</h1>');
+    const dupSha = await writeFixture(dir, 'nested/copy.html', '<h1>hello</h1>');
+    const cachedSha = await writeFixture(dir, 'cached.txt', 'already on netlify');
     expect(dupSha).toBe(indexSha);
 
     const uploadedPaths: string[] = [];
@@ -156,7 +158,7 @@ describe('deployNetlify', () => {
     });
 
     const result = await deployNetlify({
-      dir: deployDir,
+      dir,
       siteId: 'site-123',
       token: 'secret-token',
       alias: 'deploy-preview-42',
@@ -202,7 +204,8 @@ describe('deployNetlify', () => {
   });
 
   it('cancels and fails if Netlify ignores the requested branch alias', async () => {
-    await writeFixture('index.html', '<h1>preview</h1>');
+    const dir = await makeDeployDir();
+    await writeFixture(dir, 'index.html', '<h1>preview</h1>');
     let cancelled = false;
 
     const fetchMock = mockFetch(async (method, url) => {
@@ -222,7 +225,7 @@ describe('deployNetlify', () => {
 
     await expect(
       deployNetlify({
-        dir: deployDir,
+        dir,
         siteId: 'site-123',
         token: 'tok',
         alias: 'deploy-preview-42',
@@ -236,7 +239,8 @@ describe('deployNetlify', () => {
   });
 
   it('retries HTTP 429 rate limits (honoring X-RateLimit-Reset and stepping down concurrency) and transient 502 errors', async () => {
-    const fileSha = await writeFixture('index.html', '<html>ok</html>');
+    const dir = await makeDeployDir();
+    const fileSha = await writeFixture(dir, 'index.html', '<html>ok</html>');
     const sleepCalls: number[] = [];
     const logs: string[] = [];
     let putAttempts = 0;
@@ -280,7 +284,7 @@ describe('deployNetlify', () => {
     });
 
     const result = await deployNetlify({
-      dir: deployDir,
+      dir,
       siteId: 'site-1',
       token: 'tok',
       alias: 'deploy-preview-9',
@@ -303,7 +307,8 @@ describe('deployNetlify', () => {
   });
 
   it('cancels the deploy when an upload fails with a non-retryable 422', async () => {
-    const fileSha = await writeFixture('index.html', '<html>bad</html>');
+    const dir = await makeDeployDir();
+    const fileSha = await writeFixture(dir, 'index.html', '<html>bad</html>');
     let cancelled = false;
 
     const fetchMock = mockFetch(async (method, url) => {
@@ -326,7 +331,7 @@ describe('deployNetlify', () => {
 
     await expect(
       deployNetlify({
-        dir: deployDir,
+        dir,
         siteId: 'site-1',
         token: 'tok',
         alias: 'deploy-preview-3',
@@ -340,9 +345,10 @@ describe('deployNetlify', () => {
   });
 
   it('rejects empty directories and filenames with # or ?', async () => {
+    const dir = await makeDeployDir();
     await expect(
       deployNetlify({
-        dir: deployDir,
+        dir,
         siteId: 'site-1',
         token: 'tok',
         alias: 'deploy-preview-0',
@@ -352,10 +358,10 @@ describe('deployNetlify', () => {
       }),
     ).rejects.toThrow('empty directory');
 
-    await writeFixture('bad#name.html', 'nope');
+    await writeFixture(dir, 'bad#name.html', 'nope');
     await expect(
       deployNetlify({
-        dir: deployDir,
+        dir,
         siteId: 'site-1',
         token: 'tok',
         alias: 'deploy-preview-0',

@@ -1,5 +1,5 @@
 import slugify from '@sindresorhus/slugify';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Recipe } from '../types/Recipe.ts';
 import { getAuthor } from './authors.ts';
 import { getBar } from './bars.ts';
@@ -9,7 +9,7 @@ import type * as RecipesModule from './recipes.ts';
 // The entity loaders fall back to these recipes when no entity file exists,
 // so every load here exercises the fallback path (the names below have no
 // entity files).
-vi.mock('./recipes.ts', async (importOriginal) => ({
+vi.mock(import('./recipes.ts'), async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getAllRecipes: vi.fn(),
 }));
@@ -24,19 +24,15 @@ function recipeWithAttributions(recipe: Recipe, attributions: Recipe['attributio
   return { ...recipe, attributions };
 }
 
-beforeEach(() => {
-  vi.mocked(getAllRecipes).mockResolvedValue([
-    recipeWithAttributions(baseRecipe, [
-      { relation: 'recipe author', source: 'Fallback Fixture Author' },
-    ]),
-    recipeWithAttributions(baseRecipe, [
-      { relation: 'bar', source: 'Fallback Fixture Bar', location: 'Nowhere, XX' },
-    ]),
-    recipeWithAttributions(baseRecipe, [
-      { relation: 'bar', source: 'Fallback Bare Bar' },
-    ]),
-  ]);
-});
+vi.mocked(getAllRecipes).mockResolvedValue([
+  recipeWithAttributions(baseRecipe, [
+    { relation: 'recipe author', source: 'Fallback Fixture Author' },
+  ]),
+  recipeWithAttributions(baseRecipe, [
+    { relation: 'bar', source: 'Fallback Fixture Bar', location: 'Nowhere, XX' },
+  ]),
+  recipeWithAttributions(baseRecipe, [{ relation: 'bar', source: 'Fallback Bare Bar' }]),
+]);
 
 describe('entity loaders attribution fallback', () => {
   it('derives an author from attributions when no entity file exists', async () => {

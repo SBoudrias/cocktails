@@ -1,10 +1,6 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { isUnairedBroadcast } from './live-broadcast.ts';
 import { fetchChannelVideos } from './youtube-api.ts';
-
-afterEach(() => {
-  vi.unstubAllGlobals();
-});
 
 describe('isUnairedBroadcast', () => {
   it('flags live and upcoming broadcasts', () => {
@@ -54,6 +50,9 @@ describe('fetchChannelVideos', () => {
     });
 
     vi.stubGlobal('fetch', fetchMock);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
   }
 
   it('drops live and upcoming broadcasts but keeps normal uploads', async () => {

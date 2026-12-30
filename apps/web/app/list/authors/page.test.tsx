@@ -2,7 +2,7 @@ import type { AuthorCredit } from '@cocktails/data';
 import { getAuthorCredits } from '@cocktails/data/credits';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect } from 'vitest';
 import { getAuthorListUrl, getAuthorRecipesUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
@@ -10,7 +10,7 @@ import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import AuthorListPage from './page';
 
-vi.mock('@cocktails/data/credits', () => ({ getAuthorCredits: vi.fn() }));
+vi.mock(import('@cocktails/data/credits'), () => ({ getAuthorCredits: vi.fn() }));
 
 // The authors the catalog credits; the counting itself is the data package's
 // (see its credits tests).
@@ -20,9 +20,7 @@ const AUTHOR_CREDITS: AuthorCredit[] = [
   { slug: 'garret-richard', name: KNOWN_AUTHOR, recipeCount: 2 },
 ];
 
-beforeEach(() => {
-  vi.mocked(getAuthorCredits).mockResolvedValue(AUTHOR_CREDITS);
-});
+vi.mocked(getAuthorCredits).mockResolvedValue(AUTHOR_CREDITS);
 
 describe('AuthorListPage', () => {
   it('shows search input, title and list', async () => {

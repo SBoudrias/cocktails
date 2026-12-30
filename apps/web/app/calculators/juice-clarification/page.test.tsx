@@ -1,14 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { setupApp } from '#/vitest.setup';
 import JuiceClarificationCalculatorPage from './page';
 
 describe('JuiceClarificationCalculatorPage', () => {
-  beforeEach(() => {
-    mockRouter.setCurrentUrl('/');
-  });
-
   it('calculates the water and agar agar required for the default juice weight', async () => {
     await setupApp(<JuiceClarificationCalculatorPage />);
 

@@ -1,6 +1,6 @@
 import type { Recipe } from '@cocktails/data';
 import { render, screen, fireEvent } from '@testing-library/react';
-import { beforeEach } from 'vitest';
+import { onTestFinished } from 'vitest';
 import IngredientList from './index';
 
 function getLinkSearchParams(name: string | RegExp) {
@@ -12,10 +12,6 @@ function getLinkSearchParams(name: string | RegExp) {
 }
 
 describe('IngredientList', () => {
-  beforeEach(() => {
-    window.localStorage.clear();
-  });
-
   const mockIngredients: Recipe['ingredients'] = [
     {
       name: 'Gin',
@@ -123,6 +119,10 @@ describe('IngredientList', () => {
   });
 
   it('keeps counting quantities in their source unit when metric display is selected', () => {
+    // Selecting the unit stores it: leave the preferred unit as the test found it.
+    onTestFinished(() => {
+      window.localStorage.clear();
+    });
     const ingredients: Recipe['ingredients'] = [
       {
         name: 'Angostura bitters',
