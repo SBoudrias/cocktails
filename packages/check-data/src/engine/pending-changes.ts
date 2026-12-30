@@ -36,6 +36,12 @@ interface PendingLine {
   message: string;
 }
 
+/** Orders paths the way the disk lists a folder: by code unit, not by locale. */
+function byPath(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
 /** One pending file, as the line that names it and the path it orders by. */
 function lineFor(root: string, relative: string, message: string): PendingLine {
   return { relative, filepath: path.resolve(root, relative), message };
@@ -95,7 +101,7 @@ export async function pendingChanges(
     .map((file) => lineFor(root, file.relative, `${file.relative} would be deleted`));
 
   return [...moves, ...writes, ...deletes]
-    .toSorted((a, b) => (a.relative < b.relative ? -1 : 1))
+    .toSorted((a, b) => byPath(a.relative, b.relative))
     .map(({ filepath, message }) => ({
       rule: CHECK_MODE,
       severity: 'error',

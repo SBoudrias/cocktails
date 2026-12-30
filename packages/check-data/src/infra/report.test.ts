@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { corpusOf } from '../corpus/corpus.ts';
 import { defineRule } from '../rules/rule.ts';
+import type { Diagnostic } from './diagnostic.ts';
 import { printReport } from './report.ts';
 
 /** Captures the three streams the reporter prints on, in one ordered list. */
@@ -32,6 +33,22 @@ const parity = defineRule({
   check: () => [],
 });
 
+/** The two fixes a run applies: one it prints, one quiet, both on one file. */
+const appliedFixes: readonly Diagnostic[] = [
+  {
+    rule: 'canonical-names',
+    severity: 'error',
+    message: 'Fixing "lime juice" → "Lime juice" in pendulum.json',
+    fix: { op: 'move', file: '/data/a.json', to: '/data/b.json' },
+  },
+  {
+    rule: 'canonical-names',
+    severity: 'error',
+    message: 'Sorting the ingredients of pendulum.json',
+    fix: { op: 'update', file: '/data/a.json', apply: (file) => file, quiet: true },
+  },
+];
+
 describe('printReport', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -43,20 +60,7 @@ describe('printReport', () => {
     const exitCode = printReport({
       rules: [canonical, stubs, parity],
       corpus: corpusOf(),
-      applied: [
-        {
-          rule: 'canonical-names',
-          severity: 'error',
-          message: 'Fixing "lime juice" → "Lime juice" in pendulum.json',
-          fix: { op: 'move', file: '/data/a.json', to: '/data/b.json' },
-        },
-        {
-          rule: 'canonical-names',
-          severity: 'error',
-          message: 'Sorting the ingredients of pendulum.json',
-          fix: { op: 'update', file: '/data/a.json', apply: (file) => file, quiet: true },
-        },
-      ],
+      applied: appliedFixes,
       remaining: [
         {
           rule: 'metadata-stubs',
@@ -165,20 +169,7 @@ describe('printReport', () => {
     const exitCode = printReport({
       rules: [canonical],
       corpus: corpusOf(),
-      applied: [
-        {
-          rule: 'canonical-names',
-          severity: 'error',
-          message: 'Fixing "lime juice" → "Lime juice" in pendulum.json',
-          fix: { op: 'move', file: '/data/a.json', to: '/data/b.json' },
-        },
-        {
-          rule: 'canonical-names',
-          severity: 'error',
-          message: 'Sorting the ingredients of pendulum.json',
-          fix: { op: 'update', file: '/data/a.json', apply: (file) => file, quiet: true },
-        },
-      ],
+      applied: appliedFixes,
       remaining: [],
       problems: [],
       mode: 'check',
