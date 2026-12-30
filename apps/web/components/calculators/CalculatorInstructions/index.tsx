@@ -21,7 +21,12 @@ export function CalculatorInstructions({
       <List>
         <li>
           <ListSubheader>Instructions</ListSubheader>
-          {controls && <div className="flex flex-col gap-4 px-4 pb-3">{controls}</div>}
+          {/* The page-edge gutter, not a fixed 16px: from md up the gutter
+              goes to 0 so a full-width control spans the reading column
+              exactly as the card above and the steps block below it do. */}
+          {controls && (
+            <div className="flex flex-col gap-4 px-(--page-inset) pb-3">{controls}</div>
+          )}
           <ul className="surface">
             {steps.map((step, index) => (
               <ListRow key={formatInstruction(step)}>
