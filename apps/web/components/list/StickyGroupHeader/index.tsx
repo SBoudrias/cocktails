@@ -43,8 +43,7 @@ export default function StickyGroupHeader({
       // beneath it.
       className={cn(
         'sticky z-1',
-        stuck &&
-          'border-b md:rounded-b-[0.5rem] md:border-x md:border-border md:shadow-(--surface-shadow)',
+        stuck && 'border-b md:border-x md:border-border md:shadow-(--surface-shadow)',
       )}
       style={{ top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
