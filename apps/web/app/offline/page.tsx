@@ -22,21 +22,23 @@ export const metadata: Metadata = {
 export default function OfflinePage() {
   return (
     <>
-      <AppHeader title="Indexotica" />
       {/* The root layout carries the one <main> landmark; per-page mains
           would nest (Lighthouse landmark-one-main). */}
-      <div className="mx-auto flex w-full max-w-(--reading-max-w) flex-col items-center gap-4 px-4 pt-16 text-center">
-        <TikiMark variant="detailed" size={80} opacity={0.65} />
-        <h2 className="text-2xl leading-8 font-normal">You are offline</h2>
-        <p className="max-w-[420px] text-base">
-          This page is not available without a connection, and you have not visited it
-          before. Pages you have opened recently still work offline.
-        </p>
-        {/* The base layer's anchors stay undecorated; this one carries the
-            primary color. */}
-        <Link href={getRecipeListUrl()} className="text-base text-primary">
-          Go to all recipes
-        </Link>
+      <div className="mx-auto w-full max-w-(--reading-max-w)">
+        <AppHeader title="Indexotica" />
+        <div className="flex flex-col items-center gap-4 px-4 pt-16 text-center">
+          <TikiMark variant="detailed" size={80} opacity={0.65} />
+          <h2 className="text-2xl leading-8 font-normal">You are offline</h2>
+          <p className="max-w-[420px] text-base">
+            This page is not available without a connection, and you have not visited it
+            before. Pages you have opened recently still work offline.
+          </p>
+          {/* The base layer's anchors stay undecorated; this one carries the
+              primary color. */}
+          <Link href={getRecipeListUrl()} className="text-base text-primary">
+            Go to all recipes
+          </Link>
+        </div>
       </div>
     </>
   );
