@@ -424,7 +424,7 @@ async function fetchChannelInventoryVideos(
     logger.item(`Fetching videos from ${link}...`);
     const videos =
       fetchMode === 'flat'
-        ? fetchChannelVideosFlatYtDlp(link, maxResults)
+        ? await fetchChannelVideosFlatYtDlp(link, maxResults)
         : await fetchChannelVideos(link, {
             maxResults,
             onStatus: (message) => logger.item(message),

@@ -1,11 +1,11 @@
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 // The sheet-sizing contract with ui-sdk's scroll-snap driver, guarded
 // here because it is invisible to every DOM-level test: happy-dom lays
 // nothing out, so only this file says the rules are still in the CSS.
-const css = readFileSync(path.join(__dirname, 'drawer.css'), 'utf8');
+const css = await readFile(path.join(__dirname, 'drawer.css'), 'utf8');
 
 describe('ListDrawer sheet sizing', () => {
   it('sizes the sheet within its own scroll viewport under the scroll-snap driver', () => {

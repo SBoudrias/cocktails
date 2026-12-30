@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import sharp from 'sharp';
@@ -104,7 +104,7 @@ const esc = (text: string) =>
 
 // --- the face -------------------------------------------------------------
 
-let fontsConfigured = false;
+let fontsConfigured: Promise<void> | undefined;
 
 /**
  * Point fontconfig at the committed face and nothing else, before libvips
@@ -118,16 +118,19 @@ let fontsConfigured = false;
  * process environment. The directory is keyed by the font's own path, so two
  * checkouts on one machine do not share a config file.
  */
-function configureFonts(): void {
-  if (fontsConfigured) return;
-  fontsConfigured = true;
+function configureFonts(): Promise<void> {
+  fontsConfigured ??= writeFontConfig();
 
+  return fontsConfigured;
+}
+
+async function writeFontConfig(): Promise<void> {
   const key = createHash('sha256').update(CARD_FONT_PATH).digest('hex').slice(0, 8);
   const dir = path.join(tmpdir(), `indexotica-recipe-card-fonts-${key}`);
   const cache = path.join(dir, 'cache');
-  mkdirSync(cache, { recursive: true });
+  await mkdir(cache, { recursive: true });
   const config = path.join(dir, 'fonts.conf');
-  writeFileSync(
+  await writeFile(
     config,
     `<?xml version="1.0"?>
 <!DOCTYPE fontconfig SYSTEM "fonts.dtd">
@@ -141,7 +144,7 @@ function configureFonts(): void {
 }
 
 /** Codepoints the committed face has a glyph for, read from its cmap once. */
-let coveredCodepoints: Set<number> | undefined;
+let coveredCodepoints: Promise<Set<number>> | undefined;
 
 /**
  * The byte offset of the font's cmap table, read from its table directory: the
@@ -214,10 +217,14 @@ function subtableCodepoints(font: Buffer, subtable: number): Set<number> {
     .otherwise(() => new Set<number>());
 }
 
-function fontCodepoints(): Set<number> {
-  if (coveredCodepoints) return coveredCodepoints;
+async function fontCodepoints(): Promise<Set<number>> {
+  coveredCodepoints ??= readCodepoints();
 
-  const font = readFileSync(CARD_FONT_PATH);
+  return coveredCodepoints;
+}
+
+async function readCodepoints(): Promise<Set<number>> {
+  const font = await readFile(CARD_FONT_PATH);
   const cmap = cmapOffset(font);
   const codepoints = new Set<number>();
   const subtables = font.readUInt16BE(cmap + 2);
@@ -226,13 +233,12 @@ function fontCodepoints(): Set<number> {
     for (const cp of subtableCodepoints(font, subtable)) codepoints.add(cp);
   }
 
-  coveredCodepoints = codepoints;
   return codepoints;
 }
 
 /** The characters of `text` the committed face has no glyph for. */
-export function cardFontMissingGlyphs(text: string): string[] {
-  const covered = fontCodepoints();
+export async function cardFontMissingGlyphs(text: string): Promise<string[]> {
+  const covered = await fontCodepoints();
   // Code points, not graphemes: the face has per-glyph coverage, so a
   // composed character is only drawable when its every part is.
   return [...new Set(text)].filter((char) => !covered.has(char.codePointAt(0) ?? 0));
@@ -244,8 +250,8 @@ export function cardFontMissingGlyphs(text: string): string[] {
  * face's coverage, so a recipe whose name carries a glyph Space Grotesk does
  * not have is caught here, by name.
  */
-function assertFontCovers(text: string): void {
-  const missing = cardFontMissingGlyphs(text);
+async function assertFontCovers(text: string): Promise<void> {
+  const missing = await cardFontMissingGlyphs(text);
   if (missing.length > 0) {
     throw new Error(
       `the card face has no glyph for ${missing.map((char) => JSON.stringify(char)).join(', ')} in ${JSON.stringify(text)} — the card would print a gap`,
@@ -285,7 +291,7 @@ async function textImage(
 ): Promise<{ data: Buffer; width: number; height: number }> {
   // Before the first glyph libvips draws, so the fontconfig config is the
   // one that names the committed face.
-  configureFonts();
+  await configureFonts();
 
   const image = await sharp({
     text: {
@@ -323,7 +329,7 @@ async function baselineRow(size: number, bold: boolean): Promise<number> {
 }
 
 async function renderLine(text: string, style: TextStyle): Promise<RenderedLine> {
-  assertFontCovers(text);
+  await assertFontCovers(text);
 
   const escaped = esc(text);
   const inside =

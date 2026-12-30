@@ -1,6 +1,7 @@
 #!/usr/bin/env -S node --no-warnings
 
-import { execSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { Command } from 'commander';
 import { logger } from './cli-util.ts';
 import {
@@ -17,6 +18,10 @@ import {
 
 const DEFAULT_MAX_AGE_DAYS = 7;
 const ISSUE_LABELS = ['youtube', 'automation'];
+
+// `gh` has no promise API: promisify its execFile, which also keeps our
+// arguments off a shell.
+const execFileAsync = promisify(execFile);
 
 interface NewVideosForChannel {
   channelSlug: string;
@@ -136,7 +141,7 @@ function getWeekStartDate(): string {
 /**
  * Create a GitHub issue with the new videos list
  */
-function createGitHubIssue(newVideos: NewVideosForChannel[]): void {
+async function createGitHubIssue(newVideos: NewVideosForChannel[]): Promise<void> {
   const weekStart = getWeekStartDate();
   const title = `New YouTube Videos (Week of ${weekStart})`;
   const body = formatIssueBody(newVideos);
@@ -144,21 +149,30 @@ function createGitHubIssue(newVideos: NewVideosForChannel[]): void {
   // Ensure labels exist (--force creates if missing or updates if exists)
   for (const label of ISSUE_LABELS) {
     try {
-      execSync(`gh label create "${label}" --force`, { stdio: 'ignore' });
+      await execFileAsync('gh', ['label', 'create', label, '--force'], {
+        encoding: 'utf8',
+      });
     } catch {
       // Ignore errors - we'll try to use the label anyway
     }
   }
 
-  const labelArgs = ISSUE_LABELS.map((label) => `--label "${label}"`).join(' ');
-
   try {
-    // Use stdin to pass body to avoid shell escaping issues with backticks
-    execSync(`gh issue create --title "${title}" --body-file - ${labelArgs}`, {
-      input: body,
-      stdio: ['pipe', 'inherit', 'inherit'],
-      encoding: 'utf8',
-    });
+    // Arguments go to gh as-is, never through a shell: the body's backticks and
+    // quotes need no escaping.
+    await execFileAsync(
+      'gh',
+      [
+        'issue',
+        'create',
+        '--title',
+        title,
+        '--body',
+        body,
+        ...ISSUE_LABELS.flatMap((label) => ['--label', label]),
+      ],
+      { encoding: 'utf8' },
+    );
     logger.success('GitHub issue created successfully');
   } catch (error) {
     throw new Error(`Failed to create GitHub issue: ${(error as Error).message}`, {
@@ -268,7 +282,7 @@ async function main(): Promise<void> {
     logger.footer('─────────────────────────────');
   } else {
     logger.header('📤 Creating GitHub issue...');
-    createGitHubIssue(allNewVideos);
+    await createGitHubIssue(allNewVideos);
     logger.footer();
   }
 

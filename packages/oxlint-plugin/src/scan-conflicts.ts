@@ -15,9 +15,10 @@
  * .worktrees, build output, the tmp scratch dir — are never scanned, and
  * what CI checks out is exactly what this gate sees locally.
  */
-import { execFileSync } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { promisify } from 'node:util';
 import { findConflictMarkers } from './detect.ts';
 
 const ROOT = new URL('../../../', import.meta.url).pathname;
@@ -56,11 +57,13 @@ function mayContainConflictMarker(content: string): boolean {
   );
 }
 
-const gitFiles = execFileSync(
+const { stdout: fileList } = await promisify(execFile)(
   'git',
   ['ls-files', '--cached', '--others', '--exclude-standard'],
   { cwd: ROOT, encoding: 'utf8' },
-)
+);
+
+const gitFiles = fileList
   .split('\n')
   .filter((path) => path !== '' && !hasBinaryExtension(path));
 

@@ -134,14 +134,14 @@ describe('loadSitemapLastmod', () => {
   it('returns undefined where git cannot answer', async () => {
     const dir = await mkdtemp(path.join(tmpdir(), 'sitemap-lastmod-'));
     try {
-      expect(loadSitemapLastmod(dir)).toBeUndefined();
+      expect(await loadSitemapLastmod(dir)).toBeUndefined();
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
   });
 
-  it('dates this repository’s pages from their own data files', () => {
-    const lastmod = loadSitemapLastmod();
+  it('dates this repository’s pages from their own data files', async () => {
+    const lastmod = await loadSitemapLastmod();
 
     // The checkout the tool ships in has a git log; on one that does not
     // (a tarball build) the sitemap drops lastmod rather than inventing one.

@@ -18,7 +18,6 @@
  * Run `yarn check-data` after this script: it validates the stamped channels
  * and normalizes key ordering in the edited files.
  */
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DATA_ROOT } from '@cocktails/data/constants';
@@ -26,6 +25,7 @@ import slugify from '@sindresorhus/slugify';
 import { Command } from 'commander';
 import { logger } from './cli-util.ts';
 import { getTrackedChannels, type ChannelSource } from './youtube-channel-videos.ts';
+import { runYtDlp as runYtDlpProcess } from './yt-dlp-process.ts';
 
 const DEFAULT_CACHE_PATH = 'tmp/youtube-ref-channels-cache.json';
 
@@ -62,22 +62,15 @@ function getChannelVideosUrl(channelUrl: string): string {
   return channelUrl.endsWith('/videos') ? channelUrl : `${channelUrl}/videos`;
 }
 
-function runYtDlp(args: string[]): string {
-  const result = spawnSync('yt-dlp', [...args, '--no-warnings', '--'], {
-    encoding: 'utf8',
-    maxBuffer: 10 * 1024 * 1024,
-  });
+async function runYtDlp(args: string[]): Promise<string> {
+  const { stdout } = await runYtDlpProcess([...args, '--no-warnings', '--']);
 
-  if (result.error) {
-    throw new Error(`Failed to run yt-dlp: ${result.error.message}`);
-  }
-
-  return result.stdout.trim();
+  return stdout.trim();
 }
 
 /** Resolve the youtube channel_id behind a channel page URL (one full extraction). */
-function resolveChannelId(channelUrl: string): string | undefined {
-  const output = runYtDlp([
+async function resolveChannelId(channelUrl: string): Promise<string | undefined> {
+  const output = await runYtDlp([
     '--skip-download',
     '--playlist-items',
     '1',
@@ -95,10 +88,10 @@ function resolveChannelId(channelUrl: string): string | undefined {
  * Returns the channel id and display name, or undefined when the video is
  * unavailable (deleted, private, ...).
  */
-function resolveVideoChannel(
+async function resolveVideoChannel(
   videoId: string,
-): { channelId: string; name: string } | undefined {
-  const output = runYtDlp([
+): Promise<{ channelId: string; name: string } | undefined> {
+  const output = await runYtDlp([
     '--skip-download',
     '--no-playlist',
     '--print',
@@ -184,12 +177,12 @@ async function mapVideosFromChannelPlaylists(
 
       // Register the link's channel_id (needed to map per-video resolutions
       // back to a slug).
-      const channelId = resolveChannelId(link);
+      const channelId = await resolveChannelId(link);
       if (channelId) {
         resolvedChannels[channelId] ??= channel.slug;
       }
 
-      const output = runYtDlp([
+      const output = await runYtDlp([
         '--ignore-errors',
         '--flat-playlist',
         '--print',
@@ -221,7 +214,7 @@ async function resolveUnknownVideos(
       logger.item(`Resolving ${index + 1}/${unknownVideoIds.length} unknown videos...`);
     }
 
-    const channel = resolveVideoChannel(videoId);
+    const channel = await resolveVideoChannel(videoId);
     if (!channel) continue;
 
     const trackedSlug = cache.channels[channel.channelId];

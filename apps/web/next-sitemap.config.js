@@ -5,8 +5,12 @@ import { loadSitemapLastmod } from './tools/sitemap-lastmod.ts';
  * (tools/sitemap-lastmod.ts), not the build's clock. next-sitemap's
  * `autoLastmod` would stamp every URL with `new Date()`, which moves on every
  * deploy and so tells Google nothing about what actually changed.
+ *
+ * The load is one promise for the whole run, awaited by the (async) transform:
+ * next-sitemap requires this file, and a module it requires cannot hold a
+ * top-level await.
  */
-const lastmodFor = loadSitemapLastmod();
+const lastmod = loadSitemapLastmod();
 
 /** @type {import('next-sitemap').IConfig} */
 const config = {
@@ -27,7 +31,7 @@ const config = {
   // the page's own lastmod.
   transform: async (siteConfig, path) => ({
     loc: path,
-    lastmod: lastmodFor?.(path),
+    lastmod: (await lastmod)?.(path),
     alternateRefs: [],
     trailingSlash: siteConfig.trailingSlash,
   }),

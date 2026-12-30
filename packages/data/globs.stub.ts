@@ -18,20 +18,19 @@
  * from disk.
  */
 
-import { readFileSync } from 'node:fs';
+import { readFile } from 'node:fs/promises';
 
-function loadBundle(): Record<string, string> | undefined {
+async function loadBundle(): Promise<Record<string, string> | undefined> {
   const bundlePath = process.env.COCKTAILS_TEST_DATA_BUNDLE;
   if (!bundlePath) return undefined;
 
-  // Synchronous on purpose: a single ~4 MB read per worker thread, parsed
-  // once at module load and cached, keeps every subsequent loader call off
-  // the libuv fs thread pool entirely. JSON.parse's untyped return carries
-  // the Record conversion.
-  return JSON.parse(readFileSync(bundlePath, 'utf8'));
+  // A single ~4 MB read per worker thread, parsed once at module load and
+  // cached, keeps every subsequent loader call off the libuv fs thread pool
+  // entirely. JSON.parse's untyped return carries the Record conversion.
+  return JSON.parse(await readFile(bundlePath, 'utf8'));
 }
 
-const bundle = loadBundle();
+const bundle = await loadBundle();
 
 /**
  * Look up the lazy loader for a data file. `relativePath` is relative to the
