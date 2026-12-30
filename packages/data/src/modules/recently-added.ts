@@ -97,8 +97,15 @@ function createRecentRecipeEntries() {
     entries.push(entry);
   };
 
-  return { entries, record };
+  return {
+    entries,
+    record,
+    /** Whether the list holds as many recipes as the listing shows. */
+    isFull: (): boolean => entries.length >= recentlyAddedRecipeLimit,
+  };
 }
+
+type RecentRecipeCollection = ReturnType<typeof createRecentRecipeEntries>;
 
 async function resolveGitRecipeContext(): Promise<{
   repoRoot: string;
@@ -274,6 +281,30 @@ async function fetchCommitAddedFiles(
   return { date, filenames };
 }
 
+/**
+ * Record the recipes one commit added, in the order the API lists them, and
+ * report whether the list still has room — the caller's cue to keep paging.
+ * The list is never full on entry: the caller stops as soon as this answers
+ * false.
+ */
+async function recordCommitRecipes(
+  repository: GitHubRepository,
+  commit: unknown,
+  recipeRelPath: string,
+  collection: RecentRecipeCollection,
+): Promise<boolean> {
+  const added = await fetchCommitAddedFiles(repository, commit);
+  if (!added) return true;
+
+  for (const filename of added.filenames) {
+    const entry = parseRecentRecipePath(recipeRelPath, filename, added.date);
+    if (entry) collection.record(entry);
+    if (collection.isFull()) return false;
+  }
+
+  return true;
+}
+
 /** The GitHub REST fallback for "recently added": page over commits, then over their files. */
 async function getRecentlyAddedRecipesFromGitHub(
   recipeRelPath: string,
@@ -281,34 +312,30 @@ async function getRecentlyAddedRecipesFromGitHub(
   const repository = getGitHubRepository();
   if (!repository) return [];
 
-  const { entries: recent, record } = createRecentRecipeEntries();
+  const collection = createRecentRecipeEntries();
 
   try {
     for (let page = 1; page <= githubApiMaxPages; page++) {
-      if (recent.length >= recentlyAddedRecipeLimit) break;
+      if (collection.isFull()) break;
 
       const commits = await fetchGitHubCommitsPage(repository, recipeRelPath, page);
       if (commits === null) break;
 
       for (const commit of commits) {
-        if (recent.length >= recentlyAddedRecipeLimit) break;
-
-        const added = await fetchCommitAddedFiles(repository, commit);
-        if (!added) continue;
-
-        for (const filename of added.filenames) {
-          const entry = parseRecentRecipePath(recipeRelPath, filename, added.date);
-          if (entry) record(entry);
-
-          if (recent.length >= recentlyAddedRecipeLimit) break;
-        }
+        const hasRoom = await recordCommitRecipes(
+          repository,
+          commit,
+          recipeRelPath,
+          collection,
+        );
+        if (!hasRoom) break;
       }
     }
   } catch {
     return [];
   }
 
-  return recent;
+  return collection.entries;
 }
 
 /**

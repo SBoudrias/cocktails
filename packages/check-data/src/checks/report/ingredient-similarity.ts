@@ -16,6 +16,26 @@ export interface SimilarIngredientPair {
 }
 
 /**
+ * The pairs of length buckets worth comparing: those whose digit-stripped
+ * lengths are within 2 of each other, which is as far apart as two names
+ * within Levenshtein distance 2 can be.
+ */
+function comparableBucketPairs(buckets: ReadonlyMap<number, number[]>) {
+  const lengths = Array.from(buckets.keys()).toSorted((a, b) => a - b);
+
+  return lengths.flatMap((lenA, i) =>
+    lengths
+      .slice(i)
+      .filter((lenB) => lenB - lenA <= 2)
+      .map((lenB) => ({
+        bucketA: buckets.get(lenA)!,
+        bucketB: buckets.get(lenB)!,
+        sameBucket: lenA === lenB,
+      })),
+  );
+}
+
+/**
  * Find ingredient name pairs that are close enough to be possible
  * misspellings of the same ingredient.
  *
@@ -36,23 +56,17 @@ export function findSimilarIngredientPairs(
     buckets.set(length, bucket);
   });
 
-  const lengths = Array.from(buckets.keys()).toSorted((a, b) => a - b);
   const pairs: SimilarIngredientPair[] = [];
 
-  for (const [i, lenA] of lengths.entries()) {
-    for (const lenB of lengths.slice(i)) {
-      if (lenB - lenA > 2) break;
-      const bucketA = buckets.get(lenA)!;
-      const bucketB = buckets.get(lenB)!;
-      for (const a of bucketA) {
-        for (const b of bucketB) {
-          // Within the same bucket each pair is visited twice; skip the
-          // reverse ordering. Across different buckets each pair is visited
-          // once, so no index guard applies.
-          if (lenA === lenB && a >= b) continue;
-          if (areSimilarNames(stripped[a]!, stripped[b]!)) {
-            pairs.push({ a: names[a]!, b: names[b]! });
-          }
+  for (const { bucketA, bucketB, sameBucket } of comparableBucketPairs(buckets)) {
+    for (const a of bucketA) {
+      for (const b of bucketB) {
+        // Within the same bucket each pair is visited twice; skip the
+        // reverse ordering. Across different buckets each pair is visited
+        // once, so no index guard applies.
+        if (sameBucket && a >= b) continue;
+        if (areSimilarNames(stripped[a]!, stripped[b]!)) {
+          pairs.push({ a: names[a]!, b: names[b]! });
         }
       }
     }

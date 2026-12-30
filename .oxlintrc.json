@@ -80,7 +80,7 @@
     "complexity": ["error", 15],
     "curly": ["error", "multi-line"],
     "eqeqeq": ["error", "always", { "null": "ignore" }],
-    "max-depth": ["error", 5],
+    "max-depth": ["error", 4],
     "max-params": ["error", 4],
     "no-array-constructor": "error",
     "no-case-declarations": "error",
