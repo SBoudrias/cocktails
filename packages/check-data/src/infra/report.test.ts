@@ -1,167 +1,155 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Report, report, reporterFor } from './report.ts';
+import { corpusOf } from '../corpus/corpus.ts';
+import { defineRule } from '../rules/rule.ts';
+import { printReport } from './report.ts';
 
-describe('Report', () => {
-  it('starts empty with exit code 0', () => {
-    const report = new Report();
-    expect(report.diagnostics()).toEqual([]);
-    expect(report.getExitCode()).toBe(0);
-  });
-
-  it('keeps every diagnostic in emission order', () => {
-    const report = new Report();
-    report.add({
-      rule: 'servings',
-      severity: 'error',
-      message: 'under the one-drop floor',
-    });
-    report.add({
-      rule: 'canonicalization',
-      severity: 'fix',
-      message: 'Fixing "lime juice"',
-    });
-    expect(report.diagnostics()).toEqual([
-      { rule: 'servings', severity: 'error', message: 'under the one-drop floor' },
-      { rule: 'canonicalization', severity: 'fix', message: 'Fixing "lime juice"' },
-    ]);
-  });
-
-  it('marks the run failed on an error', () => {
-    const report = new Report();
-    report.add({
-      rule: 'file-integrity',
-      severity: 'error',
-      file: 'data/recipes/parity.json',
-      message: 'Validation failed for data/recipes/parity.json',
-    });
-    expect(report.getExitCode()).toBe(1);
-  });
-
-  it('stays successful on warns and fixes', () => {
-    const report = new Report();
-    report.add({
-      rule: 'similar-names',
-      severity: 'warn',
-      message: 'possible misspelling',
-    });
-    report.add({ rule: 'key-order', severity: 'fix', message: 'Fixing key order' });
-    expect(report.getExitCode()).toBe(0);
-  });
-});
-
-/** Silences the three streams the reporter prints on and returns their spies. */
-function spyOnStreams() {
-  return {
-    error: vi.spyOn(console, 'error').mockImplementation(() => {}),
-    warn: vi.spyOn(console, 'warn').mockImplementation(() => {}),
-    log: vi.spyOn(console, 'log').mockImplementation(() => {}),
+/** Captures the three streams the reporter prints on, in one ordered list. */
+function captureStreams(): string[] {
+  const lines: string[] = [];
+  const capture = (stream: string) => (value: unknown) => {
+    lines.push(`${stream}: ${typeof value === 'string' ? value : JSON.stringify(value)}`);
   };
+  vi.spyOn(console, 'error').mockImplementation(capture('stderr'));
+  vi.spyOn(console, 'warn').mockImplementation(capture('stderr'));
+  vi.spyOn(console, 'log').mockImplementation(capture('stdout'));
+  return lines;
 }
 
-describe('reporterFor', () => {
+const canonical = defineRule({
+  id: 'canonical-names',
+  title: '🔍 Validating data files...',
+  check: () => [],
+});
+const stubs = defineRule({
+  id: 'metadata-stubs',
+  title: '🔍 Validating data files...',
+  check: () => [],
+});
+const parity = defineRule({
+  id: 'taxonomy-parity',
+  title: '⚖️ Checking taxonomy parity on bottles...',
+  skipWhen: () => 'Skipped (exemptions registry could not be loaded)',
+  check: () => [],
+});
+
+describe('printReport', () => {
   afterEach(() => {
     vi.restoreAllMocks();
   });
 
-  it('prints a failure on stderr and records it under the module rule', () => {
-    const streams = spyOnStreams();
+  it('prints the applied fixes, then what is left, under one banner per title', () => {
+    const lines = captureStreams();
 
-    reporterFor('servings').fail(
-      `under the one-drop floor
-in pendulum.json`,
-      '/data/recipes/pendulum.json',
-    );
+    const exitCode = printReport({
+      rules: [canonical, stubs, parity],
+      corpus: corpusOf(),
+      applied: [
+        {
+          rule: 'canonical-names',
+          severity: 'error',
+          message: 'Fixing "lime juice" → "Lime juice" in pendulum.json',
+          fix: { op: 'move', file: '/data/a.json', to: '/data/b.json' },
+        },
+        {
+          rule: 'canonical-names',
+          severity: 'error',
+          message: 'Sorting the ingredients of pendulum.json',
+          fix: { op: 'update', file: '/data/a.json', apply: (file) => file, quiet: true },
+        },
+      ],
+      remaining: [
+        {
+          rule: 'metadata-stubs',
+          severity: 'warn',
+          message: 'Ingredient "Orgeat" looks thin\nadd a description',
+        },
+      ],
+      problems: [],
+    });
 
-    expect(streams.error.mock.calls).toMatchInlineSnapshot(`
+    expect(exitCode).toBe(0);
+    expect(lines).toMatchInlineSnapshot(`
       [
-        [
-          "├ ❌ under the one-drop floor
-      │ in pendulum.json",
-        ],
+        "stdout: ╭ 🔍 Validating data files...",
+        "stdout: ├ 🔄 Fixing "lime juice" → "Lime juice" in pendulum.json",
+        "stderr: ├ ⚠️  Ingredient "Orgeat" looks thin
+      │ add a description",
+        "stdout: ╰ Done!
+      ",
+        "stdout: ╭ ⚖️ Checking taxonomy parity on bottles...",
+        "stdout: ╰ Skipped (exemptions registry could not be loaded)
+      ",
       ]
-    `);
-    expect(streams.warn).not.toHaveBeenCalled();
-    expect(streams.log).not.toHaveBeenCalled();
-    expect(report.diagnostics().at(-1)).toMatchInlineSnapshot(`
-      {
-        "file": "/data/recipes/pendulum.json",
-        "message": "under the one-drop floor
-      in pendulum.json",
-        "rule": "servings",
-        "severity": "error",
-      }
     `);
   });
 
-  it('prints a warning on stderr', () => {
-    const streams = spyOnStreams();
+  it('fails on a fix that needs a review, printed as the failure it is', () => {
+    const lines = captureStreams();
 
-    reporterFor('bar-locations').warn(
-      `Bar Francine is credited with inconsistent locations:
-Paris, France (2 use(s))`,
-      '/data/bars/francine.json',
+    const exitCode = printReport({
+      rules: [stubs],
+      corpus: corpusOf(),
+      applied: [
+        {
+          rule: 'metadata-stubs',
+          severity: 'error',
+          message: 'Created data/categories/ghost.json - review and set categoryType',
+          review: true,
+          fix: { op: 'create', path: '/data/categories/ghost.json', data: {} },
+        },
+      ],
+      remaining: [],
+      problems: [],
+    });
+
+    expect(exitCode).toBe(1);
+    expect(lines).toContain(
+      'stderr: ├ ❌ Created data/categories/ghost.json - review and set categoryType',
     );
-
-    expect(streams.warn.mock.calls).toMatchInlineSnapshot(`
-      [
-        [
-          "├ ⚠️  Bar Francine is credited with inconsistent locations:
-      │ Paris, France (2 use(s))",
-        ],
-      ]
-    `);
-    expect(streams.error).not.toHaveBeenCalled();
-    expect(streams.log).not.toHaveBeenCalled();
-    expect(report.diagnostics().at(-1)).toMatchInlineSnapshot(`
-      {
-        "file": "/data/bars/francine.json",
-        "message": "Bar Francine is credited with inconsistent locations:
-      Paris, France (2 use(s))",
-        "rule": "bar-locations",
-        "severity": "warn",
-      }
-    `);
   });
 
-  it('prints a fix on stdout, the way an autofix log line reads', () => {
-    const streams = spyOnStreams();
+  it('prints the schema errors bare under the failure, and fails on an engine problem', () => {
+    const lines = captureStreams();
+    const schemaRule = defineRule({ id: 'schema', title: 'Schemas', check: () => [] });
 
-    reporterFor('taxonomies').fix(
-      'Dropped data/categories/genever.json: gin.json defines the category',
-      '/data/categories/genever.json',
-    );
+    const exitCode = printReport({
+      rules: [schemaRule],
+      corpus: corpusOf(),
+      applied: [],
+      remaining: [
+        {
+          rule: 'schema',
+          severity: 'error',
+          message: 'Validation failed for /data/recipes/pendulum.json',
+          schemaErrors: [
+            {
+              instancePath: '/served_on',
+              schemaPath: '#/properties/served_on/enum',
+              keyword: 'enum',
+              params: {},
+            },
+          ],
+        },
+      ],
+      problems: [
+        {
+          rule: 'fix-loop',
+          severity: 'error',
+          message: 'The fixes did not settle after 5 passes',
+        },
+      ],
+    });
 
-    expect(streams.log.mock.calls).toMatchInlineSnapshot(`
+    expect(exitCode).toBe(1);
+    expect(lines).toMatchInlineSnapshot(`
       [
-        [
-          "├ 🔄 Dropped data/categories/genever.json: gin.json defines the category",
-        ],
+        "stdout: ╭ Schemas",
+        "stderr: ├ ❌ Validation failed for /data/recipes/pendulum.json",
+        "stderr: [{"instancePath":"/served_on","schemaPath":"#/properties/served_on/enum","keyword":"enum","params":{}}]",
+        "stdout: ╰ Done!
+      ",
+        "stderr: ├ ❌ The fixes did not settle after 5 passes",
       ]
-    `);
-    expect(streams.error).not.toHaveBeenCalled();
-    expect(streams.warn).not.toHaveBeenCalled();
-    expect(report.diagnostics().at(-1)).toMatchInlineSnapshot(`
-      {
-        "file": "/data/categories/genever.json",
-        "message": "Dropped data/categories/genever.json: gin.json defines the category",
-        "rule": "taxonomies",
-        "severity": "fix",
-      }
-    `);
-  });
-
-  it('records a diagnostic without a file when the check has none in hand', () => {
-    spyOnStreams();
-
-    reporterFor('taxonomies').fail('Taxonomy "gin" has a node named like its parent');
-
-    expect(report.diagnostics().at(-1)).toMatchInlineSnapshot(`
-      {
-        "file": undefined,
-        "message": "Taxonomy "gin" has a node named like its parent",
-        "rule": "taxonomies",
-        "severity": "error",
-      }
     `);
   });
 });

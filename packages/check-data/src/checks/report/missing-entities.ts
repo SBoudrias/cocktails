@@ -1,5 +1,7 @@
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
+import type { Corpus } from '../../corpus/corpus.ts';
+import { defineRule } from '../../rules/rule.ts';
 
 export interface RecipeAttributions {
   /** The recipe file's path, for the report messages. */
@@ -52,3 +54,35 @@ export function findMissingEntities(
 
   return missing;
 }
+
+/** The credits of the corpus' recipes that no entity file backs. */
+export function missingEntitiesOf(corpus: Corpus): MissingEntity[] {
+  return Array.from(
+    findMissingEntities(
+      corpus.recipes.map(({ filepath, data }) => ({
+        filepath,
+        attributions: [...(data.attributions ?? [])],
+      })),
+      corpus.entitySlugs,
+    ).values(),
+  );
+}
+
+/**
+ * Fails on every credit with no entity file, naming the exact file to add:
+ * entities are credited before anything is known about them, so a name-only
+ * file is fine — links and descriptions are added only once verified, never
+ * generated here.
+ */
+export const missingEntities = defineRule({
+  id: 'missing-entities',
+  title: '👥 Collecting author and bar entities',
+  check: (corpus) =>
+    missingEntitiesOf(corpus).map((entity) => ({
+      severity: 'error',
+      message:
+        `Missing ${entity.kind} entity for the attribution(s) in ${entity.recipeFiles.join(', ')}: ` +
+        `create data/${entity.kind}s/${entity.slug}.json, e.g. ` +
+        `{"$schema": "../../schemas/${entity.kind}.schema.json", "name": "..."}`,
+    })),
+});

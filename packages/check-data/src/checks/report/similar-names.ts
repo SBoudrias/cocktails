@@ -38,6 +38,7 @@ function authorNameUsages(corpus: Corpus): Map<string, string[]> {
  */
 export const approvedOverlapsRegistry = defineRule({
   id: 'approved-overlaps-registry',
+  title: '👥 Checking for similar author and bar names...',
   check: (corpus) => {
     const knownNames = new Map([
       ...Array.from(

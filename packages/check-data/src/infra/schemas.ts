@@ -13,22 +13,7 @@ import { PACKAGE_ROOT } from './paths.ts';
  * the formatter puts their keys back in schema order. Both are fed the same
  * schema files, once, before any check runs.
  */
-interface SchemaRegistry {
-  ajv: Ajv;
-  formatter: SchemaFormatter;
-}
-
-let registry: SchemaRegistry | undefined;
-
-function loadedRegistry(): SchemaRegistry {
-  if (!registry) {
-    throw new Error('schemas not initialised: call initSchemas() first');
-  }
-  return registry;
-}
-
-/** Loads every schema of packages/data into ajv and the key-order formatter. */
-export async function initSchemas(): Promise<void> {
+export async function loadSchemas(): Promise<{ ajv: Ajv; formatter: SchemaFormatter }> {
   logger.header('📝 Registering schemas');
   const ajv = new Ajv();
   const formatter = createSchemaFormatter();
@@ -46,14 +31,6 @@ export async function initSchemas(): Promise<void> {
     ajv.addSchema(schema, schemaId);
     formatter.addSchema(schema);
   }
-  registry = { ajv, formatter };
   logger.footer('Done!');
-}
-
-export function getAjv(): Ajv {
-  return loadedRegistry().ajv;
-}
-
-export function getFormatter(): SchemaFormatter {
-  return loadedRegistry().formatter;
+  return { ajv, formatter };
 }

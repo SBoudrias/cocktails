@@ -1,7 +1,11 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { corpusOf } from '../../corpus/corpus.ts';
+import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import {
   findTaxonomyProblems,
   mergeCategoryFileIntoNode,
+  taxonomyDuplicateFiles,
   type CategoryLike,
   type TaxonomyLike,
 } from './taxonomies.ts';
@@ -429,5 +433,75 @@ describe('mergeCategoryFileIntoNode', () => {
         },
       }
     `);
+  });
+});
+
+describe('taxonomy-duplicate-files', () => {
+  const amaro = {
+    kind: 'taxonomy',
+    filepath: '/data/taxonomies/amaro.json',
+    data: {
+      name: 'Amaro',
+      covers: ['Amaro'],
+      nodes: [{ name: 'Amaro (alpine)', categoryType: 'liqueur' }],
+    },
+  } as const;
+
+  it('drops a loose file its node defines, carrying the fields the node lacks', () => {
+    const diagnostics = taxonomyDuplicateFiles.check(
+      corpusOf({
+        files: [amaro],
+        categories: [
+          {
+            filepath: path.join(PACKAGE_ROOT, 'data/categories/amaro-alpine.json'),
+            data: {
+              name: 'Amaro (alpine)',
+              categoryType: 'liqueur',
+              refs: [{ type: 'youtube', channel: 'anders-erickson' }],
+            },
+          },
+        ],
+      }),
+    );
+
+    expect(diagnostics.map(({ message }) => message)).toMatchInlineSnapshot(`
+      [
+        "Moved refs from amaro-alpine.json to node "Amaro (alpine)" in amaro.json",
+        "Dropped data/categories/amaro-alpine.json: amaro.json defines the category",
+      ]
+    `);
+    expect(diagnostics[1]).toMatchObject({
+      fix: {
+        op: 'delete',
+        file: path.join(PACKAGE_ROOT, 'data/categories/amaro-alpine.json'),
+      },
+    });
+    const move = diagnostics[0]?.severity === 'error' ? diagnostics[0].fix : undefined;
+    expect(move?.op === 'update' && move.apply(amaro)).toMatchObject({
+      data: {
+        nodes: [{ name: 'Amaro (alpine)', refs: [{ channel: 'anders-erickson' }] }],
+      },
+    });
+  });
+
+  it('keeps a loose file that disagrees with its node, and fails on it', () => {
+    const diagnostics = taxonomyDuplicateFiles.check(
+      corpusOf({
+        files: [amaro],
+        categories: [
+          {
+            filepath: path.join(PACKAGE_ROOT, 'data/categories/amaro-alpine.json'),
+            data: { name: 'Amaro (alpine)', categoryType: 'bitter' },
+          },
+        ],
+      }),
+    );
+
+    expect(diagnostics.map(({ message }) => message)).toMatchInlineSnapshot(`
+      [
+        "Category file data/categories/amaro-alpine.json duplicates node "Amaro (alpine)" in amaro.json but disagrees with it on categoryType: make the two agree, then the file is dropped",
+      ]
+    `);
+    expect(diagnostics[0]).not.toHaveProperty('fix');
   });
 });

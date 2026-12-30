@@ -1,9 +1,7 @@
 import path from 'node:path';
 import { tryConvertVolume } from '@cocktails/conversion';
-import { reporterFor } from '../../infra/report.ts';
-import type { FileCheckInput } from '../../infra/types.ts';
-
-const report = reporterFor('servings');
+import { defineRule, type Finding } from '../../rules/rule.ts';
+import { PER_FILE_TITLE } from './file-integrity.ts';
 
 /**
  * Servings sanity: dividing a recipe's quantities by its servings count must
@@ -136,20 +134,23 @@ export function findBatchSizedServing(recipe: ServingsRecipe): string[] {
 }
 
 /**
- * Recipe-file pass: fails on per-serving quantities under the floors. The
- * batch-sized single servings are reported by the rule that reads them off
- * the corpus.
+ * Fails on per-serving quantities under the floors. The batch-sized single
+ * servings are reported by their own rule.
  */
-export function checkServings({ data, file, schemaPath }: FileCheckInput): void {
-  if (schemaPath !== 'schemas/recipe.schema.json' || data.ingredients == null) return;
-
-  const servingsRecipe = {
-    name: data.name,
-    servings: data.servings,
-    ingredients: data.ingredients,
-  };
-
-  for (const message of validateServings(servingsRecipe)) {
-    report.fail(`${message} in ${path.basename(file)}`, file);
-  }
-}
+export const servingsFloors = defineRule({
+  id: 'servings',
+  title: PER_FILE_TITLE,
+  check: (corpus) =>
+    corpus.recipes.flatMap(({ filepath, data }) => {
+      if (data.ingredients == null) return [];
+      return validateServings({
+        name: data.name,
+        servings: data.servings,
+        ingredients: data.ingredients,
+      }).map((message): Finding => ({
+        severity: 'error',
+        file: filepath,
+        message: `${message} in ${path.basename(filepath)}`,
+      }));
+    }),
+});

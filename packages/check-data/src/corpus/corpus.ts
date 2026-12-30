@@ -1,158 +1,25 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
-import type { MemFsEditor } from 'mem-fs-editor';
-import { match } from 'ts-pattern';
+import { normalizeCategoryCasing } from '../checks/per-file/category-casing.ts';
 import type { ApprovedOverlaps } from '../checks/report/approved-overlaps.ts';
 import type { BarLocationUsage } from '../checks/report/bar-locations.ts';
-import {
-  parseTaxonomyParityExemptions,
-  type TaxonomyParityExemptions,
-} from '../checks/report/taxonomy-parity.ts';
-import {
-  APPROVED_OVERLAPS_PATH,
-  PACKAGE_ROOT,
-  TAXONOMY_PARITY_EXEMPTIONS_PATH,
-} from '../infra/paths.ts';
-import { getAjv } from '../infra/schemas.ts';
-import { openDataStore, readBookSources, type BookSource } from './read.ts';
+import type { TaxonomyParityExemptions } from '../checks/report/taxonomy-parity.ts';
+import type { DataStore } from '../engine/data-store.ts';
+import { PACKAGE_ROOT } from '../infra/paths.ts';
+import type {
+  DataByKind,
+  DataFile,
+  DataKind,
+  FileOfKind,
+  RecipeIngredient,
+} from './data-file.ts';
 
 /**
- * The corpus: every data file of packages/data, parsed once and tagged by the
- * kind its schema declares, plus the indexes the cross-file rules read. Rules
- * see this model and nothing else — no disk, no store, no shared mutable state.
+ * The corpus: every data file of packages/data, parsed once per pass and
+ * tagged by the kind its schema declares, plus the indexes the rules read.
+ * Rules see this model and nothing else — no disk, no store, no shared
+ * mutable state.
  */
-
-/** An amount of an ingredient. */
-interface Quantity {
-  amount: number;
-  unit: string;
-  maximum?: number;
-  modifier?: string;
-}
-
-/** The preparation technique an ingredient line carries (a fat-wash, a rinse). */
-interface Technique {
-  technique: string;
-  /** The fat a fat-wash infuses, as a canonical ingredient name. */
-  fat?: string;
-}
-
-/** A recipe ingredient line. */
-interface RecipeIngredient {
-  name: string;
-  type: string;
-  quantity: Quantity;
-  technique?: Technique | Technique[];
-}
-
-/** A technique a recipe declares (a milk clarification). */
-interface RecipeTechnique {
-  technique: string;
-  /** The milk a clarification curdles with, as a canonical ingredient name. */
-  milk_type?: string;
-}
-
-interface Attribution {
-  relation: string;
-  source: string;
-  location?: string;
-}
-
-interface Ref {
-  type: string;
-  channel?: string;
-  title?: string;
-}
-
-/** A recipe file's data. */
-interface Recipe {
-  name: string;
-  servings?: number;
-  ingredients?: readonly RecipeIngredient[];
-  attributions?: readonly Attribution[];
-  refs?: readonly Ref[];
-  techniques?: readonly RecipeTechnique[];
-}
-
-/** An ingredient file's data; its `ingredients` hold the sub-recipes it is built from. */
-interface IngredientData {
-  name: string;
-  type: string;
-  categories?: readonly string[];
-  ingredients?: readonly RecipeIngredient[];
-  refs?: readonly Ref[];
-}
-
-/** A loose category file's data. */
-interface CategoryData {
-  name: string;
-  categoryType?: string;
-  description?: string;
-  substitutable?: boolean;
-  parents?: readonly string[];
-  refs?: readonly Ref[];
-}
-
-/** A taxonomy node, as its taxonomy file declares it. */
-interface TaxonomyNode {
-  name: string;
-  categoryType?: string;
-  description?: string;
-  substitutable?: boolean;
-  parents?: readonly string[];
-  refs?: readonly Ref[];
-}
-
-/** A taxonomy definition file's data. */
-interface TaxonomyData {
-  name: string;
-  covers?: readonly string[];
-  mapsTo?: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>>;
-  nodes: readonly TaxonomyNode[];
-}
-
-/** An author entity file's data. */
-interface AuthorData {
-  name: string;
-}
-
-/** A bar entity file's data. */
-interface BarData {
-  name: string;
-  location?: string;
-}
-
-/** A source file's (`_source.json`) data. */
-interface SourceData {
-  name: string;
-}
-
-/** The data of one file of a kind, with ajv's verdict in `valid`. */
-interface Validatable<T> {
-  /** The file's path, as every message names it. */
-  filepath: string;
-  data: T;
-  /**
-   * Whether the schema accepted the file. A file it rejected keeps its kind —
-   * the rules that have always read schema-failing files still see it, and its
-   * fields may be anything — while only the schema rule reports on it.
-   */
-  valid: boolean;
-}
-
-/** One data file of the corpus, tagged by what it is. */
-type DataFile =
-  | (Validatable<Recipe> & { kind: 'recipe' })
-  | (Validatable<IngredientData> & { kind: 'ingredient' })
-  | (Validatable<CategoryData> & { kind: 'category' })
-  | (Validatable<TaxonomyData> & { kind: 'taxonomy' })
-  | (Validatable<AuthorData> & { kind: 'author' })
-  | (Validatable<BarData> & { kind: 'bar' })
-  | (Validatable<SourceData> & { kind: 'source' })
-  | { kind: 'invalid'; filepath: string; raw: string };
-
-type FileOfKind<K extends DataFile['kind']> = Extract<DataFile, { kind: K }>;
 
 /** A category a rule can check: a loose category file or a taxonomy node. */
 interface CategoryEntry {
@@ -168,23 +35,78 @@ interface CategoryEntry {
   taxonomySlug?: string;
 }
 
-export interface Corpus {
-  /** Every data file, in glob order. */
+/** The folders of one book source, as the disk holds them, empty ones included. */
+export interface BookFolders {
+  slug: string;
+  folders: readonly string[];
+}
+
+/** One entry of a book source's folder: a chapter, or a recipe sitting at the book's root. */
+type BookEntry =
+  | { kind: 'recipe'; slug: string }
+  | { kind: 'directory'; name: string; recipeSlugs: readonly string[] };
+
+/** A book source's folder, entry by entry, in name order. */
+export interface BookSource {
+  slug: string;
+  entries: readonly BookEntry[];
+}
+
+/** A registry file the run could not read, as the registry rule reports it. */
+interface RegistryProblem {
+  filepath: string;
+  message: string;
+}
+
+/** What the corpus reads besides the data files: the registries and the book layout. */
+export interface CorpusInputs {
+  /** Reviewed name overlaps; empty lists when the registry could not be read. */
+  approvedOverlaps: ApprovedOverlaps;
+  /** Reviewed no-fit bottle exemptions; undefined when the registry could not be read. */
+  taxonomyParityExemptions: TaxonomyParityExemptions | undefined;
+  /** The registries that could not be read or parsed. */
+  registryProblems: readonly RegistryProblem[];
+  /** The folders of each book source, read from disk once. */
+  bookFolders: readonly BookFolders[];
+  /** Puts a data object's keys in its schema's order. */
+  formatKeys: (data: unknown) => unknown;
+}
+
+export interface Corpus extends CorpusInputs {
+  /** Each book source's layout: its folders, and the recipes the store holds in them. */
+  readonly bookSources: readonly BookSource[];
+  /** Every data file, in store order. */
   readonly files: readonly DataFile[];
   readonly recipes: readonly FileOfKind<'recipe'>[];
   /** One file per ingredient slug: the first in corpus order defines the ingredient. */
   readonly ingredients: readonly FileOfKind<'ingredient'>[];
+  /** Every ingredient file, a slug's duplicates included. */
+  readonly ingredientFiles: readonly FileOfKind<'ingredient'>[];
   readonly categories: readonly FileOfKind<'category'>[];
   readonly taxonomies: readonly FileOfKind<'taxonomy'>[];
+  readonly authors: readonly FileOfKind<'author'>[];
   readonly bars: readonly FileOfKind<'bar'>[];
   /** Loose categories and taxonomy nodes that declare a categoryType, in corpus order. */
   readonly allCategories: readonly CategoryEntry[];
-  /** Reviewed name overlaps; empty lists when the registry could not be read. */
-  readonly approvedOverlaps: ApprovedOverlaps;
-  /** Reviewed no-fit bottle exemptions; undefined when the registry could not be read. */
-  readonly taxonomyParityExemptions: TaxonomyParityExemptions | undefined;
-  /** Each book source's folder layout, empty chapters included. */
-  readonly bookSources: readonly BookSource[];
+  /** Slugs of every category: the loose category files and the taxonomy nodes. */
+  readonly categorySlugs: ReadonlySet<string>;
+  /**
+   * Slug → canonical name, for ingredients and categories alike: a taxonomy
+   * node over an ingredient over a loose category, whose name is sentence-cased.
+   */
+  readonly canonicalNames: ReadonlyMap<string, string>;
+  /** Slug → canonical category name: a taxonomy node over a loose category. */
+  readonly categoryCanonicalNames: ReadonlyMap<string, string>;
+  /** Category slug → its categoryType, for the recipe ingredient display order. */
+  readonly categoryTypes: ReadonlyMap<string, string>;
+  /** Ingredient slug → the type folder its file lives in. */
+  readonly ingredientFolders: ReadonlyMap<string, string>;
+  /** The slugs of the author and bar entity files. */
+  readonly entitySlugs: { authors: ReadonlySet<string>; bars: ReadonlySet<string> };
+  /** Source type → the slugs of its source folders. */
+  readonly sourceSlugs: ReadonlyMap<string, ReadonlySet<string>>;
+  /** `${type}/${slug}` → the source's display name, from its `_source.json`. */
+  readonly sourceNames: ReadonlyMap<string, string>;
   /** Slugs of the tracked youtube channels: the folders a youtube recipe lives in. */
   readonly youtubeChannels: ReadonlySet<string>;
   /** Slugs of every ingredient at least one recipe or sub-recipe pours. */
@@ -195,204 +117,124 @@ export interface Corpus {
   readonly barNameCasings: ReadonlyMap<string, ReadonlyMap<string, readonly string[]>>;
 }
 
-/** Reads one snapshot of packages/data into the corpus. */
-export async function readCorpus(): Promise<Corpus> {
-  return buildCorpus(await openDataStore());
-}
-
-/** Parses the store's files into the corpus model. */
-async function buildCorpus(editor: MemFsEditor): Promise<Corpus> {
-  return corpusOf({
-    files: editor.store.all().map(parseDataFile),
-    approvedOverlaps: await readApprovedOverlaps(),
-    taxonomyParityExemptions: await readTaxonomyParityExemptions(),
-    bookSources: await readBookSources(),
-  });
-}
-
-/**
- * Tags one file by the schema its `$schema` names, and validates it against
- * that schema. A file whose JSON, schema reference or content fails is
- * `invalid`.
- */
-function parseDataFile(file: { path: string; contents: Buffer | null }): DataFile {
-  const { path: filepath, contents } = file;
-  const raw = contents?.toString() ?? '';
-
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(raw);
-  } catch {
-    return { kind: 'invalid', filepath, raw };
-  }
-
-  return match(schemaBasename(parsed))
-    .with('recipe.schema.json', (schemaId): DataFile => ({
-      kind: 'recipe',
-      ...validatable<Recipe>(schemaId, filepath, parsed, raw),
-    }))
-    .with('ingredient.schema.json', (schemaId): DataFile => ({
-      kind: 'ingredient',
-      ...validatable<IngredientData>(schemaId, filepath, parsed, raw),
-    }))
-    .with('category.schema.json', (schemaId): DataFile => ({
-      kind: 'category',
-      ...validatable<CategoryData>(schemaId, filepath, parsed, raw),
-    }))
-    .with('taxonomy.schema.json', (schemaId): DataFile => ({
-      kind: 'taxonomy',
-      ...validatable<TaxonomyData>(schemaId, filepath, parsed, raw),
-    }))
-    .with('author.schema.json', (schemaId): DataFile => ({
-      kind: 'author',
-      ...validatable<AuthorData>(schemaId, filepath, parsed, raw),
-    }))
-    .with('bar.schema.json', (schemaId): DataFile => ({
-      kind: 'bar',
-      ...validatable<BarData>(schemaId, filepath, parsed, raw),
-    }))
-    .with(
-      'book.schema.json',
-      'podcast.schema.json',
-      'youtube-channel.schema.json',
-      (schemaId): DataFile => ({
-        kind: 'source',
-        ...validatable<SourceData>(schemaId, filepath, parsed, raw),
-      }),
-    )
-    .otherwise((): DataFile => ({ kind: 'invalid', filepath, raw }));
-}
-
-/** The schema file a data object names, e.g. "recipe.schema.json". */
-function schemaBasename(data: unknown): string | undefined {
-  if (typeof data !== 'object' || data === null) return undefined;
-  if (!('$schema' in data) || typeof data.$schema !== 'string') return undefined;
-  return path.basename(data.$schema);
-}
-
-/**
- * The data of one file of a kind, with ajv's verdict in `valid`. A file the
- * schema rejects keeps its shape through a second read of its own text, so the
- * rules that have always read schema-failing files still do.
- */
-function validatable<T>(
-  schemaId: string,
-  filepath: string,
-  parsed: unknown,
-  raw: string,
-): Validatable<T> {
-  const validate = getAjv().getSchema<T>(schemaId);
-  if (validate && !('$async' in validate) && validate(parsed)) {
-    return { filepath, data: parsed, valid: true };
-  }
-  const data: T = JSON.parse(raw);
-  return { filepath, data, valid: false };
+/** Parses the store's live files into the corpus model. */
+export function buildCorpus(
+  store: DataStore,
+  parse: (file: { path: string; contents: Buffer | null }) => DataFile,
+  inputs: CorpusInputs,
+): Corpus {
+  return corpusFrom(store.files().map(parse), inputs);
 }
 
 /**
  * The corpus a test builds in memory: the data files it names, and the
  * registries and book layout it gives, with the same indexes a real read
  * derives from them. The files of every kind land in `files` in the order
- * recipes, ingredients, categories, taxonomies, authors, bars, sources.
+ * recipes, ingredients, categories, taxonomies, authors, bars, sources, then
+ * the raw `files`.
  */
-export interface CorpusInput {
-  recipes?: readonly FixtureFile<Recipe>[];
-  ingredients?: readonly FixtureFile<IngredientData>[];
-  categories?: readonly FixtureFile<CategoryData>[];
-  taxonomies?: readonly FixtureFile<TaxonomyData>[];
-  authors?: readonly FixtureFile<AuthorData>[];
-  bars?: readonly FixtureFile<BarData>[];
-  sources?: readonly FixtureFile<SourceData>[];
+interface CorpusInput extends Partial<CorpusInputs> {
+  recipes?: readonly FixtureFile<'recipe'>[];
+  ingredients?: readonly FixtureFile<'ingredient'>[];
+  categories?: readonly FixtureFile<'category'>[];
+  taxonomies?: readonly FixtureFile<'taxonomy'>[];
+  authors?: readonly FixtureFile<'author'>[];
+  bars?: readonly FixtureFile<'bar'>[];
+  sources?: readonly FixtureFile<'source'>[];
   files?: readonly DataFile[];
-  approvedOverlaps?: ApprovedOverlaps;
-  taxonomyParityExemptions?: TaxonomyParityExemptions;
-  bookSources?: readonly BookSource[];
 }
 
-/** A file a test hands the corpus: its path, its data, and whether the schema accepts it. */
-interface FixtureFile<T> {
+/** A file a test hands the corpus: its path and its data. */
+interface FixtureFile<K extends DataKind> {
   filepath: string;
-  data: T;
-  valid?: boolean;
+  data: DataByKind[K];
 }
 
 /** Builds the corpus from typed files, deriving the indexes the rules read. */
 export function corpusOf(input: CorpusInput = {}): Corpus {
-  const files: readonly DataFile[] = [
-    ...(input.recipes ?? []).map(({ filepath, data, valid = true }): DataFile => ({
-      kind: 'recipe',
-      filepath,
-      data,
-      valid,
-    })),
-    ...(input.ingredients ?? []).map(({ filepath, data, valid = true }): DataFile => ({
-      kind: 'ingredient',
-      filepath,
-      data,
-      valid,
-    })),
-    ...(input.categories ?? []).map(({ filepath, data, valid = true }): DataFile => ({
-      kind: 'category',
-      filepath,
-      data,
-      valid,
-    })),
-    ...(input.taxonomies ?? []).map(({ filepath, data, valid = true }): DataFile => ({
-      kind: 'taxonomy',
-      filepath,
-      data,
-      valid,
-    })),
-    ...(input.authors ?? []).map(({ filepath, data, valid = true }): DataFile => ({
-      kind: 'author',
-      filepath,
-      data,
-      valid,
-    })),
-    ...(input.bars ?? []).map(({ filepath, data, valid = true }): DataFile => ({
-      kind: 'bar',
-      filepath,
-      data,
-      valid,
-    })),
-    ...(input.sources ?? []).map(({ filepath, data, valid = true }): DataFile => ({
-      kind: 'source',
-      filepath,
-      data,
-      valid,
-    })),
-    ...(input.files ?? []),
-  ];
+  const fixture = <K extends DataKind>(
+    kind: K,
+    files: readonly FixtureFile<K>[] = [],
+  ): FileOfKind<K>[] => files.map(({ filepath, data }) => ({ kind, filepath, data }));
 
-  const recipes = filesOfKind(files, 'recipe');
-  const ingredients = uniqueIngredientSlugs(filesOfKind(files, 'ingredient'));
+  return corpusFrom(
+    [
+      ...fixture('recipe', input.recipes),
+      ...fixture('ingredient', input.ingredients),
+      ...fixture('category', input.categories),
+      ...fixture('taxonomy', input.taxonomies),
+      ...fixture('author', input.authors),
+      ...fixture('bar', input.bars),
+      ...fixture('source', input.sources),
+      ...(input.files ?? []),
+    ],
+    {
+      approvedOverlaps: input.approvedOverlaps ?? { author: [], bar: [], ingredient: [] },
+      taxonomyParityExemptions: input.taxonomyParityExemptions,
+      registryProblems: input.registryProblems ?? [],
+      bookFolders: input.bookFolders ?? [],
+      formatKeys: input.formatKeys ?? ((data) => data),
+    },
+  );
+}
+
+function corpusFrom(files: readonly DataFile[], inputs: CorpusInputs): Corpus {
+  const recipes = files.flatMap((file) => (file.kind === 'recipe' ? [file] : []));
+  const ingredientFiles = files.flatMap((file) =>
+    file.kind === 'ingredient' ? [file] : [],
+  );
+  const ingredients = uniqueIngredientSlugs(ingredientFiles);
+  const categories = files.flatMap((file) => (file.kind === 'category' ? [file] : []));
+  const taxonomies = files.flatMap((file) => (file.kind === 'taxonomy' ? [file] : []));
+  const bars = files.flatMap((file) => (file.kind === 'bar' ? [file] : []));
+  const categoryNames = collectCategoryNames(categories, taxonomies);
 
   return {
+    ...inputs,
     files,
     recipes,
     ingredients,
-    categories: filesOfKind(files, 'category'),
-    taxonomies: filesOfKind(files, 'taxonomy'),
-    bars: filesOfKind(files, 'bar'),
-    allCategories: collectCategoryEntries(
-      filesOfKind(files, 'category'),
-      filesOfKind(files, 'taxonomy'),
+    ingredientFiles,
+    categories,
+    taxonomies,
+    authors: files.flatMap((file) => (file.kind === 'author' ? [file] : [])),
+    bars,
+    allCategories: collectCategoryEntries(categories, taxonomies),
+    categorySlugs: collectCategorySlugs(files, taxonomies),
+    canonicalNames: new Map([
+      ...categoryNames.loose,
+      ...ingredients.map(({ data }) => [slugify(data.name), data.name] as const),
+      ...categoryNames.nodes,
+    ]),
+    categoryCanonicalNames: new Map([...categoryNames.loose, ...categoryNames.nodes]),
+    categoryTypes: collectCategoryTypes(categories, taxonomies),
+    ingredientFolders: new Map(
+      ingredients.map(({ filepath, data }) => [
+        slugify(data.name),
+        path.basename(path.dirname(filepath)),
+      ]),
     ),
-    approvedOverlaps: input.approvedOverlaps ?? { author: [], bar: [], ingredient: [] },
-    taxonomyParityExemptions: input.taxonomyParityExemptions,
-    bookSources: input.bookSources ?? [],
-    youtubeChannels: collectYoutubeChannels(files),
+    entitySlugs: {
+      authors: entitySlugsIn(files, 'authors'),
+      bars: entitySlugsIn(files, 'bars'),
+    },
+    sourceSlugs: collectSourceSlugs(files),
+    sourceNames: collectSourceNames(
+      files.flatMap((file) => (file.kind === 'source' ? [file] : [])),
+    ),
+    youtubeChannels: collectSourceSlugs(files).get('youtube-channel') ?? new Set(),
+    bookSources: collectBookSources(files, inputs.bookFolders),
     referencedIngredientSlugs: collectReferencedIngredientSlugs(recipes, ingredients),
-    barLocationUsages: collectBarLocationUsages(filesOfKind(files, 'bar'), recipes),
+    barLocationUsages: collectBarLocationUsages(bars, recipes),
     barNameCasings: collectBarNameCasings(recipes),
   };
 }
 
-function filesOfKind<K extends DataFile['kind']>(
-  files: readonly DataFile[],
-  kind: K,
-): readonly FileOfKind<K>[] {
-  return files.filter((file): file is FileOfKind<K> => file.kind === kind);
+/** The path segments of a file below packages/data/data, empty for a file outside it. */
+export function dataSegments(filepath: string): readonly string[] {
+  const relative = path.relative(path.join(PACKAGE_ROOT, 'data'), filepath);
+  if (relative.startsWith('..') || path.isAbsolute(relative)) return [];
+  return relative.split(path.sep);
 }
 
 /** Keeps the first file of each ingredient slug, the way the ingredient index does. */
@@ -406,6 +248,59 @@ function uniqueIngredientSlugs(
     seen.add(slug);
     return true;
   });
+}
+
+/**
+ * The canonical category names: a loose category's name sentence-cased — the
+ * spelling its casing fix gives it — and a taxonomy node's name as declared.
+ */
+function collectCategoryNames(
+  categories: readonly FileOfKind<'category'>[],
+  taxonomies: readonly FileOfKind<'taxonomy'>[],
+) {
+  return {
+    loose: categories.map(({ data }) => {
+      const name = normalizeCategoryCasing(data.name);
+      return [slugify(name), name] as const;
+    }),
+    nodes: taxonomies.flatMap(({ data }) =>
+      data.nodes.map((node) => [slugify(node.name), node.name] as const),
+    ),
+  };
+}
+
+/** The loose category files' slugs, read off their paths, and the taxonomy nodes' slugs. */
+function collectCategorySlugs(
+  files: readonly DataFile[],
+  taxonomies: readonly FileOfKind<'taxonomy'>[],
+): ReadonlySet<string> {
+  return new Set([
+    ...files.flatMap(({ filepath }) => {
+      const [folder, name, ...rest] = dataSegments(filepath);
+      return folder === 'categories' && name && rest.length === 0
+        ? [path.basename(name, '.json')]
+        : [];
+    }),
+    ...taxonomies.flatMap(({ data }) => data.nodes.map((node) => slugify(node.name))),
+  ]);
+}
+
+function collectCategoryTypes(
+  categories: readonly FileOfKind<'category'>[],
+  taxonomies: readonly FileOfKind<'taxonomy'>[],
+): ReadonlyMap<string, string> {
+  return new Map([
+    ...categories.flatMap(({ data }) =>
+      data.categoryType
+        ? [[slugify(normalizeCategoryCasing(data.name)), data.categoryType] as const]
+        : [],
+    ),
+    ...taxonomies.flatMap(({ data }) =>
+      data.nodes.flatMap((node) =>
+        node.categoryType ? [[slugify(node.name), node.categoryType] as const] : [],
+      ),
+    ),
+  ]);
 }
 
 function collectCategoryEntries(
@@ -447,18 +342,100 @@ function collectCategoryEntries(
   return entries;
 }
 
-/** The youtube-channel folders that hold a file: a channel is a folder, not a file. */
-function collectYoutubeChannels(files: readonly DataFile[]): ReadonlySet<string> {
-  const prefix = `${path.join(PACKAGE_ROOT, 'data/recipes/youtube-channel')}${path.sep}`;
-  const channels = new Set<string>();
+/** The entity files' slugs, read off their paths: an entity is credited by its file name. */
+function entitySlugsIn(
+  files: readonly DataFile[],
+  folder: 'authors' | 'bars',
+): ReadonlySet<string> {
+  return new Set(
+    files.flatMap(({ filepath }) => {
+      const [entityFolder, name, ...rest] = dataSegments(filepath);
+      return entityFolder === folder && name && rest.length === 0
+        ? [path.basename(name, '.json')]
+        : [];
+    }),
+  );
+}
+
+/** The source folders of each source type that hold a file: a source is a folder. */
+function collectSourceSlugs(
+  files: readonly DataFile[],
+): ReadonlyMap<string, ReadonlySet<string>> {
+  const slugs = new Map<string, Set<string>>();
 
   for (const { filepath } of files) {
-    if (!filepath.startsWith(prefix)) continue;
-    const [channel, ...rest] = filepath.slice(prefix.length).split(path.sep);
-    if (channel && rest.length > 0) channels.add(channel);
+    const [recipes, type, source, ...rest] = dataSegments(filepath);
+    if (recipes !== 'recipes' || !type || !source || rest.length === 0) continue;
+    const ofType = slugs.get(type) ?? new Set<string>();
+    slugs.set(type, ofType);
+    ofType.add(source);
   }
 
-  return channels;
+  return slugs;
+}
+
+/** Orders names the way the disk lists a folder: by code unit, not by locale. */
+function byName(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+/**
+ * Each book's layout as the store holds it now: the folders the disk shows,
+ * each with the recipes the store holds in it, and the recipes at the book's
+ * root — so a rename a fix made is seen by the next pass.
+ */
+function collectBookSources(
+  files: readonly DataFile[],
+  books: readonly BookFolders[],
+): readonly BookSource[] {
+  const recipesIn = Map.groupBy(
+    files.flatMap(({ filepath }) => {
+      const [recipes, type, book, ...rest] = dataSegments(filepath);
+      if (recipes !== 'recipes' || type !== 'book' || !book) return [];
+      const name = rest.at(-1);
+      if (rest.length > 2 || !name?.endsWith('.json') || name === '_source.json') {
+        return [];
+      }
+      return [{ folder: `${book}/${rest.length === 2 ? rest[0] : ''}`, name }];
+    }),
+    ({ folder }) => folder,
+  );
+  const slugsIn = (folder: string) =>
+    (recipesIn.get(folder) ?? []).map(({ name }) => path.basename(name, '.json'));
+
+  return books.map(({ slug, folders }) => ({
+    slug,
+    entries: [
+      ...folders.map((name) => ({
+        sortKey: name,
+        entry: {
+          kind: 'directory',
+          name,
+          recipeSlugs: slugsIn(`${slug}/${name}`),
+        } satisfies BookEntry,
+      })),
+      ...slugsIn(`${slug}/`).map((recipe) => ({
+        sortKey: `${recipe}.json`,
+        entry: { kind: 'recipe', slug: recipe } satisfies BookEntry,
+      })),
+    ]
+      .toSorted((a, b) => byName(a.sortKey, b.sortKey))
+      .map(({ entry }) => entry),
+  }));
+}
+
+function collectSourceNames(
+  sources: readonly FileOfKind<'source'>[],
+): ReadonlyMap<string, string> {
+  return new Map(
+    sources.flatMap(({ filepath, data }) => {
+      const [recipes, type, source, file] = dataSegments(filepath);
+      return recipes === 'recipes' && file === '_source.json'
+        ? [[`${type}/${source}`, data.name] as const]
+        : [];
+    }),
+  );
 }
 
 /**
@@ -472,10 +449,9 @@ function collectReferencedIngredientSlugs(
 ): ReadonlySet<string> {
   const slugs = new Set<string>();
 
-  for (const { valid, data } of recipes) {
-    if (!valid) continue;
+  for (const { data } of recipes) {
     for (const technique of data.techniques ?? []) {
-      if (technique.milk_type != null) slugs.add(slugify(technique.milk_type));
+      slugs.add(slugify(technique.milk_type));
     }
   }
 
@@ -494,7 +470,7 @@ function collectReferencedIngredientSlugs(
 }
 
 /** An ingredient line's techniques: the data allows one or a list. */
-function techniquesOf(ingredient: RecipeIngredient): readonly Technique[] {
+function techniquesOf(ingredient: RecipeIngredient) {
   if (ingredient.technique == null) return [];
   return Array.isArray(ingredient.technique)
     ? ingredient.technique
@@ -540,33 +516,4 @@ function collectBarNameCasings(
   }
 
   return casings;
-}
-
-async function readApprovedOverlaps(): Promise<ApprovedOverlaps> {
-  try {
-    const registry: Partial<ApprovedOverlaps> = JSON.parse(
-      await fs.readFile(APPROVED_OVERLAPS_PATH, 'utf8'),
-    );
-    return {
-      author: registry.author ?? [],
-      bar: registry.bar ?? [],
-      ingredient: registry.ingredient ?? [],
-    };
-  } catch {
-    return { author: [], bar: [], ingredient: [] };
-  }
-}
-
-async function readTaxonomyParityExemptions(): Promise<
-  TaxonomyParityExemptions | undefined
-> {
-  try {
-    const parsed: unknown = JSON.parse(
-      await fs.readFile(TAXONOMY_PARITY_EXEMPTIONS_PATH, 'utf8'),
-    );
-    const result = parseTaxonomyParityExemptions(parsed);
-    return result.ok ? result.exemptions : undefined;
-  } catch {
-    return undefined;
-  }
 }

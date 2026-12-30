@@ -1,64 +1,82 @@
 import { logger } from '../cli-util.ts';
+import type { Corpus } from '../corpus/corpus.ts';
+import type { Rule } from '../rules/rule.ts';
 import type { Diagnostic } from './diagnostic.ts';
 
-/** The logger line each severity prints as. */
-const PRINT: Record<Diagnostic['severity'], (message: string) => void> = {
-  error: (message) => logger.error(message),
-  warn: (message) => logger.warn(message),
-  fix: (message) => logger.change(message),
-};
-
-/**
- * The diagnostics of a run, in the order the checks emitted them: the exit
- * code and the output both come from this list, not from the checks that
- * filled it.
- */
-export class Report {
-  readonly #diagnostics: Diagnostic[] = [];
-
-  add(diagnostic: Diagnostic): void {
-    this.#diagnostics.push(diagnostic);
-  }
-
-  /** Every diagnostic the run emitted, in emission order. */
-  diagnostics(): readonly Diagnostic[] {
-    return this.#diagnostics;
-  }
-
-  /** 1 as soon as one diagnostic is an error, 0 otherwise. */
-  getExitCode(): number {
-    return this.#diagnostics.some((diagnostic) => diagnostic.severity === 'error')
-      ? 1
-      : 0;
-  }
+/** What the report prints: what the fixes changed and what the run still finds. */
+interface ReportInput {
+  rules: readonly Rule[];
+  /** The corpus the last pass read: the rules that skip, skip on it. */
+  corpus: Corpus;
+  /** The diagnostics whose fix landed. */
+  applied: readonly Diagnostic[];
+  /** What the last pass found that no fix resolves. */
+  remaining: readonly Diagnostic[];
+  /** What the engine reports about the fixes themselves. */
+  problems: readonly Diagnostic[];
 }
 
 /**
- * The report of the run: the check adapters emit into it, and the CLI asks it
- * for the exit code.
+ * Prints the run, rule by rule — the rules sharing a title under one banner —
+ * and returns its exit code: 1 on any error left, any fix that needs a
+ * review, and any problem applying the fixes.
  */
-export const report = new Report();
+export function printReport(input: ReportInput): number {
+  for (const section of Map.groupBy(input.rules, (rule) => rule.title)) {
+    printSection(section, input);
+  }
+  for (const problem of input.problems) printLine(problem);
 
-/** Records one diagnostic in the run's report and prints it the way its severity prints. */
-export function emit(diagnostic: Diagnostic): void {
-  report.add(diagnostic);
-  PRINT[diagnostic.severity](diagnostic.message);
+  const failed =
+    input.remaining.some((diagnostic) => diagnostic.severity === 'error') ||
+    input.applied.some(
+      (diagnostic) => diagnostic.severity === 'error' && diagnostic.review,
+    ) ||
+    input.problems.length > 0;
+  return failed ? 1 : 0;
 }
 
-/**
- * A check module's handle on the report: it stamps the module's rule id on
- * every diagnostic and prints it where it always printed.
- */
-export function reporterFor(rule: string) {
-  return {
-    fail(message: string, file?: string): void {
-      emit({ rule, severity: 'error', message, file });
-    },
-    warn(message: string, file?: string): void {
-      emit({ rule, severity: 'warn', message, file });
-    },
-    fix(message: string, file?: string): void {
-      emit({ rule, severity: 'fix', message, file });
-    },
-  };
+function printSection(
+  [title, rules]: [string, readonly Rule[]],
+  input: ReportInput,
+): void {
+  logger.header(title);
+  let footer = 'Done!';
+
+  for (const rule of rules) {
+    for (const diagnostic of input.applied) {
+      if (diagnostic.rule === rule.id) printApplied(diagnostic);
+    }
+    const skipped = rule.skipWhen?.(input.corpus);
+    if (skipped !== undefined) {
+      footer = skipped;
+      continue;
+    }
+    for (const diagnostic of input.remaining) {
+      if (diagnostic.rule === rule.id) printLine(diagnostic);
+    }
+  }
+
+  logger.footer(footer);
+}
+
+/** An applied fix prints the change it made; one that needs a review prints as a failure. */
+function printApplied(diagnostic: Diagnostic): void {
+  if (diagnostic.severity !== 'error') return;
+  if (diagnostic.review) {
+    logger.error(diagnostic.message);
+    return;
+  }
+  if (diagnostic.fix?.op === 'update' && diagnostic.fix.quiet) return;
+  logger.change(diagnostic.message);
+}
+
+/** A finding the run is left with, and the schema errors under it. */
+function printLine(diagnostic: Diagnostic): void {
+  if (diagnostic.severity === 'warn') {
+    logger.warn(diagnostic.message);
+    return;
+  }
+  logger.error(diagnostic.message);
+  if (diagnostic.schemaErrors) console.error(diagnostic.schemaErrors);
 }

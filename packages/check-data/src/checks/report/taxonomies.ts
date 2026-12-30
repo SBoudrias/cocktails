@@ -1,14 +1,9 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
-import { logger } from '../../cli-util.ts';
-import { ctx } from '../../context/data-context.ts';
-import { deleteCachedDataFile, readDataFile } from '../../infra/file-cache.ts';
+import type { Corpus } from '../../corpus/corpus.ts';
+import { updateFile } from '../../engine/fix.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { reporterFor } from '../../infra/report.ts';
-import { writeJSON } from '../../infra/write-json.ts';
-
-const report = reporterFor('taxonomies');
+import { defineRule, type Finding } from '../../rules/rule.ts';
 
 /** A taxonomy node, as the check reads it off a taxonomy file. */
 interface TaxonomyNodeLike {
@@ -277,92 +272,82 @@ export function mergeCategoryFileIntoNode(
   return { node: merged, carried, conflicts };
 }
 
+/** The taxonomy files as the checks read them: each with its slug. */
+function taxonomiesOf(corpus: Corpus): TaxonomyLike[] {
+  return corpus.taxonomies.map(({ filepath, data }) => ({
+    ...data,
+    slug: path.basename(filepath, '.json'),
+  }));
+}
+
 /**
  * The duplicate files a taxonomy node defines are dropped, carrying over
  * whatever the file holds and the node lacks. A file that disagrees with its
  * node on a field both set stays on disk and is reported instead: losing a
  * fact to an autofix is worse than a file left to reconcile.
  */
-async function fixDuplicateCategoryFiles(): Promise<boolean> {
-  logger.header('🧹 Dropping category files a taxonomy node defines...');
-  let changed = false;
-
-  for (const taxonomy of ctx.taxonomies) {
-    const taxonomyFile = path.join(
-      PACKAGE_ROOT,
-      'data/taxonomies',
-      `${taxonomy.slug}.json`,
-    );
+export const taxonomyDuplicateFiles = defineRule({
+  id: 'taxonomy-duplicate-files',
+  title: '🧹 Dropping category files a taxonomy node defines...',
+  check: (corpus) => {
     const looseBySlug = new Map(
-      ctx.allCategories
+      corpus.allCategories
         .filter((category) => category.taxonomySlug === undefined)
         .map((category) => [slugify(category.name), category] as const),
     );
 
-    for (const node of taxonomy.nodes) {
-      const category = looseBySlug.get(slugify(node.name));
-      if (!category || category.filepath === taxonomyFile) continue;
+    return corpus.taxonomies.flatMap((taxonomy) => {
+      const taxonomySlug = path.basename(taxonomy.filepath, '.json');
 
-      const { conflicts } = mergeCategoryFileIntoNode(node, category);
-      if (conflicts.length > 0) {
-        report.fail(
-          `Category file ${path.relative(PACKAGE_ROOT, category.filepath)} duplicates node "${node.name}" in ${taxonomy.slug}.json but disagrees with it on ${conflicts.join(', ')}: make the two agree, then the file is dropped`,
-          category.filepath,
-        );
-        continue;
-      }
+      return taxonomy.data.nodes.flatMap((node): Finding[] => {
+        const category = looseBySlug.get(slugify(node.name));
+        if (!category || category.filepath === taxonomy.filepath) return [];
 
-      const taxonomyData: { nodes: TaxonomyNodeLike[] } = JSON.parse(
-        await readDataFile(taxonomyFile),
-      );
-      const rawNode = taxonomyData.nodes.find(
-        (candidate) => candidate.name === node.name,
-      );
-      if (rawNode) {
-        const { node: merged, carried } = mergeCategoryFileIntoNode(rawNode, category);
-        if (carried.length > 0) {
-          taxonomyData.nodes = taxonomyData.nodes.map((candidate) =>
-            candidate.name === node.name ? merged : candidate,
-          );
-          await writeJSON(taxonomyFile, taxonomyData);
-          report.fix(
-            `Moved ${carried.join(', ')} from ${path.basename(category.filepath)} to node "${node.name}" in ${taxonomy.slug}.json`,
-            taxonomyFile,
-          );
+        const { carried, conflicts } = mergeCategoryFileIntoNode(node, category);
+        if (conflicts.length > 0) {
+          return [
+            {
+              severity: 'error',
+              file: category.filepath,
+              message: `Category file ${path.relative(PACKAGE_ROOT, category.filepath)} duplicates node "${node.name}" in ${taxonomySlug}.json but disagrees with it on ${conflicts.join(', ')}: make the two agree, then the file is dropped`,
+            },
+          ];
         }
-      }
 
-      await fs.unlink(category.filepath);
-      deleteCachedDataFile(category.filepath);
-      changed = true;
-      ctx.allCategories = ctx.allCategories.filter(
-        (candidate) => candidate.filepath !== category.filepath,
-      );
-      report.fix(
-        `Dropped ${path.relative(PACKAGE_ROOT, category.filepath)}: ${taxonomy.slug}.json defines the category`,
-        category.filepath,
-      );
-    }
-  }
+        const dropped: Finding = {
+          severity: 'error',
+          file: category.filepath,
+          message: `Dropped ${path.relative(PACKAGE_ROOT, category.filepath)}: ${taxonomySlug}.json defines the category`,
+          fix: { op: 'delete', file: category.filepath },
+        };
+        if (carried.length === 0) return [dropped];
 
-  logger.footer('Done!');
-  return changed;
-}
+        const moved: Finding = {
+          severity: 'error',
+          file: taxonomy.filepath,
+          message: `Moved ${carried.join(', ')} from ${path.basename(category.filepath)} to node "${node.name}" in ${taxonomySlug}.json`,
+          fix: updateFile(taxonomy, (data) => ({
+            ...data,
+            nodes: data.nodes.map((candidate) =>
+              candidate.name === node.name
+                ? mergeCategoryFileIntoNode(candidate, category).node
+                : candidate,
+            ),
+          })),
+        };
+        return [moved, dropped];
+      });
+    });
+  },
+});
 
-/**
- * Drops the category files a taxonomy node defines, then reports the
- * taxonomy files' problems. Returns whether it changed the data tree: a store
- * of the corpus read before it would be stale if it did.
- */
-export async function reportTaxonomies(): Promise<boolean> {
-  const changed = await fixDuplicateCategoryFiles();
-
-  for (const problem of findTaxonomyProblems(
-    ctx.taxonomies,
-    ctx.allCategories.filter((category) => category.taxonomySlug === undefined),
-  )) {
-    report.fail(problem);
-  }
-
-  return changed;
-}
+/** Fails on every problem of the taxonomy files and the loose categories they cover. */
+export const taxonomyProblems = defineRule({
+  id: 'taxonomies',
+  title: '🗂️ Checking taxonomies...',
+  check: (corpus) =>
+    findTaxonomyProblems(
+      taxonomiesOf(corpus),
+      corpus.allCategories.filter((category) => category.taxonomySlug === undefined),
+    ).map((message) => ({ severity: 'error', message })),
+});

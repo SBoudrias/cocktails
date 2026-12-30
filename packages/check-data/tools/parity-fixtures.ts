@@ -21,15 +21,15 @@ export interface Fixture {
    */
   expects: readonly string[];
   /**
-   * A bug the migration owes a fix for: instead of comparing the two sides,
-   * these fixtures assert the behaviour that is right and list what does not
-   * hold yet. The harness reports them as known failing; one that starts
-   * passing is the signal to turn it into a compared fixture.
+   * A bug the fix loop fixed: instead of comparing the two sides — the ref
+   * may still carry the bug — these fixtures assert the behaviour that is
+   * right and list what does not hold. A contract that does not hold fails
+   * the harness.
    */
   contract?: (context: ContractContext) => Promise<string[]>;
 }
 
-/** A fixture that asserts a bug the migration fixes instead of comparing both sides. */
+/** A fixture that asserts a fixed bug stays fixed instead of comparing both sides. */
 export type ContractFixture = Fixture & {
   contract: (context: ContractContext) => Promise<string[]>;
 };
@@ -460,11 +460,13 @@ export const fixtures: readonly Fixture[] = [
       write: {
         // "Genever" is a node of the gin taxonomy: the loose file duplicates it
         // and disagrees with the node on the categoryType, so it stays on disk
-        // and is reported instead of dropped.
+        // and is reported instead of dropped. The file's categoryType is one
+        // the schema accepts: a file the schema rejects only gets the schema
+        // failure.
         [data('data/categories/genever.json')]: {
           $schema: categorySchema,
           name: 'Genever',
-          categoryType: 'gin',
+          categoryType: 'liqueur',
         },
         // A node that carries no refs yet: the loose file's refs move into it
         // before the file is dropped.

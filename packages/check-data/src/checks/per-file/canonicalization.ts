@@ -4,15 +4,156 @@ import {
   type SortableIngredient,
 } from '@cocktails/ingredient-sorting';
 import slugify from '@sindresorhus/slugify';
-import { ctx } from '../../context/data-context.ts';
-import { reporterFor } from '../../infra/report.ts';
-import type { FileCheckInput, Ingredient } from '../../infra/types.ts';
-import { writeJSON } from '../../infra/write-json.ts';
+import type { Corpus } from '../../corpus/corpus.ts';
+import type { FileOfKind, RecipeIngredient } from '../../corpus/data-file.ts';
+import { updateFile } from '../../engine/fix.ts';
+import { defineRule, type Finding } from '../../rules/rule.ts';
+import { PER_FILE_TITLE } from './file-integrity.ts';
 
-const report = reporterFor('canonicalization');
+/**
+ * The canonical spellings of what a recipe or a sub-recipe pours, and the
+ * display order of a recipe's ingredients. Each rule is an autofix; on one
+ * file they compose in this order within a pass.
+ */
 
-function addCategoryType(
-  ingredient: Ingredient,
+/** The files whose ingredient lines are references: recipes and sub-recipes. */
+function pouringFiles(
+  corpus: Corpus,
+): readonly (FileOfKind<'recipe'> | FileOfKind<'ingredient'>)[] {
+  return corpus.files.flatMap((file) =>
+    file.kind === 'recipe' || file.kind === 'ingredient' ? [file] : [],
+  );
+}
+
+/**
+ * An ingredient line as the canonicalization leaves it: a name a category
+ * carries becomes `type: "category"`, and the name takes its canonical
+ * spelling.
+ */
+export function canonicalLine(
+  corpus: Corpus,
+  ingredient: RecipeIngredient,
+): RecipeIngredient {
+  const slug = slugify(ingredient.name);
+  return {
+    ...ingredient,
+    type: corpus.categorySlugs.has(slug) ? 'category' : ingredient.type,
+    name: corpus.canonicalNames.get(slug) ?? ingredient.name,
+  };
+}
+
+/** Rewrites one ingredient line of a recipe or sub-recipe, by its position. */
+function updateLine(
+  file: FileOfKind<'recipe'> | FileOfKind<'ingredient'>,
+  index: number,
+  line: (ingredient: RecipeIngredient) => RecipeIngredient,
+) {
+  const apply = <T extends { ingredients?: readonly RecipeIngredient[] }>(data: T): T => {
+    const ingredient = data.ingredients?.[index];
+    if (!data.ingredients || !ingredient) return data;
+    return { ...data, ingredients: data.ingredients.with(index, line(ingredient)) };
+  };
+  return file.kind === 'recipe' ? updateFile(file, apply) : updateFile(file, apply);
+}
+
+/** Flips an ingredient line naming a category to `type: "category"`. */
+export const categoryReferences = defineRule({
+  id: 'category-references',
+  title: PER_FILE_TITLE,
+  check: (corpus) =>
+    pouringFiles(corpus).flatMap((file) =>
+      (file.data.ingredients ?? []).flatMap((ingredient, index): Finding[] => {
+        if (ingredient.type === 'category') return [];
+        if (!corpus.categorySlugs.has(slugify(ingredient.name))) return [];
+        return [
+          {
+            severity: 'error',
+            file: file.filepath,
+            message:
+              `Fixing "${ingredient.name}" in ${path.basename(file.filepath)}: ` +
+              `type "${ingredient.type}" → "category"`,
+            fix: updateLine(file, index, (line) => ({ ...line, type: 'category' })),
+          },
+        ];
+      }),
+    ),
+});
+
+/** Spells every ingredient line's name the way its ingredient or category file does. */
+export const canonicalNames = defineRule({
+  id: 'canonical-names',
+  title: PER_FILE_TITLE,
+  check: (corpus) =>
+    pouringFiles(corpus).flatMap((file) =>
+      (file.data.ingredients ?? []).flatMap((ingredient, index): Finding[] => {
+        const canonical = corpus.canonicalNames.get(slugify(ingredient.name));
+        if (!canonical || canonical === ingredient.name) return [];
+        return [
+          {
+            severity: 'error',
+            file: file.filepath,
+            message: `Fixing "${ingredient.name}" → "${canonical}" in ${path.basename(file.filepath)}`,
+            fix: updateLine(file, index, (line) => ({ ...line, name: canonical })),
+          },
+        ];
+      }),
+    ),
+});
+
+/**
+ * Spells the categories an ingredient file belongs to the way the category
+ * defines itself, so variants like "Tequila Blanco" vs "Tequila (Blanco)" or
+ * "Orange liqueur" vs "Orange Liqueur" don't accumulate.
+ */
+export const ingredientCategories = defineRule({
+  id: 'ingredient-categories',
+  title: PER_FILE_TITLE,
+  check: (corpus) =>
+    corpus.ingredientFiles.flatMap((file) =>
+      (file.data.categories ?? []).flatMap((category, index): Finding[] => {
+        const canonical = corpus.categoryCanonicalNames.get(slugify(category));
+        if (!canonical || canonical === category) return [];
+        return [
+          {
+            severity: 'error',
+            file: file.filepath,
+            message: `Fixing category "${category}" → "${canonical}" in ${path.basename(file.filepath)}`,
+            fix: updateFile(file, (data) => ({
+              ...data,
+              categories: data.categories?.with(index, canonical),
+            })),
+          },
+        ];
+      }),
+    ),
+});
+
+/** Spells a category file's parents the way each parent defines itself. */
+export const categoryParents = defineRule({
+  id: 'category-parents',
+  title: PER_FILE_TITLE,
+  check: (corpus) =>
+    corpus.categories.flatMap((file) =>
+      (file.data.parents ?? []).flatMap((parent, index): Finding[] => {
+        const canonical = corpus.categoryCanonicalNames.get(slugify(parent));
+        if (!canonical || canonical === parent) return [];
+        return [
+          {
+            severity: 'error',
+            file: file.filepath,
+            message: `Fixing parent "${parent}" → "${canonical}" in ${path.basename(file.filepath)}`,
+            fix: updateFile(file, (data) => ({
+              ...data,
+              parents: data.parents?.with(index, canonical),
+            })),
+          },
+        ];
+      }),
+    ),
+});
+
+function sortable(
+  ingredient: RecipeIngredient,
   categoryTypes: ReadonlyMap<string, string>,
 ): SortableIngredient {
   return {
@@ -26,124 +167,48 @@ function addCategoryType(
   };
 }
 
-function sortRecipeIngredients(
-  ingredients: Ingredient[],
+/** A recipe's ingredients in the app's display order. */
+function displayOrder(
+  ingredients: readonly RecipeIngredient[],
   categoryTypes: ReadonlyMap<string, string>,
-): Ingredient[] {
+): readonly RecipeIngredient[] {
   return ingredients.toSorted((a, b) => {
     if (!a.quantity || !b.quantity) return 0;
-    return compareIngredients(
-      addCategoryType(a, categoryTypes),
-      addCategoryType(b, categoryTypes),
-    );
+    return compareIngredients(sortable(a, categoryTypes), sortable(b, categoryTypes));
   });
 }
 
 /**
- * Auto-fixes before metadata creation: flips recipe ingredients that name a
- * category to `type: "category"`, canonicalizes ingredient names, category
- * names and category parents to their canonical spellings, and sorts recipe
- * ingredients to the app display order. Writes the file back when anything
- * changed.
+ * Sorts a recipe's ingredients to the app's display order, without a line of
+ * output. The fix sorts the lines as the pass left them, after the fixes
+ * above renamed and retyped them.
  */
-export async function canonicalizeFile({
-  data,
-  file,
-  schemaPath,
-}: FileCheckInput): Promise<void> {
-  if (
-    schemaPath === 'schemas/recipe.schema.json' ||
-    schemaPath === 'schemas/ingredient.schema.json'
-  ) {
-    const { ingredients = [], categories = [] } = data;
-    let fileModified = false;
-
-    // Auto-fix ingredients that should be categories
-    for (const ingredient of ingredients) {
-      const ingredientSlug = slugify(ingredient.name);
-      if (ingredient.type !== 'category' && ctx.categorySlugs.has(ingredientSlug)) {
-        report.fix(
-          `Fixing "${ingredient.name}" in ${path.basename(file)}: ` +
-            `type "${ingredient.type}" → "category"`,
-          file,
-        );
-        ingredient.type = 'category';
-        fileModified = true;
+export const ingredientOrder = defineRule({
+  id: 'ingredient-order',
+  title: PER_FILE_TITLE,
+  check: (corpus) =>
+    corpus.recipes.flatMap((file): Finding[] => {
+      const { ingredients = [] } = file.data;
+      if (ingredients.length < 2) return [];
+      const sorted = displayOrder(ingredients, corpus.categoryTypes);
+      if (sorted.every((ingredient, i) => ingredient.name === ingredients[i]?.name)) {
+        return [];
       }
-    }
-
-    // Auto-fix ingredient name capitalization to match canonical names
-    for (const ingredient of ingredients) {
-      const ingredientSlug = slugify(ingredient.name);
-      const canonical = ctx.canonicalNames.get(ingredientSlug);
-      if (canonical && canonical !== ingredient.name) {
-        report.fix(
-          `Fixing "${ingredient.name}" → "${canonical}" in ${path.basename(file)}`,
-          file,
-        );
-        ingredient.name = canonical;
-        fileModified = true;
-      }
-    }
-
-    // Auto-fix category names on ingredient files to match the canonical
-    // category names, so variants like "Tequila Blanco" vs "Tequila (Blanco)"
-    // or "Orange liqueur" vs "Orange Liqueur" don't accumulate.
-    if (schemaPath === 'schemas/ingredient.schema.json') {
-      for (const [i, category] of categories.entries()) {
-        const canonical = ctx.categoryCanonicalNames.get(slugify(category));
-        if (canonical && canonical !== category) {
-          report.fix(
-            `Fixing category "${category}" → "${canonical}" in ${path.basename(file)}`,
+      return [
+        {
+          severity: 'error',
+          file: file.filepath,
+          message: `Sorting the ingredients of ${path.basename(file.filepath)}`,
+          fix: updateFile(
             file,
-          );
-          categories[i] = canonical;
-          fileModified = true;
-        }
-      }
-    }
-
-    // Sort recipe ingredients to match app display order
-    if (schemaPath === 'schemas/recipe.schema.json' && ingredients.length > 1) {
-      const sortedIngredients = sortRecipeIngredients(ingredients, ctx.categoryTypes);
-      const ingredientsChanged = ingredients.some(
-        (ing, i) => ing.name !== sortedIngredients[i]?.name,
-      );
-      if (ingredientsChanged) {
-        // TODO: canonicalizeFile fixes the parsed data it is handed and writes it back;
-        // every per-file check shares that in-place design. Review the architecture — the
-        // checks should return the fixed data instead of mutating what they were given.
-        // oxlint-disable-next-line no-param-reassign, repo/no-state-mutation -- the write is the autofix: the ingredients are replaced on the data this file is about to write, and the caller keeps reading the same object for the rest of the pass
-        data.ingredients = sortedIngredients;
-        fileModified = true;
-      }
-    }
-
-    if (fileModified) {
-      await writeJSON(file, data);
-    }
-  }
-
-  // Auto-fix parent names on category files to match the canonical category
-  // names.
-  if (schemaPath === 'schemas/category.schema.json') {
-    let fileModified = false;
-
-    const parents = data.parents ?? [];
-    for (const [i, parent] of parents.entries()) {
-      const canonical = ctx.categoryCanonicalNames.get(slugify(parent));
-      if (canonical && canonical !== parent) {
-        report.fix(
-          `Fixing parent "${parent}" → "${canonical}" in ${path.basename(file)}`,
-          file,
-        );
-        parents[i] = canonical;
-        fileModified = true;
-      }
-    }
-
-    if (fileModified) {
-      await writeJSON(file, data);
-    }
-  }
-}
+            (data) => ({
+              ...data,
+              ingredients:
+                data.ingredients && displayOrder(data.ingredients, corpus.categoryTypes),
+            }),
+            { quiet: true },
+          ),
+        },
+      ];
+    }),
+});
