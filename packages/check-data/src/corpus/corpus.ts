@@ -1,11 +1,11 @@
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
-import { normalizeCategoryCasing } from '../checks/per-file/category-casing.ts';
-import type { ApprovedOverlaps } from '../checks/report/approved-overlaps.ts';
-import type { BarLocationUsage } from '../checks/report/bar-locations.ts';
-import type { TaxonomyParityExemptions } from '../checks/report/taxonomy-parity.ts';
 import type { DataStore } from '../engine/data-store.ts';
 import { PACKAGE_ROOT } from '../infra/paths.ts';
+import { normalizeCategoryCasing } from '../rules/per-file/category-casing.ts';
+import type { ApprovedOverlaps } from '../rules/report/approved-overlaps.ts';
+import type { BarLocationUsage } from '../rules/report/bar-locations.ts';
+import type { TaxonomyParityExemptions } from '../rules/report/taxonomy-parity.ts';
 import type {
   DataByKind,
   DataFile,

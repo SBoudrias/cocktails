@@ -235,10 +235,10 @@ ael.Operation(ref.component("check_data"), "floating_ingredients") {
 
 impl.Bind(ref.component("check_data").operation("floating_ingredients")) {
     code = [
-        impl.symbol("findFloatingIngredients", file = "packages/check-data/src/checks/report/floating-ingredients.ts", purpose = "The check computing unreferenced ingredients.")
+        impl.symbol("findFloatingIngredients", file = "packages/check-data/src/rules/report/floating-ingredients.ts", purpose = "The check computing unreferenced ingredients.")
     ]
     verified_by = [
-        impl.symbol("findfloatingingredients::finds_unreferenced_ingredients_while_ignoring_spirits_and_liqueurs", file = "packages/check-data/src/checks/report/floating-ingredients.test.ts", purpose = "Guards the reference scan and its spirit/liqueur exemption.")
+        impl.symbol("findfloatingingredients::finds_unreferenced_ingredients_while_ignoring_spirits_and_liqueurs", file = "packages/check-data/src/rules/report/floating-ingredients.test.ts", purpose = "Guards the reference scan and its spirit/liqueur exemption.")
     ]
 }
 
@@ -250,24 +250,24 @@ ael.Operation(ref.component("check_data"), "approved_overlaps") {
 
 impl.Bind(ref.component("check_data").operation("approved_overlaps")) {
     code = [
-        impl.symbol("isApprovedOverlap", file = "packages/check-data/src/checks/report/approved-overlaps.ts", purpose = "Decides whether an overlap pair is approved."),
-        impl.symbol("validateApprovedOverlaps", file = "packages/check-data/src/checks/report/approved-overlaps.ts", purpose = "Validates the registry file itself.")
+        impl.symbol("isApprovedOverlap", file = "packages/check-data/src/rules/report/approved-overlaps.ts", purpose = "Decides whether an overlap pair is approved."),
+        impl.symbol("validateApprovedOverlaps", file = "packages/check-data/src/rules/report/approved-overlaps.ts", purpose = "Validates the registry file itself.")
     ]
     verified_by = [
-        impl.symbol("isapprovedoverlap::suppresses_an_overlap_when_both_names_are_approved", file = "packages/check-data/src/checks/report/approved-overlaps.test.ts", purpose = "Guards the suppression rule."),
-        impl.symbol("isapprovedoverlap::does_not_suppress_when_only_one_name_is_approved", file = "packages/check-data/src/checks/report/approved-overlaps.test.ts", purpose = "Guards the both-names requirement."),
-        impl.symbol("isapprovedoverlap::scopes_approvals_to_the_ingredient_kind", file = "packages/check-data/src/checks/report/approved-overlaps.test.ts", purpose = "Guards kind scoping."),
-        impl.symbol("normalizename::is_stable_under_casing_whitespace_and_trailing_punctuation_noise", file = "packages/check-data/src/checks/report/approved-overlaps.test.ts", purpose = "Guards registry-entry normalization.")
+        impl.symbol("isapprovedoverlap::suppresses_an_overlap_when_both_names_are_approved", file = "packages/check-data/src/rules/report/approved-overlaps.test.ts", purpose = "Guards the suppression rule."),
+        impl.symbol("isapprovedoverlap::does_not_suppress_when_only_one_name_is_approved", file = "packages/check-data/src/rules/report/approved-overlaps.test.ts", purpose = "Guards the both-names requirement."),
+        impl.symbol("isapprovedoverlap::scopes_approvals_to_the_ingredient_kind", file = "packages/check-data/src/rules/report/approved-overlaps.test.ts", purpose = "Guards kind scoping."),
+        impl.symbol("normalizename::is_stable_under_casing_whitespace_and_trailing_punctuation_noise", file = "packages/check-data/src/rules/report/approved-overlaps.test.ts", purpose = "Guards registry-entry normalization.")
     ]
 }
 
 impl.Bind(ref.component("check_data").operation("validate_techniques")) {
     code = [
-        impl.symbol("validateMilkClarification", file = "packages/check-data/src/checks/per-file/milk-clarification.ts", purpose = "Per-file check validating milk-clarification technique specs.")
+        impl.symbol("validateMilkClarification", file = "packages/check-data/src/rules/per-file/milk-clarification.ts", purpose = "Per-file check validating milk-clarification technique specs.")
     ]
     verified_by = [
-        impl.symbol("validatemilkclarification::rejects_milk_duplicated_in_the_recipe_ingredients", file = "packages/check-data/src/checks/per-file/milk-clarification.test.ts", purpose = "Guards the recipe-ingredient duplication rule."),
-        impl.symbol("validatemilkclarification::requires_the_milk_type_to_name_a_canonical_ingredient", file = "packages/check-data/src/checks/per-file/milk-clarification.test.ts", purpose = "Guards the canonical-reference rule.")
+        impl.symbol("validatemilkclarification::rejects_milk_duplicated_in_the_recipe_ingredients", file = "packages/check-data/src/rules/per-file/milk-clarification.test.ts", purpose = "Guards the recipe-ingredient duplication rule."),
+        impl.symbol("validatemilkclarification::requires_the_milk_type_to_name_a_canonical_ingredient", file = "packages/check-data/src/rules/per-file/milk-clarification.test.ts", purpose = "Guards the canonical-reference rule.")
     ]
 }
 
