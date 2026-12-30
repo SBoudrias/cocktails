@@ -36,22 +36,17 @@ function ensureBandCapacity(size: number): void {
   }
 }
 
-/**
- * Exact Levenshtein distance when `distance <= maxDist`, or `maxDist + 1` once
- * the edit distance is proven to exceed `maxDist` (Ukkonen banded DP).
- */
-function levenshteinWithin(a: string, b: string, maxDist: number): number {
-  const m = a.length;
-  const n = b.length;
-  if (Math.abs(m - n) > maxDist) return maxDist + 1;
-
-  // Strip common prefix and suffix to shrink the DP band.
+/** The span of both names left past the prefix and suffix they share. */
+function sharedEndsSpan(
+  a: string,
+  b: string,
+): { start: number; lenA: number; lenB: number } {
+  const minLen = Math.min(a.length, b.length);
   let start = 0;
-  const minLen = m < n ? m : n;
   while (start < minLen && a.charCodeAt(start) === b.charCodeAt(start)) start++;
 
-  let endA = m;
-  let endB = n;
+  let endA = a.length;
+  let endB = b.length;
   while (
     endA > start &&
     endB > start &&
@@ -61,11 +56,31 @@ function levenshteinWithin(a: string, b: string, maxDist: number): number {
     endB--;
   }
 
-  const lenA = endA - start;
-  const lenB = endB - start;
-  if (lenA === 0) return lenB <= maxDist ? lenB : maxDist + 1;
-  if (lenB === 0) return lenA <= maxDist ? lenA : maxDist + 1;
+  return { start, lenA: endA - start, lenB: endB - start };
+}
 
+/**
+ * Exact Levenshtein distance when `distance <= maxDist`, or `maxDist + 1` once
+ * the edit distance is proven to exceed `maxDist` (Ukkonen banded DP).
+ */
+function levenshteinWithin(a: string, b: string, maxDist: number): number {
+  if (Math.abs(a.length - b.length) > maxDist) return maxDist + 1;
+
+  // Strip common prefix and suffix to shrink the DP band.
+  const span = sharedEndsSpan(a, b);
+  if (span.lenA === 0) return span.lenB <= maxDist ? span.lenB : maxDist + 1;
+  if (span.lenB === 0) return span.lenA <= maxDist ? span.lenA : maxDist + 1;
+
+  return bandedDistance(a, b, span, maxDist);
+}
+
+/** The DP over the band of `span`: one row per edit, and `maxDist + 1` past it. */
+function bandedDistance(
+  a: string,
+  b: string,
+  { start, lenA, lenB }: { start: number; lenA: number; lenB: number },
+  maxDist: number,
+): number {
   ensureBandCapacity(lenB + 1);
   const INF = maxDist + 1;
   for (let j = 0; j <= lenB; j++) bandPrev[j] = j;
