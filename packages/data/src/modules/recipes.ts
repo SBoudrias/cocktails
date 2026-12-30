@@ -5,17 +5,17 @@ import uniqBy from 'lodash/uniqBy';
 import { match } from 'ts-pattern';
 import type { Category } from '../types/Category.ts';
 import type { Author, Bar } from '../types/Entity.ts';
-import type { RecipeIngredient } from '../types/Ingredient.ts';
 import type { Recipe } from '../types/Recipe.ts';
 import type { Source } from '../types/Source.ts';
 import { getCategory, getChildCategories } from './categories';
 import { parseChapterFolder } from './chapters';
 import { RECIPE_ROOT } from './constants';
 import { readJSONFile } from './fs';
-import { getIngredient } from './ingredients';
+import { getIngredient, techniquesOf } from './ingredients';
 import memo from './memo';
 import { getRecentRecipeEntries, recentlyAddedRecipeLimit } from './recently-added';
 import { walkRecipeFiles } from './recipe-files';
+import { getRecipeIndex } from './recipe-index';
 import { getSource } from './sources';
 
 function toAlphaSort<I extends { name: string }>(arr: I[]) {
@@ -208,19 +208,6 @@ export const getMilkClarifiedRecipes = memo(async (): Promise<Recipe[]> => {
   );
 });
 
-/**
- * A technique's lines on an ingredient: the data allows one (`technique`) or
- * many (`technique`), and both spellings carry the same markers.
- */
-const techniquesOf = (ingredient: RecipeIngredient) => {
-  if (ingredient.technique == null) {
-    return [];
-  }
-  return Array.isArray(ingredient.technique)
-    ? ingredient.technique
-    : [ingredient.technique];
-};
-
 /** A recipe that acid-adjusts one of its juices on the line — the technique
  * the acid-adjusting and super-juice calculators exist for. The marker is
  * authored on the ingredient (`acid-adjustment`), so the list stays true as
@@ -252,51 +239,10 @@ export const getFatWashedRecipes = memo(async (): Promise<Recipe[]> => {
   );
 });
 
-const getRecipeCategoryIndexes = memo(async () => {
-  const recipes = await getAllRecipes();
-  const directByCategory = new Map<string, number[]>();
-  const bottleByCategory = new Map<string, number[]>();
-
-  for (const [index, recipe] of recipes.entries()) {
-    const directSlugs = new Set<string>();
-    const bottleSlugs = new Set<string>();
-
-    for (const ingredient of recipe.ingredients) {
-      if (ingredient.type === 'category') {
-        directSlugs.add(ingredient.slug);
-      } else {
-        for (const category of ingredient.categories) {
-          bottleSlugs.add(category.slug);
-        }
-      }
-    }
-
-    for (const slug of directSlugs) {
-      let list = directByCategory.get(slug);
-      if (!list) {
-        list = [];
-        directByCategory.set(slug, list);
-      }
-      list.push(index);
-    }
-
-    for (const slug of bottleSlugs) {
-      let list = bottleByCategory.get(slug);
-      if (!list) {
-        list = [];
-        bottleByCategory.set(slug, list);
-      }
-      list.push(index);
-    }
-  }
-
-  return { recipes, directByCategory, bottleByCategory };
-});
-
 export const getRecipeByCategory = memo(
   async (category: Category): Promise<Recipe[]> => {
     const [{ recipes, directByCategory, bottleByCategory }, childCategories] =
-      await Promise.all([getRecipeCategoryIndexes(), getChildCategories(category)]);
+      await Promise.all([getRecipeIndex(), getChildCategories(category)]);
 
     const matchedIndices = new Set<number>(directByCategory.get(category.slug) ?? []);
     for (const slug of [category.slug, ...childCategories.map((c) => c.slug)]) {
@@ -314,82 +260,20 @@ export const getRecipeByCategory = memo(
   (category) => category.slug,
 );
 
-const getRecipesByAuthorName = memo(async (): Promise<Map<string, Recipe[]>> => {
-  const recipes = await getAllRecipes();
-  const byAuthor = new Map<string, Recipe[]>();
-
-  for (const recipe of recipes) {
-    const credited = new Set<string>();
-    for (const attribution of recipe.attributions) {
-      if (
-        attribution.relation === 'recipe author' ||
-        attribution.relation === 'adapted by'
-      ) {
-        credited.add(attribution.source);
-      }
-    }
-
-    for (const name of credited) {
-      let list = byAuthor.get(name);
-      if (!list) {
-        list = [];
-        byAuthor.set(name, list);
-      }
-      list.push(recipe);
-    }
-  }
-
-  for (const [name, list] of byAuthor) {
-    byAuthor.set(name, toAlphaSort(list));
-  }
-
-  return byAuthor;
-});
-
+/** The recipes crediting an author, in the catalog's order. */
 export const getRecipesByAuthor = memo(
   async (author: Author): Promise<Recipe[]> => {
-    const byAuthor = await getRecipesByAuthorName();
-    return byAuthor.get(author.name) ?? [];
+    const { byAuthor } = await getRecipeIndex();
+    return byAuthor.get(author.slug) ?? [];
   },
   (author) => author.slug,
 );
 
-const barIndexKey = (name: string, location: string | undefined) =>
-  location === undefined ? `${name}\u0000` : `${name}\u00001:${location}`;
-
-const getRecipesByBarKey = memo(async (): Promise<Map<string, Recipe[]>> => {
-  const recipes = await getAllRecipes();
-  const byBar = new Map<string, Recipe[]>();
-
-  for (const recipe of recipes) {
-    const credited = new Set<string>();
-    for (const attribution of recipe.attributions) {
-      if (attribution.relation === 'bar') {
-        credited.add(barIndexKey(attribution.source, attribution.location));
-      }
-    }
-
-    for (const key of credited) {
-      let list = byBar.get(key);
-      if (!list) {
-        list = [];
-        byBar.set(key, list);
-      }
-      list.push(recipe);
-    }
-  }
-
-  for (const [key, list] of byBar) {
-    byBar.set(key, toAlphaSort(list));
-  }
-
-  return byBar;
-});
-
+/** The recipes crediting a bar, in the catalog's order. */
 export const getRecipesByBar = memo(
   async (bar: Bar): Promise<Recipe[]> => {
-    const byBar = await getRecipesByBarKey();
-    return byBar.get(barIndexKey(bar.name, bar.location)) ?? [];
+    const { byBar } = await getRecipeIndex();
+    return byBar.get(bar.slug) ?? [];
   },
   (bar) => bar.slug,
 );

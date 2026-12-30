@@ -1,5 +1,5 @@
-import { getAllRecipes, getRecipe } from '@cocktails/data/recipes';
-import type * as RecipesModule from '@cocktails/data/recipes';
+import type { AuthorCredit } from '@cocktails/data';
+import { getAuthorCredits } from '@cocktails/data/credits';
 import { screen } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
@@ -10,29 +10,18 @@ import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import AuthorListPage from './page';
 
-vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
-  ...(await importOriginal<typeof RecipesModule>()),
-  getAllRecipes: vi.fn(),
-}));
+vi.mock('@cocktails/data/credits', () => ({ getAuthorCredits: vi.fn() }));
 
-// Real author from the codebase with multiple recipes
+// The authors the catalog credits; the counting itself is the data package's
+// (see its credits tests).
 const KNOWN_AUTHOR = 'Garret Richard';
 
-const testRecipes = await Promise.all([
-  getRecipe(
-    { type: 'book', slug: 'tropical-standard' },
-    'daiquiri',
-    '02_Preparations - Shaken - Up',
-  ),
-  getRecipe(
-    { type: 'book', slug: 'tropical-standard' },
-    'mojito',
-    '04_Preparations - Shaken - Collins',
-  ),
-]);
+const AUTHOR_CREDITS: AuthorCredit[] = [
+  { slug: 'garret-richard', name: KNOWN_AUTHOR, recipeCount: 2 },
+];
 
 beforeEach(() => {
-  vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
+  vi.mocked(getAuthorCredits).mockResolvedValue(AUTHOR_CREDITS);
 });
 
 describe('AuthorListPage', () => {

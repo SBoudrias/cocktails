@@ -439,6 +439,56 @@ describe('getRecipesForIngredient', () => {
       cache.clear();
     }
   });
+
+  it('includes the fat a category ingredient is fat-washed with', async () => {
+    const { getRecipesForIngredient } = await import('./ingredients');
+
+    const brownButter = {
+      name: 'brown butter',
+      slug: 'brown-butter',
+      type: 'other',
+      categories: [],
+      refs: [],
+      ingredients: [],
+    } satisfies RootIngredient;
+
+    vi.mocked(getAllRecipes).mockResolvedValue([
+      ...recipes,
+      {
+        ...recipes[0]!,
+        name: 'Brown Butter Daiquiri',
+        slug: 'brown-butter-daiquiri',
+        ingredients: [
+          {
+            name: 'Blended lightly aged rum',
+            slug: 'blended-lightly-aged-rum',
+            type: 'category',
+            parents: [],
+            refs: [],
+            quantity: { amount: 2, unit: 'oz' },
+            technique: {
+              technique: 'fat-wash',
+              fat: 'brown butter',
+              method: 'room-temp',
+            },
+          },
+        ],
+      },
+    ]);
+
+    for (const cache of globalThis.__cocktailsDataCaches ?? []) {
+      cache.clear();
+    }
+
+    const relatedRecipes = await getRecipesForIngredient(brownButter);
+    expect(relatedRecipes.map((recipe) => recipe.name)).toEqual([
+      'Brown Butter Daiquiri',
+    ]);
+
+    for (const cache of globalThis.__cocktailsDataCaches ?? []) {
+      cache.clear();
+    }
+  });
 });
 
 describe('getSubstitutesForIngredient', () => {

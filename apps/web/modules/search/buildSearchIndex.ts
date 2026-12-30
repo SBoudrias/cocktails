@@ -1,10 +1,9 @@
-import type { Recipe, Source } from '@cocktails/data';
+import type { AuthorCredit, BarCredit, Recipe, Source } from '@cocktails/data';
 import { getAllCategories } from '@cocktails/data/categories';
+import { countCredits } from '@cocktails/data/credits';
 import { getAllIngredients, getRecipesForIngredient } from '@cocktails/data/ingredients';
 import { getAllRecipes, getRecipeByCategory } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
-import slugify from '@sindresorhus/slugify';
-import { P, match } from 'ts-pattern';
 import { getRecipeSource } from '#/modules/recipe/getRecipeSource';
 import { normalizeEntityText } from '#/modules/search/entitySuggestions';
 import { getRecipeSearchText } from '#/modules/search/searchText';
@@ -125,7 +124,7 @@ export async function toSearchIndexEntityItems(
     getAllIngredients(),
     getAllSources(),
   ]);
-  const { authors, bars } = countAttributions(recipes);
+  const { authors, bars } = countCredits(recipes);
 
   const [citedCategories, citedIngredients] = await Promise.all([
     toCitedEntries(categories, 'category', getCategoryUrl, (category) =>
@@ -139,11 +138,11 @@ export async function toSearchIndexEntityItems(
   return [
     ...citedCategories,
     ...citedIngredients,
-    ...[...authors.values()]
-      .filter(({ count }) => count >= MIN_ENTITY_REFERENCES)
+    ...authors
+      .filter(({ recipeCount }) => recipeCount >= MIN_ENTITY_REFERENCES)
       .map(toAuthorEntry),
-    ...[...bars.values()]
-      .filter(({ count }) => count >= MIN_ENTITY_REFERENCES)
+    ...bars
+      .filter(({ recipeCount }) => recipeCount >= MIN_ENTITY_REFERENCES)
       .map(toBarEntry),
     ...sources
       .filter((source) => source.recipeAmount >= MIN_ENTITY_REFERENCES)
@@ -151,77 +150,9 @@ export async function toSearchIndexEntityItems(
   ];
 }
 
-/** One credited author, with the number of recipes crediting the name. */
-type AuthorCredit = { name: string; count: number };
-
-/** One credited bar, with the number of recipes crediting it. */
-type BarCredit = { name: string; location?: string; count: number };
-
-/**
- * The authors and bars one recipe credits, keyed by the slug of their page
- * href — the key keeps distinct locations apart. One recipe credits a name
- * at most once: the same author as both writer and adapter is one reference,
- * not two.
- */
-function toRecipeCredits(attributions: Recipe['attributions']): {
-  authors: Map<string, string>;
-  bars: Map<string, { name: string; location?: string }>;
-} {
-  const authors = new Map<string, string>();
-  const bars = new Map<string, { name: string; location?: string }>();
-
-  for (const attribution of attributions) {
-    match(attribution)
-      .with({ relation: P.union('recipe author', 'adapted by') }, ({ source }) => {
-        authors.set(slugify(source), source);
-      })
-      .with({ relation: 'bar' }, ({ source, location }) => {
-        bars.set(slugify(`${source} ${location ?? ''}`), {
-          name: source,
-          ...(location ? { location } : {}),
-        });
-      })
-      .otherwise(() => undefined);
-  }
-
-  return { authors, bars };
-}
-
-/**
- * How many recipes credit each author and each bar, keyed by the slug of
- * their page href.
- */
-function countAttributions(recipes: Recipe[]): {
-  authors: Map<string, AuthorCredit>;
-  bars: Map<string, BarCredit>;
-} {
-  const authors = new Map<string, AuthorCredit>();
-  const bars = new Map<string, BarCredit>();
-
-  for (const { attributions } of recipes) {
-    const credited = toRecipeCredits(attributions);
-
-    for (const [slug, name] of credited.authors) {
-      const author = authors.get(slug);
-      authors.set(slug, { name: author?.name ?? name, count: (author?.count ?? 0) + 1 });
-    }
-    for (const [slug, { name, location }] of credited.bars) {
-      const bar = bars.get(slug);
-      const mergedLocation = location ?? bar?.location;
-      bars.set(slug, {
-        name: bar?.name ?? name,
-        ...(mergedLocation ? { location: mergedLocation } : {}),
-        count: (bar?.count ?? 0) + 1,
-      });
-    }
-  }
-
-  return { authors, bars };
-}
-
 function toAuthorEntry(author: AuthorCredit): SearchIndexEntityEntry & { href: string } {
   return {
-    href: getAuthorRecipesUrl(author.name),
+    href: getAuthorRecipesUrl(author.slug),
     name: author.name,
     kind: 'author',
     searchText: normalizeEntityText(author.name),

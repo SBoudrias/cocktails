@@ -23,10 +23,23 @@ import {
 import { INGREDIENT_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
-import { getAllRecipes } from './recipes';
+import { getRecipeIndex } from './recipe-index';
 
 function toAlphaSort<I extends { name: string }>(arr: I[]) {
   return arr.toSorted((a, b) => a.name.localeCompare(b.name));
+}
+
+/**
+ * A technique's lines on an ingredient: the data allows one (`technique`) or
+ * many (`technique`), and both spellings carry the same markers.
+ */
+export function techniquesOf(ingredient: RecipeIngredient) {
+  if (ingredient.technique == null) {
+    return [];
+  }
+  return Array.isArray(ingredient.technique)
+    ? ingredient.technique
+    : [ingredient.technique];
 }
 
 /**
@@ -512,62 +525,11 @@ export const getTaxonomySubstitutes = memo(
   (ingredient) => ingredient.slug,
 );
 
-/** An ingredient's techniques, one or many in the data, as a list. */
-const techniquesOf = (ingredient: RecipeIngredient) => {
-  if (ingredient.technique == null) {
-    return [];
-  }
-  return Array.isArray(ingredient.technique)
-    ? ingredient.technique
-    : [ingredient.technique];
-};
-
-const getRecipesByIngredientSlug = memo(async (): Promise<Map<string, Recipe[]>> => {
-  const allRecipes = await getAllRecipes();
-  const bySlug = new Map<string, Recipe[]>();
-
-  for (const recipe of allRecipes) {
-    const citedSlugs = new Set<string>();
-
-    for (const ingredient of recipe.ingredients) {
-      citedSlugs.add(ingredient.slug);
-
-      for (const technique of techniquesOf(ingredient)) {
-        if (technique.technique === 'fat-wash') {
-          citedSlugs.add(slugify(technique.fat));
-        }
-      }
-    }
-
-    for (const technique of recipe.techniques ?? []) {
-      match(technique)
-        .with({ technique: 'clarification', method: 'milk' }, ({ milk_type: milkType }) =>
-          citedSlugs.add(slugify(milkType)),
-        )
-        .exhaustive();
-    }
-
-    for (const slug of citedSlugs) {
-      let list = bySlug.get(slug);
-      if (!list) {
-        list = [];
-        bySlug.set(slug, list);
-      }
-      list.push(recipe);
-    }
-  }
-
-  for (const [slug, list] of bySlug) {
-    bySlug.set(slug, toAlphaSort(list));
-  }
-
-  return bySlug;
-});
-
+/** The recipes referencing an ingredient, in the catalog's order. */
 export const getRecipesForIngredient = memo(
   async (ingredient: RootIngredient): Promise<Recipe[]> => {
-    const bySlug = await getRecipesByIngredientSlug();
-    return bySlug.get(ingredient.slug) ?? [];
+    const { byIngredient } = await getRecipeIndex();
+    return byIngredient.get(ingredient.slug) ?? [];
   },
   (ingredient) => ingredient.slug,
 );
@@ -596,6 +558,6 @@ export const getTechniqueIngredient = memo(
  * these counts.
  */
 export const getIngredientRecipeCounts = memo(async (): Promise<Map<string, number>> => {
-  const bySlug = await getRecipesByIngredientSlug();
-  return new Map([...bySlug].map(([slug, list]) => [slug, list.length] as const));
+  const { byIngredient } = await getRecipeIndex();
+  return new Map([...byIngredient].map(([slug, list]) => [slug, list.length] as const));
 });

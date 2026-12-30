@@ -1,13 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import slugify from '@sindresorhus/slugify';
 import type { Author, Bar } from '../types/Entity.ts';
 import type { Source } from '../types/Source.ts';
 import { getBar } from './bars';
 import { AUTHOR_ROOT } from './constants';
+import { getAuthorCredits, getBarCredits } from './credits';
 import { readJSONFile } from './fs';
 import memo from './memo';
-import { getAllRecipes } from './recipes';
 import { getSource } from './sources';
 
 // The shape on disk: one uniform sources array of typed refs — bars the
@@ -21,29 +20,11 @@ type AuthorFile = Omit<Author, 'slug' | 'bars' | 'sources'> & {
 };
 
 /**
- * Bars the catalog has recipes for. The bar list pages render nothing for a
- * bar with an entity file but no recipe attributions, so an author's
- * 'Worked at' line only shows bars a visitor can actually navigate to.
- */
-const getBarSlugsWithRecipes = memo(async (): Promise<Set<string>> => {
-  const slugs = new Set<string>();
-
-  for (const recipe of await getAllRecipes()) {
-    for (const attribution of recipe.attributions) {
-      if (attribution.relation === 'bar') {
-        slugs.add(slugify(`${attribution.source} ${attribution.location ?? ''}`));
-      }
-    }
-  }
-
-  return slugs;
-});
-
-/**
  * Resolve the file's typed refs into the full entities, so consumers always
  * see the one Author type. check-data guarantees every ref resolves; bars
  * the catalog has no recipes for are dropped rather than linking to an
- * empty page.
+ * empty page — an author's 'Worked at' line only shows bars a visitor can
+ * actually navigate to.
  */
 async function resolveAuthorRefs(data: AuthorFile & { slug: string }): Promise<Author> {
   const { sources: refs, ...rest } = data;
@@ -57,13 +38,14 @@ async function resolveAuthorRefs(data: AuthorFile & { slug: string }): Promise<A
   const [bars, sources] = await Promise.all([
     barRefs.length > 0
       ? Promise.all([
-          getBarSlugsWithRecipes(),
+          getBarCredits(),
           Promise.all(barRefs.map((ref) => getBar(ref.slug))),
-        ]).then(([withRecipes, bars]) =>
-          bars.filter(
+        ]).then(([credits, bars]) => {
+          const withRecipes = new Set(credits.map((credit) => credit.slug));
+          return bars.filter(
             (bar): bar is Bar => bar !== undefined && withRecipes.has(bar.slug),
-          ),
-        )
+          );
+        })
       : undefined,
     otherRefs.length > 0
       ? Promise.all(otherRefs.map((ref) => getSource(ref.type, ref.slug)))
@@ -91,21 +73,10 @@ async function readAuthorFile(slug: string): Promise<Author | undefined> {
  * file, so this only covers files gone missing.
  */
 async function findAuthorFromAttributions(slug: string): Promise<Author | undefined> {
-  const allRecipes = await getAllRecipes();
+  const credit = (await getAuthorCredits()).find((author) => author.slug === slug);
+  if (!credit) return undefined;
 
-  for (const recipe of allRecipes) {
-    for (const attribution of recipe.attributions) {
-      if (
-        (attribution.relation === 'recipe author' ||
-          attribution.relation === 'adapted by') &&
-        slugify(attribution.source) === slug
-      ) {
-        return { name: attribution.source, slug };
-      }
-    }
-  }
-
-  return undefined;
+  return { name: credit.name, slug };
 }
 
 export const getAuthor = memo(async (slug: string): Promise<Author | undefined> => {
