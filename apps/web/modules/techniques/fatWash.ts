@@ -1,4 +1,5 @@
 import type { FatWashMethod, RecipeIngredient, TechniqueFatWash } from '@cocktails/data';
+import { techniquesOf } from '@cocktails/data/techniques';
 import {
   createLoader,
   createParser,
@@ -157,16 +158,6 @@ export function formatDurationMinutes(minutes: number): string {
 export function formatTemperatureC(celsius: number): string {
   const fahrenheit = Math.round((celsius * 9) / 5 + 32);
   return `${celsius}°C (${fahrenheit}°F)`;
-}
-
-/** An ingredient's techniques, one or many in the data, as a list. */
-function techniquesOf(ingredient: RecipeIngredient) {
-  if (ingredient.technique == null) {
-    return [];
-  }
-  return Array.isArray(ingredient.technique)
-    ? ingredient.technique
-    : [ingredient.technique];
 }
 
 /** Extracts every fat-wash technique paired with its ingredient. */

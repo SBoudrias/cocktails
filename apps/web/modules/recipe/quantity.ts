@@ -52,50 +52,56 @@ const unitType: Record<
   part: 'counting',
 };
 
-// A scaled-down amount can fall below the unit's smallest friendly step
-// (a tenth of an egg, a twentieth of a pinch): keep the decimal instead of
-// letting the rounding collapse it to a bare 0. Amounts that sit on a
-// fraction glyph (an eighth of a teaspoon of absinthe) render as that
-// fraction. (Ported from #712's inline guards into this extracted module.)
+// Amounts that sit on a fraction glyph (an eighth of a teaspoon of absinthe)
+// render as that fraction. (Ported from #712's inline guards into this
+// extracted module.)
 function formatSubMeasure(amount: number) {
   const rounded = Math.round(amount * 1000) / 1000;
   return displayFraction[rounded] ?? rounded;
+}
+
+/** The amount at the friendly step its unit family lands on. */
+function roundToFriendlyStep(
+  amount: number,
+  unit: RecipeIngredient['quantity']['unit'],
+): number {
+  return match(unitType[unit])
+    .with('imperial', () => roundToFriendlyFraction(amount, unit))
+    .with('metric', () => roundToFriendlyMl(amount))
+    .with('weight', () => Math.round(amount * 10) / 10)
+    .with('counting', () => Math.round(amount))
+    .exhaustive();
+}
+
+/**
+ * An imperial amount reads as its whole units, the fraction glyph it snapped to
+ * (¾), or both (1 ½).
+ */
+function formatImperialAmount(rounded: number): number | string {
+  const base = Math.floor(rounded);
+  const fraction = Math.round((rounded - base + Number.EPSILON) * 100) / 100;
+  if (fraction === 0) {
+    return base;
+  }
+  const glyph = displayFraction[fraction];
+  if (glyph == null) {
+    return rounded;
+  }
+  return base > 0 ? `${base} ${glyph}` : glyph;
 }
 
 function formatQuantityAmount(
   amount: number,
   unit: RecipeIngredient['quantity']['unit'],
 ): number | string {
-  if (unitType[unit] === 'imperial') {
-    const rounded = roundToFriendlyFraction(amount, unit);
-    const base = Math.floor(rounded);
-    const fraction = Math.round((rounded - base + Number.EPSILON) * 100) / 100;
-
-    if (rounded === 0 && amount > 0) {
-      return formatSubMeasure(amount);
-    }
-    if (fraction === 0) {
-      return base;
-    }
-    if (displayFraction[fraction] != null) {
-      return base > 0
-        ? `${base} ${displayFraction[fraction]}`
-        : displayFraction[fraction];
-    }
-    return rounded;
-  }
-  if (unitType[unit] === 'metric') {
-    const roundedMl = roundToFriendlyMl(amount);
-    return roundedMl === 0 && amount > 0 ? formatSubMeasure(amount) : roundedMl;
-  }
-  if (unitType[unit] === 'weight') {
-    const roundedGram = Math.round(amount * 10) / 10;
-    return roundedGram === 0 && amount > 0 ? formatSubMeasure(amount) : roundedGram;
-  }
-  if (amount > 0 && Math.round(amount) === 0) {
+  const rounded = roundToFriendlyStep(amount, unit);
+  // A scaled-down amount can fall below the unit's smallest friendly step
+  // (a tenth of an egg, a twentieth of a pinch): keep the decimal instead of
+  // letting the rounding collapse it to a bare 0.
+  if (rounded === 0 && amount > 0) {
     return formatSubMeasure(amount);
   }
-  return Math.round(amount);
+  return unitType[unit] === 'imperial' ? formatImperialAmount(rounded) : rounded;
 }
 
 function shouldConvertForDisplay(quantity: RecipeIngredient['quantity']) {

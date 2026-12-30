@@ -70,6 +70,40 @@ export default function IngredientList({ ingredients, ...props }: IngredientList
   return <IngredientListBody ingredients={ingredients} {...props} />;
 }
 
+/**
+ * The toolbar row under the list: unit on the left, servings on the right,
+ * even when only one is shown. Its responsive metrics: 8px padding and 56px
+ * min-height, doubling to 24px/64px from 600px up.
+ */
+function IngredientControls({
+  controls,
+  preferredUnit,
+  onUnitChange,
+  servings,
+  onServingsChange,
+}: {
+  controls: 'all' | 'unit' | 'serving' | false;
+  preferredUnit: Unit;
+  onUnitChange: (unit: Unit) => void;
+  servings: number;
+  onServingsChange: (servings: number) => void;
+}) {
+  if (controls === false) return null;
+  const showUnitControl = controls === 'all' || controls === 'unit';
+  const showServingControl = controls === 'all' || controls === 'serving';
+
+  return (
+    <div className="flex min-h-14 items-center gap-2 px-2 min-[600px]:min-h-16 min-[600px]:px-6">
+      {showUnitControl && <UnitSelector value={preferredUnit} onChange={onUnitChange} />}
+      {showServingControl && (
+        <div className="ml-auto">
+          <ServingSelector servings={servings} onChange={onServingsChange} />
+        </div>
+      )}
+    </div>
+  );
+}
+
 function IngredientListBody({
   ingredients,
   defaultServings = 1,
@@ -87,8 +121,6 @@ function IngredientListBody({
   const servings = controlledServings ?? uncontrolledServings;
   const handleServingsChange = onServingsChange ?? setUncontrolledServings;
   const scaleFactor = calculateScaleFactor(defaultServings, servings);
-  const showUnitControl = controls === 'all' || controls === 'unit';
-  const showServingControl = controls === 'all' || controls === 'serving';
 
   const scaledIngredients = useMemo(
     () =>
@@ -117,21 +149,13 @@ function IngredientListBody({
           />
         ))}
       </List>
-      {/* The toolbar row's responsive metrics: 8px padding and 56px
-          min-height, doubling to 24px/64px from 600px up. Unit always sits on
-          the left and servings on the right, even when only one is shown. */}
-      {(showUnitControl || showServingControl) && (
-        <div className="flex min-h-14 items-center gap-2 px-2 min-[600px]:min-h-16 min-[600px]:px-6">
-          {showUnitControl && (
-            <UnitSelector value={preferredUnit} onChange={handleUnitChange} />
-          )}
-          {showServingControl && (
-            <div className="ml-auto">
-              <ServingSelector servings={servings} onChange={handleServingsChange} />
-            </div>
-          )}
-        </div>
-      )}
+      <IngredientControls
+        controls={controls}
+        preferredUnit={preferredUnit}
+        onUnitChange={handleUnitChange}
+        servings={servings}
+        onServingsChange={handleServingsChange}
+      />
     </>
   );
 }

@@ -36,6 +36,8 @@ type ImportSpecifierNode = Extract<
   ImportNode['specifiers'][number],
   { type: 'ImportSpecifier' }
 >;
+/** Any binding an import declaration introduces: named, default or namespace. */
+type ImportBinding = ImportNode['specifiers'][number];
 
 /** Callback APIs of one Node module, and where their promise form lives. */
 type CallbackApiGroup = {
@@ -203,13 +205,46 @@ export const preferNodePromises: LinterRule = {
       });
     }
 
+    /**
+     * One binding an import declaration introduces: `promisify` and the util
+     * namespace it can be called on are tracked for the promisify check, a
+     * named import of a tracked module's callback API registers that API, and
+     * the default or `* as` form registers the whole group.
+     */
+    function registerImport(source: string, specifier: ImportBinding) {
+      const local = specifier.local.name;
+
+      if (source === 'node:util' || source === 'util') {
+        if (specifier.type === 'ImportSpecifier') {
+          if (importedName(specifier.imported) === 'promisify') {
+            promisifyNames.add(local);
+          }
+        } else {
+          utilNamespaces.add(local);
+        }
+        return;
+      }
+
+      const tracked = groupOf(source);
+      if (!tracked) return;
+
+      if (specifier.type !== 'ImportSpecifier') {
+        namespaceBindings.set(local, tracked);
+        return;
+      }
+      // `import { promises as fsp } from 'node:fs'` is the promise API
+      // itself — never a callback binding.
+      const api = importedName(specifier.imported);
+      if (!api || !tracked.group.apis.has(api)) return;
+      namedBindings.set(local, { ...tracked, api });
+    }
+
     return {
       ImportDeclaration(node: ImportNode) {
         // Bindings are tracked flat by name, without scope analysis, so a
         // type-only import must never register: `import type { stat } from
         // 'node:fs'` says nothing about a local `stat()` call.
         if (node.importKind === 'type') return;
-        const source = node.source.value;
 
         for (const specifier of node.specifiers) {
           // Only a named specifier can be type-only on its own
@@ -218,31 +253,7 @@ export const preferNodePromises: LinterRule = {
           if (specifier.type === 'ImportSpecifier' && specifier.importKind === 'type') {
             continue;
           }
-          const local = specifier.local.name;
-
-          if (source === 'node:util' || source === 'util') {
-            if (specifier.type === 'ImportSpecifier') {
-              if (importedName(specifier.imported) === 'promisify') {
-                promisifyNames.add(local);
-              }
-            } else {
-              utilNamespaces.add(local);
-            }
-            continue;
-          }
-
-          const tracked = groupOf(source);
-          if (!tracked) continue;
-
-          if (specifier.type === 'ImportSpecifier') {
-            // `import { promises as fsp } from 'node:fs'` is the promise API
-            // itself — never a callback binding.
-            const api = importedName(specifier.imported);
-            if (!api || !tracked.group.apis.has(api)) continue;
-            namedBindings.set(local, { ...tracked, api });
-          } else {
-            namespaceBindings.set(local, tracked);
-          }
+          registerImport(node.source.value, specifier);
         }
       },
 

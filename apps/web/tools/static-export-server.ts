@@ -36,6 +36,36 @@ export type ExportServer = {
 };
 
 /**
+ * The decoded path of a request's URL, or none when it is malformed: a bad
+ * percent-encoding answers 400, never a crash.
+ */
+function requestPath(url: string | undefined): string | undefined {
+  try {
+    return decodeURIComponent(new URL(url ?? '/', 'http://127.0.0.1').pathname);
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * The file a clean URL resolves to, the way GitHub Pages resolves it: the path
+ * itself, then `.html` beside it, then a directory's `index.html`. The serving
+ * roots are searched in order, so an overlay root wins over the export behind
+ * it.
+ */
+async function findServedFile(roots: string[], rel: string) {
+  const withSlash = rel.endsWith('/') ? `${rel}index.html` : rel;
+  for (const candidate of [withSlash, `${withSlash}.html`, `${withSlash}/index.html`]) {
+    for (const root of roots) {
+      const filepath = path.join(root, candidate);
+      const fileStat = await stat(filepath).catch(() => undefined);
+      if (fileStat?.isFile()) return { filepath, candidate };
+    }
+  }
+  return undefined;
+}
+
+/**
  * Start serving the export on a free loopback port. `basePath` is the base
  * path the export was built with: requests outside it are not the app's.
  */
@@ -49,58 +79,56 @@ export async function startExportServer({
   let servingRoots = [outDir];
   let online = true;
 
-  const server = http.createServer(async (req, res) => {
-    try {
-      if (!online) {
-        req.socket.destroy();
-        return;
-      }
-      let pathname: string;
-      try {
-        pathname = decodeURIComponent(
-          new URL(req.url ?? '/', 'http://127.0.0.1').pathname,
-        );
-      } catch {
-        res.writeHead(400).end();
-        return;
-      }
-      if (!pathname.startsWith(basePath)) {
-        res.writeHead(404).end('not found');
-        return;
-      }
-      const rel = pathname.slice(basePath.length) || '/';
-      const withSlash = rel.endsWith('/') ? `${rel}index.html` : rel;
-      for (const candidate of [
-        withSlash,
-        `${withSlash}.html`,
-        `${withSlash}/index.html`,
-      ]) {
-        for (const root of servingRoots) {
-          const fileStat = await stat(path.join(root, candidate)).catch(() => undefined);
-          if (!fileStat?.isFile()) continue;
-          res
-            .writeHead(200, {
-              'Content-Type': MIME[path.extname(candidate)] ?? 'application/octet-stream',
-              // GitHub Pages' real header (curl-verified: max-age=600 on
-              // every file, sw.js included). The harness must run inside
-              // that window, not around it: a no-store server can't tell a
-              // service worker that honors the HTTP cache from one that
-              // fetches past it, and the pull-to-update refresh is only
-              // correct if the worker's fetches never land on the CDN's
-              // stale window.
-              'Cache-Control': 'max-age=600',
-            })
-            .end(await readFile(path.join(root, candidate)));
-          return;
-        }
-      }
+  /** Answers one request from the serving roots: its file, or a 400/404. */
+  const answer = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+    if (!online) {
+      req.socket.destroy();
+      return;
+    }
+    const pathname = requestPath(req.url);
+    if (pathname === undefined) {
+      res.writeHead(400).end();
+      return;
+    }
+    if (!pathname.startsWith(basePath)) {
       res.writeHead(404).end('not found');
+      return;
+    }
+    const served = await findServedFile(
+      servingRoots,
+      pathname.slice(basePath.length) || '/',
+    );
+    if (!served) {
+      res.writeHead(404).end('not found');
+      return;
+    }
+    res
+      .writeHead(200, {
+        'Content-Type':
+          MIME[path.extname(served.candidate)] ?? 'application/octet-stream',
+        // GitHub Pages' real header (curl-verified: max-age=600 on
+        // every file, sw.js included). The harness must run inside
+        // that window, not around it: a no-store server can't tell a
+        // service worker that honors the HTTP cache from one that
+        // fetches past it, and the pull-to-update refresh is only
+        // correct if the worker's fetches never land on the CDN's
+        // stale window.
+        'Cache-Control': 'max-age=600',
+      })
+      .end(await readFile(served.filepath));
+  };
+
+  const serve = async (req: http.IncomingMessage, res: http.ServerResponse) => {
+    try {
+      await answer(req, res);
     } catch {
       // A request that fails mid-reply (a client that hung up): the socket is
       // gone, so there is nobody left to answer.
       res.destroy();
     }
-  });
+  };
+
+  const server = http.createServer(serve);
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
   const port = (server.address() as { port: number }).port;
 

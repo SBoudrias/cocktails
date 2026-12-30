@@ -52,6 +52,38 @@ export function toRecipeCredits(attributions: Recipe['attributions']): {
 const byCreditName = (a: { name: string }, b: { name: string }) =>
   a.name.localeCompare(b.name);
 
+const byBarName = (a: BarCredit, b: BarCredit) =>
+  byCreditName(a, b) || (a.location ?? '').localeCompare(b.location ?? '');
+
+/** One recipe more credited to an author: the first credited name is the one kept. */
+function countAuthorCredit(
+  counted: AuthorCredit | undefined,
+  { slug, name }: CreditedAuthor,
+): AuthorCredit {
+  return {
+    slug,
+    name: counted?.name ?? name,
+    recipeCount: (counted?.recipeCount ?? 0) + 1,
+  };
+}
+
+/**
+ * One recipe more credited to a bar: the first credited name is the one kept,
+ * and the latest stated location is.
+ */
+function countBarCredit(
+  counted: BarCredit | undefined,
+  { slug, name, location }: CreditedBar,
+): BarCredit {
+  const mergedLocation = location ?? counted?.location;
+  return {
+    slug,
+    name: counted?.name ?? name,
+    ...(mergedLocation ? { location: mergedLocation } : {}),
+    recipeCount: (counted?.recipeCount ?? 0) + 1,
+  };
+}
+
 /**
  * How many recipes credit each author and each bar, counted once per recipe.
  * One walk serves both lists, since they read the same attributions; each is
@@ -69,32 +101,17 @@ export function countCredits(recipes: Recipe[]): {
   for (const recipe of recipes) {
     const credited = toRecipeCredits(recipe.attributions);
 
-    for (const { slug, name } of credited.authors.values()) {
-      const counted = authors.get(slug);
-      authors.set(slug, {
-        slug,
-        name: counted?.name ?? name,
-        recipeCount: (counted?.recipeCount ?? 0) + 1,
-      });
+    for (const author of credited.authors.values()) {
+      authors.set(author.slug, countAuthorCredit(authors.get(author.slug), author));
     }
-
-    for (const { slug, name, location } of credited.bars.values()) {
-      const counted = bars.get(slug);
-      const mergedLocation = location ?? counted?.location;
-      bars.set(slug, {
-        slug,
-        name: counted?.name ?? name,
-        ...(mergedLocation ? { location: mergedLocation } : {}),
-        recipeCount: (counted?.recipeCount ?? 0) + 1,
-      });
+    for (const bar of credited.bars.values()) {
+      bars.set(bar.slug, countBarCredit(bars.get(bar.slug), bar));
     }
   }
 
   return {
     authors: [...authors.values()].toSorted(byCreditName),
-    bars: [...bars.values()].toSorted(
-      (a, b) => byCreditName(a, b) || (a.location ?? '').localeCompare(b.location ?? ''),
-    ),
+    bars: [...bars.values()].toSorted(byBarName),
   };
 }
 

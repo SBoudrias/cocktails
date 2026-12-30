@@ -436,6 +436,26 @@ async function fitName(name: string): Promise<{ size: number; lines: RenderedLin
 
 // --- the scene ------------------------------------------------------------
 
+/** One of the icon's shape layers, painted by its caller, when the shape has it. */
+function iconPath(d: string | undefined, paint: string): string {
+  return d ? `<path d="${d}" ${paint}/>` : '';
+}
+
+/**
+ * The drink the glass holds: the clip path that pins it to the vessel's
+ * outline and the gradient rect under the surface line — none when the shape
+ * is drawn empty.
+ */
+function drinkSvg(shape: Shape, id: string, strokeWidth: (value: number) => string) {
+  const level = shape.level;
+  const liquid = shape.liquid ?? shape.body;
+  if (level === undefined || liquid === undefined) return undefined;
+  return {
+    clip: `<clipPath id="${id}-clip"><path d="${liquid}"/></clipPath>`,
+    body: `<g clip-path="url(#${id}-clip)"><rect y="${level}" width="24" height="${24 - level}" fill="url(#${id}-drink)" opacity="0.94"/><path d="M0 ${level} H24" fill="none" stroke="${COLOR.goldLight}" stroke-width="${strokeWidth(0.7)}"/></g>`,
+  };
+}
+
 /**
  * The app's moonlit-glass icon: outline, drink gradient, ice, in the card's
  * palette. It is drawn at `size` px around the centre of its bubble, whose
@@ -448,7 +468,6 @@ function iconSvg(
   const x = center.x - size / 2;
   const y = center.y - size / 2;
   const scale = size / 24;
-  const liquid = shape.liquid ?? shape.body;
   const strokeWidth = (value: number) => (value / scale).toFixed(3);
   const materialFill = match(shape.material)
     .with('silver', () => `fill="${COLOR.jade}" fill-opacity="0.30"`)
@@ -456,8 +475,8 @@ function iconSvg(
     .with('ceramic', () => `fill="${COLOR.goldDark}" fill-opacity="0.45"`)
     .with(undefined, () => `fill="${COLOR.foreground}" fill-opacity="0.07"`)
     .exhaustive();
-  const level = shape.level;
-  const hasDrink = level !== undefined && liquid !== undefined;
+  const drink = drinkSvg(shape, id, strokeWidth);
+  const facetStroke = shape.material === 'ceramic' ? COLOR.sky.middle : COLOR.foreground;
 
   return `<g transform="translate(${x} ${y}) scale(${scale})">
     <defs>
@@ -465,24 +484,16 @@ function iconSvg(
         <stop offset="0" stop-color="${COLOR.goldLight}"/>
         <stop offset="1" stop-color="${COLOR.goldDark}"/>
       </linearGradient>
-      ${hasDrink ? `<clipPath id="${id}-clip"><path d="${liquid}"/></clipPath>` : ''}
+      ${drink?.clip ?? ''}
     </defs>
-    ${shape.body ? `<path d="${shape.body}" ${materialFill}/>` : ''}
-    ${
-      hasDrink
-        ? `<g clip-path="url(#${id}-clip)"><rect y="${level}" width="24" height="${24 - level}" fill="url(#${id}-drink)" opacity="0.94"/><path d="M0 ${level} H24" fill="none" stroke="${COLOR.goldLight}" stroke-width="${strokeWidth(0.7)}"/></g>`
-        : ''
-    }
-    ${shape.ice ? `<path d="${shape.ice}" fill="${COLOR.ice}" fill-opacity="0.28" stroke="${COLOR.ice}" stroke-width="${strokeWidth(1.1)}"/>` : ''}
-    ${shape.body ? `<path d="${shape.body}" fill="none" stroke="${COLOR.foreground}" stroke-width="${strokeWidth(1.3)}"/>` : ''}
-    ${shape.parts ? `<path d="${shape.parts}" fill="none" stroke="${COLOR.foreground}" stroke-width="${strokeWidth(1.3)}"/>` : ''}
-    ${
-      shape.facets
-        ? `<path d="${shape.facets}" fill="none" stroke="${shape.material === 'ceramic' ? COLOR.sky.middle : COLOR.foreground}" stroke-width="${strokeWidth(0.9)}" stroke-opacity="0.85"/>`
-        : ''
-    }
-    ${shape.motion ? `<path d="${shape.motion}" fill="none" stroke="${COLOR.ice}" stroke-width="${strokeWidth(1.1)}"/>` : ''}
-    ${shape.solid ? `<path d="${shape.solid}" fill="${COLOR.gold}"/>` : ''}
+    ${iconPath(shape.body, materialFill)}
+    ${drink?.body ?? ''}
+    ${iconPath(shape.ice, `fill="${COLOR.ice}" fill-opacity="0.28" stroke="${COLOR.ice}" stroke-width="${strokeWidth(1.1)}"`)}
+    ${iconPath(shape.body, `fill="none" stroke="${COLOR.foreground}" stroke-width="${strokeWidth(1.3)}"`)}
+    ${iconPath(shape.parts, `fill="none" stroke="${COLOR.foreground}" stroke-width="${strokeWidth(1.3)}"`)}
+    ${iconPath(shape.facets, `fill="none" stroke="${facetStroke}" stroke-width="${strokeWidth(0.9)}" stroke-opacity="0.85"`)}
+    ${iconPath(shape.motion, `fill="none" stroke="${COLOR.ice}" stroke-width="${strokeWidth(1.1)}"`)}
+    ${iconPath(shape.solid, `fill="${COLOR.gold}"`)}
   </g>`;
 }
 

@@ -204,6 +204,74 @@ export function findTaxonomyParityProblems(
 }
 
 /**
+ * What one exemption entry is checked against: its taxonomy's siblings and the
+ * corpus's indexes.
+ */
+type ExemptionContext = {
+  taxonomy: TaxonomyLike;
+  siblings: readonly TaxonomyLike[];
+  bottleBySlug: ReadonlyMap<string, ParityBottleLike>;
+  taxonomyByNodeSlug: ReadonlyMap<string, TaxonomyLike>;
+  parentsBySlug: ReadonlyMap<string, readonly string[]>;
+};
+
+/**
+ * The warnings one exemption entry earns: a slug that names no bottle, a reason
+ * that is empty or spills over several lines, and a stale entry — a bottle that
+ * carries the taxonomy now, or none of its siblings.
+ */
+function exemptionEntryWarnings(
+  {
+    taxonomy,
+    siblings,
+    bottleBySlug,
+    taxonomyByNodeSlug,
+    parentsBySlug,
+  }: ExemptionContext,
+  bottleSlug: string,
+  reason: string,
+): string[] {
+  const warnings: string[] = [];
+  const normalizedBottleSlug = slugify(bottleSlug);
+  if (normalizedBottleSlug !== bottleSlug) {
+    warnings.push(
+      `Taxonomy parity exemption "${taxonomy.slug}" → "${bottleSlug}" is not normalized; use "${normalizedBottleSlug}"`,
+    );
+  }
+
+  if (reason.trim().length === 0) {
+    warnings.push(
+      `Taxonomy parity exemption "${taxonomy.slug}" → "${bottleSlug}" has an empty reason: add a one-line reason explaining why the bottle fits none of ${taxonomy.name}`,
+    );
+  } else if (/[\r\n]/.test(reason)) {
+    warnings.push(
+      `Taxonomy parity exemption "${taxonomy.slug}" → "${bottleSlug}" has a multi-line reason: keep it to a single line`,
+    );
+  }
+
+  const bottle = bottleBySlug.get(bottleSlug);
+  if (!bottle) {
+    warnings.push(
+      `Taxonomy parity exemption "${taxonomy.slug}" → "${bottleSlug}" does not match any known ingredient file slug`,
+    );
+    return warnings;
+  }
+
+  const present = taxonomiesOfBottle(bottle, taxonomyByNodeSlug, parentsBySlug);
+  if (present.has(taxonomy)) {
+    warnings.push(
+      `Stale taxonomy parity exemption "${taxonomy.slug}" → "${bottleSlug}": bottle now carries a ${taxonomy.name} category and can be removed from ${EXEMPTIONS_FILE_DISPLAY}`,
+    );
+  } else if (!siblings.some((sibling) => present.has(sibling))) {
+    warnings.push(
+      `Stale taxonomy parity exemption "${taxonomy.slug}" → "${bottleSlug}": bottle carries no sibling taxonomy of ${taxonomy.name} and can be removed from ${EXEMPTIONS_FILE_DISPLAY}`,
+    );
+  }
+
+  return warnings;
+}
+
+/**
  * Validates the exemption registry itself, returning warning messages for
  * unknown taxonomies, non-normalized slugs, empty/multiline reasons, and
  * stale entries (removed bottles, bottles that now carry the taxonomy, or
@@ -250,42 +318,15 @@ export function validateTaxonomyParityExemptions(
       continue;
     }
 
+    const context: ExemptionContext = {
+      taxonomy,
+      siblings,
+      bottleBySlug,
+      taxonomyByNodeSlug,
+      parentsBySlug,
+    };
     for (const [bottleSlug, reason] of Object.entries(entries)) {
-      const normalizedBottleSlug = slugify(bottleSlug);
-      if (normalizedBottleSlug !== bottleSlug) {
-        warnings.push(
-          `Taxonomy parity exemption "${taxonomySlug}" → "${bottleSlug}" is not normalized; use "${normalizedBottleSlug}"`,
-        );
-      }
-
-      if (reason.trim().length === 0) {
-        warnings.push(
-          `Taxonomy parity exemption "${taxonomySlug}" → "${bottleSlug}" has an empty reason: add a one-line reason explaining why the bottle fits none of ${taxonomy.name}`,
-        );
-      } else if (/[\r\n]/.test(reason)) {
-        warnings.push(
-          `Taxonomy parity exemption "${taxonomySlug}" → "${bottleSlug}" has a multi-line reason: keep it to a single line`,
-        );
-      }
-
-      const bottle = bottleBySlug.get(bottleSlug);
-      if (!bottle) {
-        warnings.push(
-          `Taxonomy parity exemption "${taxonomySlug}" → "${bottleSlug}" does not match any known ingredient file slug`,
-        );
-        continue;
-      }
-
-      const present = taxonomiesOfBottle(bottle, taxonomyByNodeSlug, parentsBySlug);
-      if (present.has(taxonomy)) {
-        warnings.push(
-          `Stale taxonomy parity exemption "${taxonomySlug}" → "${bottleSlug}": bottle now carries a ${taxonomy.name} category and can be removed from ${EXEMPTIONS_FILE_DISPLAY}`,
-        );
-      } else if (!siblings.some((sibling) => present.has(sibling))) {
-        warnings.push(
-          `Stale taxonomy parity exemption "${taxonomySlug}" → "${bottleSlug}": bottle carries no sibling taxonomy of ${taxonomy.name} and can be removed from ${EXEMPTIONS_FILE_DISPLAY}`,
-        );
-      }
+      warnings.push(...exemptionEntryWarnings(context, bottleSlug, reason));
     }
   }
 
