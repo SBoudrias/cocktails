@@ -77,7 +77,7 @@
     // more room says why with a per-line disable naming the reason;
     // `reportUnusedDisableDirectives` above makes a stale exemption fail, so
     // splitting the function deletes the comment by itself.
-    "complexity": ["error", 15],
+    "complexity": ["error", 12],
     "curly": ["error", "multi-line"],
     "eqeqeq": ["error", "always", { "null": "ignore" }],
     "max-depth": ["error", 5],

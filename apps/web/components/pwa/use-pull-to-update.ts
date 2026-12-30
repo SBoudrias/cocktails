@@ -75,6 +75,20 @@ function watchesPull(event: TouchEvent, busy: boolean): boolean {
   return atTop(target);
 }
 
+/** What the finger's first decisive move says about the stroke. */
+type Stroke = 'pull' | 'page' | 'waiting';
+
+/**
+ * A decisive stroke up or sideways is the page's own (scrolling, the video
+ * carousel) — stop watching; an undecided diagonal just waits, since
+ * claiming it would freeze the page under a scroll. Only a clear downward
+ * drag past the slop claims the pull.
+ */
+function pullStroke(dx: number, dy: number): Stroke {
+  if (dy < -SLOP || (Math.abs(dx) > SLOP && Math.abs(dx) > dy)) return 'page';
+  return dy >= SLOP && Math.abs(dx) < dy ? 'pull' : 'waiting';
+}
+
 /**
  * A chip mid-check or holding a verdict owes the finger nothing: the next
  * pull starts only from idle, from a settle on its way home, or mid-pull.
@@ -188,18 +202,19 @@ export function usePullToUpdate(refreshApp: () => Promise<Verdict>) {
       finger.startY = first.clientY;
     };
 
+    // The sequence is no longer the pull's: a chip already out rides home
+    // and the rest of the finger's moves are ignored.
+    const standDown = () => {
+      if (finger.engaged) settle();
+      finger.cancelled = true;
+    };
+
     const onTouchMove = (event: TouchEvent) => {
       if (finger.cancelled) return;
       // Native took the gesture (iOS marks the moves it owns
-      // uncancelable): stand down entirely.
-      if (!event.cancelable) {
-        if (finger.engaged) settle();
-        finger.cancelled = true;
-        return;
-      }
-      if (event.touches.length > 1) {
-        if (finger.engaged) settle();
-        finger.cancelled = true;
+      // uncancelable), or a second finger joined: stand down entirely.
+      if (!event.cancelable || event.touches.length > 1) {
+        standDown();
         return;
       }
       const first = event.touches[0];
@@ -208,26 +223,19 @@ export function usePullToUpdate(refreshApp: () => Promise<Verdict>) {
       const dy = first.clientY - finger.startY;
 
       if (!finger.engaged) {
-        // A decisive stroke up or sideways is the page's own (scrolling,
-        // the video carousel) — stop watching. An undecided diagonal just
-        // waits; claiming it would freeze the page under a scroll.
-        const up = dy < -SLOP;
-        const sideways = Math.abs(dx) > SLOP && Math.abs(dx) > dy;
-        if (up || sideways) {
+        const stroke = pullStroke(dx, dy);
+        if (stroke === 'page') {
           finger.cancelled = true;
           return;
         }
-        // Claim only a clear downward drag, and at its first move past
-        // the slop: the first preventDefault is what keeps iOS from
-        // handing the rubber-band to the scroll system, after which it
-        // stops honoring any.
-        if (dy < SLOP || Math.abs(dx) >= dy) return;
-        event.preventDefault();
+        if (stroke !== 'pull') return;
+        // The first preventDefault is what keeps iOS from handing the
+        // rubber-band to the scroll system, after which it stops honoring
+        // any.
         finger.engaged = true;
         setPhase('pull');
-      } else {
-        event.preventDefault();
       }
+      event.preventDefault();
 
       const shown = Math.min(rubberBand(Math.max(0, dy), window.innerHeight), MAX_SHOWN);
       finger.armed = shown >= THRESHOLD;
