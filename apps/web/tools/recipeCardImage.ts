@@ -217,7 +217,7 @@ function subtableCodepoints(font: Buffer, subtable: number): Set<number> {
     .otherwise(() => new Set<number>());
 }
 
-async function fontCodepoints(): Promise<Set<number>> {
+function fontCodepoints(): Promise<Set<number>> {
   coveredCodepoints ??= readCodepoints();
 
   return coveredCodepoints;

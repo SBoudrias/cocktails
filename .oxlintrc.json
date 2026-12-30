@@ -271,7 +271,6 @@
     "unicorn/no-magic-array-flat-depth": "error",
     "unicorn/no-typeof-undefined": "error",
     "unicorn/no-unnecessary-slice-end": "error",
-    "unicorn/error-message": "error",
     "unicorn/no-useless-promise-resolve-reject": "error",
     "unicorn/prefer-array-find": "error",
     "unicorn/prefer-array-flat-map": "error",
