@@ -79,6 +79,14 @@ expect(card).toHaveTextContent('https://example.com/users/admin');
     ]);
   });
 
+  it('reports the dotted relative form a temp directory produces', () => {
+    const relative = `../../..${posixPath('Users', 'simon', 'cocktails', 'recipe.json')}`;
+
+    expect(findAbsolutePaths(`const snapshot = '${relative}';`)).toEqual([
+      { line: 1, text: posixPath('Users', 'simon') },
+    ]);
+  });
+
   it('reports one hit per line, not one per occurrence', () => {
     const path = posixPath('Users', 'simon', 'cocktails', 'recipe.json');
 

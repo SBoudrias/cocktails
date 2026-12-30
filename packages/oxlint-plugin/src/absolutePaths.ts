@@ -27,11 +27,14 @@ export type LocalPathHit = {
 
 /**
  * One alternation of every machine-specific absolute path shape, matched
- * anywhere in a line: the lookbehind keeps a `path` label or URL authority
- * (`https://example.com/users/admin`) from looking like a home directory.
+ * anywhere in a line — including the dotted relative form a `path.relative`
+ * against a temp directory produces (`../../../Users/<name>/…`), which is the
+ * same baked-in worktree path. The lookbehind only refuses a host name glued
+ * straight onto the segment (`https://example.com/home/x`), never a path
+ * separator or a `..`.
  */
 const LOCAL_PATH_PATTERN =
-  /(?<![A-Za-z0-9._-])\/(?:Users|home)\/[A-Za-z0-9._-]+|\/(?:private\/)?var\/folders\/[A-Za-z0-9._-]+|[A-Za-z]:[\\/]+Users[\\/]/;
+  /(?<![A-Za-z0-9])\/(?:Users|home)\/[A-Za-z0-9._-]+|\/(?:private\/)?var\/folders\/[A-Za-z0-9._-]+|[A-Za-z]:[\\/]+Users[\\/]/;
 
 /** Files whose content ends up in a test's fixtures, expectations or snapshots. */
 const TEST_FILE_PATTERNS: readonly RegExp[] = [
