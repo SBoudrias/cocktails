@@ -494,6 +494,37 @@ export const fixtures: readonly Fixture[] = [
     ],
   },
   {
+    name: 'taxonomy-concerns',
+    summary:
+      'one taxonomy raising three concerns at once — a cover with parents, a node ' +
+      'hanging from an unknown parent, a mapping to an unknown taxonomy — so the ' +
+      'order the taxonomy rules print in is pinned',
+    seed: {
+      replace: [
+        // Sloe gin is a node of the taxonomy with a parent, so it cannot be a
+        // cover; and the mapping names a taxonomy no file declares.
+        {
+          file: data('data/taxonomies/gin.json'),
+          search: '"covers": ["Gin"],',
+          replace:
+            '"covers": ["Gin", "Sloe gin"],\n  "mapsTo": { "Total Tiki": { "Genever": [] } },',
+        },
+        // A node whose parent is neither a node of the taxonomy nor one of its covers.
+        {
+          file: data('data/taxonomies/gin.json'),
+          search: 'classic recipes such as the Martinez.",\n      "parents": ["Gin"],',
+          replace:
+            'classic recipes such as the Martinez.",\n      "parents": ["Juniper gin"],',
+        },
+      ],
+    },
+    expects: [
+      'Cover "Sloe gin" of gin.json has parents (Gin)',
+      'Node "Old Tom gin" in gin.json has parent "Juniper gin"',
+      'mapsTo in gin.json maps to unknown taxonomy "Total Tiki"',
+    ],
+  },
+  {
     name: 'book',
     summary:
       'duplicate book attributions: own-book credit removed, one book credited as ref and ' +

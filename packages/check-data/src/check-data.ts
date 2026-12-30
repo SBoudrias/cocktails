@@ -47,7 +47,12 @@ import {
   similarNames,
 } from './checks/report/similar-names.ts';
 import { substitutableCategories } from './checks/report/substitutable-categories.ts';
-import { taxonomyDuplicateFiles, taxonomyProblems } from './checks/report/taxonomies.ts';
+import { taxonomyCategoryHome } from './checks/report/taxonomies/category-home.ts';
+import { taxonomyDuplicateFiles } from './checks/report/taxonomies/duplicate-files.ts';
+import { taxonomyHierarchy } from './checks/report/taxonomies/hierarchy.ts';
+import { taxonomyMapping } from './checks/report/taxonomies/mapping.ts';
+import { taxonomyNodeIdentity } from './checks/report/taxonomies/node-identity.ts';
+import { taxonomyShape } from './checks/report/taxonomies/shape.ts';
 import { taxonomyParity } from './checks/report/taxonomy-parity.ts';
 import { untrackedChannels } from './checks/report/untracked-channels.ts';
 import { logger } from './cli-util.ts';
@@ -99,7 +104,11 @@ const rules = [
   redundantCategories,
   substitutableCategories,
   taxonomyDuplicateFiles,
-  taxonomyProblems,
+  taxonomyNodeIdentity,
+  taxonomyShape,
+  taxonomyHierarchy,
+  taxonomyMapping,
+  taxonomyCategoryHome,
   taxonomyParity,
   bookChapters,
   duplicateRecipes,
