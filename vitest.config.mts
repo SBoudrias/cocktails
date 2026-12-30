@@ -95,6 +95,7 @@ export default defineConfig({
         ['credits', 'src/modules/credits.ts'],
         ['categories', 'src/modules/categories.ts'],
         ['taxonomies', 'src/modules/taxonomies.ts'],
+        ['techniques', 'src/modules/techniques.ts'],
         ['styles', 'src/modules/styles.ts'],
         ['ingredients', 'src/modules/ingredients.ts'],
         ['sources', 'src/modules/sources.ts'],

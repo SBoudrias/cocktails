@@ -1,4 +1,5 @@
 import type { Category, RecipeIngredient, RootIngredient } from '@cocktails/data';
+import { techniquesOf } from '@cocktails/data/techniques';
 
 /** Whether the ingredient links to categories or parents, which its page lists. */
 function hasRelatedCategories(ingredient: RootIngredient | RecipeIngredient) {
@@ -11,14 +12,11 @@ function hasRelatedCategories(ingredient: RootIngredient | RecipeIngredient) {
 
 /**
  * Whether the ingredient is acid-adjusted: it states an acidity and carries the
- * acid-adjustment technique spec, which the calculators read.
+ * acid-adjustment technique, which the calculators read.
  */
 function isAcidAdjusted(ingredient: RootIngredient | RecipeIngredient) {
   if (!('acidity' in ingredient) || !('technique' in ingredient)) return false;
-  const { technique } = ingredient;
-  return Array.isArray(technique)
-    ? technique.some((spec) => spec.technique === 'acid-adjustment')
-    : technique?.technique === 'acid-adjustment';
+  return techniquesOf(ingredient).some((spec) => spec.technique === 'acid-adjustment');
 }
 
 export function ingredientHasData(ingredient: RootIngredient | RecipeIngredient) {
