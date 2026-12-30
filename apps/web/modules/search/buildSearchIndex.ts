@@ -117,7 +117,6 @@ const MIN_ENTITY_REFERENCES = 3;
  * own page lists (a category counts its child categories' recipes too, a
  * source counts every recipe it carries).
  */
-// oxlint-disable-next-line complexity -- one walk that counts author/bar credits over every attribution (deduped per recipe) and then the cited categories, ingredients and sources against MIN_ENTITY_REFERENCES; the branches are the two counts and the `??` first-wins merges, and the fix is one helper per entity kind
 export async function toSearchIndexEntityItems(
   recipes: Recipe[],
 ): Promise<(SearchIndexEntityEntry & { href: string })[]> {
@@ -126,45 +125,7 @@ export async function toSearchIndexEntityItems(
     getAllIngredients(),
     getAllSources(),
   ]);
-
-  // Authors and bars keyed by the slug of their page href — the attribution
-  // pass counts references there, and the key keeps distinct locations apart.
-  // One recipe credits a name at most once: the same author as both writer
-  // and adapter is one reference, not two.
-  const authors = new Map<string, { name: string; count: number }>();
-  const bars = new Map<string, { name: string; location?: string; count: number }>();
-
-  for (const { attributions } of recipes) {
-    const creditedAuthors = new Map<string, string>();
-    const creditedBars = new Map<string, { name: string; location?: string }>();
-
-    for (const attribution of attributions) {
-      match(attribution)
-        .with({ relation: P.union('recipe author', 'adapted by') }, ({ source }) => {
-          creditedAuthors.set(slugify(source), source);
-        })
-        .with({ relation: 'bar' }, ({ source, location }) => {
-          creditedBars.set(slugify(`${source} ${location ?? ''}`), {
-            name: source,
-            ...(location ? { location } : {}),
-          });
-        })
-        .otherwise(() => undefined);
-    }
-
-    for (const [slug, name] of creditedAuthors) {
-      const author = authors.get(slug);
-      authors.set(slug, { name: author?.name ?? name, count: (author?.count ?? 0) + 1 });
-    }
-    for (const [slug, { name, location }] of creditedBars) {
-      const bar = bars.get(slug);
-      bars.set(slug, {
-        name: bar?.name ?? name,
-        ...((location ?? bar?.location) ? { location: location ?? bar?.location } : {}),
-        count: (bar?.count ?? 0) + 1,
-      });
-    }
-  }
+  const { authors, bars } = countAttributions(recipes);
 
   const [citedCategories, citedIngredients] = await Promise.all([
     toCitedEntries(categories, 'category', getCategoryUrl, (category) =>
@@ -175,36 +136,120 @@ export async function toSearchIndexEntityItems(
     ),
   ]);
 
-  const entries: (SearchIndexEntityEntry & { href: string })[] = [
+  return [
     ...citedCategories,
     ...citedIngredients,
-    ...[...authors]
-      .filter(([, author]) => author.count >= MIN_ENTITY_REFERENCES)
-      .map(([, author]): SearchIndexEntityEntry & { href: string } => ({
-        href: getAuthorRecipesUrl(author.name),
-        name: author.name,
-        kind: 'author',
-        searchText: normalizeEntityText(author.name),
-      })),
-    ...[...bars]
-      .filter(([, bar]) => bar.count >= MIN_ENTITY_REFERENCES)
-      .map(([, bar]): SearchIndexEntityEntry & { href: string } => ({
-        href: getBarRecipesUrl(bar),
-        name: bar.name,
-        kind: 'bar',
-        searchText: normalizeEntityText(`${bar.name} ${bar.location ?? ''}`),
-      })),
+    ...toReferenceEntries(authors, toAuthorEntry),
+    ...toReferenceEntries(bars, toBarEntry),
     ...sources
       .filter((source) => source.recipeAmount >= MIN_ENTITY_REFERENCES)
-      .map((source): SearchIndexEntityEntry & { href: string } => ({
-        href: getSourceUrl(source),
-        name: source.name,
-        kind: source.type,
-        searchText: normalizeEntityText(source.name),
-      })),
+      .map(toSourceEntry),
   ];
+}
 
-  return entries;
+/** One credited author, with the number of recipes crediting the name. */
+type AuthorCredit = { name: string; count: number };
+
+/** One credited bar, with the number of recipes crediting it. */
+type BarCredit = { name: string; location?: string; count: number };
+
+/**
+ * The authors and bars one recipe credits, keyed by the slug of their page
+ * href — the key keeps distinct locations apart. One recipe credits a name
+ * at most once: the same author as both writer and adapter is one reference,
+ * not two.
+ */
+function toRecipeCredits(attributions: Recipe['attributions']): {
+  authors: Map<string, string>;
+  bars: Map<string, { name: string; location?: string }>;
+} {
+  const authors = new Map<string, string>();
+  const bars = new Map<string, { name: string; location?: string }>();
+
+  for (const attribution of attributions) {
+    match(attribution)
+      .with({ relation: P.union('recipe author', 'adapted by') }, ({ source }) => {
+        authors.set(slugify(source), source);
+      })
+      .with({ relation: 'bar' }, ({ source, location }) => {
+        bars.set(slugify(`${source} ${location ?? ''}`), {
+          name: source,
+          ...(location ? { location } : {}),
+        });
+      })
+      .otherwise(() => undefined);
+  }
+
+  return { authors, bars };
+}
+
+/**
+ * How many recipes credit each author and each bar, keyed by the slug of
+ * their page href.
+ */
+function countAttributions(recipes: Recipe[]): {
+  authors: Map<string, AuthorCredit>;
+  bars: Map<string, BarCredit>;
+} {
+  const authors = new Map<string, AuthorCredit>();
+  const bars = new Map<string, BarCredit>();
+
+  for (const { attributions } of recipes) {
+    const credited = toRecipeCredits(attributions);
+
+    for (const [slug, name] of credited.authors) {
+      const author = authors.get(slug);
+      authors.set(slug, { name: author?.name ?? name, count: (author?.count ?? 0) + 1 });
+    }
+    for (const [slug, { name, location }] of credited.bars) {
+      const bar = bars.get(slug);
+      const mergedLocation = location ?? bar?.location;
+      bars.set(slug, {
+        name: bar?.name ?? name,
+        ...(mergedLocation ? { location: mergedLocation } : {}),
+        count: (bar?.count ?? 0) + 1,
+      });
+    }
+  }
+
+  return { authors, bars };
+}
+
+/** The credited entities that clear `MIN_ENTITY_REFERENCES`, as index entries. */
+function toReferenceEntries<T extends { name: string; count: number }>(
+  credits: Map<string, T>,
+  toEntry: (credit: T) => SearchIndexEntityEntry & { href: string },
+): (SearchIndexEntityEntry & { href: string })[] {
+  return [...credits.values()]
+    .filter(({ count }) => count >= MIN_ENTITY_REFERENCES)
+    .map(toEntry);
+}
+
+function toAuthorEntry(author: AuthorCredit): SearchIndexEntityEntry & { href: string } {
+  return {
+    href: getAuthorRecipesUrl(author.name),
+    name: author.name,
+    kind: 'author',
+    searchText: normalizeEntityText(author.name),
+  };
+}
+
+function toBarEntry(bar: BarCredit): SearchIndexEntityEntry & { href: string } {
+  return {
+    href: getBarRecipesUrl(bar),
+    name: bar.name,
+    kind: 'bar',
+    searchText: normalizeEntityText(`${bar.name} ${bar.location ?? ''}`),
+  };
+}
+
+function toSourceEntry(source: Source): SearchIndexEntityEntry & { href: string } {
+  return {
+    href: getSourceUrl(source),
+    name: source.name,
+    kind: source.type,
+    searchText: normalizeEntityText(source.name),
+  };
 }
 
 /** The entities of a list that enough recipes reference, as index entries. */

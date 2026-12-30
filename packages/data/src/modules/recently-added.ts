@@ -127,7 +127,9 @@ async function hasFullGitHistory(repoRoot: string): Promise<boolean> {
   return stdout.trim() !== 'true';
 }
 
-function getGitHubRepository(): { owner: string; repo: string } | null {
+type GitHubRepository = { owner: string; repo: string };
+
+function getGitHubRepository(): GitHubRepository | null {
   const [owner, repo, extra] = (process.env.GITHUB_REPOSITORY ?? '').split('/');
   if (!owner || !repo || extra) return null;
 
@@ -214,56 +216,88 @@ async function getRecentlyAddedRecipesFromGit({
   return recent;
 }
 
-// oxlint-disable-next-line complexity -- the GitHub REST fallback for "recently added": page over commits, then over their files, with a guard per malformed API field and three early exits on the limit; the guards are all against untrusted JSON shapes and are the reason the function is one function
+function getGitHubApiUrl(path: string): URL {
+  const apiRoot = process.env.GITHUB_API_URL ?? 'https://api.github.com';
+  return new URL(path, apiRoot);
+}
+
+/**
+ * One page of the commits that touched the recipe directory, or null when the
+ * API answers with no commit to read (a malformed body or an exhausted page
+ * list) — the end of the paging.
+ */
+async function fetchGitHubCommitsPage(
+  repository: GitHubRepository,
+  recipeRelPath: string,
+  page: number,
+): Promise<unknown[] | null> {
+  const commitsUrl = getGitHubApiUrl(
+    `/repos/${repository.owner}/${repository.repo}/commits`,
+  );
+  commitsUrl.searchParams.set('path', recipeRelPath);
+  commitsUrl.searchParams.set('per_page', '100');
+  commitsUrl.searchParams.set('page', String(page));
+  if (process.env.GITHUB_SHA) {
+    commitsUrl.searchParams.set('sha', process.env.GITHUB_SHA);
+  }
+
+  const commits = await fetchGitHubJson(commitsUrl);
+  return Array.isArray(commits) && commits.length > 0 ? commits : null;
+}
+
+/**
+ * The files one commits API entry added, with the date the entry carries:
+ * null when the entry has no sha or date, or the API answers with no file
+ * list — the malformed shapes the walk skips.
+ */
+async function fetchCommitAddedFiles(
+  repository: GitHubRepository,
+  commit: unknown,
+): Promise<{ date: string; filenames: string[] } | null> {
+  const sha = getStringProperty(commit, 'sha');
+  const date = getGitHubCommitDate(commit);
+  if (!sha || !date) return null;
+
+  const commitDetails = await fetchGitHubJson(
+    getGitHubApiUrl(`/repos/${repository.owner}/${repository.repo}/commits/${sha}`),
+  );
+  const files = getObjectProperty(commitDetails, 'files');
+  if (!Array.isArray(files)) return null;
+
+  const filenames = files.flatMap((file) => {
+    if (getStringProperty(file, 'status') !== 'added') return [];
+
+    const filename = getStringProperty(file, 'filename');
+    return filename ? [filename] : [];
+  });
+
+  return { date, filenames };
+}
+
+/** The GitHub REST fallback for "recently added": page over commits, then over their files. */
 async function getRecentlyAddedRecipesFromGitHub(
   recipeRelPath: string,
 ): Promise<RecentRecipeEntry[]> {
   const repository = getGitHubRepository();
   if (!repository) return [];
 
-  const apiRoot = process.env.GITHUB_API_URL ?? 'https://api.github.com';
   const { entries: recent, record } = createRecentRecipeEntries();
 
   try {
     for (let page = 1; page <= githubApiMaxPages; page++) {
       if (recent.length >= recentlyAddedRecipeLimit) break;
 
-      const commitsUrl = new URL(
-        `/repos/${repository.owner}/${repository.repo}/commits`,
-        apiRoot,
-      );
-      commitsUrl.searchParams.set('path', recipeRelPath);
-      commitsUrl.searchParams.set('per_page', '100');
-      commitsUrl.searchParams.set('page', String(page));
-      if (process.env.GITHUB_SHA) {
-        commitsUrl.searchParams.set('sha', process.env.GITHUB_SHA);
-      }
-
-      const commits = await fetchGitHubJson(commitsUrl);
-      if (!Array.isArray(commits) || commits.length === 0) break;
+      const commits = await fetchGitHubCommitsPage(repository, recipeRelPath, page);
+      if (commits === null) break;
 
       for (const commit of commits) {
         if (recent.length >= recentlyAddedRecipeLimit) break;
 
-        const sha = getStringProperty(commit, 'sha');
-        const date = getGitHubCommitDate(commit);
-        if (!sha || !date) continue;
+        const added = await fetchCommitAddedFiles(repository, commit);
+        if (!added) continue;
 
-        const commitUrl = new URL(
-          `/repos/${repository.owner}/${repository.repo}/commits/${sha}`,
-          apiRoot,
-        );
-        const commitDetails = await fetchGitHubJson(commitUrl);
-        const files = getObjectProperty(commitDetails, 'files');
-        if (!Array.isArray(files)) continue;
-
-        for (const file of files) {
-          if (getStringProperty(file, 'status') !== 'added') continue;
-
-          const filename = getStringProperty(file, 'filename');
-          if (!filename) continue;
-
-          const entry = parseRecentRecipePath(recipeRelPath, filename, date);
+        for (const filename of added.filenames) {
+          const entry = parseRecentRecipePath(recipeRelPath, filename, added.date);
           if (entry) record(entry);
 
           if (recent.length >= recentlyAddedRecipeLimit) break;
