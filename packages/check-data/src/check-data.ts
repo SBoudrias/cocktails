@@ -173,7 +173,12 @@ async function run(mode: RunMode): Promise<number> {
   });
 
   printCorpusSummary(outcome.first);
-  const pending = mode === 'check' ? await pendingChanges(store, PACKAGE_ROOT) : [];
+  // A loop that did not settle writes nothing either: no run would write the
+  // files it leaves pending, so `--check` does not offer them.
+  const pending =
+    mode === 'check' && outcome.converged
+      ? await pendingChanges(store, PACKAGE_ROOT)
+      : [];
   const exitCode = printReport({
     rules,
     corpus: outcome.last,

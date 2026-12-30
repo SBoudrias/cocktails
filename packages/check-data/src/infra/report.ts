@@ -26,22 +26,22 @@ interface ReportInput {
 /**
  * Prints the run, rule by rule — the rules sharing a title under one banner —
  * and returns its exit code: 1 on any error left, any fix that needs a
- * review, any problem applying the fixes, and — in `--check` — any fix the
- * run would have written.
+ * review, any problem applying the fixes, or any file a `--check` run would
+ * have changed.
  */
 export function printReport(input: ReportInput): number {
-  const checking = input.mode === 'check';
   for (const section of Map.groupBy(input.rules, (rule) => rule.title)) {
     printSection(section, input);
   }
   for (const problem of input.problems) printLine(problem);
   printPending(input.pending);
 
+  // In `--check`, the files the run would change carry the failure: a fix
+  // that left the bytes on disk as they were is no drift.
   const failed =
     input.remaining.some((diagnostic) => diagnostic.severity === 'error') ||
     input.applied.some(
-      (diagnostic) =>
-        diagnostic.severity === 'error' && (diagnostic.review === true || checking),
+      (diagnostic) => diagnostic.severity === 'error' && diagnostic.review === true,
     ) ||
     input.problems.length > 0 ||
     input.pending.some((diagnostic) => diagnostic.severity === 'error');
