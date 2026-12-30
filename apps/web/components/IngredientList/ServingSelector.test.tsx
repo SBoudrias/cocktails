@@ -194,4 +194,19 @@ describe('ServingSelector', () => {
     await user.type(input, '{ArrowDown}');
     expect(onChange).toHaveBeenCalledWith(2);
   });
+
+  it('focuses the input when the addon padding is pressed, not when a button is', () => {
+    render(<ServingSelector servings={2} onChange={() => {}} />);
+    const input = screen.getByLabelText('Number of servings');
+    const incrementButton = screen.getByRole('button', { name: 'Increment' });
+    const addon = incrementButton.parentElement;
+    if (!addon) throw new Error('increment button should sit inside an addon');
+
+    fireEvent.pointerDown(addon, { pointerType: 'mouse', button: 0 });
+    expect(input).toHaveFocus();
+
+    input.blur();
+    fireEvent.pointerDown(incrementButton, { pointerType: 'mouse', button: 0 });
+    expect(input).not.toHaveFocus();
+  });
 });

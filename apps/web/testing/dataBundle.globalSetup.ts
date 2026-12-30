@@ -57,8 +57,7 @@ export default async function globalSetup(): Promise<() => Promise<void>> {
   // One line per run in the CI log proves the bundle is actually active —
   // with it missing, tests still pass but silently fall back to per-file
   // reads (this is exactly how a regression would hide).
-  // oxlint-disable-next-line no-console
-  console.log(
+  console.warn(
     `[vitest] data bundle: ${files.length} files read in ${readMs}ms -> ${path.basename(bundlePath)}`,
   );
 

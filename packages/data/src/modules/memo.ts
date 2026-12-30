@@ -37,8 +37,7 @@ async function watchDataFiles() {
       if (typeof filename !== 'string' || !filename.endsWith('.json')) continue;
 
       for (const cache of caches) cache.clear();
-      // oxlint-disable-next-line no-console -- dev-only file watcher notice
-      console.log(`[cocktails/data] ${filename} changed, cache cleared`);
+      console.warn(`[cocktails/data] ${filename} changed, cache cleared`);
     }
   } catch (error) {
     // Watching is only a dev convenience; never break data loading over it.
