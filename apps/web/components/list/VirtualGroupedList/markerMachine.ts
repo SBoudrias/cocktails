@@ -172,10 +172,10 @@ function jump(groupIndex: number, now: number): Advance {
  */
 function takeTheHand(state: MarkerState): Advance {
   return match(state)
-    .with({ kind: 'flight' }, (flight) => ({
+    .with({ kind: 'flight' }, (flight): Advance => ({
       state: { kind: 'idle', lastPainted: flight.target },
     }))
-    .otherwise(() => ({ state }));
+    .otherwise((): Advance => ({ state }));
 }
 
 /** The decision deadline: a check that arrived while the list travels. */
