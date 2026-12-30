@@ -1,6 +1,6 @@
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { preloadSearchIndex } from '#/modules/catalog/searchIndex';
 import type { SearchIndex } from '#/modules/search/buildSearchIndex';
 import { failJson, sharedJsonServer, sharedJsonUrl } from '#/testing/sharedJsonServer';
@@ -44,9 +44,10 @@ beforeEach(() => {
   vi.stubGlobal('cancelIdleCallback', cancelIdleCallbackMock);
 });
 
-afterEach(() => {
-  // Unmount while the idle-callback stubs still exist; the hook cancels on unmount.
-  cleanup();
+// The stubs outlive each test: the hook cancels its idle callback on unmount,
+// and happy-dom has no cancelIdleCallback to fall back on — so the automatic
+// cleanup must run while the stubs are still installed.
+afterAll(() => {
   vi.unstubAllGlobals();
 });
 
@@ -90,13 +91,15 @@ describe('useSearchIndex', () => {
 
   it('shares one fetch across mounts', async () => {
     serveIndex();
-    const first = renderHook(() => useSearchIndex({ urgent: true }));
-    await waitFor(() => expect(first.result.current).toEqual(index));
-    first.unmount();
+    const { result: firstResult, unmount } = renderHook(() =>
+      useSearchIndex({ urgent: true }),
+    );
+    await waitFor(() => expect(firstResult.current).toEqual(index));
+    unmount();
 
-    const second = renderHook(() => useSearchIndex({ urgent: true }));
+    const { result: secondResult } = renderHook(() => useSearchIndex({ urgent: true }));
 
-    await waitFor(() => expect(second.result.current).toEqual(index));
+    await waitFor(() => expect(secondResult.current).toEqual(index));
     expect(indexRequests).toHaveLength(1);
   });
 
@@ -124,15 +127,17 @@ describe('useSearchIndex', () => {
 
   it('stays undefined when the fetch fails, then recovers on the next mount', async () => {
     sharedJsonServer.use(failJson('/data/search-index.json', 500));
-    const failed = renderHook(() => useSearchIndex({ urgent: true }));
+    const { result: failedResult, unmount } = renderHook(() =>
+      useSearchIndex({ urgent: true }),
+    );
     await act(async () => {});
-    expect(failed.result.current).toBeUndefined();
-    failed.unmount();
+    expect(failedResult.current).toBeUndefined();
+    unmount();
 
     serveIndex();
-    const retried = renderHook(() => useSearchIndex({ urgent: true }));
+    const { result: retriedResult } = renderHook(() => useSearchIndex({ urgent: true }));
 
-    await waitFor(() => expect(retried.result.current).toEqual(index));
+    await waitFor(() => expect(retriedResult.current).toEqual(index));
   });
 
   it('falls back to a timer where requestIdleCallback is missing', async () => {

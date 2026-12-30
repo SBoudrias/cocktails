@@ -699,6 +699,8 @@ describe('RecipesPage with the app URL adapter', () => {
     vi.mocked(getAllRecipes).mockResolvedValue(recipes);
 
     // The static HTML stops after the letters filling the first 300 rows.
+    // react-dom/server's renderToString, not a Testing Library render.
+    // oxlint-disable-next-line testing-library/render-result-naming-convention
     const html = renderToString(withAppAdapter(await RecipesPage()));
     expect(html).toContain(`href="${getRecipeUrl(firstApple)}"`);
     expect(html).not.toContain(`href="${getRecipeUrl(zombie)}"`);
@@ -707,6 +709,8 @@ describe('RecipesPage with the app URL adapter', () => {
   it('prerenders the list even when the URL has a search', async () => {
     window.history.replaceState(null, '', '/list/recipes?search=margarita');
 
+    // react-dom/server's renderToString, not a Testing Library render.
+    // oxlint-disable-next-line testing-library/render-result-naming-convention
     const html = renderToString(withAppAdapter(await RecipesPage()));
 
     for (const recipe of testRecipes) {
