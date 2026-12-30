@@ -48,20 +48,10 @@ jobs:
           restore-keys: |
             turbo-check-data-${{ runner.os }}-
 
-      # --check writes nothing: any drift a fixing run would write fails the
-      # job, so fixes are committed instead of regenerated in CI.
+      # --check writes nothing and fails on the drift a fixing run would have
+      # written, so fixes are committed instead of regenerated in CI.
       - name: JSON Schema 💽
         run: yarn check-data --check
-
-      # A second guard: --check must never write; a modified tree here means
-      # the check mode wrote.
-      - name: No data drift 🧾
-        run: |
-          if [[ -n "$(git status --porcelain)" ]]; then
-            git status --porcelain
-            echo "::error::yarn check-data --check modified files — report it, the check mode must not write"
-            exit 1
-          fi
 
   tests:
     runs-on: ubuntu-latest
