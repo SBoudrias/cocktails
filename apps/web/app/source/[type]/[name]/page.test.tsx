@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { getSourceUrl } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
 import { mockRecipe } from '#/testing/mockRecipe';
+import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import SourcePage, { generateMetadata } from './page';
 
@@ -260,7 +261,7 @@ describe('SourcePage', () => {
     it('renders recipe list with header', async () => {
       await setupApp(await getSourcePage(youtubeSource));
 
-      expect(screen.getByText('All Recipes')).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'All Recipes' })).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: /test mezcal margarita/i }),
       ).toHaveTextContent(youtubeSource.name);
@@ -296,10 +297,11 @@ describe('SourcePage', () => {
     it('shows SearchAllLink in no results state', async () => {
       const { user } = await setupApp(await getSourcePage(youtubeSource));
 
-      const input = screen.getByRole('searchbox');
-      await user.type(input, 'xyznonexistent');
+      await searchNoMatches(user);
 
-      expect(screen.getByText('No results found')).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', { name: 'No results found' }),
+      ).toBeInTheDocument();
       expect(
         screen.getByRole('link', { name: /search all recipes/i }),
       ).toBeInTheDocument();
@@ -324,7 +326,7 @@ describe('SourcePage', () => {
       const clearButton = screen.getByRole('button', { name: /clear/i });
       await user.click(clearButton);
 
-      expect(screen.getByText('All Recipes')).toBeInTheDocument();
+      expect(screen.getByRole('group', { name: 'All Recipes' })).toBeInTheDocument();
     });
 
     it('search works with the alternate channel recipes', async () => {

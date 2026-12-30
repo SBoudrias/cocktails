@@ -91,7 +91,9 @@ describe('BarRecipesPage', () => {
     expect(screen.getByText('Fort Lauderdale, FL')).toBeInTheDocument();
     // The recipe list title carries the bar's short name; the location stays
     // in the card.
-    expect(screen.getByText('Recipes from Mai-Kai')).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Recipes from Mai-Kai' }),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Polynesian-themed restaurant and tiki bar/i),
     ).toBeInTheDocument();
@@ -118,25 +120,16 @@ describe('BarRecipesPage', () => {
       }),
     );
 
-    expect(screen.getAllByText("Trader Vic's")).toHaveLength(1);
+    expect(screen.getAllByRole('heading', { name: "Trader Vic's" })).toHaveLength(1);
     expect(screen.queryByRole('link', { name: /map/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: /\.com/i })).not.toBeInTheDocument();
   });
 });
 
 describe('BarRecipesPage catalog-driven recipe list', () => {
-  /**
-   * The recipe rows' list group, however many other lists the page shows.
-   * Its aria-labelledby id has spaces, which breaks the accessible name, so
-   * walk up from the subheader text instead.
-   */
+  /** The recipe rows' list group, however many other lists the page shows. */
   function getRecipeList(): HTMLElement {
-    const subheader = screen.getByText('Recipes from Mai-Kai');
-    const list = subheader.closest('[role="group"]');
-    if (!(list instanceof HTMLElement)) {
-      throw new Error('recipe list group not found');
-    }
-    return list;
+    return screen.getByRole('group', { name: 'Recipes from Mai-Kai' });
   }
 
   it('shows the loading state before the catalog lands', async () => {

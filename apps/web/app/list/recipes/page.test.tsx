@@ -226,7 +226,7 @@ describe('RecipesPage', () => {
     const input = screen.getByRole('searchbox');
     await user.type(input, 'xyznonexistent');
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
     expect(screen.getByText(/No recipes or ingredients matched/)).toBeInTheDocument();
   });
 

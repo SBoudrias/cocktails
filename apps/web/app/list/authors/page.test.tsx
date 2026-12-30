@@ -6,6 +6,7 @@ import { vi, beforeEach, describe, it, expect } from 'vitest';
 import { getAuthorListUrl, getAuthorRecipesUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { getListOutline } from '#/testing/listOutline';
+import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import AuthorListPage from './page';
 
@@ -38,7 +39,7 @@ describe('AuthorListPage', () => {
   it('shows search input, title and list', async () => {
     await setupApp(await AuthorListPage());
 
-    expect(screen.getByText('All Authors')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'All Authors' })).toBeInTheDocument();
     expect(screen.getByRole('searchbox')).toBeInTheDocument();
     expect(getListOutline().length).toBeGreaterThan(0);
   });
@@ -126,19 +127,17 @@ describe('AuthorListPage', () => {
   it('shows no results when search has no matches', async () => {
     const { user } = await setupApp(await AuthorListPage());
 
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'xyznonexistent');
+    await searchNoMatches(user);
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
   });
 
   it('does not show SearchAllLink when no results (not searching recipes)', async () => {
     const { user } = await setupApp(await AuthorListPage());
 
-    const input = screen.getByRole('searchbox');
-    await user.type(input, 'xyznonexistent');
+    await searchNoMatches(user);
 
-    expect(screen.getByText('No results found')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'No results found' })).toBeInTheDocument();
     expect(
       screen.queryByRole('link', { name: /search all recipes/i }),
     ).not.toBeInTheDocument();
