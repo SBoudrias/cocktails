@@ -1,6 +1,9 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { corpusOf } from '../../corpus/corpus.ts';
+import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import type { RecipeAttributions } from './missing-entities.ts';
-import { findMissingEntities } from './missing-entities.ts';
+import { findMissingEntities, missingEntities } from './missing-entities.ts';
 
 const entitySlugs = {
   authors: new Set(['anders-erickson']),
@@ -108,5 +111,38 @@ describe('findMissingEntities', () => {
     );
 
     expect(missing.size).toBe(0);
+  });
+});
+
+describe('missing-entities', () => {
+  it('fails on a credit with no entity file, naming the file to add', () => {
+    const diagnostics = missingEntities.check(
+      corpusOf({
+        recipes: [
+          {
+            filepath: path.join(PACKAGE_ROOT, 'data/recipes/book/tiki/pour.json'),
+            data: {
+              name: 'Pour',
+              attributions: [
+                { relation: 'adapted by', source: 'Ghost Author' },
+                { relation: 'recipe author', source: 'Ada' },
+              ],
+            },
+          },
+        ],
+        authors: [
+          {
+            filepath: path.join(PACKAGE_ROOT, 'data/authors/ada.json'),
+            data: { name: 'Ada' },
+          },
+        ],
+      }),
+    );
+
+    expect(diagnostics.map(({ message }) => message)).toMatchInlineSnapshot(`
+      [
+        "Missing author entity for the attribution(s) in pour.json: create data/authors/ghost-author.json, e.g. {"$schema": "../../schemas/author.schema.json", "name": "..."}",
+      ]
+    `);
   });
 });

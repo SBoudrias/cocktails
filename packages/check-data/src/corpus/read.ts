@@ -1,8 +1,16 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { create } from 'mem-fs';
-import { create as createEditor, type MemFsEditor } from 'mem-fs-editor';
-import { PACKAGE_ROOT } from '../infra/paths.ts';
+import type { ApprovedOverlaps } from '../checks/report/approved-overlaps.ts';
+import {
+  parseTaxonomyParityExemptions,
+  type TaxonomyParityExemptions,
+} from '../checks/report/taxonomy-parity.ts';
+import {
+  APPROVED_OVERLAPS_PATH,
+  PACKAGE_ROOT,
+  TAXONOMY_PARITY_EXEMPTIONS_PATH,
+} from '../infra/paths.ts';
+import type { CorpusInputs } from './corpus.ts';
 
 /** One entry of a book source's folder: a chapter, or a recipe sitting at the book's root. */
 type BookEntry =
@@ -16,15 +24,85 @@ export interface BookSource {
 }
 
 /**
- * Opens the in-memory store holding every data file: the file list is read
- * from disk once, in glob order — the order every rule then visits the corpus
- * in, which the messages that name one file of a group depend on.
+ * Reads what the corpus holds besides the data files, once per run: the two
+ * registries — with the problems of the ones that could not be read — and
+ * the book folders' layout.
  */
-export async function openDataStore(): Promise<MemFsEditor> {
-  const editor = createEditor(create());
-  const files = await Array.fromAsync(fs.glob(path.join(PACKAGE_ROOT, 'data/**/*.json')));
-  for (const file of files) editor.read(file);
-  return editor;
+export async function readCorpusInputs(): Promise<Omit<CorpusInputs, 'formatKeys'>> {
+  const [approvedOverlaps, exemptions, bookSources] = await Promise.all([
+    readApprovedOverlaps(),
+    readTaxonomyParityExemptions(),
+    readBookSources(),
+  ]);
+  return {
+    approvedOverlaps: approvedOverlaps.registry,
+    taxonomyParityExemptions: exemptions.registry,
+    registryProblems: [...approvedOverlaps.problems, ...exemptions.problems],
+    bookSources,
+  };
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
+/** The reviewed overlaps; empty lists, and the problem, when the file cannot be read. */
+async function readApprovedOverlaps() {
+  try {
+    const registry: Partial<ApprovedOverlaps> = JSON.parse(
+      await fs.readFile(APPROVED_OVERLAPS_PATH, 'utf8'),
+    );
+    return {
+      registry: {
+        author: registry.author ?? [],
+        bar: registry.bar ?? [],
+        ingredient: registry.ingredient ?? [],
+      },
+      problems: [],
+    };
+  } catch (error) {
+    return {
+      registry: { author: [], bar: [], ingredient: [] },
+      problems: [
+        {
+          filepath: APPROVED_OVERLAPS_PATH,
+          message: `Could not read approved overlaps registry: ${errorMessage(error)}`,
+        },
+      ],
+    };
+  }
+}
+
+/** The reviewed no-fit exemptions; undefined, and the problem, when the file cannot be read. */
+async function readTaxonomyParityExemptions(): Promise<{
+  registry: TaxonomyParityExemptions | undefined;
+  problems: { filepath: string; message: string }[];
+}> {
+  try {
+    const parsed = parseTaxonomyParityExemptions(
+      JSON.parse(await fs.readFile(TAXONOMY_PARITY_EXEMPTIONS_PATH, 'utf8')),
+    );
+    if (parsed.ok) return { registry: parsed.exemptions, problems: [] };
+    return {
+      registry: undefined,
+      problems: [
+        {
+          filepath: TAXONOMY_PARITY_EXEMPTIONS_PATH,
+          message: `Invalid taxonomy parity exemptions registry: ${parsed.error}`,
+        },
+      ],
+    };
+  } catch (error) {
+    return {
+      registry: undefined,
+      problems: [
+        {
+          filepath: TAXONOMY_PARITY_EXEMPTIONS_PATH,
+          message: `Could not read taxonomy parity exemptions registry: ${errorMessage(error)}`,
+        },
+      ],
+    };
+  }
 }
 
 /**
@@ -32,7 +110,7 @@ export async function openDataStore(): Promise<MemFsEditor> {
  * that holds no file — an empty chapter, a folder of loose notes — and the
  * chapter check reports those too, so the layout is read from the directories.
  */
-export async function readBookSources(): Promise<BookSource[]> {
+async function readBookSources(): Promise<BookSource[]> {
   const bookRoot = path.join(PACKAGE_ROOT, 'data/recipes/book');
   return Promise.all(
     (await fs.readdir(bookRoot)).map(async (slug) => ({

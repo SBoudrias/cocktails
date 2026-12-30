@@ -1,3 +1,7 @@
+import path from 'node:path';
+import { updateFile } from '../../engine/fix.ts';
+import { defineRule, type Finding } from '../../rules/rule.ts';
+
 /**
  * Category names follow sentence case: only the first word and proper nouns
  * (brands, places, appellations) are capitalized. Generic class words
@@ -131,3 +135,22 @@ export function normalizeCategoryCasing(name: string): string {
     .map((word, index) => normalizeWord(word, index === 0))
     .join(' ');
 }
+
+/** Rewrites a loose category file's name in sentence case. */
+export const categoryCasing = defineRule({
+  id: 'category-casing',
+  title: '📦 Collecting category and ingredient data',
+  check: (corpus) =>
+    corpus.categories.flatMap((file): Finding[] => {
+      const normalized = normalizeCategoryCasing(file.data.name);
+      if (normalized === file.data.name) return [];
+      return [
+        {
+          severity: 'error',
+          file: file.filepath,
+          message: `Fixing category name casing "${file.data.name}" → "${normalized}" in ${path.basename(file.filepath)}`,
+          fix: updateFile(file, (data) => ({ ...data, name: normalized })),
+        },
+      ];
+    }),
+});

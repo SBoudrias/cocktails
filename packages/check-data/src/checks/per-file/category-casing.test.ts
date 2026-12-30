@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { normalizeCategoryCasing } from './category-casing.ts';
+import { corpusOf } from '../../corpus/corpus.ts';
+import { categoryCasing, normalizeCategoryCasing } from './category-casing.ts';
 
 describe('normalizeCategoryCasing', () => {
   it('lowercases a trailing generic class word', () => {
@@ -81,5 +82,26 @@ describe('normalizeCategoryCasing', () => {
     expect(normalizeCategoryCasing('Munich Dunkel')).toBe('Munich Dunkel');
     expect(normalizeCategoryCasing('Parfait Amour')).toBe('Parfait Amour');
     expect(normalizeCategoryCasing('Swedish Punsch')).toBe('Swedish Punsch');
+  });
+});
+
+describe('category-casing', () => {
+  it('sentence-cases a loose category file name', () => {
+    const file = {
+      kind: 'category',
+      filepath: '/data/categories/parity-bitters.json',
+      data: { name: 'Parity Bitters', categoryType: 'bitter' },
+    } as const;
+    const diagnostics = categoryCasing.check(corpusOf({ files: [file] }));
+
+    expect(diagnostics.map(({ message }) => message)).toMatchInlineSnapshot(`
+      [
+        "Fixing category name casing "Parity Bitters" → "Parity bitters" in parity-bitters.json",
+      ]
+    `);
+    const fix = diagnostics[0]?.severity === 'error' ? diagnostics[0].fix : undefined;
+    expect(fix?.op === 'update' && fix.apply(file)).toMatchObject({
+      data: { name: 'Parity bitters' },
+    });
   });
 });

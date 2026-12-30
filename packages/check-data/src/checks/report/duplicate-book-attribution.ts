@@ -1,13 +1,9 @@
-import fs from 'node:fs/promises';
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
-import { logger } from '../../cli-util.ts';
-import { readDataFile } from '../../infra/file-cache.ts';
+import { dataSegments, type Corpus } from '../../corpus/corpus.ts';
+import { updateFile } from '../../engine/fix.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { reporterFor } from '../../infra/report.ts';
-import { writeJSON } from '../../infra/write-json.ts';
-
-const report = reporterFor('duplicate-book-attribution');
+import { defineRule, type Finding } from '../../rules/rule.ts';
 
 /** One recipe file, as the duplicate book-credit check reads it. */
 export interface BookCreditEntry {
@@ -96,107 +92,79 @@ export function findDuplicateBookCredits(
   return duplicates;
 }
 
-const sourceTypes = ['book', 'youtube-channel', 'podcast'] as const;
+const SOURCE_TYPES: ReadonlySet<string> = new Set(['book', 'youtube-channel', 'podcast']);
 
-async function loadSourceNames(): Promise<Map<string, string>> {
-  const entries = await Promise.all(
-    sourceTypes.map(async (sourceType) => {
-      const typeRoot = path.join(PACKAGE_ROOT, 'data/recipes', sourceType);
-      const slugs = await fs.readdir(typeRoot);
-      return Promise.all(
-        slugs.map(async (sourceSlug) => {
-          const sourceFile = path.join(typeRoot, sourceSlug, '_source.json');
-          try {
-            const source: { name: string } = JSON.parse(await readDataFile(sourceFile));
-            return [`${sourceType}/${sourceSlug}`, source.name] as const;
-          } catch {
-            // Unreadable or missing _source.json: the per-file pass reports it.
-            return null;
-          }
-        }),
-      );
-    }),
-  );
+function isSourceType(type: string | undefined): type is BookCreditEntry['sourceType'] {
+  return type !== undefined && SOURCE_TYPES.has(type);
+}
 
-  const sourceNames = new Map<string, string>();
-  for (const pair of entries.flat()) {
-    if (pair) sourceNames.set(pair[0], pair[1]);
-  }
-  return sourceNames;
+/** The recipes that live under a source folder, as the book-credit checks read them. */
+function bookCreditEntries(corpus: Corpus) {
+  return corpus.recipes.flatMap((file) => {
+    const [recipes, sourceType, sourceSlug, ...rest] = dataSegments(file.filepath);
+    if (recipes !== 'recipes' || !isSourceType(sourceType) || !sourceSlug) return [];
+    if (rest.length === 0) return [];
+    const entry: BookCreditEntry = {
+      file: path.relative(PACKAGE_ROOT, file.filepath),
+      sourceType,
+      sourceSlug,
+      attributions: file.data.attributions ?? [],
+      refs: file.data.refs ?? [],
+    };
+    return [{ file, entry }];
+  });
 }
 
 /**
- * Fails on book attributions crediting the recipe's own book and rewrites
- * the files without them — the recipe page's source card already credits
- * it. The rewritten run still fails: the diff carries a removed credit, so
- * it lands in a commit by review, like the metadata-stub creation autofixes.
- * Also warns when another book is credited both as a ref and as an
+ * Removes the book attributions crediting the recipe's own book — the recipe
+ * page's source card already credits it. The removal is a fix for review:
+ * the diff carries a removed credit, so the run still fails, like the stub
+ * creation. Also warns when another book is credited both as a ref and as an
  * attribution: the ref carries the page number, the attribution the
  * documented-by card — one representation should stay.
  */
-export async function reportDuplicateBookAttributions(): Promise<void> {
-  logger.header('📇 Checking for duplicate book attributions...');
+export const bookCredits = defineRule({
+  id: 'duplicate-book-attribution',
+  title: '📇 Checking for duplicate book attributions...',
+  check: (corpus) => {
+    const entries = bookCreditEntries(corpus);
+    const fileOf = new Map(entries.map(({ file, entry }) => [entry.file, file] as const));
+    const recipes = entries.map(({ entry }) => entry);
 
-  const [sourceNames, filesByType] = await Promise.all([
-    loadSourceNames(),
-    Promise.all(
-      sourceTypes.map(async (sourceType) => {
-        const typeRoot = path.join(PACKAGE_ROOT, 'data/recipes', sourceType);
-        const files = await Array.fromAsync(
-          fs.glob(path.join(typeRoot, '*', '**/*.json')),
-        );
-        return files
-          .filter((recipeFile) => path.basename(recipeFile) !== '_source.json')
-          .map((recipeFile) => ({ sourceType, typeRoot, recipeFile }));
-      }),
-    ),
-  ]);
-
-  const recipeItems = filesByType.flat();
-  const recipeRaws = await Promise.all(
-    recipeItems.map(({ recipeFile }) => readDataFile(recipeFile)),
-  );
-  const recipes: BookCreditEntry[] = recipeItems.map(
-    ({ sourceType, typeRoot, recipeFile }, i) => {
-      const recipe = JSON.parse(recipeRaws[i]!);
-      const sourceSlug = path.relative(typeRoot, recipeFile).split(path.sep)[0]!;
-      return {
-        file: path.relative(PACKAGE_ROOT, recipeFile),
-        sourceType,
-        sourceSlug,
-        attributions: recipe.attributions ?? [],
-        refs: recipe.refs ?? [],
-      };
-    },
-  );
-
-  for (const redundant of findRedundantBookAttributions(recipes, sourceNames)) {
-    const fullFile = path.join(PACKAGE_ROOT, redundant.file);
-    const recipeData = JSON.parse(await readDataFile(fullFile));
-
-    recipeData.attributions = recipeData.attributions.filter(
-      (attribution: { relation: string; source: string }) =>
-        attribution.relation !== 'book' ||
-        slugify(attribution.source) !== slugify(redundant.name),
+    const removals = findRedundantBookAttributions(recipes, corpus.sourceNames).flatMap(
+      (redundant): Finding[] => {
+        const file = fileOf.get(redundant.file);
+        if (!file) return [];
+        return [
+          {
+            severity: 'error',
+            file: file.filepath,
+            message:
+              `Removed the "${redundant.name}" book attribution from ${redundant.file} ` +
+              `— the recipe already lives under that book's source. Review the diff.`,
+            review: true,
+            fix: updateFile(file, ({ attributions = [], ...data }) => {
+              const kept = attributions.filter(
+                (attribution) =>
+                  attribution.relation !== 'book' ||
+                  slugify(attribution.source) !== slugify(redundant.name),
+              );
+              return kept.length > 0 ? { ...data, attributions: kept } : data;
+            }),
+          },
+        ];
+      },
     );
-    if (recipeData.attributions.length === 0) delete recipeData.attributions;
-    await writeJSON(fullFile, recipeData);
 
-    report.fail(
-      `Removed the "${redundant.name}" book attribution from ${redundant.file} ` +
-        `— the recipe already lives under that book's source. Review the diff.`,
-      fullFile,
-    );
-  }
-
-  for (const duplicate of findDuplicateBookCredits(recipes)) {
-    report.warn(
-      `Book "${duplicate.name}" is credited both as a ref and as an attribution in ` +
+    const duplicates = findDuplicateBookCredits(recipes).map((duplicate): Finding => ({
+      severity: 'warn',
+      file: path.join(PACKAGE_ROOT, duplicate.file),
+      message:
+        `Book "${duplicate.name}" is credited both as a ref and as an attribution in ` +
         `${duplicate.file}: keep one representation — ` +
         `the ref carries the page number, the attribution the documented-by card.`,
-      path.join(PACKAGE_ROOT, duplicate.file),
-    );
-  }
+    }));
 
-  logger.footer('Done!');
-}
+    return [...removals, ...duplicates];
+  },
+});

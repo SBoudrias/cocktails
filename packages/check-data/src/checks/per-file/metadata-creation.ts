@@ -1,114 +1,130 @@
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
-import { ctx } from '../../context/data-context.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { reporterFor } from '../../infra/report.ts';
-import type { FileCheckInput, Ingredient } from '../../infra/types.ts';
-import { writeJSON } from '../../infra/write-json.ts';
+import { defineRule, type Finding } from '../../rules/rule.ts';
+import { canonicalLine } from './canonicalization.ts';
+import { PER_FILE_TITLE } from './file-integrity.ts';
 
-const report = reporterFor('metadata-creation');
+/** A stub file's `$schema`, relative to the folder the stub lands in. */
+function schemaFrom(filepath: string, schema: string): string {
+  return path.relative(
+    path.dirname(filepath),
+    path.resolve(PACKAGE_ROOT, 'schemas', schema),
+  );
+}
 
 /**
- * Creates stub metadata files for anything referenced but not yet tracked:
- * ingredients and categories used in recipe/ingredient files, and parent
- * categories on category files. Stubs fail the run so they get reviewed, and
- * the shared indexes are mutated so later files treat them as existing.
+ * Creates a stub file for everything referenced but not tracked yet:
+ * ingredients and categories a recipe or a sub-recipe pours, the categories
+ * an ingredient file belongs to, and the parents of a category file. A stub
+ * is created for review — the run fails on it — and the next pass validates
+ * it. Each line is read the way the canonicalization leaves it, so a name
+ * that resolves to an existing file never gets a stub.
  *
- * Iterates the ingredient list captured before canonicalization, like the
- * original monolith pass: the sort step replaces `data.ingredients`, and the
- * creation messages keep their pre-sort order.
+ * Fails, too, on a line whose type disagrees with the folder its ingredient
+ * file lives in.
  */
-/**
- * Creates a stub category file, reports it for review, and marks the slug
- * as tracked so later files treat it as existing. The `categoryType` is a
- * FIXME except where the referencing file already carries a type.
- */
-async function createMissingCategory(category: string, categoryType: string) {
-  const categorySlug = slugify(category);
-  if (ctx.categorySlugs.has(categorySlug)) return;
+export const metadataStubs = defineRule({
+  id: 'metadata-stubs',
+  title: PER_FILE_TITLE,
+  check: (corpus) => {
+    const created = new Set<string>();
+    const createdIngredients = new Map<string, string>();
 
-  const categoryPath = path.join(PACKAGE_ROOT, 'data/categories', `${categorySlug}.json`);
+    const category = (name: string, categoryType: string): Finding[] => {
+      const slug = slugify(name);
+      if (corpus.categorySlugs.has(slug) || created.has(slug)) return [];
+      created.add(slug);
+      const filepath = path.join(PACKAGE_ROOT, 'data/categories', `${slug}.json`);
+      return [
+        {
+          severity: 'error',
+          file: filepath,
+          message: `Created ${filepath} - review and set categoryType`,
+          review: true,
+          fix: {
+            op: 'create',
+            path: filepath,
+            data: {
+              $schema: schemaFrom(filepath, 'category.schema.json'),
+              name,
+              categoryType,
+            },
+          },
+        },
+      ];
+    };
 
-  await writeJSON(categoryPath, {
-    $schema: path.relative(
-      path.dirname(categoryPath),
-      path.resolve(PACKAGE_ROOT, 'schemas/category.schema.json'),
-    ),
-    name: category,
-    categoryType,
-  });
-  ctx.categorySlugs.add(categorySlug);
-  report.fail(`Created ${categoryPath} - review and set categoryType`, categoryPath);
-}
+    /**
+     * The stub of an ingredient no file defines, or the failure of a line
+     * typed against the folder its ingredient file — or this pass's stub —
+     * lives in.
+     */
+    const ingredientStub = (
+      referencedFrom: string,
+      line: { name: string; type: string },
+    ) => {
+      const slug = slugify(line.name);
+      const folder = corpus.ingredientFolders.get(slug) ?? createdIngredients.get(slug);
+      if (folder === line.type) return [];
 
-export async function createMissingMetadata(
-  input: FileCheckInput & {
-    preCanonicalizationIngredients: Ingredient[];
-  },
-): Promise<void> {
-  const { data, file, schemaPath, preCanonicalizationIngredients } = input;
-
-  if (
-    schemaPath === 'schemas/recipe.schema.json' ||
-    schemaPath === 'schemas/ingredient.schema.json'
-  ) {
-    const ingredients = preCanonicalizationIngredients;
-    const { categories = [] } = data;
-
-    // Make sure all ingredients listed somewhere have a metadata file
-    for (const ingredient of ingredients) {
-      const ingredientSlug = slugify(ingredient.name);
-
-      if (ingredient.type === 'category') {
-        await createMissingCategory(ingredient.name, 'FIXME');
-      } else {
-        // Check if the ingredient exists in a different type folder
-        const existingFolderType = ctx.ingredientFolders.get(ingredientSlug);
-        if (existingFolderType === ingredient.type) continue;
-
-        if (existingFolderType) {
-          report.fail(
-            `Ingredient "${ingredient.name}" in ${path.basename(file)} ` +
-              `has type "${ingredient.type}" but the ingredient file is in folder "${existingFolderType}". ` +
-              `Use type: "${existingFolderType}" in the recipe.`,
-            file,
-          );
-          continue;
-        }
-
-        const ingredientPath = path.join(
-          PACKAGE_ROOT,
-          'data/ingredients',
-          ingredient.type,
-          `${ingredientSlug}.json`,
-        );
-
-        await writeJSON(ingredientPath, {
-          $schema: path.relative(
-            path.dirname(ingredientPath),
-            path.resolve(PACKAGE_ROOT, 'schemas/ingredient.schema.json'),
-          ),
-          name: ingredient.name,
-          type: ingredient.type,
-        });
-        ctx.ingredientFolders.set(ingredientSlug, ingredient.type);
-        report.fail(
-          `Created ${ingredientPath} - review and add details if needed`,
-          ingredientPath,
-        );
+      if (folder !== undefined) {
+        return [
+          {
+            severity: 'error',
+            file: referencedFrom,
+            message:
+              `Ingredient "${line.name}" in ${path.basename(referencedFrom)} ` +
+              `has type "${line.type}" but the ingredient file is in folder "${folder}". ` +
+              `Use type: "${folder}" in the recipe.`,
+          } satisfies Finding,
+        ];
       }
-    }
 
-    // Make sure all categories have a metadata file
-    for (const category of categories) {
-      await createMissingCategory(category, data.type ?? 'FIXME');
-    }
-  }
+      createdIngredients.set(slug, line.type);
+      const filepath = path.join(
+        PACKAGE_ROOT,
+        'data/ingredients',
+        line.type,
+        `${slug}.json`,
+      );
+      return [
+        {
+          severity: 'error',
+          file: filepath,
+          message: `Created ${filepath} - review and add details if needed`,
+          review: true,
+          fix: {
+            op: 'create',
+            path: filepath,
+            data: {
+              $schema: schemaFrom(filepath, 'ingredient.schema.json'),
+              name: line.name,
+              type: line.type,
+            },
+          },
+        } satisfies Finding,
+      ];
+    };
 
-  // Make sure there's all parent categories have their metadata files
-  if (schemaPath === 'schemas/category.schema.json') {
-    for (const parent of data.parents ?? []) {
-      await createMissingCategory(parent, 'FIXME');
-    }
-  }
-}
+    return corpus.files.flatMap((file): Finding[] => {
+      if (file.kind === 'category') {
+        return (file.data.parents ?? []).flatMap((parent) => category(parent, 'FIXME'));
+      }
+      if (file.kind !== 'recipe' && file.kind !== 'ingredient') return [];
+
+      const lines = (file.data.ingredients ?? []).flatMap((ingredient): Finding[] => {
+        const line = canonicalLine(corpus, ingredient);
+        if (line.type === 'category') return category(line.name, 'FIXME');
+        return ingredientStub(file.filepath, line);
+      });
+      const categories =
+        file.kind === 'ingredient'
+          ? (file.data.categories ?? []).flatMap((name) =>
+              category(name, file.data.type ?? 'FIXME'),
+            )
+          : [];
+      return [...lines, ...categories];
+    });
+  },
+});

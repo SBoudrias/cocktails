@@ -1,5 +1,9 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { corpusOf } from '../../corpus/corpus.ts';
+import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import {
+  bookCredits,
   type BookCreditEntry,
   findDuplicateBookCredits,
   findRedundantBookAttributions,
@@ -125,5 +129,42 @@ describe('findDuplicateBookCredits', () => {
         }),
       ]),
     ).toEqual([]);
+  });
+});
+
+describe('duplicate-book-attribution', () => {
+  const tiki = path.join(PACKAGE_ROOT, 'data/recipes/book/easy-tiki');
+  const pour = {
+    kind: 'recipe',
+    filepath: path.join(tiki, 'pour.json'),
+    data: {
+      name: 'Pour',
+      attributions: [
+        { relation: 'book', source: 'Easy Tiki' },
+        { relation: 'recipe author', source: 'Ada' },
+      ],
+    },
+  } as const;
+
+  it('removes the credit to the recipe own book, for review', () => {
+    const diagnostics = bookCredits.check(
+      corpusOf({
+        files: [pour],
+        sources: [
+          { filepath: path.join(tiki, '_source.json'), data: { name: 'Easy Tiki' } },
+        ],
+      }),
+    );
+
+    expect(diagnostics.map(({ message }) => message)).toMatchInlineSnapshot(`
+      [
+        "Removed the "Easy Tiki" book attribution from data/recipes/book/easy-tiki/pour.json — the recipe already lives under that book's source. Review the diff.",
+      ]
+    `);
+    expect(diagnostics[0]).toMatchObject({ review: true });
+    const fix = diagnostics[0]?.severity === 'error' ? diagnostics[0].fix : undefined;
+    expect(fix?.op === 'update' && fix.apply(pour)).toMatchObject({
+      data: { attributions: [{ relation: 'recipe author', source: 'Ada' }] },
+    });
   });
 });

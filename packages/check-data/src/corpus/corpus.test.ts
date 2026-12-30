@@ -25,7 +25,14 @@ describe('corpusOf', () => {
                 technique: { technique: 'fat-wash', fat: 'Bacon fat' },
               },
             ],
-            techniques: [{ technique: 'clarification', milk_type: 'Whole milk' }],
+            techniques: [
+              {
+                technique: 'clarification',
+                method: 'milk',
+                milk_type: 'Whole milk',
+                quantity: { amount: 1, unit: 'oz' },
+              },
+            ],
           },
         },
       ],
@@ -48,20 +55,18 @@ describe('corpusOf', () => {
     );
   });
 
-  it('reads the milk of a clarification only off a recipe the schema accepts', () => {
+  it('reads nothing off a file the schema rejects', () => {
     const corpus = corpusOf({
-      recipes: [
+      files: [
         {
+          kind: 'invalid',
           filepath: '/data/recipes/invalid.json',
-          valid: false,
-          data: {
-            name: 'Invalid',
-            techniques: [{ technique: 'clarification', milk_type: 'Whole milk' }],
-          },
+          problem: { reason: 'schema', errors: [] },
         },
       ],
     });
 
+    expect(corpus.recipes).toEqual([]);
     expect(corpus.referencedIngredientSlugs).toEqual(new Set());
   });
 

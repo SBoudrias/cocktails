@@ -1,53 +1,59 @@
 import path from 'node:path';
-import { ctx } from '../../context/data-context.ts';
-import { reporterFor } from '../../infra/report.ts';
-import type { FileCheckInput } from '../../infra/types.ts';
+import { defineRule, type Finding } from '../../rules/rule.ts';
+import { PER_FILE_TITLE } from './file-integrity.ts';
 import { validateMilkClarification } from './milk-clarification.ts';
 
-const report = reporterFor('attributions');
+/** Validates every recipe's milk clarification against the canonical ingredient names. */
+export const milkClarification = defineRule({
+  id: 'milk-clarification',
+  title: PER_FILE_TITLE,
+  check: (corpus) =>
+    corpus.recipes.flatMap(({ filepath, data }) =>
+      validateMilkClarification(
+        {
+          ingredients: [...(data.ingredients ?? [])],
+          techniques: data.techniques && [...data.techniques],
+        },
+        corpus.canonicalNames,
+        corpus.ingredientFolders,
+      ).map((message): Finding => ({
+        severity: 'error',
+        file: filepath,
+        message: `${message} in ${path.basename(filepath)}`,
+      })),
+    ),
+});
 
 /**
- * Recipe-file pass: validates milk clarification against canonical names
- * (only when the file passed schema validation) and fails on combined author
- * names. The attributions themselves are read back off the corpus by the bar
- * and author rules, not collected here.
+ * Fails on an author credit naming several people: each gets an attribution.
+ * It takes 4+ words to avoid false positives on names like "Make and Drink",
+ * so a rare "Cher and Madonna" (3 words) goes through, while most combined
+ * credits carry at least one full name ("Cher and John Smith").
  */
-export function checkAttributions({
-  data,
-  file,
-  schemaPath,
-  isValid,
-}: FileCheckInput): void {
-  if (schemaPath !== 'schemas/recipe.schema.json') return;
-
-  if (isValid) {
-    for (const message of validateMilkClarification(
-      { ingredients: data.ingredients ?? [], techniques: data.techniques },
-      ctx.canonicalNames,
-      ctx.ingredientFolders,
-    )) {
-      report.fail(`${message} in ${path.basename(file)}`, file);
-    }
-  }
-
-  for (const attribution of data.attributions ?? []) {
-    // Check for combined author names (should be separate attributions)
-    // We require 4+ words to avoid false positives on valid names like "Make and Drink".
-    // This means rare cases like "Cher and Madonna" (3 words) won't be caught,
-    // but most combined authors have at least one full name (e.g. "Cher and John Smith").
-    if (
-      attribution.relation === 'recipe author' ||
-      attribution.relation === 'adapted by'
-    ) {
-      const hasConnector = / (and|&) /i.test(attribution.source);
-      const wordCount = attribution.source.split(/\s+/).length;
-      if (hasConnector && wordCount >= 4) {
-        report.fail(
-          `Combined authors in ${path.basename(file)}: "${attribution.source}". ` +
-            `Split into separate attributions, one per person.`,
-          file,
-        );
-      }
-    }
-  }
-}
+export const combinedAuthors = defineRule({
+  id: 'combined-authors',
+  title: PER_FILE_TITLE,
+  check: (corpus) =>
+    corpus.recipes.flatMap(({ filepath, data }) =>
+      (data.attributions ?? []).flatMap((attribution): Finding[] => {
+        if (
+          attribution.relation !== 'recipe author' &&
+          attribution.relation !== 'adapted by'
+        ) {
+          return [];
+        }
+        const hasConnector = / (and|&) /i.test(attribution.source);
+        const wordCount = attribution.source.split(/\s+/).length;
+        if (!hasConnector || wordCount < 4) return [];
+        return [
+          {
+            severity: 'error',
+            file: filepath,
+            message:
+              `Combined authors in ${path.basename(filepath)}: "${attribution.source}". ` +
+              `Split into separate attributions, one per person.`,
+          },
+        ];
+      }),
+    ),
+});

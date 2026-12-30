@@ -14,8 +14,8 @@
  * keeps the corpus' own noise out of the result: a data PR that changes what
  * check-data warns about changes both sides equally, and the glob order a
  * filesystem returns is the same for both. The two reproduced bugs are
- * asserted as contracts instead, since today's behaviour of each is the bug;
- * they are reported as known failing until the fix engine lands.
+ * asserted as contracts instead, since the behaviour of the ref side may be
+ * the bug: a contract that does not hold fails the run.
  *
  * `--semantic` judges the run the way a regrouping PR is allowed to change it:
  * the exit code and the files written stay byte-exact, while stdout and stderr
@@ -198,8 +198,7 @@ async function main(): Promise<number> {
     const lostSeeds = outcomes.filter(
       (outcome) => outcome.missingExpectations.length > 0,
     );
-    const fixed = contractRuns.filter((contract) => contract.unmet.length === 0);
-    const knownFailing = contractRuns.filter((contract) => contract.unmet.length > 0);
+    const failing = contractRuns.filter((contract) => contract.unmet.length > 0);
 
     for (const fixture of fixtures) {
       const outcome = outcomes.find((candidate) => candidate.name === fixture.name);
@@ -208,7 +207,7 @@ async function main(): Promise<number> {
         continue;
       }
       const contract = contractRuns.find((candidate) => candidate.name === fixture.name);
-      const state = contract && contract.unmet.length > 0 ? 'known failing' : 'FIXED';
+      const state = contract && contract.unmet.length > 0 ? 'FAILING' : 'pass';
       console.log(`${state.padEnd(10)} ${fixture.name}`);
     }
 
@@ -234,23 +233,15 @@ async function main(): Promise<number> {
       }
     }
 
-    heading([
-      `known failing: ${knownFailing.length}`,
-      '  (the bugs the migration fixes; asserted, not compared)',
-    ]);
-    for (const contract of knownFailing) {
-      console.log(`  ${contract.name}`);
-      for (const assertion of contract.unmet) console.log(`    - ${assertion}`);
+    if (failing.length > 0) {
+      heading([`${failing.length} contract(s) do not hold:`]);
+      for (const contract of failing) {
+        console.log(`  ${contract.name}`);
+        for (const assertion of contract.unmet) console.log(`    - ${assertion}`);
+      }
     }
 
-    if (fixed.length > 0) {
-      heading([
-        `${fixed.length} contract(s) now hold — turn them into compared fixtures:`,
-      ]);
-      for (const contract of fixed) console.log(`  ${contract.name}`);
-    }
-
-    return differing.length > 0 || lostSeeds.length > 0 || fixed.length > 0 ? 1 : 0;
+    return differing.length > 0 || lostSeeds.length > 0 || failing.length > 0 ? 1 : 0;
   } finally {
     await removeScratch(scratch);
   }
