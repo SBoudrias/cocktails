@@ -48,7 +48,7 @@ export default function StickyGroupHeader({
       )}
       style={{ top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
-      <ListSubheader className="my-0 pt-3 pb-2" caption={caption}>
+      <ListSubheader className="my-0 pt-3 pb-2 md:my-0" caption={caption}>
         <span id={id}>{children}</span>
       </ListSubheader>
     </div>

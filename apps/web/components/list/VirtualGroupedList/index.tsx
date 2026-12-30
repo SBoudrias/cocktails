@@ -199,7 +199,11 @@ export default function VirtualGroupedList<const T extends { href: string }>({
                 aria-setsize={setSize}
                 aria-posinset={groupPositions[groupIndex]}
               >
-                <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
+                <ListSubheader
+                  role="heading"
+                  aria-level={2}
+                  className="my-0 py-4 md:my-0"
+                >
                   {groups[groupIndex]?.label}
                 </ListSubheader>
               </div>
