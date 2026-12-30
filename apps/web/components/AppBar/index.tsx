@@ -19,7 +19,15 @@ import { iconButton } from './icon-button';
 // it. On the home page the mark's slot holds a disabled placeholder instead
 // of a link: nothing to go back to, and the title stays centered.
 
-export default function AppBar({ children }: { children: ReactNode }) {
+export default function AppBar({
+  children,
+  trailing,
+}: {
+  children: ReactNode;
+  /** The toolbar's right end (the search button): below md the row's last
+   * flex child, from md up the third grid track, balancing the mark. */
+  trailing?: ReactNode;
+}) {
   const pathname = usePathname();
   const isHome = pathname === '/';
 
@@ -49,6 +57,11 @@ export default function AppBar({ children }: { children: ReactNode }) {
           <div className="flex min-w-0 grow items-center md:col-start-2 md:row-start-1 md:grow-0">
             {children}
           </div>
+          {trailing && (
+            <div className="md:col-start-3 md:row-start-1 md:justify-self-end">
+              {trailing}
+            </div>
+          )}
         </div>
       </header>
       {/* the toolbar's height, so content starts below the fixed bar */}

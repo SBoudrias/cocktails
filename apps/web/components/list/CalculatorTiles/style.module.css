@@ -35,7 +35,9 @@
    compact tile of the ingredient page's row stretched to seven equal
    columns so the row's edges meet the lists above and below it. */
 .rowGrid {
-  display: grid;
+  /* No display here: Tailwind's `hidden md:grid` on the element owns it, and
+     an unlayered `display: grid` in this module would beat the layered
+     `hidden` and show both the carousel and the row on a phone. */
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: 8px;
   padding: 4px 0 12px;

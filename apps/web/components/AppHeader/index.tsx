@@ -22,15 +22,18 @@ export default function AppHeader({
 }) {
   return (
     <>
-      <AppBar>
+      <AppBar
+        trailing={
+          <Link
+            href={getRecipeListUrl()}
+            aria-label="Search"
+            className={`${iconButton} -mr-3 size-12`}
+          >
+            <Search className="size-6" />
+          </Link>
+        }
+      >
         <h1 className="grow truncate text-center text-xl/[1.6] font-medium">{title}</h1>
-        <Link
-          href={getRecipeListUrl()}
-          aria-label="Search"
-          className={`${iconButton} -mr-3 size-12`}
-        >
-          <Search className="size-6" />
-        </Link>
       </AppBar>
       {/* With the title in the bar there is no page heading to space the
           under-title row off: the row's own -mt-1 is measured against the
