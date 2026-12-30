@@ -36,14 +36,14 @@ export default function BarList({ bars }: { bars: Bar[] }) {
   const showLocation = !isCityMode || isSearching;
 
   return (
-    <>
+    <div className="md:mx-auto md:w-full md:max-w-[748px]">
       <SearchHeader
         title="All Bars"
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
       />
       {hasLocations && !isSearching && (
-        <div className="mx-4 flex justify-end">
+        <div className="mx-4 flex justify-end md:mr-12">
           <ToggleGroup
             value={groupMode}
             onChange={(newValue) => {
@@ -80,6 +80,6 @@ export default function BarList({ bars }: { bars: Bar[] }) {
           </Card>
         }
       />
-    </>
+    </div>
   );
 }

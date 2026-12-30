@@ -79,63 +79,65 @@ export default async function HomePage() {
     <>
       <JsonLd data={getWebsiteJsonLd()} />
       <JsonLd data={getOrganizationJsonLd()} />
-      <AppHeader title="Indexotica" />
-      <List className="mt-4">
-        <li>
-          <ul className="surface">
-            <LinkListItem
-              href={getRecipeListUrl()}
-              leading={<Search className="size-6 text-foreground" />}
-              primary="All Recipes"
-            />
-            {recentlyAddedRecipes.length > 0 && (
+      <div className="mx-auto w-full max-w-[640px]">
+        <AppHeader title="Indexotica" />
+        <List className="mt-4">
+          <li>
+            <ul className="surface">
               <LinkListItem
-                href={getRecentlyAddedUrl()}
-                leading={<History className="size-6 text-foreground" />}
-                primary="Recently Added"
+                href={getRecipeListUrl()}
+                leading={<Search className="size-6 text-foreground" />}
+                primary="All Recipes"
               />
-            )}
-          </ul>
-        </li>
-        {/* The calculators break the row-of-lists rhythm: their subheader
+              {recentlyAddedRecipes.length > 0 && (
+                <LinkListItem
+                  href={getRecentlyAddedUrl()}
+                  leading={<History className="size-6 text-foreground" />}
+                  primary="Recently Added"
+                />
+              )}
+            </ul>
+          </li>
+          {/* The calculators break the row-of-lists rhythm: their subheader
             sits above a grid of square icon tiles (CalculatorTiles) instead
             of a surface block of rows. */}
-        <li>
-          <ListSubheader>
-            <span className="flex items-center gap-2">
-              <Calculator className="size-6" />
-              Calculators
-            </span>
-          </ListSubheader>
-          <CalculatorTiles />
-        </li>
-        <HomeSection icon={<Book className="size-6" />} title="By Books">
-          {books.map((source) => (
-            <SourceListItem source={source} key={source.name} />
-          ))}
-        </HomeSection>
-        <HomeSection
-          icon={<BrandIcon icon={siYoutube} size="lg" />}
-          title="By Youtube Channels"
-        >
-          {ytChannels.map((source) => (
-            <SourceListItem source={source} key={source.name} />
-          ))}
-        </HomeSection>
-        <HomeSection icon={<Podcast className="size-6" />} title="By Podcasts">
-          {podcasts.map((source) => (
-            <SourceListItem source={source} key={source.name} />
-          ))}
-        </HomeSection>
-        <HomeSection title="Other lists">
-          <LinkListItem href={getStyleListUrl()} primary="By Style" />
-          <LinkListItem href={getTaxonomyListUrl()} primary="By Taxonomy" />
-          <LinkListItem href={getAuthorListUrl()} primary="By Author" />
-          <LinkListItem href={getBarListUrl()} primary="By Bar" />
-          <LinkListItem href={getBottleListUrl()} primary="All Bottles" />
-          <LinkListItem href={getIngredientListUrl()} primary="All Ingredients" />
-        </HomeSection>
-      </List>
+          <li>
+            <ListSubheader>
+              <span className="flex items-center gap-2">
+                <Calculator className="size-6" />
+                Calculators
+              </span>
+            </ListSubheader>
+            <CalculatorTiles />
+          </li>
+          <HomeSection icon={<Book className="size-6" />} title="By Books">
+            {books.map((source) => (
+              <SourceListItem source={source} key={source.name} />
+            ))}
+          </HomeSection>
+          <HomeSection
+            icon={<BrandIcon icon={siYoutube} size="lg" />}
+            title="By Youtube Channels"
+          >
+            {ytChannels.map((source) => (
+              <SourceListItem source={source} key={source.name} />
+            ))}
+          </HomeSection>
+          <HomeSection icon={<Podcast className="size-6" />} title="By Podcasts">
+            {podcasts.map((source) => (
+              <SourceListItem source={source} key={source.name} />
+            ))}
+          </HomeSection>
+          <HomeSection title="Other lists">
+            <LinkListItem href={getStyleListUrl()} primary="By Style" />
+            <LinkListItem href={getTaxonomyListUrl()} primary="By Taxonomy" />
+            <LinkListItem href={getAuthorListUrl()} primary="By Author" />
+            <LinkListItem href={getBarListUrl()} primary="By Bar" />
+            <LinkListItem href={getBottleListUrl()} primary="All Bottles" />
+            <LinkListItem href={getIngredientListUrl()} primary="All Ingredients" />
+          </HomeSection>
+        </List>
+      </div>
     </>
   );
 }

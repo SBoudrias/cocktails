@@ -147,27 +147,42 @@ export default function RootLayout({
           href={`${basePath}/sitemap.xml`}
         />
       </head>
-      <body className={spaceGrotesk.variable}>
+      <body
+        className={spaceGrotesk.variable}
+        style={{
+          // The night sky is the document's own ground, not the shell's:
+          // the opaque strip (750px wide, holding the sky color, the
+          // beach-style glowing stars and the amplified cloud wisps) tiles
+          // across the whole viewport, so a wide screen's shell widens over
+          // one unbroken sky. Below md it is still centered on a column that
+          // is centered in the viewport, so it lands exactly where the
+          // column's own sky layer did. Its tile seams are flat sky color at
+          // the strip's edges — no visible join.
+          backgroundImage: `url(${nightSkyStrip.src})`,
+          backgroundSize: '750px auto',
+          backgroundPosition: 'center top',
+          backgroundRepeat: 'repeat',
+        }}
+      >
         <NuqsAdapter>
-          {/* The app shell: a 600px column carrying the night sky as fixed
-              background layers, painted here topmost first: the tiki leaves
-              at the top, the beach scene anchored to the bottom (its sky
-              fades in over ~190px via alpha baked into the webp), and one
-              night-sky strip beneath both — an opaque webp holding the sky
-              color, the beach-style glowing stars and the amplified cloud
-              wisps, with wisps faded to nothing at the column's crop lines
-              (75/675) so nothing is sliced against the flat body on
-              desktop. The strip is 750px wide, wider than the column, so its
-              left/right tile seams stay clipped out of view. */}
-          <div
-            className="mx-auto flex min-h-screen max-w-[600px] flex-col"
-            style={{
-              backgroundImage: `url(${tikiLeavesTop.src}), url(${tikiBeachDivider.src}), url(${nightSkyStrip.src})`,
-              backgroundSize: 'min(100%,750px) auto, min(100%,750px) auto, 750px auto',
-              backgroundPosition: 'center 40px, bottom center, center top',
-              backgroundRepeat: 'no-repeat, no-repeat, repeat-y',
-            }}
-          >
+          {/* The app shell: the 600px mobile column, widening at md and lg
+              (--shell-max-w). Its own art — the tiki leaves at the top and
+              the beach scene anchored to the bottom (its sky fades in over
+              ~190px via alpha baked into the webp) — rides a layer behind
+              the content, centered at min(100%,750px); at lg the art's
+              outer edges fade into the night sky (.shell-art) instead of
+              cropping at the 750px webp's edge. */}
+          <div className="relative mx-auto flex min-h-screen max-w-(--shell-max-w) flex-col lg:px-6">
+            <div
+              aria-hidden
+              className="shell-art pointer-events-none absolute inset-0 -z-10"
+              style={{
+                backgroundImage: `url(${tikiLeavesTop.src}), url(${tikiBeachDivider.src})`,
+                backgroundSize: 'min(100%,750px) auto, min(100%,750px) auto',
+                backgroundPosition: 'center 40px, bottom center',
+                backgroundRepeat: 'no-repeat, no-repeat',
+              }}
+            />
             {/* The one <main> landmark for every page (Lighthouse
                 landmark-one-main; from the PWA audit's unmerged fix). */}
             <main className="grow">{children}</main>

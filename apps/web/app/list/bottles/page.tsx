@@ -49,17 +49,19 @@ export default async function BottlesPage() {
           path: getBottleListUrl(),
         })}
       />
-      <SearchHeader title="All Bottles" />
-      <SearchableList
-        rows={rows}
-        emptyState={
-          <Card className="m-4">
-            <CardHeader>
-              <CardTitle>No results found</CardTitle>
-            </CardHeader>
-          </Card>
-        }
-      />
+      <div className="md:mx-auto md:w-full md:max-w-[748px]">
+        <SearchHeader title="All Bottles" />
+        <SearchableList
+          rows={rows}
+          emptyState={
+            <Card className="m-4">
+              <CardHeader>
+                <CardTitle>No results found</CardTitle>
+              </CardHeader>
+            </Card>
+          }
+        />
+      </div>
     </>
   );
 }

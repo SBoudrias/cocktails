@@ -48,17 +48,19 @@ export default async function AuthorListPage() {
           path: getAuthorListUrl(),
         })}
       />
-      <SearchHeader title="All Authors" />
-      <SearchableList
-        rows={rows}
-        emptyState={
-          <Card className="m-4">
-            <CardHeader>
-              <CardTitle>No results found</CardTitle>
-            </CardHeader>
-          </Card>
-        }
-      />
+      <div className="md:mx-auto md:w-full md:max-w-[748px]">
+        <SearchHeader title="All Authors" />
+        <SearchableList
+          rows={rows}
+          emptyState={
+            <Card className="m-4">
+              <CardHeader>
+                <CardTitle>No results found</CardTitle>
+              </CardHeader>
+            </Card>
+          }
+        />
+      </div>
     </>
   );
 }

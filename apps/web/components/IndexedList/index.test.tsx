@@ -73,11 +73,12 @@ function stubObserverWithGroups() {
 }
 
 describe('IndexedList', () => {
-  it('draws one dot per group, no text on the rail', () => {
+  it('letters each group on the rail', () => {
     render(<IndexedList items={fruits} renderItem={renderItem} config={letterConfig} />);
 
     const nav = screen.getByRole('navigation', { name: 'Group index' });
-    expect(nav.textContent).toBe('');
+    // Short group labels (the fruits' initials) ride the rail as letters
+    expect(nav.textContent).toBe('AB');
     expect(screen.getAllByRole('button')).toHaveLength(
       fruits
         .map((fruit) => fruit.name[0])

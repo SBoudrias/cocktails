@@ -27,7 +27,7 @@ export default function SearchInput({
   const inputRef = useRef<HTMLInputElement>(null);
 
   return (
-    <div className="flex grow items-stretch">
+    <div className="flex max-w-[540px] grow items-stretch">
       {/* The field box carries the keyboard focus ring (focus-within): the
           input itself is outline-none, so the ring is the visible focus. */}
       <div className="relative w-full rounded-lg bg-foreground/15 focus-within:ring-3 focus-within:ring-ring/50 hover:bg-foreground/25">

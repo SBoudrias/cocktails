@@ -168,8 +168,15 @@ function RowsList({
   );
 
   if (searchMatches.length > 0) {
-    // When searching, show flat list (no grouping)
-    return <LinkList items={searchMatches} renderItem={renderListItem} />;
+    // When searching, show flat list (no grouping), in the same 700px
+    // reading column the grouped list's rows keep
+    return (
+      <LinkList
+        items={searchMatches}
+        renderItem={renderListItem}
+        className="mx-auto w-full max-w-[700px]"
+      />
+    );
   }
 
   if (!searchTerm || searchTerm.trim().length === 0) {
@@ -184,7 +191,7 @@ function RowsList({
     );
   }
 
-  return emptyState;
+  return <div className="mx-auto w-full max-w-[640px]">{emptyState}</div>;
 }
 
 /** The items mode: a client island renders and searches its own items. */
@@ -211,8 +218,14 @@ function ItemsList<const T>({
   );
 
   if (searchMatches.length > 0) {
-    // When searching, show flat list (no grouping)
-    return <LinkList items={searchMatches} renderItem={renderItem} />;
+    // When searching, show flat list (no grouping), in the reading column
+    return (
+      <LinkList
+        items={searchMatches}
+        renderItem={renderItem}
+        className="mx-auto w-full max-w-[700px]"
+      />
+    );
   }
 
   if (!searchTerm || searchTerm.trim().length === 0) {
@@ -223,5 +236,5 @@ function ItemsList<const T>({
     return <LinkList items={items} renderItem={renderItem} />;
   }
 
-  return emptyState;
+  return <div className="mx-auto w-full max-w-[640px]">{emptyState}</div>;
 }

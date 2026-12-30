@@ -129,6 +129,12 @@ export default function IndexBar({
     onIndexSelect(index, { focus: true });
   };
 
+  // Short labels — the #/A–Z group index — read as letters when the rail has
+  // room for them (md and up); long ones (a city, a day) stay dots, whose
+  // title names the group on hover. Below md the rail is a thumb-sized strip
+  // at the screen edge and always draws dots.
+  const usesLetters = indexes.every((label) => label.length <= 2);
+
   // Roving focus: one tab stop for the whole bar, on the active group when
   // it belongs to the current domain, or the first dot otherwise
   const tabStop =
@@ -156,15 +162,19 @@ export default function IndexBar({
 
   return (
     <>
-      {/* Fixed on the content's right edge, below the app bar (z-1000 < --z-app-bar),
-        using the app bar's dark glass so rows scrolling beneath read as beneath glass.
-        The max-height keeps a clamped rail inside a band that starts below the
-        pinned group header (app bar + a header's own height) — the centered
-        placement never lets it climb over the stuck header */}
+      {/* Fixed on the content's right edge below md, below the app bar
+        (z-1000 < --z-app-bar), using the app bar's dark glass so rows
+        scrolling beneath read as beneath glass. The max-height keeps a
+        clamped rail inside a band that starts below the pinned group header
+        (app bar + a header's own height) — the centered placement never lets
+        it climb over the stuck header.
+        From md up the bar is no longer fixed to the viewport: it sits in the
+        list's own grid (components/list/VirtualGroupedList, IndexedList) as a
+        sticky rail docked beside the rows, so it travels with the list's top
+        edge and stops floating over its middle. */}
       <nav
         aria-label={ariaLabel}
-        className="fixed right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none"
-        style={{ top: 'calc(50% + var(--app-bar-height) / 2)' }}
+        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:sticky md:top-[calc(var(--app-bar-height)+1rem)] md:col-start-2 md:row-start-1 md:max-h-[calc(100vh-var(--app-bar-height)-2rem)] md:translate-y-0 md:self-start md:justify-self-center md:px-1"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
@@ -178,20 +188,36 @@ export default function IndexBar({
               key={index}
               type="button"
               aria-label={`Jump to ${index}`}
+              title={usesLetters ? undefined : index}
               aria-current={active ? 'true' : undefined}
               tabIndex={index === tabStop ? 0 : -1}
               onClick={(e) => handleClick(e, index)}
               onKeyDown={handleKeyDown}
               className="flex min-h-0 shrink cursor-pointer items-center justify-center overflow-hidden rounded-sm p-0.5 focus-visible:outline-2 focus-visible:outline-(--ring)"
             >
-              {/* The dot: jade and bigger on the active group */}
+              {/* The dot marks the group on the thumb rail, and stands in for
+                  a long label's letters everywhere; the letter itself is the
+                  wide rail's marker. Either is decoration: the button's
+                  aria-label names the group. */}
               <span
                 aria-hidden
                 className={cn(
                   'block rounded-full',
+                  usesLetters && 'md:hidden',
                   active ? 'size-2 bg-(--primary-light)' : 'size-1.5 bg-foreground/50',
                 )}
               />
+              {usesLetters && (
+                <span
+                  aria-hidden
+                  className={cn(
+                    'hidden text-[11px] leading-none font-medium md:block',
+                    active ? 'text-(--primary-light)' : 'text-foreground/60',
+                  )}
+                >
+                  {index}
+                </span>
+              )}
             </button>
           );
         })}

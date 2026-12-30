@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
 import { LinkRow } from '#/components/list/LinkList';
@@ -93,24 +94,51 @@ export default function AllRecipesList({
     </Card>
   );
 
+  // A search with entity matches splits at lg: the suggestions ride a sticky
+  // 320px companion column beside the recipe results instead of pushing them
+  // down a screen. Without matches the results stay a centered 700px column
+  // like the list.
+  const hasSuggestions = entitySuggestions.length > 0;
+
   return (
-    <>
+    // One wrapper across the toggle — the header keeps its place in the tree,
+    // so switching into a search never remounts the searchbox mid-keystroke.
+    // The list column is 700px of rows plus the docked rail beside them, with
+    // the page title on the same left edge as the rows.
+    <div className={cn(!searchTerm && 'md:mx-auto md:w-full md:max-w-[748px]')}>
       <SearchHeader
         title="All Recipes"
         searchTerm={searchTerm}
         onSearchChange={setSearchTerm}
       />
       {searchTerm ? (
-        <>
-          <EntitySuggestions suggestions={entitySuggestions} />
-          <RecipeSearchableList
-            items={recipes}
-            config={byNameListConfig}
-            renderItem={renderRecipe}
-            searchTerm={searchTerm}
-            emptyState={emptyState}
-          />
-        </>
+        <div
+          className={cn(
+            'mx-auto w-full max-w-[700px]',
+            hasSuggestions &&
+              'lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6',
+          )}
+        >
+          {/* First in the DOM so a reader meets the entities before the
+            recipes, and placed in the second column by grid slot. */}
+          <div
+            className={cn(
+              hasSuggestions &&
+                'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)] lg:col-start-2 lg:row-start-1',
+            )}
+          >
+            <EntitySuggestions suggestions={entitySuggestions} />
+          </div>
+          <div className={cn(hasSuggestions && 'lg:col-start-1 lg:row-start-1')}>
+            <RecipeSearchableList
+              items={recipes}
+              config={byNameListConfig}
+              renderItem={renderRecipe}
+              searchTerm={searchTerm}
+              emptyState={emptyState}
+            />
+          </div>
+        </div>
       ) : (
         <VirtualGroupedList
           groups={groups}
@@ -118,6 +146,6 @@ export default function AllRecipesList({
           renderItem={renderRecipeRow}
         />
       )}
-    </>
+    </div>
   );
 }

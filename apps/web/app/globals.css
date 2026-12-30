@@ -140,6 +140,12 @@
   --safe-area-top: env(safe-area-inset-top, 0px);
   --safe-area-bottom: env(safe-area-inset-bottom, 0px);
   --app-bar-height: calc(56px + var(--safe-area-top));
+  /* The width of the app shell (app/layout.tsx): the 600px mobile PWA
+     column, widening at md and lg where the responsive layouts lay their
+     columns out. Everything that leaves the page's content column — the
+     full-width app bar's centered toolbar, the shell itself — reads it, so
+     the chrome and the content stay on the same edges. */
+  --shell-max-w: 600px;
   /* Icon-art palette (TikiMark, RecipeBadges): fixed shade steps for the
      icon art. --paper is the solid surface color; --card carries the glass
      surface alpha. */
@@ -173,6 +179,22 @@
 @media (min-width: 600px) {
   :root {
     --app-bar-height: calc(64px + var(--safe-area-top));
+  }
+}
+
+/* The shell widens where the responsive layouts start: at md the list pages
+   dock their index rail beside a 700px reading column, at lg the search
+   results split into two columns and the page content leaves its 640px
+   single-column cap. */
+@media (min-width: 768px) {
+  :root {
+    --shell-max-w: 740px;
+  }
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --shell-max-w: 1040px;
   }
 }
 
@@ -252,6 +274,47 @@
   background-color: var(--card);
   background-image: var(--surface-overlay);
   box-shadow: var(--surface-shadow);
+}
+
+/* From md up the page is wide enough that a list block reads as a block
+   floating on the night sky rather than the page's own paper: a hairline
+   border and a soft corner frame it, and the last row's divider comes off
+   so no rule runs along the inside of the rounded bottom edge. The bare
+   .surface utility stays square — VirtualGroupedList paints every single
+   row with it, and rows are not blocks (they take their side hairlines on
+   the row itself; see components/list/VirtualGroupedList). */
+@media (min-width: 768px) {
+  ul.surface {
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  /* LinkListItem puts the divider on the row (<a> or <div>) inside the <li>;
+     an ungrouped list's row may sit straight in the <ul>. */
+  ul.surface > :last-child,
+  ul.surface > :last-child > :is(a, div) {
+    border-bottom-width: 0;
+  }
+}
+
+/* The shell's tiki art (the leaves at the top, the beach at the bottom) is
+   750px wide. Below lg the shell is no wider than that (600px, then 740px
+   at md), so the art bleeds past the column edges or meets them exactly; at
+   lg the 1040px shell is wider than the art, and its hard crop against the
+   night sky would show as a vertical seam. Fade the art's own outer 80px
+   into the sky instead: the opaque band is the picture, the ramps are the
+   bleed. 375px is half the art's width. */
+@media (min-width: 1024px) {
+  .shell-art {
+    mask-image: linear-gradient(
+      to right,
+      transparent,
+      #000 calc(50% - 295px),
+      #000 calc(50% + 295px),
+      transparent
+    );
+  }
 }
 
 /* The installed app's overscroll: contain, never glow or rubber-band the

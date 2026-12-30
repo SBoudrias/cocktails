@@ -66,31 +66,33 @@ export default async function TaxonomyListPage() {
           path: getTaxonomyListUrl(),
         })}
       />
-      <AppHeader title="Taxonomies" />
-      <div className="mt-4">
-        <LinkList
-          items={rows}
-          config={{
-            groupBy: ({ cover }) => cover.name,
-            sortItemBy: (a, b) => a.taxonomy.name.localeCompare(b.taxonomy.name),
-            sortHeaderBy: (a, b) => a.localeCompare(b),
-          }}
-          renderItem={({ cover, taxonomy, bottleCount }) => (
-            <LinkListItem
-              key={`${cover.slug}/${taxonomy.slug}`}
-              // The cover's page draws every taxonomy covering it: the row
-              // opens it on its own guide.
-              href={getCategoryUrl(cover, { guide: taxonomy })}
-              primary={taxonomy.name}
-              secondary={
-                <>
-                  {countOf(taxonomy.nodes.length, ['category', 'categories'])} ·{' '}
-                  {countOf(bottleCount, ['bottle', 'bottles'])}
-                </>
-              }
-            />
-          )}
-        />
+      <div className="mx-auto w-full max-w-[700px]">
+        <AppHeader title="Taxonomies" />
+        <div className="mt-4">
+          <LinkList
+            items={rows}
+            config={{
+              groupBy: ({ cover }) => cover.name,
+              sortItemBy: (a, b) => a.taxonomy.name.localeCompare(b.taxonomy.name),
+              sortHeaderBy: (a, b) => a.localeCompare(b),
+            }}
+            renderItem={({ cover, taxonomy, bottleCount }) => (
+              <LinkListItem
+                key={`${cover.slug}/${taxonomy.slug}`}
+                // The cover's page draws every taxonomy covering it: the row
+                // opens it on its own guide.
+                href={getCategoryUrl(cover, { guide: taxonomy })}
+                primary={taxonomy.name}
+                secondary={
+                  <>
+                    {countOf(taxonomy.nodes.length, ['category', 'categories'])} ·{' '}
+                    {countOf(bottleCount, ['bottle', 'bottles'])}
+                  </>
+                }
+              />
+            )}
+          />
+        </div>
       </div>
     </>
   );

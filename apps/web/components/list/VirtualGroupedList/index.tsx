@@ -156,52 +156,66 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // wrapper, not a list) and `<li role="listitem">` is the redundant-role
     // lint error.
     <>
-      <VirtuosoIndexBar
-        indexes={groupLabels}
-        activeLabelStore={activeLabelStore}
-        onIndexSelect={handleIndexSelect}
-      />
-      <div role="list" ref={listRef}>
-        <GroupedVirtuoso
-          ref={ref}
-          useWindowScroll
-          context={virtuosoContext}
-          groupCounts={groupCounts}
-          initialItemCount={Math.min(
-            items.length,
-            totalCount,
-            prerenderRows ?? totalCount,
-          )}
-          increaseViewportBy={800}
-          restoreStateFrom={restoreStateFrom}
-          itemsRendered={handleItemsRendered}
-          computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
-          components={virtuosoComponents}
-          groupContent={(groupIndex) => (
-            <div
-              role="listitem"
-              aria-setsize={setSize}
-              aria-posinset={groupPositions[groupIndex]}
-            >
-              <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
-                {groups[groupIndex]?.label}
-              </ListSubheader>
-            </div>
-          )}
-          itemContent={(index) => {
-            const item = items[index];
-            return (
+      {/* On md and up the rail is docked beside the list instead of floating
+          over the viewport edge: the list column keeps its 700px reading
+          width, the rail takes the 2.25rem beside it, and the pair centers
+          in the page. Below md the rail is fixed and the grid never engages,
+          so the mobile layout is the list alone. */}
+      <div
+        className={cn(
+          // A one-group list draws no rail (IndexBar renders nothing), so it
+          // takes no second column either: the list stays centered alone.
+          groupLabels.length > 1 &&
+            'md:grid md:grid-cols-[minmax(0,700px)_2.25rem] md:justify-center md:gap-3',
+        )}
+      >
+        <VirtuosoIndexBar
+          indexes={groupLabels}
+          activeLabelStore={activeLabelStore}
+          onIndexSelect={handleIndexSelect}
+        />
+        <div role="list" ref={listRef} className="md:col-start-1 md:row-start-1">
+          <GroupedVirtuoso
+            ref={ref}
+            useWindowScroll
+            context={virtuosoContext}
+            groupCounts={groupCounts}
+            initialItemCount={Math.min(
+              items.length,
+              totalCount,
+              prerenderRows ?? totalCount,
+            )}
+            increaseViewportBy={800}
+            restoreStateFrom={restoreStateFrom}
+            itemsRendered={handleItemsRendered}
+            computeItemKey={(index) => items[index]?.href ?? `placeholder-${index}`}
+            components={virtuosoComponents}
+            groupContent={(groupIndex) => (
               <div
-                className="surface"
                 role="listitem"
                 aria-setsize={setSize}
-                aria-posinset={itemPositions[index]}
+                aria-posinset={groupPositions[groupIndex]}
               >
-                {item ? renderItem(item) : placeholder}
+                <ListSubheader role="heading" aria-level={2} className="my-0 py-4">
+                  {groups[groupIndex]?.label}
+                </ListSubheader>
               </div>
-            );
-          }}
-        />
+            )}
+            itemContent={(index) => {
+              const item = items[index];
+              return (
+                <div
+                  className="surface md:border-x md:border-border"
+                  role="listitem"
+                  aria-setsize={setSize}
+                  aria-posinset={itemPositions[index]}
+                >
+                  {item ? renderItem(item) : placeholder}
+                </div>
+              );
+            }}
+          />
+        </div>
       </div>
     </>
   );

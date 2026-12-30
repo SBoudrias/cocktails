@@ -454,7 +454,7 @@ describe('RecipesPage', () => {
     await setupApp(await RecipesPage());
 
     const nav = screen.getByRole('navigation', { name: 'Alphabet index' });
-    expect(nav.textContent).toBe('');
+    expect(nav.textContent).toBe('DLM');
     expect(within(nav).getAllByRole('button')).toHaveLength(['D', 'L', 'M'].length);
 
     fireEvent.click(within(nav).getByRole('button', { name: 'Jump to M' }), {

@@ -7,18 +7,30 @@
 
 /* Above the app bar and the drawer's backdrop (both +1 of --z-app-bar):
    a toast must cover the chrome. */
-/* Centered in the app's 600px column with equal 1rem gutters, instead of
-   ui-sdk's fixed 22rem docked to the right edge (which left uneven
-   gutters on phones and floated off the column on desktop). */
+/* Centered with equal 1rem gutters, instead of ui-sdk's fixed 22rem docked
+   to the right edge (which left uneven gutters on phones and floated off the
+   column on desktop). The width follows the viewport, never a column: the
+   shell widens at md and lg, and a toast capped at the old 600px column
+   would sit off-center in it. */
 [data-slot='toast-region'] {
   z-index: calc(var(--z-app-bar) + 2);
   inset-inline: 0;
   width: auto;
-  max-width: calc(600px - 2rem);
+  max-width: min(calc(100vw - 2rem), 440px);
   translate: none;
-  margin-inline: max(1rem, (100vw - 600px) / 2 + 1rem);
+  margin-inline: auto;
   margin-block: 1rem;
   margin-bottom: calc(1rem + var(--safe-area-bottom));
+}
+
+/* From lg up the shell is wide and the lists run long: a centered toast
+   would land over the rows the reader is looking at, so it docks in the
+   bottom-right corner, clear of the reading column. */
+@media (min-width: 1024px) {
+  [data-slot='toast-region'] {
+    inset-inline: auto 0;
+    margin-inline: 0 1rem;
+  }
 }
 
 [data-slot='toast-region'][data-side='top'] {

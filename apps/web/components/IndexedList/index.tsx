@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import { type RefObject, useEffect, useMemo, useRef, useState } from 'react';
 import IndexBar from '#/components/IndexBar';
 import { LinkList } from '#/components/list/LinkList';
@@ -153,12 +154,27 @@ export default function IndexedList<const T>({
     return [...unique].toSorted(config.sortHeaderBy);
   }, [items, config]);
 
+  // A single group has nothing to jump between, so there is no rail — and
+  // no second grid column either: a rail-less list stays centered.
+  const hasRail = headers.length > 1;
+
   return (
-    <div ref={listRef}>
+    <div
+      ref={listRef}
+      className={cn(
+        hasRail &&
+          'md:grid md:grid-cols-[minmax(0,700px)_2.25rem] md:justify-center md:gap-3',
+      )}
+    >
       {/* More than one group to jump between. Before the list, so keyboard
         users reach it without tabbing through every row */}
-      {headers.length > 1 && <ListIndexBar listRef={listRef} headers={headers} />}
-      <LinkList items={items} renderItem={renderItem} config={config} />
+      {hasRail && <ListIndexBar listRef={listRef} headers={headers} />}
+      <LinkList
+        items={items}
+        renderItem={renderItem}
+        config={config}
+        className={cn(hasRail && 'md:col-start-1 md:row-start-1')}
+      />
     </div>
   );
 }

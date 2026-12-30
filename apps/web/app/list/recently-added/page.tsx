@@ -54,8 +54,10 @@ export default async function RecentlyAddedPage() {
           path: getRecentlyAddedUrl(),
         })}
       />
-      <AppHeader title="Recently Added" />
-      <RecentlyAddedList entries={rows} />
+      <div className="md:mx-auto md:w-full md:max-w-[748px]">
+        <AppHeader title="Recently Added" />
+        <RecentlyAddedList entries={rows} />
+      </div>
     </>
   );
 }

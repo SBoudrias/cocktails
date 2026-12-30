@@ -22,8 +22,8 @@ export default function AppBar({ children }: { children: ReactNode }) {
 
   return (
     <>
-      <header className="fixed inset-x-0 top-0 z-(--z-app-bar) mx-auto max-w-[600px] bg-header [background-image:var(--app-bar-overlay)] text-foreground shadow-(--app-bar-shadow) backdrop-blur-sm">
-        <div className="flex min-h-(--app-bar-height) items-center px-4 min-[600px]:px-6">
+      <header className="fixed inset-x-0 top-0 z-(--z-app-bar) bg-header [background-image:var(--app-bar-overlay)] text-foreground shadow-(--app-bar-shadow) backdrop-blur-sm">
+        <div className="mx-auto flex min-h-(--app-bar-height) w-full max-w-(--shell-max-w) items-center px-4 min-[600px]:px-6">
           {isHome ? (
             <button
               type="button"

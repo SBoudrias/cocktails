@@ -81,11 +81,12 @@ describe('VirtualGroupedList', () => {
     );
   });
 
-  it('draws one dot per group, no text on the rail', async () => {
+  it('letters each group on the rail', async () => {
     await setupList();
 
     const nav = screen.getByRole('navigation', { name: 'Alphabet index' });
-    expect(nav.textContent).toBe('');
+    // The groups are letters, so the rail draws the letters themselves
+    expect(nav.textContent).toBe(groups.map((group) => group.label).join(''));
     expect(within(nav).getAllByRole('button')).toHaveLength(groups.length);
   });
 

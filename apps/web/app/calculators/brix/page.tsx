@@ -12,8 +12,10 @@ export const metadata: Metadata = {
 export default function BrixCalculatorPage() {
   return (
     <Suspense>
-      <AppHeader title="Sugar Adjusting" />
-      <BrixCalculator />
+      <div className="mx-auto w-full max-w-[640px]">
+        <AppHeader title="Sugar Adjusting" />
+        <BrixCalculator />
+      </div>
     </Suspense>
   );
 }

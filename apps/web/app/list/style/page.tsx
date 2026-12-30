@@ -48,21 +48,23 @@ export default async function StyleListPage() {
           path: getStyleListUrl(),
         })}
       />
-      <AppHeader title="Cocktails by Style" />
-      <LinkList
-        className="mt-4"
-        header="Styles"
-        items={styles}
-        renderItem={({ style, recipeCount }) => (
-          <LinkListItem
-            key={style.slug}
-            href={getStyleRecipesUrl(style)}
-            primary={style.name}
-            secondary={style.description}
-            count={recipeCount}
-          />
-        )}
-      />
+      <div className="mx-auto w-full max-w-[700px]">
+        <AppHeader title="Cocktails by Style" />
+        <LinkList
+          className="mt-4"
+          header="Styles"
+          items={styles}
+          renderItem={({ style, recipeCount }) => (
+            <LinkListItem
+              key={style.slug}
+              href={getStyleRecipesUrl(style)}
+              primary={style.name}
+              secondary={style.description}
+              count={recipeCount}
+            />
+          )}
+        />
+      </div>
     </>
   );
 }
