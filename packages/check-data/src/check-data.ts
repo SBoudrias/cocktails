@@ -2,6 +2,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { parseArgs } from 'node:util';
 import slugify from '@sindresorhus/slugify';
 import type { FormatConfig } from 'oxfmt';
 import { combinedAuthors, milkClarification } from './checks/per-file/attributions.ts';
@@ -201,12 +202,12 @@ async function run(mode: RunMode): Promise<number> {
 
 /** The mode the CLI was asked for: `--check` reports the drift and writes nothing. */
 function parseMode(argv: readonly string[]): RunMode {
-  const unknown = argv.filter((arg) => arg !== '--check');
-  if (unknown.length > 0) {
-    throw new Error(`Unknown argument: ${unknown.join(' ')}
-Usage: yarn check-data [--check]`);
-  }
-  return argv.includes('--check') ? 'check' : 'fix';
+  const { values } = parseArgs({
+    args: [...argv],
+    options: { check: { type: 'boolean' } },
+    allowPositionals: false,
+  });
+  return values.check === true ? 'check' : 'fix';
 }
 
 process.exit(await run(parseMode(process.argv.slice(2))));
