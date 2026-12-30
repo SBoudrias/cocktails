@@ -11,7 +11,7 @@
     "knip": "knip",
     "jscpd": "jscpd",
     "lighthouse-gate": "node apps/web/tools/lighthouse-gate.ts",
-    "lint": "yarn workspaces foreach -A --exclude cocktails-monorepo -p --interlaced run lint && oxlint . --type-aware && oxfmt . --check && node packages/oxlint-plugin/src/scan-conflicts.ts",
+    "lint": "yarn workspaces foreach -A --exclude cocktails-monorepo -p --interlaced run lint && oxlint . --type-aware && oxfmt . --check && node packages/oxlint-plugin/src/scan-conflicts.ts && node packages/oxlint-plugin/src/scan-absolute-paths.ts && node packages/oxlint-plugin/src/scan-duplicate-keys.ts",
     "test": "vitest --run --coverage",
     "check-data": "turbo run check-data --filter=@cocktails/data --",
     "youtube-inventory": "yarn workspace @cocktails/youtube-sync inventory",

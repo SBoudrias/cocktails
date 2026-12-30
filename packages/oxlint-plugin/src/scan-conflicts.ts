@@ -15,13 +15,10 @@
  * .worktrees, build output, the tmp scratch dir — are never scanned, and
  * what CI checks out is exactly what this gate sees locally.
  */
-import { execFile } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 import { findConflictMarkers } from './detect.ts';
-
-const ROOT = new URL('../../../', import.meta.url).pathname;
+import { listGitFiles, ROOT } from './gitFiles.ts';
 
 /** Extensions whose content is not text a marker could hide in. */
 const BINARY_EXTENSIONS = new Set([
@@ -57,15 +54,7 @@ function mayContainConflictMarker(content: string): boolean {
   );
 }
 
-const { stdout: fileList } = await promisify(execFile)(
-  'git',
-  ['ls-files', '--cached', '--others', '--exclude-standard'],
-  { cwd: ROOT, encoding: 'utf8' },
-);
-
-const gitFiles = fileList
-  .split('\n')
-  .filter((path) => path !== '' && !hasBinaryExtension(path));
+const gitFiles = (await listGitFiles()).filter((path) => !hasBinaryExtension(path));
 
 const results = await Promise.all(
   gitFiles.map(async (path) => {
