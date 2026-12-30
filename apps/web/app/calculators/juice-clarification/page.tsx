@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function JuiceClarificationCalculatorPage() {
   return (
-    <div className="mx-auto w-full max-w-[640px]">
+    <div className="mx-auto w-full max-w-(--reading-max-w)">
       <AppHeader title="Juice Clarification" />
       <Suspense>
         <JuiceClarificationCalculator />

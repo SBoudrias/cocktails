@@ -96,7 +96,7 @@ function CatalogListState({
         {bakedRecipes.length > 0 && (
           <LinkList header={listHeader} items={bakedRecipes} renderItem={renderRecipe} />
         )}
-        <Card className="m-2">
+        <Card m={1}>
           <CardHeader>
             <CardTitle>
               {bakedRecipes.length > 0
@@ -208,7 +208,7 @@ export default function SearchableRecipePage({
     // The single-column reading cap: until the recipe pages grow their own
     // two-column layout, their content column stays narrow enough that no
     // card shears past its 668px limit on the wide shell.
-    <div className="mx-auto w-full max-w-[640px]">
+    <div className="mx-auto w-full max-w-(--reading-max-w)">
       {!fromCatalog && allRecipes.length === 0 && title != null ? (
         <AppHeader title={title} underTitle={underTitle} />
       ) : (
@@ -236,7 +236,7 @@ export default function SearchableRecipePage({
             searchTerm={searchTerm}
             emptyState={
               <>
-                <Card className="m-4">
+                <Card m={2}>
                   <CardHeader>
                     <CardTitle>No results found</CardTitle>
                   </CardHeader>

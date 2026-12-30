@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function SuperJuiceCalculatorPage() {
   return (
-    <div className="mx-auto w-full max-w-[640px]">
+    <div className="mx-auto w-full max-w-(--reading-max-w)">
       <AppHeader title="Super Juice" />
       <Suspense>
         <SuperJuiceCalculator />

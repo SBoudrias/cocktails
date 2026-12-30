@@ -48,7 +48,7 @@ export default async function StyleListPage() {
           path: getStyleListUrl(),
         })}
       />
-      <div className="mx-auto w-full max-w-[700px]">
+      <div className="mx-auto w-full max-w-(--reading-max-w)">
         <AppHeader title="Cocktails by Style" />
         <LinkList
           className="mt-4"

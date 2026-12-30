@@ -163,7 +163,7 @@ export default function IndexedList<const T>({
       ref={listRef}
       className={cn(
         hasRail &&
-          'md:grid md:grid-cols-[minmax(0,700px)_2.25rem] md:justify-center md:gap-3',
+          'md:grid md:grid-cols-[2.25rem_minmax(0,var(--reading-max-w))_2.25rem] md:justify-center md:gap-3',
       )}
     >
       {/* More than one group to jump between. Before the list, so keyboard
@@ -173,7 +173,7 @@ export default function IndexedList<const T>({
         items={items}
         renderItem={renderItem}
         config={config}
-        className={cn(hasRail && 'md:col-start-1 md:row-start-1')}
+        className={cn(hasRail && 'md:col-start-2 md:row-start-1')}
       />
     </div>
   );

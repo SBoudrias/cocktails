@@ -48,19 +48,22 @@ export default async function AuthorListPage() {
           path: getAuthorListUrl(),
         })}
       />
-      <div className="md:mx-auto md:w-full md:max-w-[748px]">
+      {/* The page heading rides the reading column; the list below takes
+          the shell's full width so its own grid can center the rows with
+          the index rail beside them. */}
+      <div className="md:mx-auto md:w-full md:max-w-(--reading-max-w)">
         <SearchHeader title="All Authors" />
-        <SearchableList
-          rows={rows}
-          emptyState={
-            <Card className="m-4">
-              <CardHeader>
-                <CardTitle>No results found</CardTitle>
-              </CardHeader>
-            </Card>
-          }
-        />
       </div>
+      <SearchableList
+        rows={rows}
+        emptyState={
+          <Card className="m-4">
+            <CardHeader>
+              <CardTitle>No results found</CardTitle>
+            </CardHeader>
+          </Card>
+        }
+      />
     </>
   );
 }

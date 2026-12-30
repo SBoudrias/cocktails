@@ -36,28 +36,30 @@ export default function BarList({ bars }: { bars: Bar[] }) {
   const showLocation = !isCityMode || isSearching;
 
   return (
-    <div className="md:mx-auto md:w-full md:max-w-[748px]">
-      <SearchHeader
-        title="All Bars"
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-      />
-      {hasLocations && !isSearching && (
-        <div className="mx-4 flex justify-end md:mr-12">
-          <ToggleGroup
-            value={groupMode}
-            onChange={(newValue) => {
-              if (newValue === 'alpha' || newValue === 'city') {
-                setGroupMode(newValue);
-              }
-            }}
-            aria-label="Bar grouping"
-          >
-            <ToggleGroupItem value="alpha">A-Z</ToggleGroupItem>
-            <ToggleGroupItem value="city">By City</ToggleGroupItem>
-          </ToggleGroup>
-        </div>
-      )}
+    <>
+      <div className="md:mx-auto md:w-full md:max-w-(--reading-max-w)">
+        <SearchHeader
+          title="All Bars"
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+        />
+        {hasLocations && !isSearching && (
+          <div className="mx-4 flex justify-end">
+            <ToggleGroup
+              value={groupMode}
+              onChange={(newValue) => {
+                if (newValue === 'alpha' || newValue === 'city') {
+                  setGroupMode(newValue);
+                }
+              }}
+              aria-label="Bar grouping"
+            >
+              <ToggleGroupItem value="alpha">A-Z</ToggleGroupItem>
+              <ToggleGroupItem value="city">By City</ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+        )}
+      </div>
       <SearchableList
         items={bars}
         getSearchText={getBarSearchText}
@@ -80,6 +82,6 @@ export default function BarList({ bars }: { bars: Bar[] }) {
           </Card>
         }
       />
-    </div>
+    </>
   );
 }

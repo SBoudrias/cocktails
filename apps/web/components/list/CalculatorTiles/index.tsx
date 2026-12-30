@@ -101,53 +101,69 @@ export function CalculatorTileRow({
 
 export default function CalculatorTiles() {
   return (
-    <Carousel
-      aria-label="Calculators"
-      // items-stretch: web.css's centered grid tracks would shrink the viewport.
-      className="flex w-full max-w-none flex-col items-stretch gap-1"
-    >
-      <CarouselViewport>
-        <CarouselContent className="gap-0">
-          {PAGES.map((page, pageIndex) => (
-            <CarouselItem key={page[0]!.slug}>
-              <ul
-                className={styles.grid}
-                aria-label={`Calculators page ${pageIndex + 1}`}
-              >
-                {page.map((calculator) => (
-                  <CalculatorTile
-                    key={calculator.slug}
-                    href={{ pathname: `/calculators/${calculator.slug}` }}
-                    icon={calculator.slug}
-                    label={calculator.label}
-                  />
-                ))}
-              </ul>
-            </CarouselItem>
-          ))}
-        </CarouselContent>
-      </CarouselViewport>
-      <div className="flex items-center justify-center gap-2 pb-1">
-        <CarouselPrevious aria-label="Previous calculators" className={controlClass}>
-          <ChevronLeft />
-        </CarouselPrevious>
-        <CarouselIndicatorGroup
-          aria-label="Choose a calculator page"
-          className="items-center gap-2"
-        >
-          {PAGES.map((page, index) => (
-            <CarouselIndicator
-              key={page[0]!.slug}
-              page={index + 1}
-              aria-label={`Calculators page ${index + 1}`}
-              className="size-3 rounded-full border-2 border-transparent bg-foreground/30 p-0 hover:bg-foreground/50 data-selected:border-primary data-selected:bg-primary data-selected:hover:bg-primary"
-            />
-          ))}
-        </CarouselIndicatorGroup>
-        <CarouselNext aria-label="Next calculators" className={controlClass}>
-          <ChevronRight />
-        </CarouselNext>
-      </div>
-    </Carousel>
+    <>
+      {/* Below md the seven calculators page through a carousel: three square
+          tiles to a page, the seventh on page two. */}
+      <Carousel
+        aria-label="Calculators"
+        // items-stretch: web.css's centered grid tracks would shrink the viewport.
+        className="flex w-full max-w-none flex-col items-stretch gap-1 md:hidden"
+      >
+        <CarouselViewport>
+          <CarouselContent className="gap-0">
+            {PAGES.map((page, pageIndex) => (
+              <CarouselItem key={page[0]!.slug}>
+                <ul
+                  className={styles.grid}
+                  aria-label={`Calculators page ${pageIndex + 1}`}
+                >
+                  {page.map((calculator) => (
+                    <CalculatorTile
+                      key={calculator.slug}
+                      href={{ pathname: `/calculators/${calculator.slug}` }}
+                      icon={calculator.slug}
+                      label={calculator.label}
+                    />
+                  ))}
+                </ul>
+              </CarouselItem>
+            ))}
+          </CarouselContent>
+        </CarouselViewport>
+        <div className="flex items-center justify-center gap-2 pb-1">
+          <CarouselPrevious aria-label="Previous calculators" className={controlClass}>
+            <ChevronLeft />
+          </CarouselPrevious>
+          <CarouselIndicatorGroup
+            aria-label="Choose a calculator page"
+            className="items-center gap-2"
+          >
+            {PAGES.map((page, index) => (
+              <CarouselIndicator
+                key={page[0]!.slug}
+                page={index + 1}
+                aria-label={`Calculators page ${index + 1}`}
+                className="size-3 rounded-full border-2 border-transparent bg-foreground/30 p-0 hover:bg-foreground/50 data-selected:border-primary data-selected:bg-primary data-selected:hover:bg-primary"
+              />
+            ))}
+          </CarouselIndicatorGroup>
+          <CarouselNext aria-label="Next calculators" className={controlClass}>
+            <ChevronRight />
+          </CarouselNext>
+        </div>
+      </Carousel>
+      {/* From md up all seven fit one row beside the lists: the same compact
+          tiles as the ingredient page's row, no paging, no controls. */}
+      <ul aria-label="Calculators" className={`${styles.rowGrid} hidden md:grid`}>
+        {CALCULATORS.map((calculator) => (
+          <CalculatorTile
+            key={calculator.slug}
+            href={{ pathname: `/calculators/${calculator.slug}` }}
+            icon={calculator.slug}
+            label={calculator.label}
+          />
+        ))}
+      </ul>
+    </>
   );
 }

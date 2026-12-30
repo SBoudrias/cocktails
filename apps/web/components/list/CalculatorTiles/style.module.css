@@ -31,6 +31,20 @@
   --tile-radius-soft: 11px 7px 11px 7px;
 }
 
+/* The desktop row: all seven calculators in one line beside the lists, the
+   compact tile of the ingredient page's row stretched to seven equal
+   columns so the row's edges meet the lists above and below it. */
+.rowGrid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 0 12px;
+  --tile-plate-inset: 3px;
+  --tile-radius-lean: 15px 5px 15px 5px;
+  --tile-radius-lean-mirrored: 5px 15px 5px 15px;
+  --tile-radius-soft: 11px 7px 11px 7px;
+}
+
 .tile {
   position: relative;
   isolation: isolate;
@@ -64,15 +78,15 @@
    the second row offset, so no two adjacent tiles lean alike. The count
    runs on the list's li children (the tile links are each an only child
    of their li). */
-:is(.grid, .row) > li:nth-child(6n + 2) .tile::before,
-:is(.grid, .row) > li:nth-child(6n + 4) .tile::before {
+:is(.grid, .row, .rowGrid) > li:nth-child(6n + 2) .tile::before,
+:is(.grid, .row, .rowGrid) > li:nth-child(6n + 4) .tile::before {
   border-radius: var(--tile-radius-lean-mirrored);
   transform: perspective(900px) rotateX(var(--card-taper))
     skewY(calc(-1 * var(--card-shear)));
 }
 
-:is(.grid, .row) > li:nth-child(6n + 3) .tile::before,
-:is(.grid, .row) > li:nth-child(6n + 5) .tile::before {
+:is(.grid, .row, .rowGrid) > li:nth-child(6n + 3) .tile::before,
+:is(.grid, .row, .rowGrid) > li:nth-child(6n + 5) .tile::before {
   border-radius: var(--tile-radius-soft);
   transform: perspective(900px) rotateX(var(--card-taper)) skewY(var(--tile-shear-soft));
 }
@@ -83,12 +97,12 @@
   .tile:hover::before {
     transform: perspective(900px) rotateX(var(--card-taper)) skewY(2.6deg);
   }
-  :is(.grid, .row) > li:nth-child(6n + 2) .tile:hover::before,
-  :is(.grid, .row) > li:nth-child(6n + 4) .tile:hover::before {
+  :is(.grid, .row, .rowGrid) > li:nth-child(6n + 2) .tile:hover::before,
+  :is(.grid, .row, .rowGrid) > li:nth-child(6n + 4) .tile:hover::before {
     transform: perspective(900px) rotateX(var(--card-taper)) skewY(-2.6deg);
   }
-  :is(.grid, .row) > li:nth-child(6n + 3) .tile:hover::before,
-  :is(.grid, .row) > li:nth-child(6n + 5) .tile:hover::before {
+  :is(.grid, .row, .rowGrid) > li:nth-child(6n + 3) .tile:hover::before,
+  :is(.grid, .row, .rowGrid) > li:nth-child(6n + 5) .tile:hover::before {
     transform: perspective(900px) rotateX(var(--card-taper)) skewY(3.6deg);
   }
 }
@@ -114,13 +128,22 @@
   padding: 6px 5px 8px;
 }
 
-.row .tile > svg {
+/* The desktop row's tiles stretch to their column instead of a fixed 88px:
+   the square comes from the aspect ratio the tile already carries. */
+.rowGrid .tile {
+  gap: 4px;
+  padding: 6px 5px 8px;
+}
+
+.row .tile > svg,
+.rowGrid .tile > svg {
   inline-size: 26px;
   block-size: 26px;
   flex: none;
 }
 
-.row .label {
+.row .label,
+.rowGrid .label {
   font-size: 11.5px;
   line-height: 1.15;
 }

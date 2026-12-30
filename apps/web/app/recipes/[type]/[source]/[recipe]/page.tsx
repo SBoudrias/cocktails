@@ -97,7 +97,7 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           would nest (Lighthouse landmark-one-main). The reading column: one
           column until the recipe's own two-column layout lands, capped at
           640px so no card shears past its 668px limit on a wide shell. */}
-      <div className="mx-auto w-full max-w-[640px]">
+      <div className="mx-auto w-full max-w-(--reading-max-w)">
         <RecipeBadges recipe={recipe} />
         <RecipePreparation
           ingredients={recipe.ingredients}

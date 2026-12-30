@@ -66,7 +66,7 @@ export default async function TaxonomyListPage() {
           path: getTaxonomyListUrl(),
         })}
       />
-      <div className="mx-auto w-full max-w-[700px]">
+      <div className="mx-auto w-full max-w-(--reading-max-w)">
         <AppHeader title="Taxonomies" />
         <div className="mt-4">
           <LinkList

@@ -157,16 +157,19 @@ export default function VirtualGroupedList<const T extends { href: string }>({
     // lint error.
     <>
       {/* On md and up the rail is docked beside the list instead of floating
-          over the viewport edge: the list column keeps its 700px reading
-          width, the rail takes the 2.25rem beside it, and the pair centers
-          in the page. Below md the rail is fixed and the grid never engages,
-          so the mobile layout is the list alone. */}
+          over the viewport edge: a symmetric grid holds the list's reading
+          column (--reading-max-w, the width of the cards and the page's
+          headers) in the middle track, with a 2.25rem track on each side —
+          the rail docked in the right one, the left one its mirror so the
+          list stays dead-centered on the page. Below md the rail is fixed
+          and the grid never engages, so the mobile layout is the list
+          alone. */}
       <div
         className={cn(
           // A one-group list draws no rail (IndexBar renders nothing), so it
           // takes no second column either: the list stays centered alone.
           groupLabels.length > 1 &&
-            'md:grid md:grid-cols-[minmax(0,700px)_2.25rem] md:justify-center md:gap-3',
+            'md:grid md:grid-cols-[2.25rem_minmax(0,var(--reading-max-w))_2.25rem] md:justify-center md:gap-3',
         )}
       >
         <VirtuosoIndexBar
@@ -174,7 +177,7 @@ export default function VirtualGroupedList<const T extends { href: string }>({
           activeLabelStore={activeLabelStore}
           onIndexSelect={handleIndexSelect}
         />
-        <div role="list" ref={listRef} className="md:col-start-1 md:row-start-1">
+        <div role="list" ref={listRef} className="md:col-start-2 md:row-start-1">
           <GroupedVirtuoso
             ref={ref}
             useWindowScroll

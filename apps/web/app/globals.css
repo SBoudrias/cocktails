@@ -146,6 +146,10 @@
      full-width app bar's centered toolbar, the shell itself — reads it, so
      the chrome and the content stay on the same edges. */
   --shell-max-w: 600px;
+  /* The single-column reading width: the one width every list block and
+     every card shares from md up (safely under the cards' 668px shear
+     limit), so a card's frame and a list's frame line up to the pixel. */
+  --reading-max-w: 640px;
   /* Icon-art palette (TikiMark, RecipeBadges): fixed shade steps for the
      icon art. --paper is the solid surface color; --card carries the glass
      surface alpha. */

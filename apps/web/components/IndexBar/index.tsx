@@ -174,7 +174,7 @@ export default function IndexBar({
         edge and stops floating over its middle. */}
       <nav
         aria-label={ariaLabel}
-        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:sticky md:top-[calc(var(--app-bar-height)+1rem)] md:col-start-2 md:row-start-1 md:max-h-[calc(100vh-var(--app-bar-height)-2rem)] md:translate-y-0 md:self-start md:justify-self-center md:px-1"
+        className="fixed top-[calc(50%+var(--app-bar-height)/2)] right-0 z-1000 flex max-h-[calc(100vh-var(--app-bar-height)-8rem)] -translate-y-1/2 touch-none flex-col items-center overflow-hidden rounded-lg bg-header/60 px-0.5 py-1 backdrop-blur-md select-none md:sticky md:top-[calc(var(--app-bar-height)+1rem)] md:col-start-3 md:row-start-1 md:max-h-[calc(100vh-var(--app-bar-height)-2rem)] md:translate-y-0 md:self-start md:justify-self-center md:px-1"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

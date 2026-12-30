@@ -53,26 +53,29 @@ export default async function IngredientListPage() {
           path: getIngredientListUrl(),
         })}
       />
-      <div className="md:mx-auto md:w-full md:max-w-[748px]">
+      {/* The page heading rides the reading column; the list below takes
+          the shell's full width so its own grid can center the rows with
+          the index rail beside them. */}
+      <div className="md:mx-auto md:w-full md:max-w-(--reading-max-w)">
         <SearchHeader title="All Ingredients" />
-        <SearchableList
-          rows={rows}
-          // Ingredient names ship lowercase in the data ("lime", "green
-          // apple"), so the rows title-case them like the recipe ingredient
-          // list does.
-          capitalizeNames
-          emptyState={
-            <>
-              <Card className="m-4">
-                <CardHeader>
-                  <CardTitle>No results found</CardTitle>
-                </CardHeader>
-              </Card>
-              <SearchAllLink />
-            </>
-          }
-        />
       </div>
+      <SearchableList
+        rows={rows}
+        // Ingredient names ship lowercase in the data ("lime", "green
+        // apple"), so the rows title-case them like the recipe ingredient
+        // list does.
+        capitalizeNames
+        emptyState={
+          <>
+            <Card className="m-4">
+              <CardHeader>
+                <CardTitle>No results found</CardTitle>
+              </CardHeader>
+            </Card>
+            <SearchAllLink />
+          </>
+        }
+      />
     </>
   );
 }

@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from 'cn';
 import { useQueryState } from 'nuqs';
 import { useCallback, useMemo } from 'react';
 import { LinkRow } from '#/components/list/LinkList';
@@ -9,7 +8,6 @@ import VirtualGroupedList from '#/components/list/VirtualGroupedList';
 import RecipeSearchableList from '#/components/search/RecipeSearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
-import { ListSubheader } from '#/components/ui/list';
 import { useSearchIndex } from '#/hooks/useSearchIndex';
 import { byNameListConfig } from '#/modules/lists/by-name';
 import { groupByName } from '#/modules/lists/groupByName';
@@ -95,69 +93,31 @@ export default function AllRecipesList({
     </Card>
   );
 
-  // A search with entity matches splits at lg: the suggestions ride a sticky
-  // 320px companion column beside the recipe results instead of pushing them
-  // down a screen. Without matches the results stay a centered 700px column
-  // like the list.
-  const hasSuggestions = entitySuggestions.length > 0;
-
   return (
-    // One wrapper across the toggle — the header keeps its place in the tree,
-    // so switching into a search never remounts the searchbox mid-keystroke.
-    // The list column is 700px of rows plus the docked rail beside them, with
-    // the page title on the same left edge as the rows.
-    <div className={cn(!searchTerm && 'md:mx-auto md:w-full md:max-w-[748px]')}>
-      <SearchHeader
-        title="All Recipes"
-        searchTerm={searchTerm}
-        onSearchChange={setSearchTerm}
-      />
+    <>
+      {/* The page heading rides the reading column; the grouped list below
+          takes the shell's full width so its own grid can center the rows at
+          the same width with the rail docked beside them. */}
+      <div className="md:mx-auto md:w-full md:max-w-(--reading-max-w)">
+        <SearchHeader
+          title="All Recipes"
+          searchTerm={searchTerm}
+          onSearchChange={setSearchTerm}
+        />
+      </div>
       {searchTerm ? (
-        // From md up the results clear the app bar by the same 1rem the
-        // suggestion column sticks at, so the two columns start on one line.
-        <div
-          className={cn(
-            'mx-auto w-full max-w-[700px] md:pt-3 lg:pt-4',
-            hasSuggestions &&
-              'lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6',
-          )}
-        >
-          {/* First in the DOM so a reader meets the entities before the
-            recipes, and placed in the second column by grid slot. */}
-          <div
-            className={cn(
-              hasSuggestions &&
-                'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)] lg:col-start-2 lg:row-start-1 lg:[&_ul.surface]:mt-0',
-            )}
-          >
-            {/* Visual column labels, only once the split has made the
-                columns look like two separate lists: the lists already
-                name themselves for assistive tech. */}
-            {hasSuggestions && (
-              <ListSubheader aria-hidden className="my-0 hidden pt-0 pb-2 lg:block">
-                Matching
-              </ListSubheader>
-            )}
-            <EntitySuggestions suggestions={entitySuggestions} />
-          </div>
-          <div
-            className={cn(
-              hasSuggestions && 'lg:col-start-1 lg:row-start-1 lg:[&_ul.surface]:mt-0',
-            )}
-          >
-            {hasSuggestions && (
-              <ListSubheader aria-hidden className="my-0 hidden pt-0 pb-2 lg:block">
-                Recipes
-              </ListSubheader>
-            )}
-            <RecipeSearchableList
-              items={recipes}
-              config={byNameListConfig}
-              renderItem={renderRecipe}
-              searchTerm={searchTerm}
-              emptyState={emptyState}
-            />
-          </div>
+        // The search results keep the reading column the rows have: the
+        // entity suggestions stack above them, so a match appearing while the
+        // reader types never moves the results sideways.
+        <div className="mx-auto w-full max-w-(--reading-max-w) pt-2">
+          <EntitySuggestions suggestions={entitySuggestions} />
+          <RecipeSearchableList
+            items={recipes}
+            config={byNameListConfig}
+            renderItem={renderRecipe}
+            searchTerm={searchTerm}
+            emptyState={emptyState}
+          />
         </div>
       ) : (
         <VirtualGroupedList
@@ -166,6 +126,6 @@ export default function AllRecipesList({
           renderItem={renderRecipeRow}
         />
       )}
-    </div>
+    </>
   );
 }

@@ -16,7 +16,7 @@ export default async function MilkClarificationCalculatorPage() {
   const recipes = toRecipeListItems(await getMilkClarifiedRecipes());
 
   return (
-    <div className="mx-auto w-full max-w-[640px]">
+    <div className="mx-auto w-full max-w-(--reading-max-w)">
       <AppHeader title="Milk Clarification" />
       <Suspense>
         <MilkClarificationCalculator />
