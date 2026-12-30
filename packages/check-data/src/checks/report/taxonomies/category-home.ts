@@ -1,5 +1,6 @@
 import { defineRule } from '../../../rules/rule.ts';
 import { taxonomyIndexOf } from './corpus-index.ts';
+import { TAXONOMY_TITLE } from './taxonomy-file.ts';
 
 /**
  * A category has one home: the node of its taxonomy file, or its loose
@@ -8,7 +9,7 @@ import { taxonomyIndexOf } from './corpus-index.ts';
  */
 export const taxonomyCategoryHome = defineRule({
   id: 'taxonomy-category-home',
-  title: '🗂️ Checking taxonomies...',
+  title: TAXONOMY_TITLE,
   check: (corpus) => {
     const { taxonomies, categoryByName } = taxonomyIndexOf(corpus);
     const problems: string[] = [];

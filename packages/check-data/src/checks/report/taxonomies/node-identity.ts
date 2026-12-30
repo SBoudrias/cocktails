@@ -1,6 +1,6 @@
 import { defineRule } from '../../../rules/rule.ts';
 import { taxonomyIndexOf } from './corpus-index.ts';
-import type { TaxonomyLike } from './taxonomy-file.ts';
+import { TAXONOMY_TITLE, type TaxonomyLike } from './taxonomy-file.ts';
 
 /**
  * Node identity: a category is one node of one taxonomy. A name declared twice
@@ -8,7 +8,7 @@ import type { TaxonomyLike } from './taxonomy-file.ts';
  */
 export const taxonomyNodeIdentity = defineRule({
   id: 'taxonomy-node-identity',
-  title: '🗂️ Checking taxonomies...',
+  title: TAXONOMY_TITLE,
   check: (corpus) => {
     const { taxonomies } = taxonomyIndexOf(corpus);
     const problems: string[] = [];

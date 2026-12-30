@@ -43,6 +43,9 @@ export interface CategoryLike {
  * file, and it inherits the same requirements and the same relations.
  */
 
+/** The banner the taxonomy rules print their lines under. */
+export const TAXONOMY_TITLE = '🗂️ Checking taxonomies...';
+
 /** The taxonomy files as the checks read them: each with its slug. */
 export function taxonomiesOf(corpus: Corpus): TaxonomyLike[] {
   return corpus.taxonomies.map(({ filepath, data }) => ({

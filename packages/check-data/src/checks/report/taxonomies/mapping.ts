@@ -1,5 +1,6 @@
 import { defineRule } from '../../../rules/rule.ts';
 import { taxonomyIndexOf } from './corpus-index.ts';
+import { TAXONOMY_TITLE } from './taxonomy-file.ts';
 
 /**
  * Cross-taxonomy mapping: a mapping names another taxonomy, every node of this
@@ -9,7 +10,7 @@ import { taxonomyIndexOf } from './corpus-index.ts';
  */
 export const taxonomyMapping = defineRule({
   id: 'taxonomy-mapping',
-  title: '🗂️ Checking taxonomies...',
+  title: TAXONOMY_TITLE,
   check: (corpus) => {
     const { taxonomies, taxonomyByName, nodeNamesOf, coverSiblingsOf } =
       taxonomyIndexOf(corpus);

@@ -1,5 +1,6 @@
 import { defineRule } from '../../../rules/rule.ts';
 import { taxonomyIndexOf } from './corpus-index.ts';
+import { TAXONOMY_TITLE } from './taxonomy-file.ts';
 
 /**
  * The hierarchy of a taxonomy: every node's parents are its own nodes or its
@@ -9,7 +10,7 @@ import { taxonomyIndexOf } from './corpus-index.ts';
  */
 export const taxonomyHierarchy = defineRule({
   id: 'taxonomy-hierarchy',
-  title: '🗂️ Checking taxonomies...',
+  title: TAXONOMY_TITLE,
   check: (corpus) => {
     const { taxonomies, nodeNamesOf } = taxonomyIndexOf(corpus);
     const problems: string[] = [];

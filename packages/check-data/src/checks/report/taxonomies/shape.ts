@@ -1,5 +1,6 @@
 import { defineRule } from '../../../rules/rule.ts';
 import { taxonomyIndexOf } from './corpus-index.ts';
+import { TAXONOMY_TITLE } from './taxonomy-file.ts';
 
 /**
  * The shape of a taxonomy file: the covers it classifies under, each one a
@@ -8,7 +9,7 @@ import { taxonomyIndexOf } from './corpus-index.ts';
  */
 export const taxonomyShape = defineRule({
   id: 'taxonomy-shape',
-  title: '🗂️ Checking taxonomies...',
+  title: TAXONOMY_TITLE,
   check: (corpus) => {
     const { taxonomies, knownCategoryNames, coverParentsOf } = taxonomyIndexOf(corpus);
     const problems: string[] = [];

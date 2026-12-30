@@ -17,8 +17,6 @@ export interface TaxonomyIndex {
   readonly taxonomies: readonly TaxonomyLike[];
   /** The taxonomy of each name; the last in corpus order when two share a name. */
   readonly taxonomyByName: ReadonlyMap<string, TaxonomyLike>;
-  /** The taxonomy declaring a node; the last in corpus order when two declare it. */
-  readonly taxonomyOfNodeName: ReadonlyMap<string, TaxonomyLike>;
   /** The loose category file of each name; the last in corpus order when two share it. */
   readonly categoryByName: ReadonlyMap<string, CategoryLike>;
   /** Every name a cover may carry: a loose category file's or a taxonomy node's. */
@@ -66,7 +64,6 @@ export function taxonomyIndexOf(corpus: Corpus): TaxonomyIndex {
   return {
     taxonomies,
     taxonomyByName,
-    taxonomyOfNodeName,
     categoryByName,
     knownCategoryNames: new Set([...categoryByName.keys(), ...taxonomyOfNodeName.keys()]),
     nodeNamesOf: (taxonomy) => nodeNamesByTaxonomy.get(taxonomy) ?? new Set(),
