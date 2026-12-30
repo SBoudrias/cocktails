@@ -64,6 +64,18 @@ type InventoryBatch = {
   videos: InventoryVideo[];
 };
 
+type ExcludedVideo = InventoryVideo & {
+  reason: 'already-referenced' | 'reviewed' | 'short';
+};
+
+// What every fetched video is looked up against: the recipe refs that already
+// mention it, its review verdict, and how the channel was fetched.
+type VideoLookup = {
+  recipeReferences: Map<string, RecipeVideoReference[]>;
+  reviewedVideos: Map<string, ReviewedVideo>;
+  fetchMode: FetchMode;
+};
+
 function parsePositiveInteger(value: string): number {
   const parsed = Number.parseInt(value, 10);
   if (!Number.isInteger(parsed) || parsed <= 0) {
@@ -170,13 +182,10 @@ function sortVideos(videos: InventoryVideo[], sort: SortOrder): InventoryVideo[]
 
 function toInventoryVideo(
   video: FlatPlaylistVideo,
-  references: Map<string, RecipeVideoReference[]>,
-  reviewedVideoMap: Map<string, ReviewedVideo>,
   playlistIndex: number,
-  source: FetchMode,
+  { recipeReferences, reviewedVideos, fetchMode }: VideoLookup,
 ): InventoryVideo {
-  const referencedBy = references.get(video.id) ?? [];
-  const reviewed = reviewedVideoMap.get(video.id);
+  const referencedBy = recipeReferences.get(video.id) ?? [];
 
   return {
     videoId: video.id,
@@ -185,10 +194,10 @@ function toInventoryVideo(
     uploadDate: video.upload_date ? formatUploadDate(video.upload_date) : undefined,
     durationSeconds: video.duration,
     playlistIndex,
-    source,
+    source: fetchMode,
     alreadyReferenced: referencedBy.length > 0,
     referencedBy,
-    reviewed,
+    reviewed: reviewedVideos.get(video.id),
   };
 }
 
@@ -223,28 +232,22 @@ function selectBatchVideos(
 function getExcludedVideos(
   videos: InventoryVideo[],
   options: InventoryOptions,
-): Array<InventoryVideo & { reason: 'already-referenced' | 'reviewed' | 'short' }> {
-  return videos.flatMap(
-    (
-      video,
-    ): Array<
-      InventoryVideo & { reason: 'already-referenced' | 'reviewed' | 'short' }
-    > => {
-      if (!options.includeReferenced && video.alreadyReferenced) {
-        return [{ ...video, reason: 'already-referenced' }];
-      }
+): ExcludedVideo[] {
+  return videos.flatMap((video): ExcludedVideo[] => {
+    if (!options.includeReferenced && video.alreadyReferenced) {
+      return [{ ...video, reason: 'already-referenced' }];
+    }
 
-      if (!options.includeReviewed && video.reviewed) {
-        return [{ ...video, reason: 'reviewed' }];
-      }
+    if (!options.includeReviewed && video.reviewed) {
+      return [{ ...video, reason: 'reviewed' }];
+    }
 
-      if (!options.includeShorts && isShortWithLongForm(video, videos)) {
-        return [{ ...video, reason: 'short' }];
-      }
+    if (!options.includeShorts && isShortWithLongForm(video, videos)) {
+      return [{ ...video, reason: 'short' }];
+    }
 
-      return [];
-    },
-  );
+    return [];
+  });
 }
 
 function chunkVideos(videos: InventoryVideo[], batchSize: number): InventoryVideo[][] {
@@ -356,16 +359,23 @@ async function writeBatches(
   }
 }
 
-function buildIndex(
-  channel: ChannelSource,
-  options: InventoryOptions,
-  videos: InventoryVideo[],
-  selectedVideos: InventoryVideo[],
-  excludedVideos: Array<
-    InventoryVideo & { reason: 'already-referenced' | 'reviewed' | 'short' }
-  >,
-  batches: InventoryBatch[],
-): object {
+// The index.json summary of a run: the channel, the options it ran with, the
+// totals, and what each batch holds.
+function buildIndex({
+  channel,
+  options,
+  videos,
+  selectedVideos,
+  excludedVideos,
+  batches,
+}: {
+  channel: ChannelSource;
+  options: InventoryOptions;
+  videos: InventoryVideo[];
+  selectedVideos: InventoryVideo[];
+  excludedVideos: ExcludedVideo[];
+  batches: InventoryBatch[];
+}): object {
   return {
     generatedAt: new Date().toISOString(),
     channel: {
@@ -517,15 +527,14 @@ async function main(): Promise<void> {
   const reviewedVideoMap = new Map(
     reviewedVideoEntries.map((video) => [video.videoId, video]),
   );
+  const videoLookup: VideoLookup = {
+    recipeReferences,
+    reviewedVideos: reviewedVideoMap,
+    fetchMode: options.fetchMode,
+  };
   const inventoryVideos = sortVideos(
     fetchedVideos.map((video, playlistIndex) =>
-      toInventoryVideo(
-        video,
-        recipeReferences,
-        reviewedVideoMap,
-        playlistIndex,
-        options.fetchMode,
-      ),
+      toInventoryVideo(video, playlistIndex, videoLookup),
     ),
     options.sort,
   );
@@ -540,14 +549,14 @@ async function main(): Promise<void> {
       videos,
     };
   });
-  const index = buildIndex(
+  const index = buildIndex({
     channel,
     options,
-    inventoryVideos,
+    videos: inventoryVideos,
     selectedVideos,
     excludedVideos,
     batches,
-  );
+  });
 
   logger.header('📊 Summary');
   logger.item(`Selected for batches: ${selectedVideos.length}`);

@@ -70,7 +70,7 @@ async function waitUntilLive() {
           ? `home page returned ${status}`
           : `home page still serves a previous deploy (missing ${stale.length} of ${expected?.size} assets, e.g. ${stale[0]})`;
     } catch (error) {
-      last = `home page fetch failed: ${error instanceof Error ? error.message : String(error)}`;
+      last = `home page fetch failed: ${messageOf(error)}`;
     }
     console.log(`waiting for deploy to go live: ${last}`);
     await new Promise((resolve) => setTimeout(resolve, LIVE_POLL_MS));
@@ -79,6 +79,10 @@ async function waitUntilLive() {
 }
 
 const failures: string[] = [];
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
 function hasMarker(body: string, marker: string | RegExp) {
   return typeof marker === 'string' ? body.includes(marker) : marker.test(body);
@@ -106,8 +110,75 @@ async function checkPage(path: string, markers: (string | RegExp)[]) {
     }
     console.log(`ok  ${label}`);
   } catch (error) {
-    failures.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+    failures.push(`${label}: ${messageOf(error)}`);
   }
+}
+
+// A deploy resource that must be there and must validate: fetched, handed to
+// `read` (which throws when the resource is wrong), and reported under its
+// route — a failure lands in `failures` and drops the value the reader returns.
+async function checkResource<T>(
+  path: string,
+  read: (body: string) => { detail: string; value: T },
+): Promise<T | undefined> {
+  try {
+    const { status, body } = await get(path);
+    if (status !== 200) throw new Error(`HTTP ${status}`);
+    const { detail, value } = read(body);
+    console.log(`ok  /${path} (${detail})`);
+    return value;
+  } catch (error) {
+    failures.push(`/${path}: ${messageOf(error)}`);
+    return undefined;
+  }
+}
+
+// The search index: valid JSON, plenty of recipes with search text. Picks the
+// recipe to open on its own page — the entries with no entity kind are the
+// recipes, and its name must be plain (no HTML-escaped characters).
+function readSearchIndex(body: string): {
+  detail: string;
+  value: { path: string; name: string } | undefined;
+} {
+  const index: Record<string, { name?: string; searchText?: string; kind?: string }> =
+    JSON.parse(body);
+  const entries = Object.entries(index);
+  if (entries.length < MIN_SEARCH_INDEX_ENTRIES) {
+    throw new Error(`only ${entries.length} entries`);
+  }
+  if (entries.some(([, entry]) => !entry.name || !entry.searchText)) {
+    throw new Error('entries without a name or searchText');
+  }
+  const found = entries.find(
+    ([href, entry]) =>
+      entry.kind == null &&
+      href.startsWith('/recipes/') &&
+      /^[A-Za-z0-9 ]+$/.test(entry.name ?? ''),
+  );
+  const route = found?.[0].replace(/^\//, '');
+  const name = found?.[1].name;
+
+  return {
+    detail: `${entries.length} recipes`,
+    value: route && name ? { path: route, name } : undefined,
+  };
+}
+
+// The sitemap lists every page. Its URLs carry the production origin, and
+// production serves the app from its root, so the route is the URL's path.
+// (The sitemap is always built from the production siteUrl, so this holds on a
+// preview run too.)
+function readSitemapRoutes(body: string): { detail: string; value: string[] } {
+  const routes = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].flatMap((match) =>
+    match[1] ? [new URL(match[1]).pathname.replace(/^\//, '')] : [],
+  );
+  if (routes.length === 0) throw new Error('no <loc> entries');
+
+  return { detail: `${routes.length} urls`, value: routes };
+}
+
+function firstRouteOf(routes: string[], type: string): string | undefined {
+  return routes.find((route) => route.startsWith(`${type}/`));
 }
 
 async function main() {
@@ -116,68 +187,18 @@ async function main() {
   // Home page: the static HTML must contain the header and the nav links.
   await checkPage('', [`href="${basePath}list/recipes"`]);
 
-  // Search index route: valid JSON, plenty of recipes with search text.
-  let recipePath: string | undefined;
-  let recipeName: string | undefined;
-  try {
-    const { status, body } = await get('data/search-index.json');
-    if (status !== 200) throw new Error(`HTTP ${status}`);
-    const index: Record<string, { name?: string; searchText?: string; kind?: string }> =
-      JSON.parse(body);
-    const entries = Object.entries(index);
-    if (entries.length < MIN_SEARCH_INDEX_ENTRIES) {
-      throw new Error(`only ${entries.length} entries`);
-    }
-    if (entries.some(([, v]) => !v.name || !v.searchText)) {
-      throw new Error('entries without a name or searchText');
-    }
-    // Recipes are the entries with no entity kind: pick one with a plain name
-    // (no HTML-escaped characters), to look up in its page.
-    const plain = entries.find(
-      ([href, v]) =>
-        v.kind == null &&
-        href.startsWith('/recipes/') &&
-        /^[A-Za-z0-9 ]+$/.test(v.name ?? ''),
-    );
-    recipePath = plain?.[0].replace(/^\//, '');
-    recipeName = plain?.[1].name;
-    console.log(`ok  /data/search-index.json (${entries.length} recipes)`);
-  } catch (error) {
-    failures.push(
-      `/data/search-index.json: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
+  // Search index route: a recipe to open on its own page, taken from it.
+  const recipe = await checkResource('data/search-index.json', readSearchIndex);
 
   // Sitemap: lists every page; pick one deep page per type from it.
-  let sitemapUrls: string[] = [];
-  try {
-    const { status, body } = await get('sitemap-0.xml');
-    if (status !== 200) throw new Error(`HTTP ${status}`);
-    sitemapUrls = [...body.matchAll(/<loc>([^<]+)<\/loc>/g)].flatMap((m) =>
-      m[1] ? [m[1]] : [],
-    );
-    if (sitemapUrls.length === 0) throw new Error('no <loc> entries');
-    console.log(`ok  /sitemap-0.xml (${sitemapUrls.length} urls)`);
-  } catch (error) {
-    failures.push(
-      `/sitemap-0.xml: ${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-  // Sitemap URLs carry the production origin; production serves the app from
-  // its root, so the route is the URL's path. (The sitemap is always built
-  // from the production siteUrl, so this holds on a preview run too.)
-  const firstOf = (type: string) =>
-    sitemapUrls
-      .map((url) => new URL(url).pathname.replace(/^\//, ''))
-      .find((route) => route.startsWith(`${type}/`));
+  const routes = (await checkResource('sitemap-0.xml', readSitemapRoutes)) ?? [];
 
-  if (recipePath && recipeName) {
-    await checkPage(recipePath, [recipeName]);
-  } else if (failures.length === 0) {
+  if (recipe) await checkPage(recipe.path, [recipe.name]);
+  else if (failures.length === 0) {
     failures.push('search index has no recipe to open');
   }
-  const category = firstOf('category');
-  const ingredient = firstOf('ingredient');
+  const category = firstRouteOf(routes, 'category');
+  const ingredient = firstRouteOf(routes, 'ingredient');
   if (category) await checkPage(category, []);
   else failures.push('sitemap lists no /category/ page');
   if (ingredient) await checkPage(ingredient, []);
@@ -196,8 +217,6 @@ async function main() {
 try {
   await main();
 } catch (error) {
-  console.error(
-    `::error::smoke: ${error instanceof Error ? error.message : String(error)}`,
-  );
+  console.error(`::error::smoke: ${messageOf(error)}`);
   process.exit(1);
 }
