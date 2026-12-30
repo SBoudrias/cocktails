@@ -2,9 +2,9 @@ import { tryConvertVolume } from '@cocktails/conversion';
 import { match } from 'ts-pattern';
 import type { IngredientType, RecipeIngredient } from '../types/Ingredient.ts';
 import type { Recipe } from '../types/Recipe.ts';
-import { techniquesOf } from './ingredients';
 import memo from './memo';
 import { getAllRecipes } from './recipes';
+import { techniquesOf } from './techniques';
 
 /**
  * A way of drinking, as a list page: tiki, the Cocktail Codex root

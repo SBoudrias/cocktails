@@ -15,7 +15,9 @@ type CreditedBar = { slug: string; name: string; location?: string };
  * The authors and bars one recipe credits, keyed by the slug of the page that
  * lists them — the slug is the routing key, so it is what the counts below
  * group on. A recipe credits a name at most once: the same author listed as
- * writer and adapter is one reference, not two.
+ * writer and adapter is one reference, not two. Where two spellings share a
+ * slug, the first credited name and the latest stated location are the ones
+ * kept.
  */
 export function toRecipeCredits(attributions: Recipe['attributions']): {
   authors: Map<string, CreditedAuthor>;
@@ -28,11 +30,18 @@ export function toRecipeCredits(attributions: Recipe['attributions']): {
     match(attribution)
       .with({ relation: P.union('recipe author', 'adapted by') }, ({ source }) => {
         const slug = slugify(source);
-        authors.set(slug, { slug, name: source });
+        // The first spelling a recipe credits is the one it keeps.
+        if (!authors.has(slug)) authors.set(slug, { slug, name: source });
       })
       .with({ relation: 'bar' }, ({ source, location }) => {
         const slug = slugify(`${source} ${location ?? ''}`);
-        bars.set(slug, { slug, name: source, ...(location ? { location } : {}) });
+        const credited = bars.get(slug);
+        const mergedLocation = location ?? credited?.location;
+        bars.set(slug, {
+          slug,
+          name: credited?.name ?? source,
+          ...(mergedLocation ? { location: mergedLocation } : {}),
+        });
       })
       .otherwise(() => undefined);
   }

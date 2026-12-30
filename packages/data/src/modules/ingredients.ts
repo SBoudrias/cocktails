@@ -5,7 +5,6 @@ import uniqBy from 'lodash/uniqBy';
 import { match } from 'ts-pattern';
 import type { Category } from '../types/Category.ts';
 import type {
-  RecipeIngredient,
   RootIngredient,
   TaxonomySubstitutionOption,
   TaxonomySubstitutionOptions,
@@ -23,24 +22,7 @@ import {
 import { INGREDIENT_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
-import { getRecipeIndex } from './recipe-index';
-
-function toAlphaSort<I extends { name: string }>(arr: I[]) {
-  return arr.toSorted((a, b) => a.name.localeCompare(b.name));
-}
-
-/**
- * A technique's lines on an ingredient: the data allows one (`technique`) or
- * many (`technique`), and both spellings carry the same markers.
- */
-export function techniquesOf(ingredient: RecipeIngredient) {
-  if (ingredient.technique == null) {
-    return [];
-  }
-  return Array.isArray(ingredient.technique)
-    ? ingredient.technique
-    : [ingredient.technique];
-}
+import { byName, getRecipeIndex } from './recipe-index';
 
 /**
  * Most-referenced bottle first (the common bottles lead as recommendations),
@@ -133,7 +115,7 @@ export const getAllIngredients = memo(async (): Promise<RootIngredient[]> => {
     entries.flat().map(({ type, slug }) => getIngredient(type, slug)),
   );
 
-  return toAlphaSort(ingredients);
+  return ingredients.toSorted(byName);
 });
 
 export const getIngredientPerCategories = memo(
@@ -153,7 +135,7 @@ export const getIngredientPerCategories = memo(
     return Object.fromEntries(
       Object.entries(ingredientsByCategoriesMap).map(([key, value]) => [
         key,
-        toAlphaSort(uniqBy(value, 'slug')),
+        uniqBy(value, 'slug').toSorted(byName),
       ]),
     );
   },
@@ -525,7 +507,7 @@ export const getTaxonomySubstitutes = memo(
   (ingredient) => ingredient.slug,
 );
 
-/** The recipes referencing an ingredient, in the catalog's order. */
+/** The recipes referencing an ingredient, alphabetical by name. */
 export const getRecipesForIngredient = memo(
   async (ingredient: RootIngredient): Promise<Recipe[]> => {
     const { byIngredient } = await getRecipeIndex();

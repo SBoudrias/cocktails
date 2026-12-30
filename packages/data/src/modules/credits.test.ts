@@ -68,7 +68,10 @@ describe('getAuthorCredits', () => {
 
   it('keeps the first credited spelling of a name', async () => {
     vi.mocked(getAllRecipes).mockResolvedValue([
-      recipeCrediting('r1', [{ relation: 'recipe author', source: 'Jeff Berry' }]),
+      recipeCrediting('r1', [
+        { relation: 'recipe author', source: 'Jeff Berry' },
+        { relation: 'adapted by', source: 'jeff berry' },
+      ]),
       recipeCrediting('r2', [{ relation: 'recipe author', source: 'jeff berry' }]),
     ]);
 
@@ -97,6 +100,24 @@ describe('getBarCredits', () => {
         name: 'Trader Vic',
         location: 'Oakland, CA',
         recipeCount: 2,
+      },
+    ]);
+  });
+
+  it('keeps the first bar name and the latest stated location', async () => {
+    vi.mocked(getAllRecipes).mockResolvedValue([
+      recipeCrediting('r1', [
+        { relation: 'bar', source: 'Trader Vic', location: 'Oakland, CA' },
+        { relation: 'bar', source: 'TRADER VIC', location: 'Oakland CA' },
+      ]),
+    ]);
+
+    expect(await getBarCredits()).toEqual([
+      {
+        slug: 'trader-vic-oakland-ca',
+        name: 'Trader Vic',
+        location: 'Oakland CA',
+        recipeCount: 1,
       },
     ]);
   });

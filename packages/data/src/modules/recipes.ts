@@ -11,15 +11,17 @@ import { getCategory, getChildCategories } from './categories';
 import { parseChapterFolder } from './chapters';
 import { RECIPE_ROOT } from './constants';
 import { readJSONFile } from './fs';
-import { getIngredient, techniquesOf } from './ingredients';
+import { getIngredient } from './ingredients';
 import memo from './memo';
 import { getRecentRecipeEntries, recentlyAddedRecipeLimit } from './recently-added';
 import { walkRecipeFiles } from './recipe-files';
-import { getRecipeIndex } from './recipe-index';
+import { byName, getRecipeIndex } from './recipe-index';
 import { getSource } from './sources';
+import { techniquesOf } from './techniques';
 
+/** Alphabetical by name, the order the recipe lists of the pages come out in. */
 function toAlphaSort<I extends { name: string }>(arr: I[]) {
-  return arr.toSorted((a, b) => a.name.localeCompare(b.name));
+  return arr.toSorted(byName);
 }
 
 type RecipeData = Omit<Recipe, 'chapter' | 'slug' | 'source'>;
@@ -241,26 +243,22 @@ export const getFatWashedRecipes = memo(async (): Promise<Recipe[]> => {
 
 export const getRecipeByCategory = memo(
   async (category: Category): Promise<Recipe[]> => {
-    const [{ recipes, directByCategory, bottleByCategory }, childCategories] =
+    const [{ directByCategory, bottleByCategory, catalogOrder }, childCategories] =
       await Promise.all([getRecipeIndex(), getChildCategories(category)]);
 
-    const matchedIndices = new Set<number>(directByCategory.get(category.slug) ?? []);
-    for (const slug of [category.slug, ...childCategories.map((c) => c.slug)]) {
-      for (const index of bottleByCategory.get(slug) ?? []) {
-        matchedIndices.add(index);
-      }
-    }
-
-    const relatedRecipes = [...matchedIndices]
-      .toSorted((a, b) => a - b)
-      .map((index) => recipes[index]!);
+    const relatedRecipes = [
+      ...(directByCategory.get(category.slug) ?? []),
+      ...[category.slug, ...childCategories.map((c) => c.slug)].flatMap(
+        (slug) => bottleByCategory.get(slug) ?? [],
+      ),
+    ].toSorted((a, b) => (catalogOrder.get(a) ?? 0) - (catalogOrder.get(b) ?? 0));
 
     return toAlphaSort(uniqBy(relatedRecipes, 'slug'));
   },
   (category) => category.slug,
 );
 
-/** The recipes crediting an author, in the catalog's order. */
+/** The recipes crediting an author, alphabetical by name. */
 export const getRecipesByAuthor = memo(
   async (author: Author): Promise<Recipe[]> => {
     const { byAuthor } = await getRecipeIndex();
@@ -269,7 +267,7 @@ export const getRecipesByAuthor = memo(
   (author) => author.slug,
 );
 
-/** The recipes crediting a bar, in the catalog's order. */
+/** The recipes crediting a bar, alphabetical by name. */
 export const getRecipesByBar = memo(
   async (bar: Bar): Promise<Recipe[]> => {
     const { byBar } = await getRecipeIndex();
