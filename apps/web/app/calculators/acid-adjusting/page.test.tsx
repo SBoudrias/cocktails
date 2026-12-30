@@ -2,12 +2,12 @@ import type { Recipe } from '@cocktails/data';
 import { getAcidAdjustedRecipes } from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, vi } from 'vitest';
+import { vi } from 'vitest';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import AcidAdjustingPage from './page';
 
-vi.mock('@cocktails/data/recipes', async () => {
+vi.mock(import('@cocktails/data/recipes'), async () => {
   const actual = await vi.importActual('@cocktails/data/recipes');
   return {
     ...actual,
@@ -38,11 +38,9 @@ const testRecipes: Recipe[] = Array.from({ length: 29 }, (_, index) =>
   acidAdjustedRecipe(`Acid Recipe ${String(index + 1).padStart(2, '0')}`),
 );
 
+vi.mocked(getAcidAdjustedRecipes).mockResolvedValue(testRecipes);
+
 describe('AcidAdjustingPage', () => {
-  beforeEach(() => {
-    mockRouter.setCurrentUrl('/calculators/acid-adjusting');
-    vi.mocked(getAcidAdjustedRecipes).mockResolvedValue(testRecipes);
-  });
   it('reads and updates the juice amount URL parameter', async () => {
     mockRouter.setCurrentUrl('?juiceAmount=2');
     const onUrlUpdate = vi.fn();

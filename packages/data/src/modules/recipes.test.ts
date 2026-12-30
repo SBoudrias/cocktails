@@ -1,4 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { execFile } from 'node:child_process';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import type * as RecipesModule from './recipes';
 
 const execFileMocks = vi.hoisted(() => {
   const promise = vi.fn();
@@ -8,23 +10,22 @@ const execFileMocks = vi.hoisted(() => {
   return { callback, promise };
 });
 
-vi.mock('node:child_process', () => ({
-  execFile: execFileMocks.callback,
+vi.mock(import('node:child_process'), () => ({
+  // The fake execFile answers through the promisify hook the loader reads.
+  execFile: execFileMocks.callback as unknown as typeof execFile,
 }));
 
-beforeEach(() => {
-  execFileMocks.promise.mockReset();
-});
-
-afterEach(() => {
-  vi.unstubAllEnvs();
-  vi.unstubAllGlobals();
-});
+/** A fresh recipes module: the git and GitHub reads memoize their results,
+ * so each test that stubs them needs its own copy. */
+async function freshRecipes(): Promise<typeof RecipesModule> {
+  onTestFinished(() => {
+    execFileMocks.promise.mockReset();
+  });
+  vi.resetModules();
+  return import('./recipes');
+}
 
 describe('getRecentlyAddedRecipes', () => {
-  beforeEach(() => {
-    vi.resetModules();
-  });
   it('orders recipes by git file-add date instead of recipe name', async () => {
     const repoRoot = process.cwd();
     const gitLog = [
@@ -49,7 +50,7 @@ describe('getRecentlyAddedRecipes', () => {
       return Promise.resolve({ stdout: gitLog, stderr: '' });
     });
 
-    const { getRecentlyAddedRecipes } = await import('./recipes');
+    const { getRecentlyAddedRecipes } = await freshRecipes();
     const recipes = await getRecentlyAddedRecipes();
 
     expect(recipes.map((recipe) => recipe.name)).toEqual([
@@ -78,7 +79,7 @@ describe('getRecentlyAddedRecipes', () => {
       return Promise.resolve({ stdout: gitLog, stderr: '' });
     });
 
-    const { getRecentlyAddedRecipeEntries } = await import('./recipes');
+    const { getRecentlyAddedRecipeEntries } = await freshRecipes();
     const entries = await getRecentlyAddedRecipeEntries();
 
     expect(entries.map(({ recipe, day }) => [recipe.name, day])).toEqual([
@@ -111,7 +112,7 @@ describe('getRecentlyAddedRecipes', () => {
       return Promise.resolve({ stdout: gitLog, stderr: '' });
     });
 
-    const { getRecentlyAddedRecipes } = await import('./recipes');
+    const { getRecentlyAddedRecipes } = await freshRecipes();
     const recipes = await getRecentlyAddedRecipes();
 
     expect(recipes.map((recipe) => recipe.name)).toEqual(['Snake Eyes', 'Belmont Jewel']);
@@ -176,6 +177,10 @@ describe('getRecentlyAddedRecipes', () => {
     vi.stubGlobal('fetch', fetchMock);
     vi.stubEnv('GITHUB_REPOSITORY', 'SBoudrias/cocktails');
     vi.stubEnv('GITHUB_SHA', 'test-sha');
+    onTestFinished(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+    });
 
     execFileMocks.promise.mockImplementation((command, args) => {
       expect(command).toBe('git');
@@ -189,7 +194,7 @@ describe('getRecentlyAddedRecipes', () => {
       throw new Error(`Unexpected git args: ${args.join(' ')}`);
     });
 
-    const { getRecentlyAddedRecipes } = await import('./recipes');
+    const { getRecentlyAddedRecipes } = await freshRecipes();
     const recipes = await getRecentlyAddedRecipes();
 
     expect(commitRequests.length).toBeGreaterThan(0);
@@ -228,7 +233,7 @@ describe('getRecentlyAddedRecipes', () => {
       throw new Error(`Unexpected git args: ${args.join(' ')}`);
     });
 
-    const { getRecentlyAddedRecipes } = await import('./recipes');
+    const { getRecentlyAddedRecipes } = await freshRecipes();
     await expect(getRecentlyAddedRecipes()).resolves.toEqual([]);
   });
 });

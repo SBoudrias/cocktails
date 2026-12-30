@@ -1,7 +1,7 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { listHubRoutes } from './list-hub-routes.ts';
 
 // The offline shell precaches the /list/ hub pages. Both the precache baker
@@ -9,18 +9,20 @@ import { listHubRoutes } from './list-hub-routes.ts';
 // drift — and a new hub page joins the precache with no edit to either. The
 // fixtures below are miniature app routers plus miniature exports.
 
-let appListDir: string;
-let exportDir: string;
+/** A throwaway folder on disk for one test, removed when the test ends. */
+async function tempDir(prefix: string): Promise<string> {
+  const dir = await mkdtemp(path.join(tmpdir(), prefix));
+  onTestFinished(() => rm(dir, { recursive: true, force: true }));
+  return dir;
+}
 
-beforeEach(async () => {
-  appListDir = await mkdtemp(path.join(tmpdir(), 'list-app-'));
-  exportDir = await mkdtemp(path.join(tmpdir(), 'list-export-'));
-});
-
-afterEach(async () => {
-  await rm(appListDir, { recursive: true, force: true });
-  await rm(exportDir, { recursive: true, force: true });
-});
+/** The two fixture trees a test reads: the app router and the export. */
+async function tempTrees(): Promise<{ appListDir: string; exportDir: string }> {
+  return {
+    appListDir: await tempDir('list-app-'),
+    exportDir: await tempDir('list-export-'),
+  };
+}
 
 async function writePage(root: string, relativePath: string): Promise<void> {
   const full = path.join(root, relativePath);
@@ -29,7 +31,10 @@ async function writePage(root: string, relativePath: string): Promise<void> {
 }
 
 /** A miniature app router: the hub pages plus a dynamic style leaf route. */
-async function writeAppRoutes(extraHubPages: string[] = []): Promise<void> {
+async function writeAppRoutes(
+  appListDir: string,
+  extraHubPages: string[] = [],
+): Promise<void> {
   for (const hub of ['recipes', 'authors', ...extraHubPages]) {
     await writePage(appListDir, `${hub}/page.tsx`);
   }
@@ -38,7 +43,7 @@ async function writeAppRoutes(extraHubPages: string[] = []): Promise<void> {
   await writePage(appListDir, 'authors/[name]/page.tsx');
 }
 
-async function writeStyleLeaves(slugs: string[]): Promise<void> {
+async function writeStyleLeaves(exportDir: string, slugs: string[]): Promise<void> {
   for (const slug of slugs) {
     await writePage(exportDir, `list/style/${slug}.html`);
   }
@@ -46,8 +51,9 @@ async function writeStyleLeaves(slugs: string[]): Promise<void> {
 
 describe('listHubRoutes', () => {
   it('derives every static list route plus the exported style leaves', async () => {
-    await writeAppRoutes();
-    await writeStyleLeaves(['tiki', 'non-alcoholic']);
+    const { appListDir, exportDir } = await tempTrees();
+    await writeAppRoutes(appListDir);
+    await writeStyleLeaves(exportDir, ['tiki', 'non-alcoholic']);
 
     expect(await listHubRoutes(appListDir, exportDir)).toEqual([
       'list/authors',
@@ -59,15 +65,17 @@ describe('listHubRoutes', () => {
   });
 
   it('picks up a new hub page with no list to edit', async () => {
-    await writeAppRoutes(['taxonomies']);
-    await writeStyleLeaves(['tiki']);
+    const { appListDir, exportDir } = await tempTrees();
+    await writeAppRoutes(appListDir, ['taxonomies']);
+    await writeStyleLeaves(exportDir, ['tiki']);
 
     expect(await listHubRoutes(appListDir, exportDir)).toContain('list/taxonomies');
   });
 
   it('never walks dynamic routes: a per-entity page is not a hub', async () => {
-    await writeAppRoutes();
-    await writeStyleLeaves(['tiki']);
+    const { appListDir, exportDir } = await tempTrees();
+    await writeAppRoutes(appListDir);
+    await writeStyleLeaves(exportDir, ['tiki']);
 
     const routes = await listHubRoutes(appListDir, exportDir);
     expect(routes.filter((route) => route.includes('['))).toEqual([]);
@@ -75,7 +83,8 @@ describe('listHubRoutes', () => {
   });
 
   it('fails loudly when the precached family has no exported pages', async () => {
-    await writeAppRoutes();
+    const { appListDir, exportDir } = await tempTrees();
+    await writeAppRoutes(appListDir);
 
     await expect(listHubRoutes(appListDir, exportDir)).rejects.toThrow(
       /precached list family list\/style has no exported pages/,
@@ -83,9 +92,10 @@ describe('listHubRoutes', () => {
   });
 
   it('fails loudly when a precached family lost its route', async () => {
+    const { appListDir, exportDir } = await tempTrees();
     await writePage(appListDir, 'recipes/page.tsx');
     await writePage(appListDir, 'style/page.tsx');
-    await writeStyleLeaves(['tiki']);
+    await writeStyleLeaves(exportDir, ['tiki']);
 
     await expect(listHubRoutes(appListDir, exportDir)).rejects.toThrow(
       /precached list family list\/style has no dynamic route/,
@@ -93,8 +103,9 @@ describe('listHubRoutes', () => {
   });
 
   it('fails loudly when the app router holds no list page at all', async () => {
+    const { appListDir, exportDir } = await tempTrees();
     await writePage(appListDir, 'style/[slug]/page.tsx');
-    await writeStyleLeaves(['tiki']);
+    await writeStyleLeaves(exportDir, ['tiki']);
 
     await expect(listHubRoutes(appListDir, exportDir)).rejects.toThrow(
       /no list page routes found/,

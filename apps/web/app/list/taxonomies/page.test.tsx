@@ -5,23 +5,23 @@ import { getIngredientsForTaxonomy } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getCategoryUrl, getTaxonomyListUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { bottle, category } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
 import TaxonomyListPage from './page';
 
-vi.mock('@cocktails/data/taxonomies', () => ({
+vi.mock(import('@cocktails/data/taxonomies'), () => ({
   getTaxonomies: vi.fn(),
 }));
 
-vi.mock('@cocktails/data/categories', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/categories'), async (importOriginal) => ({
   ...(await importOriginal<typeof CategoriesModule>()),
   getCoveredCategories: vi.fn(),
 }));
 
-vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/ingredients'), async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
   getIngredientsForTaxonomy: vi.fn(),
 }));
@@ -101,15 +101,13 @@ const expectedCounts = new Map([
   ['test-unused-taxonomy', '1 category · 0 bottles'],
 ]);
 
-beforeEach(() => {
-  vi.mocked(getTaxonomies).mockResolvedValue(testTaxonomies);
-  vi.mocked(getIngredientsForTaxonomy).mockImplementation(
-    async (taxonomy) => bottlesByTaxonomy.get(taxonomy.slug) ?? [],
-  );
-  vi.mocked(getCoveredCategories).mockImplementation(
-    async (taxonomy) => coversByTaxonomy.get(taxonomy.slug) ?? [],
-  );
-});
+vi.mocked(getTaxonomies).mockResolvedValue(testTaxonomies);
+vi.mocked(getIngredientsForTaxonomy).mockImplementation(
+  async (taxonomy) => bottlesByTaxonomy.get(taxonomy.slug) ?? [],
+);
+vi.mocked(getCoveredCategories).mockImplementation(
+  async (taxonomy) => coversByTaxonomy.get(taxonomy.slug) ?? [],
+);
 
 /** A taxonomy's row, looked up by the name its row opens with. */
 const rowOf = (scope: HTMLElement, taxonomy: Taxonomy) =>

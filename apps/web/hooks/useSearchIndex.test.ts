@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { preloadSearchIndex } from '#/modules/catalog/searchIndex';
 import type { SearchIndex } from '#/modules/search/buildSearchIndex';
 import { failJson, sharedJsonServer, sharedJsonUrl } from '#/testing/sharedJsonServer';
@@ -37,22 +37,24 @@ function serveIndex() {
   );
 }
 
-beforeEach(() => {
+/** The idle-callback stubs a test renders the hook under, and the request
+ * log it asserts on. The stubs outlive the test: the hook cancels its idle
+ * callback on unmount, and happy-dom has no cancelIdleCallback to fall back
+ * on — so the automatic cleanup must run while the stubs are still
+ * installed. */
+function stubIdleCallbacks(): void {
   indexRequests.length = 0;
   requestIdleCallbackMock.mockReturnValue(7);
   vi.stubGlobal('requestIdleCallback', requestIdleCallbackMock);
   vi.stubGlobal('cancelIdleCallback', cancelIdleCallbackMock);
-});
-
-// The stubs outlive each test: the hook cancels its idle callback on unmount,
-// and happy-dom has no cancelIdleCallback to fall back on — so the automatic
-// cleanup must run while the stubs are still installed.
-afterAll(() => {
-  vi.unstubAllGlobals();
-});
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+}
 
 describe('useSearchIndex', () => {
   it('stays undefined and does not fetch until the browser is idle', () => {
+    stubIdleCallbacks();
     const { result } = renderHook(() => useSearchIndex({ urgent: false }));
 
     expect(result.current).toBeUndefined();
@@ -61,6 +63,7 @@ describe('useSearchIndex', () => {
   });
 
   it('fetches when idle and returns the index', async () => {
+    stubIdleCallbacks();
     serveIndex();
     const { result } = renderHook(() => useSearchIndex({ urgent: false }));
 
@@ -71,6 +74,7 @@ describe('useSearchIndex', () => {
   });
 
   it('fetches right away, without waiting for idle, when urgent', async () => {
+    stubIdleCallbacks();
     serveIndex();
     const { result } = renderHook(() => useSearchIndex({ urgent: true }));
 
@@ -79,6 +83,7 @@ describe('useSearchIndex', () => {
   });
 
   it('reuses a fetch already started by a search box focus', async () => {
+    stubIdleCallbacks();
     serveIndex();
     preloadSearchIndex();
     const { result } = renderHook(() => useSearchIndex({ urgent: false }));
@@ -90,6 +95,7 @@ describe('useSearchIndex', () => {
   });
 
   it('shares one fetch across mounts', async () => {
+    stubIdleCallbacks();
     serveIndex();
     const { result: firstResult, unmount } = renderHook(() =>
       useSearchIndex({ urgent: true }),
@@ -104,6 +110,7 @@ describe('useSearchIndex', () => {
   });
 
   it('switches to an immediate fetch when a search becomes active', async () => {
+    stubIdleCallbacks();
     serveIndex();
     const { result, rerender } = renderHook(({ urgent }) => useSearchIndex({ urgent }), {
       initialProps: { urgent: false },
@@ -116,6 +123,7 @@ describe('useSearchIndex', () => {
   });
 
   it('cancels the idle callback on unmount', () => {
+    stubIdleCallbacks();
     serveIndex();
     const { unmount } = renderHook(() => useSearchIndex({ urgent: false }));
 
@@ -126,6 +134,7 @@ describe('useSearchIndex', () => {
   });
 
   it('stays undefined when the fetch fails, then recovers on the next mount', async () => {
+    stubIdleCallbacks();
     sharedJsonServer.use(failJson('/data/search-index.json', 500));
     const { result: failedResult, unmount } = renderHook(() =>
       useSearchIndex({ urgent: true }),
@@ -141,8 +150,12 @@ describe('useSearchIndex', () => {
   });
 
   it('falls back to a timer where requestIdleCallback is missing', async () => {
+    stubIdleCallbacks();
     vi.stubGlobal('requestIdleCallback', undefined);
     vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     serveIndex();
     const { result } = renderHook(() => useSearchIndex({ urgent: false }));
     expect(indexRequests).toHaveLength(0);

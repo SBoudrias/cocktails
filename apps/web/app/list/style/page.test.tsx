@@ -1,13 +1,13 @@
 import type { Recipe } from '@cocktails/data';
 import { getRecipeStyles, getRecipesByStyle } from '@cocktails/data/styles';
 import { screen } from '@testing-library/react';
-import { beforeEach, vi, describe, expect, it } from 'vitest';
+import { vi, describe, expect, it } from 'vitest';
 import { getStyleListUrl, getStyleRecipesUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { setupApp } from '#/vitest.setup';
 import StyleListPage from './page';
 
-vi.mock('@cocktails/data/styles', () => ({
+vi.mock(import('@cocktails/data/styles'), () => ({
   getRecipeStyles: vi.fn(),
   getRecipesByStyle: vi.fn(),
 }));
@@ -44,13 +44,11 @@ const testStyles = [
   },
 ];
 
-beforeEach(() => {
-  vi.mocked(getRecipeStyles).mockReturnValue(testStyles);
-  // Tiki carries recipes, julep does not: only tiki gets a row.
-  vi.mocked(getRecipesByStyle).mockImplementation(async (slug: string) =>
-    slug === 'tiki' ? [testRecipe] : [],
-  );
-});
+vi.mocked(getRecipeStyles).mockReturnValue(testStyles);
+// Tiki carries recipes, julep does not: only tiki gets a row.
+vi.mocked(getRecipesByStyle).mockImplementation(async (slug: string) =>
+  slug === 'tiki' ? [testRecipe] : [],
+);
 
 describe('StyleListPage', () => {
   it('lists the styles that carry recipes, linking to their lists', async () => {

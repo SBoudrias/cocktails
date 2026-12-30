@@ -2,8 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 // The layout loads its face through next/font, which only the Next build
 // resolves; the metadata under test reads none of it.
-vi.mock('next/font/google', () => ({
-  Space_Grotesk: () => ({ variable: '--font-app' }),
+vi.mock(import('next/font/google'), () => ({
+  Space_Grotesk: () => ({
+    className: 'font-space-grotesk',
+    style: { fontFamily: 'Space Grotesk' },
+    variable: '--font-app',
+  }),
 }));
 
 const { metadata } = await import('./layout');

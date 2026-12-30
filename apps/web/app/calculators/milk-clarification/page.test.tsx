@@ -3,13 +3,13 @@ import type { Recipe } from '@cocktails/data';
 import { getMilkClarifiedRecipes } from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getMilkClarificationCalculatorUrl, getRecipeUrl } from '#/modules/url';
 import { mockRecipe } from '#/testing/mockRecipe';
 import { setupApp } from '#/vitest.setup';
 import MilkClarificationCalculatorPage from './page';
 
-vi.mock('@cocktails/data/recipes', async () => {
+vi.mock(import('@cocktails/data/recipes'), async () => {
   const actual = await vi.importActual('@cocktails/data/recipes');
   return {
     ...actual,
@@ -37,14 +37,11 @@ const testRecipes: Recipe[] = [
   milkClarifiedRecipe('Rios Del Miel'),
 ];
 
-describe('MilkClarificationCalculatorPage', () => {
-  beforeEach(() => {
-    mockRouter.setCurrentUrl('/calculators/milk-clarification');
-    vi.mocked(getMilkClarifiedRecipes).mockResolvedValue(
-      testRecipes.map((recipe) => ({ ...recipe })),
-    );
-  });
+vi.mocked(getMilkClarifiedRecipes).mockResolvedValue(
+  testRecipes.map((recipe) => ({ ...recipe })),
+);
 
+describe('MilkClarificationCalculatorPage', () => {
   it('calculates the milk to add from the cocktail batch volume', async () => {
     await setupApp(await MilkClarificationCalculatorPage());
 
@@ -68,10 +65,10 @@ describe('MilkClarificationCalculatorPage', () => {
     // Field order: Cocktail batch volume -> Milk -> Milk-to-batch ratio
     expect(
       batchVolume.compareDocumentPosition(milkSelect) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(
       milkSelect.compareDocumentPosition(defaultRatio) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     const campariGuide = screen.getByRole('link', {
       name: 'Campari Academy milk punch guide',

@@ -5,7 +5,7 @@ import {
   getRecipesByStyle,
 } from '@cocktails/data/styles';
 import { screen } from '@testing-library/react';
-import { beforeEach, vi, describe, expect, it } from 'vitest';
+import { vi, describe, expect, it } from 'vitest';
 import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import { getRecipeUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
@@ -14,14 +14,22 @@ import { setupApp } from '#/vitest.setup';
 import StyleRecipesPage, { generateMetadata } from './page';
 
 // next-router-mock (the app-wide navigation mock) ships no notFound.
-vi.mock('next/navigation', async () => ({
-  ...(await import('next-router-mock/navigation')),
-  notFound: vi.fn(() => {
-    throw new Error('NEXT_HTTP_ERROR_FALLBACK;404');
-  }),
-}));
+vi.mock(import('next/navigation'), async () => {
+  const navigation = await import('next-router-mock/navigation');
+  return {
+    usePathname: navigation.usePathname,
+    useParams: navigation.useParams,
+    useRouter: navigation.useRouter,
+    useSearchParams: navigation.useSearchParams,
+    useSelectedLayoutSegment: navigation.useSelectedLayoutSegment,
+    useSelectedLayoutSegments: navigation.useSelectedLayoutSegments,
+    notFound: vi.fn(() => {
+      throw new Error('NEXT_HTTP_ERROR_FALLBACK;404');
+    }),
+  };
+});
 
-vi.mock('@cocktails/data/styles', () => ({
+vi.mock(import('@cocktails/data/styles'), () => ({
   getRecipeStyles: vi.fn(),
   getRecipeStyle: vi.fn(),
   getRecipesByStyle: vi.fn(),
@@ -56,12 +64,14 @@ const testCatalog = buildCatalog([
   { key: 'list/style/tiki', recipes: testRecipes, pickQuantity: () => undefined },
 ]);
 
-beforeEach(() => {
-  vi.mocked(getRecipeStyles).mockReturnValue([tikiStyle]);
-  vi.mocked(getRecipeStyle).mockReturnValue(tikiStyle);
-  vi.mocked(getRecipesByStyle).mockResolvedValue(testRecipes);
+vi.mocked(getRecipeStyles).mockReturnValue([tikiStyle]);
+vi.mocked(getRecipeStyle).mockReturnValue(tikiStyle);
+vi.mocked(getRecipesByStyle).mockResolvedValue(testRecipes);
+
+/** The catalog handler the style page's list reads, for the test at hand. */
+function serveCatalog(): void {
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
-});
+}
 
 describe('StyleRecipesPage', () => {
   it('titles the style page and describes it with its recipe count', async () => {
@@ -76,6 +86,7 @@ describe('StyleRecipesPage', () => {
   });
 
   it('renders the searchable style recipe list', async () => {
+    serveCatalog();
     await setupApp(await StyleRecipesPage({ params: Promise.resolve({ slug: 'tiki' }) }));
 
     expect(
@@ -88,12 +99,14 @@ describe('StyleRecipesPage', () => {
   });
 
   it('shows the style description', async () => {
+    serveCatalog();
     await setupApp(await StyleRecipesPage({ params: Promise.resolve({ slug: 'tiki' }) }));
 
     expect(screen.getByText('Tropical drinks.')).toBeInTheDocument();
   });
 
   it('emits the style’s list as a CollectionPage, under a trail from the style index', async () => {
+    serveCatalog();
     await setupApp(await StyleRecipesPage({ params: Promise.resolve({ slug: 'tiki' }) }));
 
     const page = getJsonLdDocument('CollectionPage');
@@ -147,6 +160,7 @@ describe('StyleRecipesPage', () => {
   });
 
   it('links to recipe detail pages', async () => {
+    serveCatalog();
     await setupApp(await StyleRecipesPage({ params: Promise.resolve({ slug: 'tiki' }) }));
 
     expect(screen.getByRole('link', { name: /zombie/i })).toHaveAttribute(

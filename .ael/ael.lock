@@ -89,31 +89,31 @@
       "verifier_symbols": {
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_every_bottle_sharing_any_of_the_ingredient_s_categories": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "187ccf2b7c29a35d56d011b3eff52eb6d1bcd9971166f294d5d25fb8f5f22563"
+          "body_hash": "6ba7b9753ea43fe9ba8a91d1000b4cbc5b2461ce89757b0fef11d1b39c9fd394"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_substitution_friendly_sibling_categories_for_the_secondary_list": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "f32279fe2811a9aedc379b538416fb6d6963044fafc70daaa11fe9b2249ac813"
+          "body_hash": "cafc610c8605523d58518a4d66651f2f96c5ea556a555eabacaa41a04d03d627"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::lists_the_other_bottles_of_a_shared_canonical_category": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "cd597fb5c3aad13c65c9811ed53c703e8aee7d9062399d32315c98f8b596dd6f"
+          "body_hash": "1c85048b7b2bb43ec4e58fdc23ffb8fefa0e5a10398610d14d70f85741aa71ee"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::orders_substitutes_by_recipe_count_most_used_first": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "f186c0c9c206549664df15eb7602c8aded6d401fe94122b0355e604fe537fdea"
+          "body_hash": "438963e229d17199951e773086b5cb409de8f1431c85ac0841cc5a30ae07e65d"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::returns_undefined_for_a_solitary_bottle_of_a_parentless_category": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "bd5c7dda2dda76731627cd96858fba67ded34dce94accef8670124bc87debbee"
+          "body_hash": "d9c67c75b3e2eb156cf1f5469f8b1fe86cfc97fbbf2554b63fb376bc39ad3884"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::returns_undefined_for_an_ingredient_without_categories": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "da8fe15bdf20ce5cb57ddfa05a77c0a2350ddf6d5dd7cf16ffba4063a9f3c9db"
+          "body_hash": "4673dd488a2300eb4da64d3d49a2239bb2e9919a8ea27acc108c9baaabf24acf"
         },
         "packages::data::src::modules::ingredients.test::getsubstitutesforingredient::unions_across_a_sparse_category_and_a_populated_one": {
           "file": "packages/data/src/modules/ingredients.test.ts",
-          "body_hash": "6c1260880d7489598192c0437aaa89f71a8216aae95a09ede687fed767b8f7aa"
+          "body_hash": "154248a3fe59f3b511d6e6c3ab740eeb31377a3f90ab901ac1064d4369b5ee69"
         }
       }
     },
@@ -149,11 +149,11 @@
       "verifier_symbols": {
         "packages::data::src::modules::recipes.test::getrecentlyaddedrecipes::skips_recently_added_recipes_that_have_since_been_deleted": {
           "file": "packages/data/src/modules/recipes.test.ts",
-          "body_hash": "6e87aba116f9286d324e201ca5679ea2c7a5dddb608f8d50158d0ec53101f8c6"
+          "body_hash": "3eaa147896bd2fb466a703afa743b2b1d55fb293e345a493bbcc761b6bbabaae"
         },
         "packages::data::src::modules::recipes.test::getrecentlyaddedrecipes::uses_github_commit_data_when_local_git_history_is_shallow": {
           "file": "packages/data/src/modules/recipes.test.ts",
-          "body_hash": "fd3f70d03b197cf8172d0aeec7422673b845856997f7dce9e9fc2b77efaa26cb"
+          "body_hash": "0ec0ee06d5670efdff58ba07fedd7953cc69993abadac930090fe8c0c7739fa8"
         }
       }
     },
@@ -171,19 +171,19 @@
         },
         "apps::web::tools::deploy-netlify.test::deploynetlify::cancels_and_fails_if_netlify_ignores_the_requested_branch_alias": {
           "file": "apps/web/tools/deploy-netlify.test.ts",
-          "body_hash": "9d39f05244fef86d08e2f777e634dd0756eda01ee446a5a85f61b1f0141b55c4"
+          "body_hash": "7037802b9cd285c371991e0b22999e51ebfb3be82c4c3fb3dad8eae0f99fab53"
         },
         "apps::web::tools::deploy-netlify.test::deploynetlify::cancels_the_deploy_when_an_upload_fails_with_a_non_retryable_422": {
           "file": "apps/web/tools/deploy-netlify.test.ts",
-          "body_hash": "54c85e6977e61a4daebababa885206b4097e918f69fffa9b974af0ac123a1111"
+          "body_hash": "47e1ed9f653cad64fd9258d6bcef46ce8f7de7065f0c4d3ee0041d230e3d2c20"
         },
         "apps::web::tools::deploy-netlify.test::deploynetlify::hashes_files_deduplicates_identical_shas_uploads_only_required_files_and_waits_for_ready": {
           "file": "apps/web/tools/deploy-netlify.test.ts",
-          "body_hash": "4bd97c3412461d5526520336f6bb616cb091a2fa5668c8e57dd795dd9bc53a3c"
+          "body_hash": "4008466c3965697859ea8182ee042d634e3a14615d363c378cb1dd2d3cffa862"
         },
         "apps::web::tools::deploy-netlify.test::deploynetlify::retries_http_429_rate_limits_honoring_x_ratelimit_reset_and_stepping_down_concurrency_and_transient_502_errors": {
           "file": "apps/web/tools/deploy-netlify.test.ts",
-          "body_hash": "4dc559e703ad812821d27635bf4bb648b9d7954f60e6bb8335ccb1c8ff9e7815"
+          "body_hash": "2e7500006608c1abdc3001d98a6ac9aa8a3bedc7654ef5831bd5bfd06386cbed"
         }
       }
     },
@@ -227,19 +227,19 @@
       "verifier_symbols": {
         "apps::web::tools::verify-internal-links.test::verifyinternallinks::fails_a_basepath_link_to_a_page_the_export_does_not_contain": {
           "file": "apps/web/tools/verify-internal-links.test.ts",
-          "body_hash": "6847fb34503cb0133f72140b4eac395e8df90dfa613f9fb8024e7084a681ea38"
+          "body_hash": "2909d6cc33bfa414ba41e642e58de7fcb569f28a736abf2f26563636199f97eb"
         },
         "apps::web::tools::verify-internal-links.test::verifyinternallinks::fails_a_link_missing_the_basepath_the_shipped_bug": {
           "file": "apps/web/tools/verify-internal-links.test.ts",
-          "body_hash": "5c98d70ce70b3cfee564b8a1b4cc1c94c188b9510a1e8da9d9fa954578820f22"
+          "body_hash": "18f34e760e25f2cb4fe3efa8e3eaec49df981a5213653a027a58e1d00ddbbaad"
         },
         "apps::web::tools::verify-internal-links.test::verifyinternallinks::passes_an_export_whose_links_carry_the_basepath_and_resolve": {
           "file": "apps/web/tools/verify-internal-links.test.ts",
-          "body_hash": "a86a16090fa347b9d0a05062ad91d6ae0036036820f514c5ee62ac5243008643"
+          "body_hash": "e1c7357c6fd53b515dd21d59cf1f8cad5545945f9a3ccc40080a58720a329362"
         },
         "apps::web::tools::verify-internal-links.test::verifyinternallinks::reports_an_empty_export_rather_than_passing_vacuously": {
           "file": "apps/web/tools/verify-internal-links.test.ts",
-          "body_hash": "ea57ecc9adc9678b33d924840039ffebf46e277f0b9645789f4f062699ebf854"
+          "body_hash": "a4ba803dc88b17dc142cfe27bf1ea968b3bde6052d62d0040b0257bde17866d3"
         }
       }
     },

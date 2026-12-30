@@ -15,7 +15,7 @@ import { getTaxonomies, getTaxonomyNodes } from '@cocktails/data/taxonomies';
 import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import {
   getCategoryUrl,
@@ -31,7 +31,7 @@ import { serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import IngredientPage from './page';
 
-vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/ingredients'), async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
   getIngredient: vi.fn(),
   getRecipesForIngredient: vi.fn(),
@@ -39,7 +39,7 @@ vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
   getTaxonomySubstitutes: vi.fn(),
   getIngredientRecipeCounts: vi.fn(),
 }));
-vi.mock('@cocktails/data/taxonomies', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/taxonomies'), async (importOriginal) => ({
   ...(await importOriginal<typeof TaxonomiesModule>()),
   getTaxonomies: vi.fn(),
   getTaxonomyNodes: vi.fn(),
@@ -806,14 +806,16 @@ function stubSheetLayout() {
   };
 }
 
-describe('IngredientPage', () => {
-  beforeEach(() => {
-    mockRouter.setCurrentUrl('/');
-    sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
-  });
+/** The catalog handler the ingredient page's recipe list reads, for the
+ * test at hand. */
+function serveIngredientCatalog(): void {
+  sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
+}
 
+describe('IngredientPage', () => {
   describe('basic rendering', () => {
     it('renders SearchHeader showing ingredient name as title', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       expect(
@@ -823,6 +825,7 @@ describe('IngredientPage', () => {
     });
 
     it('renders category chips under the title for spirits', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       // The bottle's categories sit in the chips group right under the page
@@ -840,17 +843,18 @@ describe('IngredientPage', () => {
       });
       expect(
         title.compareDocumentPosition(chipsGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(
         chipsGroup.compareDocumentPosition(
           screen.getByRole('button', {
             name: `See all ${spiritSubstitutes.length} substitutions`,
           }),
         ) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('links the fix card to the ingredient file', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       expect(screen.getByRole('link', { name: 'Fix it over here!' })).toHaveAttribute(
@@ -863,6 +867,7 @@ describe('IngredientPage', () => {
     });
 
     it('renders no empty sections for a bottle with no description, preparation or refs', async () => {
+      serveIngredientCatalog();
       const { container } = await setupApp(getPage(TEST_JUICE.slug));
 
       // Test Juice carries no description, no ingredients of its own, no
@@ -882,6 +887,7 @@ describe('IngredientPage', () => {
     });
 
     it('chips a bottle’s categories in one flat run, whatever taxonomy classifies them', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_CLASSIFIED.slug));
 
       // One group, in the page's order: the classified shelf and the loose
@@ -908,6 +914,7 @@ describe('IngredientPage', () => {
     });
 
     it('chips the categories of a bottle no taxonomy classifies', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       expect(screen.getByRole('group', { name: 'Categories' })).toHaveTextContent(
@@ -916,6 +923,7 @@ describe('IngredientPage', () => {
     });
 
     it("navigates in-app to a category from its description card's Learn more", async () => {
+      serveIngredientCatalog();
       // The solitary bottle's category describes itself: the page shows its
       // description card.
       const { user } = await setupApp(getPage(TEST_SOLITARY.slug));
@@ -931,6 +939,7 @@ describe('IngredientPage', () => {
     });
 
     it('pages one description card per described category in a named carousel', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_TWO_CATEGORIES.slug));
 
       const carousel = screen.getByRole('region', { name: 'Category descriptions' });
@@ -963,6 +972,7 @@ describe('IngredientPage', () => {
     });
 
     it('keeps a single described category as a plain card, no carousel', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SOLITARY.slug));
 
       expect(
@@ -972,6 +982,7 @@ describe('IngredientPage', () => {
     });
 
     it('links the calculators a juice page applies to', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       const calculators = screen.getByRole('list', { name: 'Calculators' });
@@ -984,12 +995,14 @@ describe('IngredientPage', () => {
     });
 
     it('links no calculator from a bottle page', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       expect(screen.queryByRole('list', { name: 'Calculators' })).not.toBeInTheDocument();
     });
 
     it('does not render acid adjusting without acid-adjustment context', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       expect(
@@ -998,6 +1011,7 @@ describe('IngredientPage', () => {
     });
 
     it('renders acid adjusting for acid-adjusted juice with acidity', async () => {
+      serveIngredientCatalog();
       mockRouter.setCurrentUrl('?technique=acid-adjustment');
       await setupApp(getPage(TEST_JUICE.slug));
 
@@ -1006,6 +1020,7 @@ describe('IngredientPage', () => {
     });
 
     it('renders applicable calculators in alphabetical order', async () => {
+      serveIngredientCatalog();
       mockRouter.setCurrentUrl('?technique=clarification&technique=acid-adjustment');
       await setupApp(getPage(TEST_JUICE.slug));
 
@@ -1016,7 +1031,7 @@ describe('IngredientPage', () => {
       expect(
         acidAdjusting.compareDocumentPosition(juiceClarification) &
           Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(screen.getByRole('spinbutton', { name: 'Raw juice weight' })).toHaveValue(
         250,
       );
@@ -1035,6 +1050,7 @@ describe('IngredientPage', () => {
     );
 
     it('prefills clarification from a recipe quantity above the contextual minimum', async () => {
+      serveIngredientCatalog();
       mockRouter.setCurrentUrl('?technique=clarification&amount=500&unit=gram');
       await setupApp(getPage(TEST_JUICE.slug));
 
@@ -1056,6 +1072,7 @@ describe('IngredientPage', () => {
     );
 
     it('does not render clarification for non-juice ingredients', async () => {
+      serveIngredientCatalog();
       mockRouter.setCurrentUrl('?technique=clarification');
       await setupApp(getPage(TEST_SPIRIT.slug));
 
@@ -1065,6 +1082,7 @@ describe('IngredientPage', () => {
     });
 
     it('prefills and resets acid adjustment from the juice amount URL', async () => {
+      serveIngredientCatalog();
       mockRouter.setCurrentUrl('?technique=acid-adjustment&juiceAmount=0.5');
       const { user } = await setupApp(getPage(TEST_JUICE.slug));
 
@@ -1120,6 +1138,7 @@ describe('IngredientPage', () => {
     }
 
     it("lists every bottle sharing any of the ingredient's categories", async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
       await user.click(
         screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
@@ -1145,6 +1164,7 @@ describe('IngredientPage', () => {
     });
 
     it('orders the primary list by recipe count and shows the count', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
       await user.click(
         screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
@@ -1173,6 +1193,7 @@ describe('IngredientPage', () => {
     });
 
     it('lists related categories, not bottles, in the secondary list', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
       await user.click(
         screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
@@ -1201,6 +1222,7 @@ describe('IngredientPage', () => {
     });
 
     it('orders the substitution content closest swap first: drop-ins, equivalents, then the nearby styles below', async () => {
+      serveIngredientCatalog();
       // Closest swap first: the same-style bottles lead the drawer, the other
       // taxonomy's equivalents follow, and the nearby styles sit on the page
       // itself, below the see-all trigger.
@@ -1211,7 +1233,7 @@ describe('IngredientPage', () => {
       });
       expect(
         trigger.compareDocumentPosition(relatedGroup) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
       await user.click(trigger);
       const sheet = screen.getByRole('dialog', { name: 'Substitutions' });
@@ -1225,11 +1247,12 @@ describe('IngredientPage', () => {
       expect(
         substitutionGroup.compareDocumentPosition(equivalentsGroup) &
           Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
       expect(sheet).not.toContainElement(relatedGroup);
     });
 
     it('captions each group with a quiet helper line', async () => {
+      serveIngredientCatalog();
       // The caption sits under its group's header as a quiet helper line, and
       // never becomes part of the group's accessible name.
       const { substitutionGroup, equivalentsGroup } = await openSubstitutionGroups();
@@ -1244,6 +1267,7 @@ describe('IngredientPage', () => {
     });
 
     it('keeps the nearby styles on the page, outside the substitution drawer', async () => {
+      serveIngredientCatalog();
       // The related categories are category links, not bottles: they
       // render on the page itself, never behind the see-all trigger.
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
@@ -1269,6 +1293,7 @@ describe('IngredientPage', () => {
     });
 
     it('drops the equivalents the drop-in list already holds', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_DUPLICATE_EQUIVALENTS.slug));
 
       // The other guide's list carries a bottle the drop-in group lists first
@@ -1290,6 +1315,7 @@ describe('IngredientPage', () => {
     });
 
     it("lists the taxonomy mapping's categories as equivalents", async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
       await user.click(
         screen.getByRole('button', { name: `See all ${jamaicanRumTotal} substitutions` }),
@@ -1308,6 +1334,7 @@ describe('IngredientPage', () => {
     });
 
     it('lists the bottles of a mapped node when it holds some', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_MAPPED_BOTTLE.slug));
       const [mappedBottle] = mappedBottleOptions;
 
@@ -1325,6 +1352,7 @@ describe('IngredientPage', () => {
     });
 
     it("previews the mapping's options when the bottle has no drop-in", async () => {
+      serveIngredientCatalog();
       // No sibling bottle and no related category: the mapping's options are
       // the first group, so they fill the preview under their own label, and
       // the see-all row counts them too.
@@ -1353,6 +1381,7 @@ describe('IngredientPage', () => {
     });
 
     it('keeps a lone drop-in and its nearby styles inline, no drawer', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_ONE_DROP_IN.slug));
 
       // One drop-in bottle and six nearby styles: the nearby styles are no
@@ -1376,6 +1405,7 @@ describe('IngredientPage', () => {
     });
 
     it('lists every bottle of a large category, uncapped', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_BIG_SHELF_BOTTLE.slug));
       await user.click(
         screen.getByRole('button', {
@@ -1405,6 +1435,7 @@ describe('IngredientPage', () => {
     });
 
     it('drops flavor siblings of a non-substituting family from the options', async () => {
+      serveIngredientCatalog();
       // The flavored bottle sits under a non-substituting family: the other
       // flavors can't stand in for it, so only the family root remains —
       // one row, rendered inline, no drawer over it.
@@ -1426,6 +1457,7 @@ describe('IngredientPage', () => {
     });
 
     it('renders no substitution section for an ingredient without categories', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       expect(
@@ -1437,6 +1469,7 @@ describe('IngredientPage', () => {
     });
 
     it('renders no substitution section for a solitary bottle of a parentless category', async () => {
+      serveIngredientCatalog();
       // The solitary bottle's parentless category has no other members and
       // sits nowhere in the tree: no sibling bottles and no related
       // categories either — no substitution content, hence no drawer at
@@ -1449,6 +1482,7 @@ describe('IngredientPage', () => {
     });
 
     it('lists the other small-shelf bottles inline, no drawer', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SMALL_SHELF_BOTTLE.slug));
 
       const substitutionGroup = screen.getByRole('group', {
@@ -1469,6 +1503,7 @@ describe('IngredientPage', () => {
 
   describe('recipe list', () => {
     it('renders recipes using the ingredient with header', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       // setupApp flushes the catalog load: the rows and header are already there.
@@ -1483,6 +1518,7 @@ describe('IngredientPage', () => {
 
   describe('recipe list quantity display', () => {
     it('displays ingredient quantity for each recipe', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       const allListItems = screen.getAllByRole('listitem');
@@ -1502,6 +1538,7 @@ describe('IngredientPage', () => {
     });
 
     it('displays quantity with sources for duplicate recipe names', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       const allListItems = screen.getAllByRole('listitem');
@@ -1526,6 +1563,7 @@ describe('IngredientPage', () => {
 
   describe('search functionality', () => {
     it('search filters recipes within ingredient', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JUICE.slug));
 
       const input = screen.getByRole('searchbox');
@@ -1537,6 +1575,7 @@ describe('IngredientPage', () => {
     });
 
     it('URL updates with search param', async () => {
+      serveIngredientCatalog();
       const onUrlUpdate = vi.fn();
       const { user } = await setupApp(getPage(TEST_JUICE.slug), {
         nuqsOptions: { onUrlUpdate },
@@ -1551,6 +1590,7 @@ describe('IngredientPage', () => {
     });
 
     it('shows SearchAllLink in no results state', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JUICE.slug));
 
       await searchNoMatches(user);
@@ -1564,6 +1604,7 @@ describe('IngredientPage', () => {
     });
 
     it('hides non-recipe content when searching', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_SPIRIT.slug));
 
       // Category chips and the substitution preview are visible initially
@@ -1585,6 +1626,7 @@ describe('IngredientPage', () => {
     });
 
     it('hides contextual calculators when searching', async () => {
+      serveIngredientCatalog();
       mockRouter.setCurrentUrl('?search=chartreuse&technique=clarification');
       await setupApp(getPage(TEST_JUICE.slug));
 
@@ -1597,6 +1639,7 @@ describe('IngredientPage', () => {
     });
 
     it('loads with search term from URL', async () => {
+      serveIngredientCatalog();
       mockRouter.setCurrentUrl('?search=chartreuse');
       await setupApp(getPage(TEST_JUICE.slug));
 
@@ -1609,6 +1652,7 @@ describe('IngredientPage', () => {
     });
 
     it('clearing search restores full page content', async () => {
+      serveIngredientCatalog();
       mockRouter.setCurrentUrl(`?search=${cloister.name}`);
       const { user } = await setupApp(getPage(TEST_SPIRIT.slug));
 
@@ -1637,6 +1681,7 @@ describe('IngredientPage', () => {
 
   describe('substitution drawer', () => {
     it('offers the see-all row under the category chips', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       const trigger = screen.getByRole('button', {
@@ -1645,10 +1690,11 @@ describe('IngredientPage', () => {
       const chipsGroup = screen.getByRole('group', { name: 'Categories' });
       expect(
         chipsGroup.compareDocumentPosition(trigger) & Node.DOCUMENT_POSITION_FOLLOWING,
-      ).toBeTruthy();
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     it('renders no trigger for an ingredient without substitutions', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       expect(
@@ -1657,6 +1703,7 @@ describe('IngredientPage', () => {
     });
 
     it('previews the three most-used substitutes with their counts', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       const previewGroup = screen.getByRole('group', {
@@ -1694,6 +1741,7 @@ describe('IngredientPage', () => {
     });
 
     it('keeps every substitution link in the closed sheet (SEO)', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_BIG_SHELF_BOTTLE.slug));
 
       // keepMounted: the sheet renders while closed, so the static export
@@ -1708,6 +1756,7 @@ describe('IngredientPage', () => {
     });
 
     it('opens the substitution lists in the sheet, reusing the page lists', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
       await user.click(
@@ -1740,6 +1789,7 @@ describe('IngredientPage', () => {
     });
 
     it('is modal: traps focus in the sheet while open', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
       await user.click(
@@ -1764,6 +1814,7 @@ describe('IngredientPage', () => {
     });
 
     it('closes on Escape and returns focus to the trigger', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
       const trigger = screen.getByRole('button', {
@@ -1781,6 +1832,7 @@ describe('IngredientPage', () => {
     });
 
     it('closes from the sheet close button', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
       await user.click(
@@ -1794,6 +1846,7 @@ describe('IngredientPage', () => {
     });
 
     it('opens at the half-screen snap point with a handle to resize it', async () => {
+      serveIngredientCatalog();
       const restoreLayout = stubSheetLayout();
       try {
         const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
@@ -1817,6 +1870,7 @@ describe('IngredientPage', () => {
     });
 
     it('the handle steps the sheet to its full snap point from the keyboard', async () => {
+      serveIngredientCatalog();
       const restoreLayout = stubSheetLayout();
       try {
         const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
@@ -1849,6 +1903,7 @@ describe('IngredientPage', () => {
     });
 
     it('sizes the sheet to clear the safe area at its bottom', async () => {
+      serveIngredientCatalog();
       const { user } = await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
       await user.click(
@@ -1864,6 +1919,7 @@ describe('IngredientPage', () => {
     });
 
     it('shows the preview list in every mode, styled like the category pages', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JAMAICAN_RUM.slug));
 
       // No breakpoint classes on the section's rows or wrapper: the
@@ -1898,6 +1954,7 @@ describe('IngredientPage', () => {
 
   describe('websites', () => {
     it('renders deduplicated website refs from both the ingredient and its categories with no empty video block', async () => {
+      serveIngredientCatalog();
       const sharedUrl = 'https://example.com/sc-rum-list';
       const bottleUrl = 'https://example.com/bottle-review';
       const categoryWithRef = category('Test documented category', {
@@ -1938,6 +1995,7 @@ describe('IngredientPage', () => {
 
   describe('structured data', () => {
     it('emits the bottle as a CollectionPage whose ItemList is the recipes using it', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       const jsonLd = getJsonLdDocument('CollectionPage');
@@ -1978,6 +2036,7 @@ describe('IngredientPage', () => {
     });
 
     it('emits a BreadcrumbList from the home page through the leading category to the bottle', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       expect(getJsonLdDocument('BreadcrumbList')).toEqual({
@@ -2007,6 +2066,7 @@ describe('IngredientPage', () => {
     });
 
     it('emits a two-step breadcrumb for a bottle declaring no category', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_JUICE.slug));
 
       expect(getJsonLdDocument('BreadcrumbList')).toEqual({
@@ -2030,6 +2090,7 @@ describe('IngredientPage', () => {
     });
 
     it('leaves the ItemList out when no recipe uses the bottle', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SOLITARY.slug));
 
       const jsonLd = getJsonLdDocument('CollectionPage');
@@ -2041,6 +2102,7 @@ describe('IngredientPage', () => {
     });
 
     it('emits a house blend’s own preparation as a Recipe, with its components and steps', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_HOUSE_BLEND.slug));
 
       const jsonLd = getJsonLdDocument('Recipe');
@@ -2077,6 +2139,7 @@ describe('IngredientPage', () => {
     });
 
     it('emits no Recipe for a bottle whose file carries no preparation steps', async () => {
+      serveIngredientCatalog();
       await setupApp(getPage(TEST_SPIRIT.slug));
 
       expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([

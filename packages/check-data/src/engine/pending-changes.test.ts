@@ -1,18 +1,23 @@
 import fs from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it, onTestFinished } from 'vitest';
 import { DataStore } from './data-store.ts';
 import { pendingChanges } from './pending-changes.ts';
 
-/** A throwaway folder on disk: the store reads its files and --check reads them back. */
-let root: string;
+/** A throwaway folder on disk: the store reads its files and --check reads
+ * them back. Removed when the test ends. */
+async function makeRoot(): Promise<string> {
+  const root = await fs.mkdtemp(path.join(tmpdir(), 'check-data-pending-'));
+  onTestFinished(() => fs.rm(root, { recursive: true, force: true }));
+  return root;
+}
 
 /** The text of one data file of the throwaway corpus. */
 const text = (name: string): string => JSON.stringify({ name }, null, 2) + '\n';
 
 /** Writes the corpus a test starts from, and opens the store those files. */
-async function storeOf(files: Record<string, string>): Promise<DataStore> {
+async function storeOf(root: string, files: Record<string, string>): Promise<DataStore> {
   for (const [relative, contents] of Object.entries(files)) {
     const filepath = path.join(root, relative);
     await fs.mkdir(path.dirname(filepath), { recursive: true });
@@ -27,16 +32,9 @@ function messagesOf(diagnostics: readonly { message: string }[]): string[] {
 }
 
 describe('pendingChanges', () => {
-  beforeEach(async () => {
-    root = await fs.mkdtemp(path.join(tmpdir(), 'check-data-pending-'));
-  });
-
-  afterEach(async () => {
-    await fs.rm(root, { recursive: true, force: true });
-  });
-
   it('reports the files the store would create, change and delete, in path order', async () => {
-    const store = await storeOf({
+    const root = await makeRoot();
+    const store = await storeOf(root, {
       'data/changed.json': text('Changed'),
       'data/removed.json': text('Removed'),
     });
@@ -62,7 +60,8 @@ describe('pendingChanges', () => {
   });
 
   it('reports nothing for a write whose bytes the disk already holds', async () => {
-    const store = await storeOf({ 'data/kept.json': text('Kept') });
+    const root = await makeRoot();
+    const store = await storeOf(root, { 'data/kept.json': text('Kept') });
 
     // A rule that rewrites a file the writer formats back to the same bytes:
     // `commit` skips the write, so a check run must not report it.
@@ -72,7 +71,8 @@ describe('pendingChanges', () => {
   });
 
   it('reads a rename as one move, and a rename with a content change as delete plus create', async () => {
-    const store = await storeOf({
+    const root = await makeRoot();
+    const store = await storeOf(root, {
       'data/old.json': text('Old'),
       'data/renamed.json': text('Renamed'),
     });
@@ -91,7 +91,8 @@ describe('pendingChanges', () => {
   });
 
   it('reports nothing when the store holds no change', async () => {
-    const store = await storeOf({ 'data/kept.json': text('Kept') });
+    const root = await makeRoot();
+    const store = await storeOf(root, { 'data/kept.json': text('Kept') });
 
     expect(await pendingChanges(store, root)).toEqual([]);
   });

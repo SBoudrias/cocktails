@@ -3,14 +3,13 @@ import type * as BarsModule from '@cocktails/data/bars';
 import { getRecipe, getRecipesByBar } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen } from '@testing-library/react';
-import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import { hangJson, serveJson, sharedJsonServer } from '#/testing/sharedJsonServer';
 import { setupApp } from '#/vitest.setup';
 import BarRecipesPage, { generateMetadata } from './page';
 
-vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/recipes'), async (importOriginal) => ({
   ...(await importOriginal<typeof RecipesModule>()),
   getRecipesByBar: vi.fn(),
 }));
@@ -18,7 +17,7 @@ vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
 // The real data has no name-only bar left (every entity carries a location),
 // so the name-only rendering case below overrides getBar for itself; every
 // other test reads the real entity files through the default implementation.
-vi.mock('@cocktails/data/bars', async (importOriginal) => {
+vi.mock(import('@cocktails/data/bars'), async (importOriginal) => {
   const actual = await importOriginal<typeof BarsModule>();
   return { ...actual, getBar: vi.fn(actual.getBar) };
 });
@@ -46,16 +45,16 @@ const testCatalog = buildCatalog(
   })),
 );
 
-beforeEach(() => {
-  mockRouter.setCurrentUrl('/');
-  vi.mocked(getRecipesByBar).mockImplementation(
-    async (bar) => barRecipes[bar.slug] ?? [],
-  );
+vi.mocked(getRecipesByBar).mockImplementation(async (bar) => barRecipes[bar.slug] ?? []);
+
+/** The catalog handler the bar page's list reads, for the test at hand. */
+function serveCatalog(): void {
   sharedJsonServer.use(serveJson('/data/catalog.json', testCatalog));
-});
+}
 
 describe('BarRecipesPage', () => {
   it('heads the page with the bar’s name', async () => {
+    serveCatalog();
     await setupApp(
       await BarRecipesPage({
         params: Promise.resolve({ name: 'mai-kai-fort-lauderdale-fl' }),
@@ -82,6 +81,7 @@ describe('BarRecipesPage', () => {
   });
 
   it('renders the About card with location, description, website and map links', async () => {
+    serveCatalog();
     await setupApp(
       await BarRecipesPage({
         params: Promise.resolve({ name: 'mai-kai-fort-lauderdale-fl' }),
@@ -106,6 +106,7 @@ describe('BarRecipesPage', () => {
   });
 
   it('renders the card header for a name-only bar, without extra links', async () => {
+    serveCatalog();
     // No name-only bar is left in the real data (every entity carries a
     // location), so this case pins the page's no-location rendering with a
     // synthetic name-only bar.
@@ -133,6 +134,7 @@ describe('BarRecipesPage catalog-driven recipe list', () => {
   }
 
   it('shows the loading state before the catalog lands', async () => {
+    serveCatalog();
     sharedJsonServer.use(hangJson('/data/catalog.json'));
 
     await setupApp(
@@ -149,6 +151,7 @@ describe('BarRecipesPage catalog-driven recipe list', () => {
   });
 
   it('renders the full list from the catalog once loaded', async () => {
+    serveCatalog();
     await setupApp(
       await BarRecipesPage({
         params: Promise.resolve({ name: 'mai-kai-fort-lauderdale-fl' }),
@@ -162,6 +165,7 @@ describe('BarRecipesPage catalog-driven recipe list', () => {
   });
 
   it('search filters the recipes within the bar', async () => {
+    serveCatalog();
     const { user } = await setupApp(
       await BarRecipesPage({
         params: Promise.resolve({ name: 'mai-kai-fort-lauderdale-fl' }),

@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { toast } from '@ui-sdk/react/toast';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { setupApp } from '#/vitest.setup';
 import PullToUpdate from './PullToUpdate';
 
@@ -140,8 +140,11 @@ const resetOnLine = () => {
 
 /** matchMedia, mocked: `standalone` decides the display-mode queries. */
 let standalone = false;
-beforeEach(() => {
-  standalone = false;
+
+/** The gesture tests' harness: matchMedia answered from `standalone`, and
+ * every stub the test sets unwound when it ends. */
+function setupPullToUpdate(installed = true): void {
+  standalone = installed;
   vi.spyOn(window, 'matchMedia').mockImplementation(
     (query: string) =>
       ({
@@ -154,10 +157,7 @@ beforeEach(() => {
         dispatchEvent: () => false,
       }) as unknown as MediaQueryList,
   );
-});
-
-describe('pull to update', () => {
-  afterEach(() => {
+  onTestFinished(() => {
     toast.dismiss();
     Reflect.deleteProperty(navigator, 'serviceWorker');
     stubbedRegistration.update.mockReset();
@@ -169,8 +169,11 @@ describe('pull to update', () => {
     resetScrollY();
     resetOnLine();
   });
+}
 
+describe('pull to update', () => {
   it('mounts nothing in a browser tab', async () => {
+    setupPullToUpdate(false);
     stubServiceWorker();
     await setupApp(<PullToUpdate />);
 
@@ -180,7 +183,7 @@ describe('pull to update', () => {
   });
 
   it('drags the chip out and back, without checking, on a short pull', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     const chip = await mountInstalled();
 
@@ -197,7 +200,7 @@ describe('pull to update', () => {
   });
 
   it('refreshes the app on release past the threshold', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     // The origin now serves a newer deploy than the page on screen.
     stampCurrentPage('old-deploy');
@@ -217,7 +220,7 @@ describe('pull to update', () => {
   });
 
   it('tells a waiting worker to skip waiting, then reloads', async () => {
-    standalone = true;
+    setupPullToUpdate();
     const postMessage = vi.fn();
     const waiting = { postMessage } as unknown as ServiceWorker;
     stubServiceWorker({ waiting });
@@ -236,7 +239,7 @@ describe('pull to update', () => {
   });
 
   it('says up to date, without reloading, when the deploy did not change', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     // The origin serves the same deploy the page on screen came from.
     stampCurrentPage('same-deploy');
@@ -255,7 +258,7 @@ describe('pull to update', () => {
   });
 
   it('reloads when the page cannot prove it is current', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     // A page from before stamps shipped (no stamp on screen) must read
     // as changed — the pull is a refresh unless proven otherwise.
@@ -269,7 +272,7 @@ describe('pull to update', () => {
   });
 
   it('stays quiet offline, without asking the worker', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     withOnLine(false);
     const chip = await mountInstalled();
@@ -281,7 +284,7 @@ describe('pull to update', () => {
   });
 
   it('ignores the pull when the page is scrolled', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     await mountInstalled();
     withScrollY(50);
@@ -292,7 +295,7 @@ describe('pull to update', () => {
   });
 
   it('ignores the pull inside the drawer sheet', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     await mountInstalled();
     const sheet = document.createElement('div');
@@ -306,7 +309,7 @@ describe('pull to update', () => {
   });
 
   it('ignores the pull when an inner scroller holds content above', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     await mountInstalled();
     const scroller = document.createElement('div');
@@ -322,7 +325,7 @@ describe('pull to update', () => {
   });
 
   it('leaves horizontal swipes to the page', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     const chip = await mountInstalled();
 
@@ -335,7 +338,7 @@ describe('pull to update', () => {
   });
 
   it('leaves upward scrolls to the page', async () => {
-    standalone = true;
+    setupPullToUpdate();
     stubServiceWorker();
     const chip = await mountInstalled();
 

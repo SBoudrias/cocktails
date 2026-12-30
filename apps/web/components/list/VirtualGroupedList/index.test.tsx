@@ -1,5 +1,5 @@
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { setupApp } from '#/vitest.setup';
 import VirtualGroupedList from './index';
 
@@ -52,13 +52,12 @@ async function setupList() {
 async function setupPaintedList() {
   await setupList();
   vi.useFakeTimers();
+  onTestFinished(() => {
+    vi.useRealTimers();
+  });
   await reportTopGroup(0);
   expect(dot('A')).toHaveAttribute('aria-current', 'true');
 }
-
-afterEach(() => {
-  vi.useRealTimers();
-});
 
 describe('VirtualGroupedList', () => {
   it('numbers every heading and row across the whole list outline', async () => {

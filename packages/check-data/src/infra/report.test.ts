@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { corpusOf } from '../corpus/corpus.ts';
 import { defineRule } from '../rules/rule.ts';
 import type { Diagnostic } from './diagnostic.ts';
@@ -13,6 +13,9 @@ function captureStreams(): string[] {
   vi.spyOn(console, 'error').mockImplementation(capture('stderr'));
   vi.spyOn(console, 'warn').mockImplementation(capture('stderr'));
   vi.spyOn(console, 'log').mockImplementation(capture('stdout'));
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+  });
   return lines;
 }
 
@@ -50,10 +53,6 @@ const appliedFixes: readonly Diagnostic[] = [
 ];
 
 describe('printReport', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-  });
-
   it('prints the applied fixes, then what is left, under one banner per title', () => {
     const lines = captureStreams();
 

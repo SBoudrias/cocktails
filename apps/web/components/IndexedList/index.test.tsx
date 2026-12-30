@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import { onTestFinished } from 'vitest';
 import IndexedList from './index';
 
 type TestItem = { id: string; name: string };
@@ -26,6 +27,7 @@ const pressDot = (name: string) =>
   fireEvent.click(screen.getByRole('button', { name }), { detail: 0 });
 
 function spyOnScrolls() {
+  cleanupMocks();
   const scrolled: Array<string | undefined> = [];
   vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
     this: HTMLElement,
@@ -35,16 +37,20 @@ function spyOnScrolls() {
   return scrolled;
 }
 
-afterEach(() => {
-  vi.restoreAllMocks();
-  vi.unstubAllGlobals();
-});
+/** Undo the spies and global stubs a test sets once that test ends. */
+function cleanupMocks(): void {
+  onTestFinished(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+}
 
 /** The shared setup of the observer-driven tests: the observer stub, the
  * rendered list, and its A/B group elements. Returns the report channel
  * that delivers one intersection report for a group to the live
  * observer, with the groups it can report on. */
 function stubObserverWithGroups() {
+  cleanupMocks();
   let reportIntersections:
     | ((entries: Array<{ target: Element; isIntersecting: boolean }>) => void)
     | undefined;
@@ -86,6 +92,7 @@ describe('IndexedList', () => {
   });
 
   it('hides the bar and skips observing when there is nothing to jump between', () => {
+    cleanupMocks();
     const observe = vi.fn();
     vi.stubGlobal(
       'IntersectionObserver',

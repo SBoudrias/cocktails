@@ -1,5 +1,5 @@
 import path from 'node:path';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { RootIngredient } from '../types/Ingredient.ts';
 import type { Recipe } from '../types/Recipe.ts';
 import type { Source } from '../types/Source.ts';
@@ -12,7 +12,7 @@ import {
 } from './ingredients';
 import { getAllRecipes } from './recipes';
 
-vi.mock('./recipes', () => ({ getAllRecipes: vi.fn() }));
+vi.mock(import('./recipes'), () => ({ getAllRecipes: vi.fn() }));
 
 /**
  * The substitution rules are what the ael spec binds to this file, so their
@@ -28,17 +28,26 @@ const catalogue = vi.hoisted(() => ({
   directories: new Map<string, string[]>(),
 }));
 
-vi.mock('./fs', () => ({
-  readJSONFile: vi.fn(async (filepath: string) => catalogue.files.get(filepath)),
+vi.mock(import('./fs'), () => ({
+  // The fake corpus keeps each parsed file under the type its loader asks for.
+  readJSONFile: async <T>(filepath: string): Promise<T | undefined> =>
+    catalogue.files.get(filepath) as T | undefined,
 }));
 
-vi.mock('node:fs/promises', () => ({
-  default: {
-    readdir: vi.fn(
-      async (directory: string) => catalogue.directories.get(directory) ?? [],
-    ),
-  },
-}));
+vi.mock(import('node:fs/promises'), async (importOriginal) => {
+  const actual = await importOriginal();
+  // The fake corpus lists its own directories; every other fs call stays real.
+  const readdir = vi.fn(
+    async (directory: string) => catalogue.directories.get(directory) ?? [],
+  );
+  return {
+    ...actual,
+    default: {
+      ...actual.default,
+      readdir: readdir as unknown as typeof actual.default.readdir,
+    },
+  };
+});
 
 const source = {
   type: 'book',
@@ -369,12 +378,20 @@ const catalogueRecipes: Recipe[] = [
   },
 ];
 
-describe('getRecipesForIngredient', () => {
-  beforeEach(() => {
-    vi.mocked(getAllRecipes).mockResolvedValue(recipes);
-  });
+/** Hand the ingredient lookups the fixture recipes the test reads. */
+function mockRecipes(list: Recipe[]): void {
+  vi.mocked(getAllRecipes).mockResolvedValue(list);
+  clearDataCaches();
+}
 
+/** Drop the memoized data reads a previous test's mocks filled. */
+function clearDataCaches(): void {
+  for (const cache of globalThis.__cocktailsDataCaches ?? []) cache.clear();
+}
+
+describe('getRecipesForIngredient', () => {
   it('includes recipes that use an ingredient as a clarification material', async () => {
+    mockRecipes(recipes);
     const { getRecipesForIngredient } = await import('./ingredients');
 
     const relatedRecipes = await getRecipesForIngredient(wholeMilk);
@@ -397,7 +414,7 @@ describe('getRecipesForIngredient', () => {
       ingredients: [],
     } satisfies RootIngredient;
 
-    vi.mocked(getAllRecipes).mockResolvedValue([
+    mockRecipes([
       ...recipes,
       {
         name: "Benton's Old Fashioned",
@@ -452,7 +469,7 @@ describe('getRecipesForIngredient', () => {
       ingredients: [],
     } satisfies RootIngredient;
 
-    vi.mocked(getAllRecipes).mockResolvedValue([
+    mockRecipes([
       ...recipes,
       {
         ...recipes[0]!,
@@ -492,16 +509,15 @@ describe('getRecipesForIngredient', () => {
 });
 
 describe('getSubstitutesForIngredient', () => {
-  beforeEach(() => {
-    vi.mocked(getAllRecipes).mockResolvedValue(catalogueRecipes);
-    // Every lookup the substitution path memoizes is shared by the whole
-    // module, so clear them all before serving the fixture catalogue.
-    for (const cache of globalThis.__cocktailsDataCaches ?? []) {
-      cache.clear();
-    }
-  });
+  /** Serve the fixture catalogue to every lookup the substitution path makes:
+   * they memoize module-wide, so each test clears the caches first. */
+  function setupCatalogue(): void {
+    mockRecipes(catalogueRecipes);
+    clearDataCaches();
+  }
 
   it("lists every bottle sharing any of the ingredient's categories", async () => {
+    setupCatalogue();
     // Blended Jamaica 12 declares Aged rum (Jamaica) and Jamaican rum:
     // substitution is bottle-level, so the primary list holds the other
     // members of both — the aged blends and the lighter cuts alike.
@@ -528,6 +544,7 @@ describe('getSubstitutesForIngredient', () => {
   });
 
   it('lists substitution-friendly sibling categories for the secondary list', async () => {
+    setupCatalogue();
     // Aged rum (Jamaica) sits under Aged rum: its neighbors are the parent
     // itself and its other children, minus the bottle's own categories.
     const substitution = await getSubstitutesForIngredient(
@@ -558,6 +575,7 @@ describe('getSubstitutesForIngredient', () => {
   });
 
   it('unions across a sparse category and a populated one', async () => {
+    setupCatalogue();
     // Pot still overproof white declares Pot still overproof rum (no other
     // member) and Jamaican rum (five other members): every member of both
     // supplies the primary list, so the populated shelf shows up.
@@ -573,6 +591,7 @@ describe('getSubstitutesForIngredient', () => {
   });
 
   it('returns undefined for an ingredient without categories', async () => {
+    setupCatalogue();
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('juice', 'pineapple-juice'),
     );
@@ -581,6 +600,7 @@ describe('getSubstitutesForIngredient', () => {
   });
 
   it('orders substitutes by recipe count, most-used first', async () => {
+    setupCatalogue();
     const substitution = await getSubstitutesForIngredient(
       await getIngredient('spirit', 'blended-jamaica-12'),
     );
@@ -598,6 +618,7 @@ describe('getSubstitutesForIngredient', () => {
   });
 
   it('runs the same-style bottles, then the siblings, then the broader-class matches', async () => {
+    setupCatalogue();
     // White Jamaica Light declares a narrow style (White rum (Jamaica), two
     // levels deep) and the broad class above it (White rum, one level deep).
     // Its neighbors fall in the three tiers: White Jamaica Gold shares the
@@ -623,6 +644,7 @@ describe('getSubstitutesForIngredient', () => {
   });
 
   it('returns undefined for a solitary bottle of a parentless category', async () => {
+    setupCatalogue();
     // Cream liqueur Original is the only Cream liqueur and the category sits
     // nowhere in the tree: no sibling bottles, no related categories. An
     // empty drawer is worse than no drawer, so the page gets nothing to
@@ -635,6 +657,7 @@ describe('getSubstitutesForIngredient', () => {
   });
 
   it('lists the other bottles of a shared canonical category', async () => {
+    setupCatalogue();
     // All three plum liqueurs share the single Plum liqueur category — the
     // unified canonical home for the family — so each one's primary list
     // holds the other two, whatever its own bottle name says, and the
@@ -697,15 +720,10 @@ describe('getIngredientRefs', () => {
 });
 
 describe('getIngredientRecipeCounts', () => {
-  beforeEach(() => {
-    vi.mocked(getAllRecipes).mockResolvedValue(recipes);
-    // The counts are memoized from the recipes a previous test mocked.
-    for (const cache of globalThis.__cocktailsDataCaches ?? []) {
-      cache.clear();
-    }
-  });
-
   it('counts each recipe once per ingredient, including clarification materials', async () => {
+    mockRecipes(recipes);
+    // The counts are memoized from the recipes a previous test mocked.
+    clearDataCaches();
     const counts = await getIngredientRecipeCounts();
 
     // Whole milk: the direct reference in Ordinary Milk Drink plus the

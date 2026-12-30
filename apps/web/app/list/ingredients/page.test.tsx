@@ -5,7 +5,7 @@ import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import mockRouter from 'next-router-mock';
-import { vi, beforeEach, describe, it, expect } from 'vitest';
+import { vi, describe, it, expect } from 'vitest';
 import { getCategoryUrl, getIngredientListUrl, getIngredientUrl } from '#/modules/url';
 import { withAppAdapter } from '#/testing/appAdapter';
 import { getJsonLdDocument } from '#/testing/jsonLd';
@@ -13,11 +13,11 @@ import { getListOutline } from '#/testing/listOutline';
 import { setupApp } from '#/vitest.setup';
 import IngredientsPage from './page';
 
-vi.mock('@cocktails/data/categories', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/categories'), async (importOriginal) => ({
   ...(await importOriginal<typeof CategoriesModule>()),
   getAllCategories: vi.fn(),
 }));
-vi.mock('@cocktails/data/ingredients', async (importOriginal) => ({
+vi.mock(import('@cocktails/data/ingredients'), async (importOriginal) => ({
   ...(await importOriginal<typeof IngredientsModule>()),
   getAllIngredients: vi.fn(),
 }));
@@ -40,10 +40,8 @@ const testIngredients = [
 ];
 const testCategories = [moderatelyAgedRum, gin];
 
-beforeEach(() => {
-  vi.mocked(getAllIngredients).mockResolvedValue(testIngredients);
-  vi.mocked(getAllCategories).mockResolvedValue(testCategories);
-});
+vi.mocked(getAllIngredients).mockResolvedValue(testIngredients);
+vi.mocked(getAllCategories).mockResolvedValue(testCategories);
 
 describe('IngredientsPage', () => {
   it('shows search input, title and list', async () => {

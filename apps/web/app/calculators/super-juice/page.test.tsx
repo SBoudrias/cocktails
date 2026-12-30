@@ -1,13 +1,10 @@
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { setupApp } from '#/vitest.setup';
 import SuperJuiceCalculatorPage from './page';
 
 describe('SuperJuiceCalculatorPage', () => {
-  beforeEach(() => {
-    mockRouter.setCurrentUrl('/');
-  });
   it('calculates the default lime batch', async () => {
     await setupApp(<SuperJuiceCalculatorPage />);
 

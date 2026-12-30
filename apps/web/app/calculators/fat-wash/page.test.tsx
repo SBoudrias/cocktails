@@ -2,12 +2,12 @@ import type { Recipe } from '@cocktails/data';
 import { getFatWashedRecipes } from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { getRecipeUrl } from '#/modules/url';
 import { setupApp } from '#/vitest.setup';
 import FatWashCalculatorPage from './page';
 
-vi.mock('@cocktails/data/recipes', async () => {
+vi.mock(import('@cocktails/data/recipes'), async () => {
   const actual = await vi.importActual('@cocktails/data/recipes');
   return {
     ...actual,
@@ -15,11 +15,9 @@ vi.mock('@cocktails/data/recipes', async () => {
   };
 });
 
-let recipeCounter = 0;
-
 const mockRecipe = (name: string, fat = 'bacon fat'): Recipe => ({
   name,
-  slug: `recipe-${++recipeCounter}`,
+  slug: name.toLowerCase().replaceAll(' ', '-'),
   source: {
     type: 'book',
     name: 'Test Source',
@@ -55,13 +53,9 @@ const testRecipes: Recipe[] = Array.from({ length: 24 }, (_, index) =>
   ),
 );
 
-describe('FatWashCalculatorPage', () => {
-  beforeEach(() => {
-    mockRouter.setCurrentUrl('/calculators/fat-wash');
-    recipeCounter = 0;
-    vi.mocked(getFatWashedRecipes).mockResolvedValue(testRecipes);
-  });
+vi.mocked(getFatWashedRecipes).mockResolvedValue(testRecipes);
 
+describe('FatWashCalculatorPage', () => {
   it('starts at 750 ml with Butter (15%), renders ingredients outside the card, and omits helper notes', async () => {
     await setupApp(await FatWashCalculatorPage());
 
@@ -82,10 +76,10 @@ describe('FatWashCalculatorPage', () => {
     // Field order: Spirit volume -> Fat -> Fat percentage
     expect(
       spiritVolume.compareDocumentPosition(fatSelect) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(
       fatSelect.compareDocumentPosition(percentage) & Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
 
     // Ingredient list uses the standard IngredientList outside the calculator card,
     // carrying the unit selector (not the servings selector) below the rows.

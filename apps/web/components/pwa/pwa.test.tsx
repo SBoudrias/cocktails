@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { toast } from '@ui-sdk/react/toast';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { setupApp } from '#/vitest.setup';
 import AppToasts from './AppToasts';
 import PwaStatus from './PwaStatus';
@@ -17,6 +17,13 @@ const fireInstallPrompt = () => {
 
 /** The toast region with whatever PwaStatus fired. */
 async function mountPwa() {
+  onTestFinished(() => {
+    // The shared toast() queue is module-global: clear it between tests,
+    // or one test's toasts leak into the next mount's region.
+    toast.dismiss();
+    sessionStorage.clear();
+    Reflect.deleteProperty(navigator, 'serviceWorker');
+  });
   const view = await setupApp(
     <>
       <PwaStatus />
@@ -81,14 +88,6 @@ function stubDeployArriving() {
 }
 
 describe('the PWA toasts', () => {
-  afterEach(() => {
-    // The shared toast() queue is module-global: clear it between tests,
-    // or one test's toasts leak into the next mount's region.
-    toast.dismiss();
-    sessionStorage.clear();
-    Reflect.deleteProperty(navigator, 'serviceWorker');
-  });
-
   it('offers the native install when the browser fires beforeinstallprompt', async () => {
     await mountPwa();
     fireInstallPrompt();
