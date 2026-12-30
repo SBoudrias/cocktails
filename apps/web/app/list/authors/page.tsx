@@ -1,4 +1,4 @@
-import { getAllRecipes } from '@cocktails/data/recipes';
+import { getAuthorCredits } from '@cocktails/data/credits';
 import type { Metadata } from 'next';
 import JsonLd from '#/components/JsonLd';
 import SearchableList from '#/components/search/SearchableList';
@@ -22,32 +22,11 @@ export const metadata: Metadata = {
 };
 
 export default async function AuthorListPage() {
-  const allRecipes = await getAllRecipes();
+  const authors = await getAuthorCredits();
 
-  // Extract unique authors from recipe attributions
-  const authorsMap = new Map<string, { name: string; recipeCount: number }>();
-
-  for (const recipe of allRecipes) {
-    for (const attribution of recipe.attributions) {
-      if (
-        attribution.relation === 'recipe author' ||
-        attribution.relation === 'adapted by'
-      ) {
-        const authorName = attribution.source;
-        const author = authorsMap.get(authorName) ?? {
-          name: authorName,
-          recipeCount: 0,
-        };
-
-        author.recipeCount += 1;
-        authorsMap.set(authorName, author);
-      }
-    }
-  }
-
-  const rows = Array.from(authorsMap.values()).map((author) => ({
+  const rows = authors.map((author) => ({
     name: author.name,
-    href: getAuthorRecipesUrl(author.name),
+    href: getAuthorRecipesUrl(author.slug),
     count: author.recipeCount,
     searchText: getAuthorSearchText(author),
   }));

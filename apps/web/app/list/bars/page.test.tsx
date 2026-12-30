@@ -1,6 +1,5 @@
-import type { Attribution } from '@cocktails/data';
-import { getAllRecipes, getRecipe } from '@cocktails/data/recipes';
-import type * as RecipesModule from '@cocktails/data/recipes';
+import type { BarCredit } from '@cocktails/data';
+import { getBarCredits } from '@cocktails/data/credits';
 import { screen, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
 import { vi, beforeEach, describe, it, expect } from 'vitest';
@@ -10,30 +9,20 @@ import { searchNoMatches } from '#/testing/searchNoMatches';
 import { setupApp } from '#/vitest.setup';
 import BarListPage from './page';
 
-vi.mock('@cocktails/data/recipes', async (importOriginal) => ({
-  ...(await importOriginal<typeof RecipesModule>()),
-  getAllRecipes: vi.fn(),
-}));
+vi.mock('@cocktails/data/credits', () => ({ getBarCredits: vi.fn() }));
 
-// Real bar data from the codebase
-const TEST_BAR = { name: 'Sunken Harbor Club', location: 'Brooklyn, NY' };
-
-const testRecipes = await Promise.all([
-  getRecipe(
-    { type: 'book', slug: 'tropical-standard' },
-    'daiquiri',
-    '02_Preparations - Shaken - Up',
-  ),
-  getRecipe(
-    { type: 'book', slug: 'tropical-standard' },
-    'mojito',
-    '04_Preparations - Shaken - Collins',
-  ),
-]);
+// The bars the catalog credits; the counting itself is the data package's
+// (see its credits tests).
+const TEST_BAR = {
+  slug: 'sunken-harbor-club-brooklyn-ny',
+  name: 'Sunken Harbor Club',
+  location: 'Brooklyn, NY',
+  recipeCount: 2,
+} satisfies BarCredit;
 
 beforeEach(() => {
   localStorage.removeItem('bars-grouping');
-  vi.mocked(getAllRecipes).mockResolvedValue(testRecipes);
+  vi.mocked(getBarCredits).mockResolvedValue([TEST_BAR]);
 });
 
 describe('BarListPage', () => {
@@ -244,29 +233,20 @@ describe('BarListPage', () => {
   });
 });
 
-const barAttribution = (source: string, location?: string): Attribution => ({
-  relation: 'bar',
-  source,
-  location,
-});
-
-const multiCityRecipes = testRecipes.flatMap((recipe) => [
-  recipe,
+const multiCityCredits: BarCredit[] = [
+  TEST_BAR,
   {
-    ...recipe,
-    slug: `${recipe.slug}-orleans`,
-    attributions: [barAttribution('Latitude 29', 'New Orleans, LA')],
+    slug: 'latitude-29-new-orleans-la',
+    name: 'Latitude 29',
+    location: 'New Orleans, LA',
+    recipeCount: 1,
   },
-  {
-    ...recipe,
-    slug: `${recipe.slug}-unknown`,
-    attributions: [barAttribution('Mystery Bar')],
-  },
-]);
+  { slug: 'mystery-bar', name: 'Mystery Bar', recipeCount: 1 },
+];
 
 describe('BarListPage city grouping', () => {
   beforeEach(() => {
-    vi.mocked(getAllRecipes).mockResolvedValue(multiCityRecipes);
+    vi.mocked(getBarCredits).mockResolvedValue(multiCityCredits);
   });
 
   it('switches to city grouping when By City is clicked', async () => {

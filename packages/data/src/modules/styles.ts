@@ -4,6 +4,7 @@ import type { IngredientType, RecipeIngredient } from '../types/Ingredient.ts';
 import type { Recipe } from '../types/Recipe.ts';
 import memo from './memo';
 import { getAllRecipes } from './recipes';
+import { techniquesOf } from './techniques';
 
 /**
  * A way of drinking, as a list page: tiki, the Cocktail Codex root
@@ -84,15 +85,6 @@ export function isNonAlcoholicRecipe(recipe: Recipe) {
 }
 
 const isSpirited = (recipe: Recipe) => hasIngredientOfType(recipe, 'spirit');
-
-const techniquesOf = (ingredient: RecipeIngredient) => {
-  if (ingredient.technique == null) {
-    return [];
-  }
-  return Array.isArray(ingredient.technique)
-    ? ingredient.technique
-    : [ingredient.technique];
-};
 
 /**
  * Lime or lemon fruit whose juice ends up in the drink: cut in wedges or

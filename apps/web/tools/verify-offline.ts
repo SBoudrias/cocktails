@@ -44,7 +44,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { connectPage, findChrome, launchChrome } from './chrome-devtools.ts';
 import { listHubRoutes } from './list-hub-routes.ts';
-import { NAV_TIMEOUT_MS, sleep, untilCount, untilTrue } from './polling.ts';
+import { sleep, untilCount, untilTrue } from './polling.ts';
 import { emulateInstalledApp, pullDown } from './pull-gesture.ts';
 import { startExportServer } from './static-export-server.ts';
 
@@ -692,13 +692,7 @@ await check(
   async () => {
     criticalFailures.length = 0;
     await page.navigate(`/${UNVISITED_CATEGORY}`);
-    await untilCount(
-      page,
-      'category rows',
-      recipeRowsExpr,
-      (count) => count > 0,
-      NAV_TIMEOUT_MS,
-    );
+    await untilCount(page, 'category rows', recipeRowsExpr, (count) => count > 0);
     await sleep(2000);
     if (criticalFailures.length > 0) {
       throw new Error(`same-origin load failures: ${criticalFailures.join('; ')}`);

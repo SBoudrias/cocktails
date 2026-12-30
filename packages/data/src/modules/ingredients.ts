@@ -5,7 +5,6 @@ import uniqBy from 'lodash/uniqBy';
 import { match } from 'ts-pattern';
 import type { Category } from '../types/Category.ts';
 import type {
-  RecipeIngredient,
   RootIngredient,
   TaxonomySubstitutionOption,
   TaxonomySubstitutionOptions,
@@ -23,11 +22,7 @@ import {
 import { INGREDIENT_ROOT } from './constants';
 import { readJSONFile } from './fs';
 import memo from './memo';
-import { getAllRecipes } from './recipes';
-
-function toAlphaSort<I extends { name: string }>(arr: I[]) {
-  return arr.toSorted((a, b) => a.name.localeCompare(b.name));
-}
+import { byName, getRecipeIndex } from './recipe-index';
 
 /**
  * Most-referenced bottle first (the common bottles lead as recommendations),
@@ -120,7 +115,7 @@ export const getAllIngredients = memo(async (): Promise<RootIngredient[]> => {
     entries.flat().map(({ type, slug }) => getIngredient(type, slug)),
   );
 
-  return toAlphaSort(ingredients);
+  return ingredients.toSorted(byName);
 });
 
 export const getIngredientPerCategories = memo(
@@ -140,7 +135,7 @@ export const getIngredientPerCategories = memo(
     return Object.fromEntries(
       Object.entries(ingredientsByCategoriesMap).map(([key, value]) => [
         key,
-        toAlphaSort(uniqBy(value, 'slug')),
+        uniqBy(value, 'slug').toSorted(byName),
       ]),
     );
   },
@@ -512,62 +507,11 @@ export const getTaxonomySubstitutes = memo(
   (ingredient) => ingredient.slug,
 );
 
-/** An ingredient's techniques, one or many in the data, as a list. */
-const techniquesOf = (ingredient: RecipeIngredient) => {
-  if (ingredient.technique == null) {
-    return [];
-  }
-  return Array.isArray(ingredient.technique)
-    ? ingredient.technique
-    : [ingredient.technique];
-};
-
-const getRecipesByIngredientSlug = memo(async (): Promise<Map<string, Recipe[]>> => {
-  const allRecipes = await getAllRecipes();
-  const bySlug = new Map<string, Recipe[]>();
-
-  for (const recipe of allRecipes) {
-    const citedSlugs = new Set<string>();
-
-    for (const ingredient of recipe.ingredients) {
-      citedSlugs.add(ingredient.slug);
-
-      for (const technique of techniquesOf(ingredient)) {
-        if (technique.technique === 'fat-wash') {
-          citedSlugs.add(slugify(technique.fat));
-        }
-      }
-    }
-
-    for (const technique of recipe.techniques ?? []) {
-      match(technique)
-        .with({ technique: 'clarification', method: 'milk' }, ({ milk_type: milkType }) =>
-          citedSlugs.add(slugify(milkType)),
-        )
-        .exhaustive();
-    }
-
-    for (const slug of citedSlugs) {
-      let list = bySlug.get(slug);
-      if (!list) {
-        list = [];
-        bySlug.set(slug, list);
-      }
-      list.push(recipe);
-    }
-  }
-
-  for (const [slug, list] of bySlug) {
-    bySlug.set(slug, toAlphaSort(list));
-  }
-
-  return bySlug;
-});
-
+/** The recipes referencing an ingredient, alphabetical by name. */
 export const getRecipesForIngredient = memo(
   async (ingredient: RootIngredient): Promise<Recipe[]> => {
-    const bySlug = await getRecipesByIngredientSlug();
-    return bySlug.get(ingredient.slug) ?? [];
+    const { byIngredient } = await getRecipeIndex();
+    return byIngredient.get(ingredient.slug) ?? [];
   },
   (ingredient) => ingredient.slug,
 );
@@ -596,6 +540,6 @@ export const getTechniqueIngredient = memo(
  * these counts.
  */
 export const getIngredientRecipeCounts = memo(async (): Promise<Map<string, number>> => {
-  const bySlug = await getRecipesByIngredientSlug();
-  return new Map([...bySlug].map(([slug, list]) => [slug, list.length] as const));
+  const { byIngredient } = await getRecipeIndex();
+  return new Map([...byIngredient].map(([slug, list]) => [slug, list.length] as const));
 });

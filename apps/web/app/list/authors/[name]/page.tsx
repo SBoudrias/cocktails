@@ -1,6 +1,6 @@
 import { getAuthor } from '@cocktails/data/authors';
-import { getAllRecipes, getRecipesByAuthor } from '@cocktails/data/recipes';
-import slugify from '@sindresorhus/slugify';
+import { getAuthorCredits } from '@cocktails/data/credits';
+import { getRecipesByAuthor } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { AuthorAboutCard } from '#/components/card/EntityAboutCard';
@@ -34,21 +34,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
-  const allRecipes = await getAllRecipes();
-  const params = new Set<string>();
-
-  for (const recipe of allRecipes) {
-    for (const attribution of recipe.attributions) {
-      if (
-        attribution.relation === 'recipe author' ||
-        attribution.relation === 'adapted by'
-      ) {
-        params.add(slugify(attribution.source));
-      }
-    }
-  }
-
-  return Array.from(params).map((name) => ({ name }));
+  const authors = await getAuthorCredits();
+  return authors.map(({ slug }) => ({ name: slug }));
 }
 
 export default async function AuthorRecipesPage({ params }: Props) {

@@ -1,6 +1,6 @@
 import { getBar } from '@cocktails/data/bars';
-import { getAllRecipes, getRecipesByBar } from '@cocktails/data/recipes';
-import slugify from '@sindresorhus/slugify';
+import { getBarCredits } from '@cocktails/data/credits';
+import { getRecipesByBar } from '@cocktails/data/recipes';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { BarAboutCard } from '#/components/card/EntityAboutCard';
@@ -31,18 +31,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export async function generateStaticParams() {
-  const allRecipes = await getAllRecipes();
-  const params = new Set<string>();
-
-  for (const recipe of allRecipes) {
-    for (const attribution of recipe.attributions) {
-      if (attribution.relation === 'bar') {
-        params.add(slugify(`${attribution.source} ${attribution.location ?? ''}`));
-      }
-    }
-  }
-
-  return Array.from(params).map((name) => ({ name }));
+  const bars = await getBarCredits();
+  return bars.map(({ slug }) => ({ name: slug }));
 }
 
 export default async function BarRecipesPage({ params }: Props) {

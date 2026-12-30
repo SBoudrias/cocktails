@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./recipes": "./src/modules/recipes.ts",
+    "./credits": "./src/modules/credits.ts",
     "./categories": "./src/modules/categories.ts",
     "./taxonomies": "./src/modules/taxonomies.ts",
     "./ingredients": "./src/modules/ingredients.ts",

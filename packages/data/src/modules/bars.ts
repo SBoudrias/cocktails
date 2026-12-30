@@ -1,11 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import slugify from '@sindresorhus/slugify';
 import type { Bar } from '../types/Entity.ts';
 import { BAR_ROOT } from './constants';
+import { getBarCredits } from './credits';
 import { readJSONFile } from './fs';
 import memo from './memo';
-import { getAllRecipes } from './recipes';
 
 /**
  * Read a bar entity file, keyed by the slug of its name and location
@@ -28,24 +27,14 @@ async function readBarFile(slug: string): Promise<Bar | undefined> {
  * file, so this only covers files gone missing.
  */
 async function findBarFromAttributions(slug: string): Promise<Bar | undefined> {
-  const allRecipes = await getAllRecipes();
+  const credit = (await getBarCredits()).find((bar) => bar.slug === slug);
+  if (!credit) return undefined;
 
-  for (const recipe of allRecipes) {
-    for (const attribution of recipe.attributions) {
-      if (
-        attribution.relation === 'bar' &&
-        slugify(`${attribution.source} ${attribution.location ?? ''}`) === slug
-      ) {
-        return {
-          name: attribution.source,
-          slug,
-          ...(attribution.location ? { location: attribution.location } : {}),
-        };
-      }
-    }
-  }
-
-  return undefined;
+  return {
+    name: credit.name,
+    slug,
+    ...(credit.location ? { location: credit.location } : {}),
+  };
 }
 
 export const getBar = memo(async (slug: string): Promise<Bar | undefined> => {

@@ -4,6 +4,7 @@
  *
  * For data-loading functions, import from specific subpaths:
  * - @cocktails/data/recipes
+ * - @cocktails/data/credits
  * - @cocktails/data/categories
  * - @cocktails/data/ingredients
  * - @cocktails/data/sources
@@ -33,3 +34,4 @@ export type { Attribution, Chapter, Recipe, RecipeTechnique } from './types/Reci
 export type { BookRef, PodcastRef, Ref, WebsiteRef, YoutubeRef } from './types/Ref.ts';
 export type { Book, Podcast, Source, YoutubeChannel } from './types/Source.ts';
 export type { Author, Bar } from './types/Entity.ts';
+export type { AuthorCredit, BarCredit } from './types/Credit.ts';

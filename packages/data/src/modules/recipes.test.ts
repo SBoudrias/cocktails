@@ -313,3 +313,29 @@ describe('getAcidAdjustedRecipes', () => {
     expect(slugs).not.toContain('daiquiri');
   });
 });
+
+describe('getRecipesByAuthor and getRecipesByBar', () => {
+  it('lists each credit the recipes its count names', async () => {
+    const [{ getAuthorCredits, getBarCredits }, { getRecipesByAuthor, getRecipesByBar }] =
+      await Promise.all([import('./credits'), import('./recipes')]);
+
+    const authorCredits = await getAuthorCredits();
+    const barCredits = await getBarCredits();
+
+    expect(new Set(authorCredits.map(({ slug }) => slug)).size).toBe(
+      authorCredits.length,
+    );
+    expect(new Set(barCredits.map(({ slug }) => slug)).size).toBe(barCredits.length);
+
+    for (const credit of authorCredits) {
+      expect((await getRecipesByAuthor(credit)).map(({ slug }) => slug)).toHaveLength(
+        credit.recipeCount,
+      );
+    }
+    for (const credit of barCredits) {
+      expect((await getRecipesByBar(credit)).map(({ slug }) => slug)).toHaveLength(
+        credit.recipeCount,
+      );
+    }
+  });
+});
