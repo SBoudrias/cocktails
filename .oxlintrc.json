@@ -8,6 +8,7 @@
     "unicorn",
     "import",
     "promise",
+    "node",
     "jsx-a11y",
     "vitest"
   ],
@@ -91,7 +92,9 @@
     "no-empty": "error",
     "no-extra-bind": "error",
     "no-fallthrough": "error",
+    "no-implicit-coercion": "error",
     "no-implied-eval": "error",
+    "no-multi-assign": "error",
     "no-nested-ternary": "error",
     "no-new-wrappers": "error",
     // A function that assigns to its own parameter (or a property of it, hence
@@ -103,8 +106,11 @@
     // is invisible to it and is the subject of its own rule.
     "no-param-reassign": ["error", { "props": true }],
     "no-prototype-builtins": "error",
+    "no-redeclare": "error",
     "no-regex-spaces": "error",
+    "no-return-assign": "error",
     "no-self-compare": "error",
+    "no-template-curly-in-string": "error",
     "no-throw-literal": "error",
     "no-undef": "error",
     "no-unexpected-multiline": "error",
@@ -120,9 +126,11 @@
       }
     ],
     "no-useless-assignment": "error",
+    "no-useless-return": "error",
     "no-var": "error",
     "no-warning-comments": ["error", { "terms": ["@nocommit"] }],
     "object-shorthand": "error",
+    "operator-assignment": "error",
     "prefer-arrow-callback": ["error", { "allowNamedFunctions": true }],
     "prefer-const": "error",
     "prefer-object-has-own": "error",
@@ -137,11 +145,13 @@
     "typescript/consistent-indexed-object-style": "error",
     "typescript/consistent-type-imports": "error",
     "typescript/no-deprecated": "error",
+    "typescript/no-dynamic-delete": "error",
     "typescript/no-empty-object-type": "error",
     "typescript/no-explicit-any": "error",
     "typescript/no-import-type-side-effects": "error",
     "typescript/no-inferrable-types": "error",
     "typescript/no-misused-promises": ["error", { "checksVoidReturn": false }],
+    "typescript/no-mixed-enums": "error",
     "typescript/no-namespace": "error",
     "typescript/no-non-null-asserted-nullish-coalescing": "error",
     "typescript/no-require-imports": "error",
@@ -150,14 +160,23 @@
     "typescript/no-unnecessary-type-constraint": "error",
     "typescript/no-unsafe-function-type": "error",
     "typescript/only-throw-error": "error",
+    "typescript/prefer-for-of": "error",
+    "typescript/prefer-function-type": "error",
     "typescript/prefer-includes": "error",
+    "typescript/prefer-literal-enum-member": "error",
     "typescript/prefer-nullish-coalescing": [
       "error",
       { "ignorePrimitives": { "string": true } }
     ],
     "typescript/prefer-optional-chain": "error",
     "typescript/prefer-readonly": "error",
+    "typescript/prefer-reduce-type-parameter": "error",
+    "typescript/prefer-return-this-type": "error",
+    "typescript/related-getter-setter-pairs": "error",
+    "typescript/restrict-plus-operands": "error",
     "typescript/return-await": ["error", "error-handling-correctness-only"],
+    "typescript/switch-exhaustiveness-check": "error",
+    "typescript/unified-signatures": "error",
 
     "oxc/approx-constant": "error",
     "oxc/bad-bitwise-operator": "error",
@@ -172,6 +191,16 @@
     "import/no-mutable-exports": "error",
     "import/no-self-import": "error",
 
+    // Sync filesystem calls block the event loop, which in a Next.js build or a
+    // dev server means every request waits behind one read. Await the promise
+    // form instead; a site that cannot be async keeps a per-line disable with
+    // the reason. `enableHistorySync` is nuqs's browser history patch
+    // (apps/web/instrumentation-client.ts), not a node call: the rule matches
+    // any `*Sync` callee name, so it is named out here rather than disabled at
+    // the call site.
+    "node/no-sync": ["error", { "ignores": ["enableHistorySync"] }],
+
+    "promise/catch-or-return": "error",
     "promise/prefer-await-to-callbacks": "error",
     "promise/prefer-await-to-then": "error",
     "promise/no-multiple-resolved": "error",
@@ -233,6 +262,7 @@
 
     "unicorn/catch-error-name": "error",
     "unicorn/consistent-empty-array-spread": "error",
+    "unicorn/error-message": "error",
     "unicorn/no-abusive-eslint-disable": "error",
     "unicorn/no-array-fill-with-reference-type": "error",
     "unicorn/no-hex-escape": "error",
@@ -249,6 +279,7 @@
     "unicorn/prefer-at": "error",
     "unicorn/prefer-dom-node-append": "error",
     "unicorn/prefer-import-meta-properties": "error",
+    "unicorn/prefer-math-min-max": "error",
     "unicorn/prefer-native-coercion-functions": "error",
     "unicorn/prefer-node-protocol": "error",
     "unicorn/prefer-number-properties": "error",
@@ -304,7 +335,6 @@
     {
       "files": ["**/*.ts", "**/*.tsx", "**/*.mts", "**/*.cts"],
       "rules": {
-        "no-redeclare": "off",
         "no-undef": "off"
       }
     },

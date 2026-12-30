@@ -1,8 +1,11 @@
-import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import { promisify } from 'node:util';
 import slugify from '@sindresorhus/slugify';
 import { P, match } from 'ts-pattern';
+
+const execFileAsync = promisify(execFile);
 
 /**
  * The `lastmod` next-sitemap stamps on every URL in the sitemap: the date the
@@ -151,15 +154,17 @@ function coverNames(taxonomy: unknown): string[] {
 
 /** Every taxonomy file's slug mapped to the category pages its file draws:
  * its covers' pages and its own node pages. */
-function readTaxonomyCategoryUrls(repoRoot: string): Map<string, string[]> {
+async function readTaxonomyCategoryUrls(
+  repoRoot: string,
+): Promise<Map<string, string[]>> {
   const taxonomyRoot = path.join(repoRoot, DATA_ROOT, 'taxonomies');
   const pages = new Map<string, string[]>();
 
-  for (const file of readdirSync(taxonomyRoot)) {
+  for (const file of await readdir(taxonomyRoot)) {
     if (!file.endsWith('.json')) continue;
 
     const parsed: unknown = JSON.parse(
-      readFileSync(path.join(taxonomyRoot, file), 'utf8'),
+      await readFile(path.join(taxonomyRoot, file), 'utf8'),
     );
     pages.set(
       withoutJson(file),
@@ -178,17 +183,19 @@ function readTaxonomyCategoryUrls(repoRoot: string): Map<string, string[]> {
  * repository): the sitemap then carries no `lastmod` rather than a date
  * invented by the build.
  */
-export function loadSitemapLastmod(
+export async function loadSitemapLastmod(
   repoRoot = path.resolve(import.meta.dirname, '..', '..', '..'),
-): ((sitemapPath: string) => string | undefined) | undefined {
+): Promise<((sitemapPath: string) => string | undefined) | undefined> {
   let log: string;
   try {
-    log = execFileSync('git', GIT_LOG_ARGS, {
-      cwd: repoRoot,
-      encoding: 'utf8',
-      // The full history's name-only listing runs to megabytes.
-      maxBuffer: 64 * 1024 * 1024,
-    });
+    log = (
+      await execFileAsync('git', GIT_LOG_ARGS, {
+        cwd: repoRoot,
+        encoding: 'utf8',
+        // The full history's name-only listing runs to megabytes.
+        maxBuffer: 64 * 1024 * 1024,
+      })
+    ).stdout;
   } catch {
     return undefined;
   }
@@ -200,7 +207,7 @@ export function loadSitemapLastmod(
   // data to date): no lastmod rather than a throw inside the sitemap build.
   let taxonomyCategoryUrls: Map<string, string[]>;
   try {
-    taxonomyCategoryUrls = readTaxonomyCategoryUrls(repoRoot);
+    taxonomyCategoryUrls = await readTaxonomyCategoryUrls(repoRoot);
   } catch {
     return undefined;
   }

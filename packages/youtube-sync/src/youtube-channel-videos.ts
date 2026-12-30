@@ -1,10 +1,10 @@
-import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { YOUTUBE_CHANNEL_ROOT } from '@cocktails/data/constants';
 import { isRecord, readNumber, readString } from './json-record.ts';
 import { isUnairedBroadcast } from './live-broadcast.ts';
 import * as YouTubeAPI from './youtube-api.ts';
+import { runYtDlp } from './yt-dlp-process.ts';
 
 export type Video = YouTubeAPI.Video;
 
@@ -95,26 +95,18 @@ function parsePlaylistEntries<TVideo>(
   });
 }
 
-function runYtDlpPlaylist(channelUrl: string, args: string[]): string {
-  const result = spawnSync('yt-dlp', [...args, getChannelVideosUrl(channelUrl)], {
-    encoding: 'utf8',
-    maxBuffer: 100 * 1024 * 1024,
-  });
+async function runYtDlpPlaylist(channelUrl: string, args: string[]): Promise<string> {
+  const { stdout, stderr } = await runYtDlp([...args, getChannelVideosUrl(channelUrl)]);
 
-  if (result.error) {
-    throw new Error(`Failed to run yt-dlp: ${result.error.message}`, {
-      cause: result.error,
-    });
-  }
-
-  if (!result.stdout.trim()) {
-    const stderr = result.stderr.trim();
+  if (!stdout.trim()) {
     throw new Error(
-      stderr ? `yt-dlp returned no output: ${stderr}` : 'yt-dlp returned no output',
+      stderr.trim()
+        ? `yt-dlp returned no output: ${stderr.trim()}`
+        : 'yt-dlp returned no output',
     );
   }
 
-  return result.stdout;
+  return stdout;
 }
 
 function appendPlaylistLimit(args: string[], maxResults: number): string[] {
@@ -130,15 +122,15 @@ function appendPlaylistLimit(args: string[], maxResults: number): string[] {
  * inventory generation only needs stable video IDs and titles for ref matching,
  * and full extraction can hang on large channel archives.
  */
-export function fetchChannelVideosFlatYtDlp(
+export async function fetchChannelVideosFlatYtDlp(
   channelUrl: string,
   maxResults = 100,
-): FlatPlaylistVideo[] {
+): Promise<FlatPlaylistVideo[]> {
   const args = appendPlaylistLimit(
     ['--ignore-errors', '--no-warnings', '--flat-playlist', '--dump-single-json'],
     maxResults,
   );
-  const stdout = runYtDlpPlaylist(channelUrl, args);
+  const stdout = await runYtDlpPlaylist(channelUrl, args);
 
   return parsePlaylistEntries(stdout, (entry): FlatPlaylistVideo | undefined => {
     const id = readString(entry, 'id');
@@ -158,12 +150,15 @@ export function fetchChannelVideosFlatYtDlp(
 /**
  * Fetch recent videos from a YouTube channel using yt-dlp's full extractor.
  */
-function fetchChannelVideosYtDlp(channelUrl: string, maxResults = 100): Video[] {
+async function fetchChannelVideosYtDlp(
+  channelUrl: string,
+  maxResults = 100,
+): Promise<Video[]> {
   const args = appendPlaylistLimit(
     ['--ignore-errors', '--no-warnings', '--skip-download', '--dump-single-json'],
     maxResults,
   );
-  const stdout = runYtDlpPlaylist(channelUrl, args);
+  const stdout = await runYtDlpPlaylist(channelUrl, args);
 
   return parsePlaylistEntries(stdout, (entry): Video | undefined => {
     const id = readString(entry, 'id');
@@ -208,7 +203,7 @@ export async function fetchChannelVideos(
     options.onStatus?.('No YOUTUBE_API_KEY found, using yt-dlp...');
   }
 
-  return fetchChannelVideosYtDlp(channelUrl, maxResults);
+  return await fetchChannelVideosYtDlp(channelUrl, maxResults);
 }
 
 export function dedupeVideos<TVideo extends { id: string }>(videos: TVideo[]): TVideo[] {
