@@ -187,9 +187,10 @@
 }
 
 /* The shell widens where the responsive layouts start: at md the list pages
-   dock their index rail beside a 700px reading column, at lg the search
-   results split into two columns and the page content leaves its 640px
-   single-column cap. */
+   dock their index rail beside the reading column (--reading-max-w) and the
+   app bar's toolbar centers on it; at lg the shell has room for the leaf and
+   beach art to fade into the sky at its edges and the toasts dock in the
+   corner. */
 @media (min-width: 768px) {
   :root {
     --shell-max-w: 740px;
