@@ -2,9 +2,17 @@
   "$schema": "../../../../../schemas/recipe.schema.json",
   "name": "Southern Nights",
   "preparation": "shaken",
-  "served_on": "up",
-  "glassware": "coupe",
+  "served_on": "crushed ice",
+  "glassware": "old fashioned",
   "ingredients": [
+    {
+      "name": "Mascarpone",
+      "type": "other",
+      "quantity": {
+        "amount": 1,
+        "unit": "tsp"
+      }
+    },
     {
       "name": "Lemon juice",
       "type": "juice",
@@ -50,7 +58,11 @@
       }
     }
   ],
-  "instructions": ["FIXME"],
+  "instructions": [
+    "Shake all the ingredients with ice.",
+    "Strain into a double old fashioned glass and fill the glass with crushed ice.",
+    "Garnish with peanut brittle. Serve with a straw."
+  ],
   "attributions": [
     {
       "relation": "recipe author",
