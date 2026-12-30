@@ -1,11 +1,6 @@
-// The hook cancels its idle callback on unmount, and happy-dom has no
-// cancelIdleCallback to fall back on once the stubs are gone: this file
-// unmounts in the afterEach below, while the stubs still exist, instead of
-// waiting for the automatic cleanup that runs after it.
-// oxlint-disable-next-line testing-library/no-manual-cleanup
-import { act, cleanup, renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { preloadSearchIndex } from '#/modules/catalog/searchIndex';
 import type { SearchIndex } from '#/modules/search/buildSearchIndex';
 import { failJson, sharedJsonServer, sharedJsonUrl } from '#/testing/sharedJsonServer';
@@ -49,9 +44,10 @@ beforeEach(() => {
   vi.stubGlobal('cancelIdleCallback', cancelIdleCallbackMock);
 });
 
-afterEach(() => {
-  // Unmount while the idle-callback stubs still exist (see the import above).
-  cleanup();
+// The stubs outlive each test: the hook cancels its idle callback on unmount,
+// and happy-dom has no cancelIdleCallback to fall back on — so the automatic
+// cleanup must run while the stubs are still installed.
+afterAll(() => {
   vi.unstubAllGlobals();
 });
 

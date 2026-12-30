@@ -1,6 +1,7 @@
 import { MemoryRouterProvider } from 'next-router-mock/MemoryRouterProvider';
 import { NuqsAdapter } from 'nuqs/adapters/react';
 import type { ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { afterEach } from 'vitest';
 // The app's client setup: enables nuqs history sync, as in the browser.
 import '#/instrumentation-client';
@@ -26,4 +27,9 @@ export function withAppAdapter(ui: ReactNode) {
       <NuqsAdapter>{withVirtuosoViewport(ui)}</NuqsAdapter>
     </MemoryRouterProvider>
   );
+}
+
+/** A page's HTML as the server prerenders it: what the first paint ships. */
+export function pageHtml(ui: ReactNode): string {
+  return renderToString(withAppAdapter(ui));
 }
