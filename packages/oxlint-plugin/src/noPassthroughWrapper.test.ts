@@ -168,7 +168,7 @@ tester.run('no-passthrough-wrapper', noPassthroughWrapper, {
 };`,
     },
     {
-      name: 'a local binding named like the callee is still a shadow',
+      name: 'a block returning a local name is not a call to forward to',
       filename: 'sample.ts',
       code: `const read = (path: string) => {
   const target = 'readFile';
@@ -215,6 +215,15 @@ export const clearCache = (key: string) => cache.delete(key);`,
 const clear = (key: string) => store.delete(key);
 
 export { clear };`,
+    },
+    {
+      name: 'a re-export from another module does not export this file’s binding',
+      filename: 'sample.ts',
+      code: `const store = new Map<string, string>();
+
+export const clear = (key: string) => store.delete(key);
+
+export { store } from './other';`,
     },
     {
       name: 'a name the framework looks its export up by is exempt when configured',
@@ -447,6 +456,21 @@ export const parse = (value: string) => parseNumber(value);`,
       ],
     },
     {
+      name: 'a default-exported receiver is a name the callers can reach themselves',
+      filename: 'sample.ts',
+      code: `const store = new Map<string, string>();
+
+export default store;
+
+export const clear = (key: string) => store.delete(key);`,
+      errors: [
+        {
+          messageId: 'passthroughWrapper',
+          data: { name: 'clear', target: 'store.delete' },
+        },
+      ],
+    },
+    {
       name: 'a framework export name is only exempt when the option lists it',
       filename: 'sample.ts',
       code: `export async function generateStaticParams(): Promise<Params[]> {
@@ -460,14 +484,14 @@ export const parse = (value: string) => parseNumber(value);`,
       ],
     },
     {
-      name: 'a wrapper named like the ignored export but not exported is still a shadow',
+      name: 'a wrapper named generateStaticParams but not exported is still a shadow',
       filename: 'sample.ts',
       options: [{ ignore: ['generateStaticParams'] }],
-      code: `const other = () => getCategoryPageParams();`,
+      code: `const generateStaticParams = () => getCategoryPageParams();`,
       errors: [
         {
           messageId: 'passthroughWrapper',
-          data: { name: 'other', target: 'getCategoryPageParams' },
+          data: { name: 'generateStaticParams', target: 'getCategoryPageParams' },
         },
       ],
     },

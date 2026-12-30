@@ -274,9 +274,13 @@ function exportedNames(statement: ProgramNode['body'][number]): string[] {
   return match(statement)
     .with({ type: 'ExportNamedDeclaration' }, (declaration) => [
       ...(declaration.declaration === null ? [] : declaredNames(declaration.declaration)),
-      ...declaration.specifiers.flatMap((specifier) =>
-        specifier.local.type === 'Identifier' ? [specifier.local.name] : [],
-      ),
+      // `export { a } from './other'` names another module's binding, not one
+      // of this file's.
+      ...(declaration.source === null
+        ? declaration.specifiers.flatMap((specifier) =>
+            specifier.local.type === 'Identifier' ? [specifier.local.name] : [],
+          )
+        : []),
     ])
     .with({ type: 'ExportDefaultDeclaration' }, (declaration) =>
       match(declaration.declaration)
@@ -286,6 +290,8 @@ function exportedNames(statement: ProgramNode['body'][number]): string[] {
         .with({ type: 'ClassDeclaration' }, (cls) =>
           cls.id === null ? [] : [cls.id.name],
         )
+        // `const store = …; export default store;`
+        .with({ type: 'Identifier' }, (identifier) => [identifier.name])
         .otherwise(() => []),
     )
     .otherwise(() => []);
@@ -410,7 +416,11 @@ export const noPassthroughWrapper: LinterRule = {
       fn: FunctionNode,
       declaration: DeclaratorNode | FunctionDeclarationNode,
     ) {
-      if (ignored.has(name)) return;
+      // The `ignore` list names a framework's export, so only an exported
+      // wrapper of that name is exempt — a local one is a shadow like any other.
+      if (ignored.has(name) && isModuleExport(declaration, name, bindings.exported)) {
+        return;
+      }
       if (isTypePredicate(fn)) return;
       const call = bodyCall(fn);
       if (call === undefined || !isNamedCallee(call.callee)) return;
