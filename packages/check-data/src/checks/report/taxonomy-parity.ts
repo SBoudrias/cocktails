@@ -2,7 +2,7 @@ import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import { defineRule } from '../../rules/rule.ts';
-import type { CategoryLike, TaxonomyLike } from './taxonomies.ts';
+import type { CategoryLike, TaxonomyLike } from './taxonomies/taxonomy-file.ts';
 
 /**
  * Registry of bottles manually reviewed and confirmed to fit none of a sibling

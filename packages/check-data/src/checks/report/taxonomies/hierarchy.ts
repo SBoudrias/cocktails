@@ -1,0 +1,53 @@
+import { defineRule } from '../../../rules/rule.ts';
+import { taxonomyIndexOf } from './corpus-index.ts';
+import { TAXONOMY_TITLE } from './taxonomy-file.ts';
+
+/**
+ * The hierarchy of a taxonomy: every node's parents are its own nodes or its
+ * covers, and every node reaches a cover through them. A flat taxonomy says so
+ * by naming the cover as the parent of its nodes; a node left hanging, or in a
+ * cycle, has no hierarchy to read.
+ */
+export const taxonomyHierarchy = defineRule({
+  id: 'taxonomy-hierarchy',
+  title: TAXONOMY_TITLE,
+  check: (corpus) => {
+    const { taxonomies, nodeNamesOf } = taxonomyIndexOf(corpus);
+    const problems: string[] = [];
+
+    for (const taxonomy of taxonomies) {
+      const covers = taxonomy.covers ?? [];
+      const nodeNames = nodeNamesOf(taxonomy);
+
+      for (const node of taxonomy.nodes) {
+        for (const parent of node.parents ?? []) {
+          if (nodeNames.has(parent) || covers.includes(parent)) continue;
+          problems.push(
+            `Node "${node.name}" in ${taxonomy.slug}.json has parent "${parent}", which is neither a node of the taxonomy nor one of its covers (${covers.join(', ')}): fix the name or move the parent into the taxonomy`,
+          );
+        }
+      }
+
+      const grounded = new Set<string>(covers);
+      let grew = true;
+      while (grew) {
+        grew = false;
+        for (const node of taxonomy.nodes) {
+          if (grounded.has(node.name)) continue;
+          if ((node.parents ?? []).some((parent) => grounded.has(parent))) {
+            grounded.add(node.name);
+            grew = true;
+          }
+        }
+      }
+      for (const node of taxonomy.nodes) {
+        if (grounded.has(node.name)) continue;
+        problems.push(
+          `Node "${node.name}" in ${taxonomy.slug}.json never reaches a cover (${covers.join(', ')}) through its parents: give it a parent chain up to ${covers.join(' or ')}`,
+        );
+      }
+    }
+
+    return problems.map((message) => ({ severity: 'error' as const, message }));
+  },
+});

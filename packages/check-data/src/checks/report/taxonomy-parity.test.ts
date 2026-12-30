@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { TaxonomyLike } from './taxonomies.ts';
+import type { TaxonomyLike } from './taxonomies/taxonomy-file.ts';
 import {
   findTaxonomyParityProblems,
   parseTaxonomyParityExemptions,
