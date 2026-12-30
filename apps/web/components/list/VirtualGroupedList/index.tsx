@@ -1,5 +1,6 @@
 'use client';
 
+import { cn } from 'cn';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
