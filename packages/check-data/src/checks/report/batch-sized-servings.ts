@@ -1,3 +1,4 @@
+import path from 'node:path';
 import { logger } from '../../cli-util.ts';
 import { ctx } from '../../context/data-context.ts';
 import { reporterFor } from '../../infra/report.ts';
@@ -13,7 +14,7 @@ const report = reporterFor('batch-sized-servings');
 export function reportBatchSizedServings(): void {
   logger.header('🍹 Checking for batch-sized servings...');
   for (const { message, file } of ctx.batchSizedServings) {
-    report.warn(`${message} (${file})`, file);
+    report.warn(`${message} (${path.basename(file)})`, file);
   }
   logger.footer('Done!');
 }

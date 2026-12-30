@@ -60,6 +60,7 @@ interface ServingsRecipe {
 /** A batch-sized single serving collected for the servings report. */
 export interface BatchSizedServing {
   message: string;
+  /** The recipe file, as the per-file pass found it. */
   file: string;
 }
 
@@ -160,6 +161,6 @@ export function checkServings({ data, file, schemaPath }: FileCheckInput): void 
   }
 
   for (const message of findBatchSizedServing(servingsRecipe)) {
-    ctx.batchSizedServings.push({ message, file: path.basename(file) });
+    ctx.batchSizedServings.push({ message, file });
   }
 }

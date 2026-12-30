@@ -86,12 +86,14 @@ export function reportSimilarNames(): void {
 
   for (const { a, b } of findSimilarIngredientPairs(ctx.ingredientNames)) {
     if (isApprovedOverlap(approvedOverlaps, 'ingredient', a, b)) continue;
-    const fileA = path.relative(REPO_ROOT, ctx.ingredientFilesByName.get(a)!);
+    const ingredientFileA = ctx.ingredientFilesByName.get(a)!;
+    const fileA = path.relative(REPO_ROOT, ingredientFileA);
     const fileB = path.relative(REPO_ROOT, ctx.ingredientFilesByName.get(b)!);
     const overlapsPath = path.relative(REPO_ROOT, APPROVED_OVERLAPS_PATH);
     report.fail(
       `Similar ingredient names — possible misspelling: "${a}" (${fileA}) vs "${b}" (${fileB}). ` +
         `Review and standardize spelling. If genuinely different ingredients, register both names in the "ingredient" list of ${overlapsPath} to allow this overlap.`,
+      ingredientFileA,
     );
   }
 
