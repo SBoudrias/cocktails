@@ -9,6 +9,7 @@ import VirtualGroupedList from '#/components/list/VirtualGroupedList';
 import RecipeSearchableList from '#/components/search/RecipeSearchableList';
 import SearchHeader from '#/components/search/SearchHeader';
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
+import { ListSubheader } from '#/components/ui/list';
 import { useSearchIndex } from '#/hooks/useSearchIndex';
 import { byNameListConfig } from '#/modules/lists/by-name';
 import { groupByName } from '#/modules/lists/groupByName';
@@ -112,9 +113,11 @@ export default function AllRecipesList({
         onSearchChange={setSearchTerm}
       />
       {searchTerm ? (
+        // From md up the results clear the app bar by the same 1rem the
+        // suggestion column sticks at, so the two columns start on one line.
         <div
           className={cn(
-            'mx-auto w-full max-w-[700px]',
+            'mx-auto w-full max-w-[700px] md:pt-3 lg:pt-4',
             hasSuggestions &&
               'lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start lg:gap-6',
           )}
@@ -124,12 +127,29 @@ export default function AllRecipesList({
           <div
             className={cn(
               hasSuggestions &&
-                'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)] lg:col-start-2 lg:row-start-1',
+                'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)] lg:col-start-2 lg:row-start-1 lg:[&_ul.surface]:mt-0',
             )}
           >
+            {/* Visual column labels, only once the split has made the
+                columns look like two separate lists: the lists already
+                name themselves for assistive tech. */}
+            {hasSuggestions && (
+              <ListSubheader aria-hidden className="my-0 hidden pt-0 pb-2 lg:block">
+                Matching
+              </ListSubheader>
+            )}
             <EntitySuggestions suggestions={entitySuggestions} />
           </div>
-          <div className={cn(hasSuggestions && 'lg:col-start-1 lg:row-start-1')}>
+          <div
+            className={cn(
+              hasSuggestions && 'lg:col-start-1 lg:row-start-1 lg:[&_ul.surface]:mt-0',
+            )}
+          >
+            {hasSuggestions && (
+              <ListSubheader aria-hidden className="my-0 hidden pt-0 pb-2 lg:block">
+                Recipes
+              </ListSubheader>
+            )}
             <RecipeSearchableList
               items={recipes}
               config={byNameListConfig}

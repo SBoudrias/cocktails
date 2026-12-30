@@ -201,11 +201,25 @@ export default function VirtualGroupedList<const T extends { href: string }>({
                 </ListSubheader>
               </div>
             )}
-            itemContent={(index) => {
+            itemContent={(index, groupIndex) => {
               const item = items[index];
+              // Each row is its own surface block (virtuoso puts positioning
+              // wrappers between them, so a group cannot be one <ul>): on md+
+              // the first row of a group closes the frame at the top and the
+              // last one at the bottom, the way a ul.surface group is
+              // rounded and hairlined on all four sides.
+              const groupStart = groupStarts[groupIndex] ?? 0;
+              const isFirst = index === groupStart;
+              const isLast = index === groupStart + (groupCounts[groupIndex] ?? 0) - 1;
+
               return (
                 <div
-                  className="surface md:border-x md:border-border"
+                  className={cn(
+                    'surface md:border-x md:border-border',
+                    isFirst && 'md:overflow-hidden md:rounded-t-[0.5rem] md:border-t',
+                    isLast &&
+                      'md:overflow-hidden md:rounded-b-[0.5rem] md:border-b md:[&>*]:border-b-0',
+                  )}
                   role="listitem"
                   aria-setsize={setSize}
                   aria-posinset={itemPositions[index]}
