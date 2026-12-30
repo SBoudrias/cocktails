@@ -1,13 +1,8 @@
 import path from 'node:path';
 import slugify from '@sindresorhus/slugify';
-import { logger } from '../../cli-util.ts';
-import { ctx } from '../../context/data-context.ts';
-import { readDataFile } from '../../infra/file-cache.ts';
 import { PACKAGE_ROOT } from '../../infra/paths.ts';
-import { reporterFor } from '../../infra/report.ts';
+import { defineRule } from '../../rules/rule.ts';
 import type { CategoryLike, TaxonomyLike } from './taxonomies.ts';
-
-const report = reporterFor('taxonomy-parity');
 
 /**
  * Registry of bottles manually reviewed and confirmed to fit none of a sibling
@@ -297,45 +292,42 @@ export function validateTaxonomyParityExemptions(
   return warnings;
 }
 
-export async function reportTaxonomyParity(): Promise<void> {
-  logger.header('⚖️ Checking taxonomy parity on bottles...');
+/** Check taxonomy parity across every bottle. */
+export const taxonomyParity = defineRule({
+  id: 'taxonomy-parity',
+  title: '⚖️ Checking taxonomy parity on bottles...',
+  skipWhen: (corpus) =>
+    corpus.taxonomyParityExemptions === undefined
+      ? 'Skipped (exemptions registry could not be loaded).'
+      : undefined,
+  check: (corpus) => {
+    const exemptions = corpus.taxonomyParityExemptions;
+    if (exemptions === undefined) return [];
 
-  if (ctx.taxonomyParityExemptions === undefined) {
-    logger.footer('Skipped (exemptions registry could not be loaded).');
-    return;
-  }
+    const taxonomies = corpus.taxonomies.map(({ filepath, data }) => ({
+      ...data,
+      slug: path.basename(filepath, '.json'),
+    }));
+    const bottles: ParityBottleLike[] = corpus.ingredients.map(({ filepath, data }) => ({
+      name: data.name,
+      fileSlug: path.basename(filepath, '.json'),
+      filepath: path.relative(PACKAGE_ROOT, filepath),
+      categories: data.categories,
+    }));
 
-  const bottles: ParityBottleLike[] = await Promise.all(
-    ctx.ingredients.map(async (ingredient) => {
-      const data: { categories?: readonly string[] } = JSON.parse(
-        await readDataFile(ingredient.filepath),
-      );
-      return {
-        name: ingredient.name,
-        fileSlug: path.basename(ingredient.filepath, '.json'),
-        filepath: path.relative(PACKAGE_ROOT, ingredient.filepath),
-        categories: data.categories,
-      };
-    }),
-  );
-
-  for (const warning of validateTaxonomyParityExemptions(
-    ctx.taxonomyParityExemptions,
-    ctx.taxonomies,
-    bottles,
-    ctx.allCategories,
-  )) {
-    report.warn(warning);
-  }
-
-  for (const problem of findTaxonomyParityProblems(
-    ctx.taxonomies,
-    bottles,
-    ctx.taxonomyParityExemptions,
-    ctx.allCategories,
-  )) {
-    report.fail(problem);
-  }
-
-  logger.footer('Done!');
-}
+    return [
+      ...validateTaxonomyParityExemptions(
+        exemptions,
+        taxonomies,
+        bottles,
+        corpus.allCategories,
+      ).map((warning) => ({ severity: 'warn' as const, message: warning })),
+      ...findTaxonomyParityProblems(
+        taxonomies,
+        bottles,
+        exemptions,
+        corpus.allCategories,
+      ).map((problem) => ({ severity: 'error' as const, message: problem })),
+    ];
+  },
+});

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { findFloatingIngredients } from './floating-ingredients.ts';
+import { corpusOf } from '../../corpus/corpus.ts';
+import { findFloatingIngredients, floatingIngredients } from './floating-ingredients.ts';
 
 const ingredients = [
   {
@@ -90,5 +91,50 @@ describe('findFloatingIngredients', () => {
         filepath: '/ingredients/syrup/unused-syrup.json',
       },
     ]);
+  });
+});
+
+describe('floating-ingredients rule', () => {
+  it('reports a pantry bottle no recipe pours, off the corpus it reads', () => {
+    const diagnostics = floatingIngredients.check(
+      corpusOf({
+        recipes: [
+          {
+            filepath: '/data/recipes/pour.json',
+            data: {
+              name: 'Pour',
+              ingredients: [
+                {
+                  name: 'Lime juice',
+                  type: 'juice',
+                  quantity: { amount: 1, unit: 'oz' },
+                },
+              ],
+            },
+          },
+        ],
+        ingredients: [
+          {
+            filepath: '/data/ingredients/syrup/lime-juice.json',
+            data: { name: 'Lime juice', type: 'syrup' },
+          },
+          {
+            filepath: '/data/ingredients/syrup/unused-syrup.json',
+            data: { name: 'Unused syrup', type: 'syrup' },
+          },
+        ],
+      }),
+    );
+
+    expect(diagnostics).toMatchInlineSnapshot(`
+      [
+        {
+          "file": "/data/ingredients/syrup/unused-syrup.json",
+          "message": "Floating ingredient "Unused syrup" in /data/ingredients/syrup/unused-syrup.json is not referenced by any recipe",
+          "rule": "floating-ingredients",
+          "severity": "error",
+        },
+      ]
+    `);
   });
 });

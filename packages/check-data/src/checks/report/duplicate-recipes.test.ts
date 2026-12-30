@@ -1,5 +1,9 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { corpusOf } from '../../corpus/corpus.ts';
+import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import {
+  duplicateRecipes,
   findDuplicateRecipePairs,
   type CategoryIndex,
   type RecipeEntry,
@@ -196,5 +200,50 @@ describe('findDuplicateRecipePairs', () => {
     });
 
     expect(findDuplicateRecipePairs([a, b], index)).toHaveLength(1);
+  });
+});
+
+describe('duplicate-recipes rule', () => {
+  it('warns on the same drink transcribed under two sources, off the corpus it reads', () => {
+    const twin = {
+      name: 'Parity Twin',
+      attributions: [{ relation: 'recipe author', source: 'Parity Twin Author' }],
+      ingredients: [
+        { name: 'Lime juice', type: 'juice', quantity: { amount: 1, unit: 'oz' } },
+        { name: 'Simple syrup', type: 'syrup', quantity: { amount: 0.5, unit: 'oz' } },
+      ],
+    };
+    const diagnostics = duplicateRecipes.check(
+      corpusOf({
+        recipes: [
+          {
+            filepath: path.join(
+              PACKAGE_ROOT,
+              'data/recipes/book/easy-tiki/01_Classic Recipes/parity-twin.json',
+            ),
+            data: twin,
+          },
+          {
+            filepath: path.join(
+              PACKAGE_ROOT,
+              'data/recipes/youtube-channel/anders-erickson/parity-twin.json',
+            ),
+            data: twin,
+          },
+        ],
+      }),
+    );
+
+    expect(diagnostics).toMatchInlineSnapshot(`
+      [
+        {
+          "message": "Possible duplicate recipe "Parity Twin":
+      data/recipes/book/easy-tiki/01_Classic Recipes/parity-twin.json and data/recipes/youtube-channel/anders-erickson/parity-twin.json have the same ingredient spec and share recipe author: Parity Twin Author.
+      Keep one canonical file and merge the other's refs into it.",
+          "rule": "duplicate-recipes",
+          "severity": "warn",
+        },
+      ]
+    `);
   });
 });

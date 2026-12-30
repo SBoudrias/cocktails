@@ -8,16 +8,6 @@ import { writeJSON } from '../../infra/write-json.ts';
 
 const report = reporterFor('metadata-creation');
 
-/** An ingredient's techniques, one or many in the data, as a list. */
-function techniquesOf(ingredient: Ingredient) {
-  if (ingredient.technique == null) {
-    return [];
-  }
-  return Array.isArray(ingredient.technique)
-    ? ingredient.technique
-    : [ingredient.technique];
-}
-
 /**
  * Creates stub metadata files for anything referenced but not yet tracked:
  * ingredients and categories used in recipe/ingredient files, and parent
@@ -69,20 +59,9 @@ export async function createMissingMetadata(
     for (const ingredient of ingredients) {
       const ingredientSlug = slugify(ingredient.name);
 
-      // A fat-wash technique names its fat as an ingredient reference, so the
-      // fat counts as referenced by this recipe whatever the base ingredient's
-      // own type.
-      for (const technique of techniquesOf(ingredient)) {
-        if (technique.technique === 'fat-wash' && technique.fat != null) {
-          ctx.referencedIngredientSlugs.add(slugify(technique.fat));
-        }
-      }
-
       if (ingredient.type === 'category') {
         await createMissingCategory(ingredient.name, 'FIXME');
       } else {
-        ctx.referencedIngredientSlugs.add(ingredientSlug);
-
         // Check if the ingredient exists in a different type folder
         const existingFolderType = ctx.ingredientFolders.get(ingredientSlug);
         if (existingFolderType === ingredient.type) continue;
@@ -113,7 +92,6 @@ export async function createMissingMetadata(
           type: ingredient.type,
         });
         ctx.ingredientFolders.set(ingredientSlug, ingredient.type);
-        ctx.ingredientFiles.set(ingredientSlug, ingredientPath);
         report.fail(
           `Created ${ingredientPath} - review and add details if needed`,
           ingredientPath,

@@ -1,8 +1,4 @@
-import { logger } from '../../cli-util.ts';
-import { ctx } from '../../context/data-context.ts';
-import { reporterFor } from '../../infra/report.ts';
-
-const report = reporterFor('substitutable-categories');
+import { defineRule } from '../../rules/rule.ts';
 
 interface CategoryLike {
   name: string;
@@ -38,18 +34,14 @@ export function findInertSubstitutableFlags<T extends CategoryLike>(
   );
 }
 
-/**
- * Warns about non-substituting categories whose flag cannot have any effect.
- */
-export function reportSubstitutableCategories(): void {
-  logger.header('🔀 Checking for inert substitutable flags...');
-
-  for (const category of findInertSubstitutableFlags(ctx.allCategories)) {
-    report.warn(
-      `"substitutable": false on "${category.name}" (${category.filepath}) does nothing: fewer than two children, so no siblings are kept apart. Remove the flag or refile the category.`,
-      category.filepath,
-    );
-  }
-
-  logger.footer('Done!');
-}
+/** Warns about non-substituting categories whose flag cannot have any effect. */
+export const substitutableCategories = defineRule({
+  id: 'substitutable-categories',
+  title: '🔀 Checking for inert substitutable flags...',
+  check: (corpus) =>
+    findInertSubstitutableFlags(corpus.allCategories).map((category) => ({
+      severity: 'warn',
+      file: category.filepath,
+      message: `"substitutable": false on "${category.name}" (${category.filepath}) does nothing: fewer than two children, so no siblings are kept apart. Remove the flag or refile the category.`,
+    })),
+});

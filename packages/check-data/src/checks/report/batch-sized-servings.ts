@@ -1,9 +1,6 @@
 import path from 'node:path';
-import { logger } from '../../cli-util.ts';
-import { ctx } from '../../context/data-context.ts';
-import { reporterFor } from '../../infra/report.ts';
-
-const report = reporterFor('batch-sized-servings');
+import { defineRule } from '../../rules/rule.ts';
+import { findBatchSizedServing } from '../per-file/servings.ts';
 
 /**
  * Reports recipes whose per-serving volume is batch-sized: the communal
@@ -11,10 +8,20 @@ const report = reporterFor('batch-sized-servings');
  * states. These are review notes, not failures — the servings count needs
  * evidence from the source (a stated yield or glass count), never a guess.
  */
-export function reportBatchSizedServings(): void {
-  logger.header('🍹 Checking for batch-sized servings...');
-  for (const { message, file } of ctx.batchSizedServings) {
-    report.warn(`${message} (${path.basename(file)})`, file);
-  }
-  logger.footer('Done!');
-}
+export const batchSizedServings = defineRule({
+  id: 'batch-sized-servings',
+  title: '🍹 Checking for batch-sized servings...',
+  check: (corpus) =>
+    corpus.recipes.flatMap(({ filepath, data }) => {
+      if (data.ingredients == null) return [];
+      return findBatchSizedServing({
+        name: data.name,
+        servings: data.servings,
+        ingredients: data.ingredients,
+      }).map((message) => ({
+        severity: 'warn',
+        file: filepath,
+        message: `${message} (${path.basename(filepath)})`,
+      }));
+    }),
+});
