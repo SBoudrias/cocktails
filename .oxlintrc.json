@@ -308,7 +308,8 @@
     // type-checked against the real module, and toBe(true)/toBe(false) instead
     // of toBeTruthy()/toBeFalsy(), which also pass for a non-empty string.
     // Left off for the next stricter pass, with the findings they report
-    // today: prefer-strict-equal, no-conditional-in-test, max-expects.
+    // today: prefer-strict-equal (477), no-conditional-in-test (160),
+    // max-expects (128).
     "vitest/no-hooks": "error",
     "vitest/prefer-import-in-mock": "error",
     "vitest/prefer-strict-boolean-matchers": "error",

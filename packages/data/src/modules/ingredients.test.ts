@@ -381,6 +381,7 @@ const catalogueRecipes: Recipe[] = [
 /** Hand the ingredient lookups the fixture recipes the test reads. */
 function mockRecipes(list: Recipe[]): void {
   vi.mocked(getAllRecipes).mockResolvedValue(list);
+  clearDataCaches();
 }
 
 /** Drop the memoized data reads a previous test's mocks filled. */

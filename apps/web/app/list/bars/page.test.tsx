@@ -258,6 +258,9 @@ describe('BarListPage city grouping', () => {
   /** Hand the page the multi-city bar credits the grouping tests read. */
   function mockMultiCityCredits(): void {
     vi.mocked(getBarCredits).mockResolvedValue(multiCityCredits);
+    onTestFinished(() => {
+      vi.mocked(getBarCredits).mockResolvedValue([TEST_BAR]);
+    });
   }
 
   it('switches to city grouping when By City is clicked', async () => {

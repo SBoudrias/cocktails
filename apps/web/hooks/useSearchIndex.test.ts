@@ -153,6 +153,9 @@ describe('useSearchIndex', () => {
     stubIdleCallbacks();
     vi.stubGlobal('requestIdleCallback', undefined);
     vi.useFakeTimers();
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
     serveIndex();
     const { result } = renderHook(() => useSearchIndex({ urgent: false }));
     expect(indexRequests).toHaveLength(0);
