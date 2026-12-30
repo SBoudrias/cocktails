@@ -333,19 +333,23 @@
   }
 }
 
-/* The shell's tiki art is 750px wide. Below lg the shell is no wider than
-   that (600px, then 740px at md), but at lg its 1040px would crop the art
-   against the night sky along a vertical seam. Fade the art's own outer
-   80px into the sky instead: the transparent stops land on the webp's crop
-   lines, 375px either side of center. */
-@media (min-width: 1024px) {
+/* The shell's tiki art (750px wide, painted at min(100%, 750px)) ends on its
+   own crop lines, and wherever the shell is narrower than the viewport the
+   sky shows beside it: the art would stop on a hard vertical edge there. At
+   lg the shell's 1040px is wider than the art, at md the 740px shell leaves
+   sky beside it, and below md the 600px shell does too once the viewport
+   outgrows it (an iPad mini's 744px). So the art fades into the sky from
+   601px up: its outer 80px, measured in from the art's own edge, which is
+   min(50%, 375px) either side of center. Below 601px the shell is the whole
+   viewport and there is nothing beside the art to meet. */
+@media (min-width: 601px) {
   .shell-art {
     mask-image: linear-gradient(
       to right,
-      transparent calc(50% - 375px),
-      #000 calc(50% - 295px),
-      #000 calc(50% + 295px),
-      transparent calc(50% + 375px)
+      transparent calc(50% - min(50%, 375px)),
+      #000 calc(50% - min(50%, 375px) + 80px),
+      #000 calc(50% + min(50%, 375px) - 80px),
+      transparent calc(50% + min(50%, 375px))
     );
   }
 }
