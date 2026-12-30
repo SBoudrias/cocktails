@@ -7,7 +7,7 @@
  * expectation fails every run elsewhere, so the failure lands on CI instead
  * of on the author.
  *
- *   node packages/oxlint-plugin/src/scan-absolute-paths.ts
+ *   node tools/scan-absolute-paths.ts
  *
  * Runs as part of the root `yarn lint` script, so local runs and CI's lint
  * job both fail on it. Paths a test builds at runtime (`os.tmpdir()`,

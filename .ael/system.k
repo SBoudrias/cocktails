@@ -172,12 +172,13 @@ impl.Bind(ref.component("smoke")) {
 
 ael.Component("repo") {
     title = "Repository root tooling"
-    statement = "Monorepo-level lint config, staged-file hooks, and build orchestration."
+    statement = "Monorepo-level lint config, staged-file hooks, whole-tree lint scans, and build orchestration."
 }
 
 impl.Bind(ref.component("repo")) {
     owns = [
-        impl.glob("nano-staged.js", purpose = "Pre-commit staged-file lint dispatch.")
+        impl.glob("nano-staged.js", purpose = "Pre-commit staged-file lint dispatch."),
+        impl.glob("tools/**", purpose = "Root tooling run outside any workspace: the ael pre-commit hook and the whole-tree lint scans the root yarn lint script calls.")
     ]
 }
 

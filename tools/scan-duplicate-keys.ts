@@ -6,7 +6,7 @@
  * a word, so a config that lists a rule twice — or a compiler option twice —
  * reads as the rule being set when the first entry is dead.
  *
- *   node packages/oxlint-plugin/src/scan-duplicate-keys.ts
+ *   node tools/scan-duplicate-keys.ts
  *
  * Runs as part of the root `yarn lint` script, so local runs and CI's lint
  * job both fail on it. Which files count as config, and why the walk is a

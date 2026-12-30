@@ -45,7 +45,12 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'unit',
-          include: ['packages/**/*.test.ts', 'apps/web/modules/**/*.test.ts'],
+          include: [
+            'packages/**/*.test.ts',
+            'apps/web/modules/**/*.test.ts',
+            // The root tooling: the whole-tree lint scans' own tests.
+            'tools/**/*.test.ts',
+          ],
           environment: 'node',
           setupFiles: [path.join(__dirname, 'apps/web/testing/mswSetup.ts')],
         },
