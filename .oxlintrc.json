@@ -353,12 +353,14 @@
       // that encode the AGENTS.md testing conventions — no-test-id-queries
       // (never a data-testid again), prefer-screen-queries, await-async-queries,
       // prefer-find-by, prefer-presence-queries, no-container, no-debugging-utils,
-      // no-dom-import; plus the style rules whose findings the adopting PR fixed
+      // no-dom-import; plus the style rules the tests here already satisfy
       // (no-manual-cleanup, render-result-naming-convention). Left off for the
-      // next stricter pass, findings at adoption: prefer-implicit-assert (124)
-      // against prefer-explicit-assert (9), prefer-user-event (51),
-      // no-node-access (44), no-unnecessary-act (9), consistent-data-testid
-      // (needs a testIdPattern; a data-testid is banned outright).
+      // next stricter pass, with the findings they report today:
+      // prefer-implicit-assert (124) against prefer-explicit-assert (9),
+      // prefer-user-event (51), no-node-access (44), no-unnecessary-act (9),
+      // consistent-data-testid (needs a testIdPattern; a data-testid is banned
+      // outright), prefer-query-matchers (a no-op without validEntries;
+      // prefer-presence-queries already covers presence and absence).
       "files": ["**/*.test.ts", "**/*.test.tsx"],
       "rules": {
         "testing-library/await-async-events": ["error", { "eventModule": "userEvent" }],
@@ -383,7 +385,6 @@
         "testing-library/prefer-find-by": "error",
         "testing-library/prefer-presence-queries": "error",
         "testing-library/prefer-query-by-disappearance": "error",
-        "testing-library/prefer-query-matchers": "error",
         "testing-library/prefer-screen-queries": "error",
         "testing-library/prefer-user-event-setup": "error",
         "testing-library/render-result-naming-convention": "error"
