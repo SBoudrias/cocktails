@@ -7,7 +7,7 @@ import type { DevToolsPage } from './chrome-devtools.ts';
 
 /** How long one render — a navigation, a list to hydrate, a fetch to land —
  * gets before a check counts it as failed. */
-export const NAV_TIMEOUT_MS = 30_000;
+const NAV_TIMEOUT_MS = 30_000;
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -17,9 +17,8 @@ export async function untilCount(
   label: string,
   expression: string,
   predicate: (count: number) => boolean,
-  timeoutMs = NAV_TIMEOUT_MS,
 ): Promise<number> {
-  const deadline = Date.now() + timeoutMs;
+  const deadline = Date.now() + NAV_TIMEOUT_MS;
   let last = 0;
   while (Date.now() < deadline) {
     last = await page.evaluateNumber(expression).catch(() => 0);
