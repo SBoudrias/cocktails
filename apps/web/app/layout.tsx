@@ -46,6 +46,11 @@ const description =
 // /pr-preview/pr-N on PR previews). Metadata URLs must follow it, or
 // previews emit links to the production site (broken icons, manifest,
 // sitemap, canonicals).
+// How many night-sky layers the shell lays down: globals.css staggers them
+// into side-by-side columns from md up (the strip is 750px, so a 1440px
+// window would otherwise show the same stars left and right of the column).
+const SKY_LAYERS = 6;
+
 const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
 
 // The origin metadata URLs resolve against: the production domain by
@@ -158,10 +163,18 @@ export default function RootLayout({
           // is centered in the viewport, so it lands exactly where the
           // column's own sky layer did. Its tile seams are flat sky color at
           // the strip's edges — no visible join.
-          backgroundImage: `url(${nightSkyStrip.src})`,
-          backgroundSize: '750px auto',
-          backgroundPosition: 'center top',
-          backgroundRepeat: 'repeat',
+          //
+          // The image is the one thing this element has to inline (the strip
+          // is a hashed asset import); globals.css places the layers, since
+          // it alone can change them at a breakpoint. The strip is listed
+          // once per layer it needs from md up, where each one becomes its
+          // own 750px column at a different phase down the strip; below md
+          // every layer sits on top of the last and the sky is one tile
+          // repeated both ways.
+          backgroundImage: Array.from(
+            { length: SKY_LAYERS },
+            () => `url(${nightSkyStrip.src})`,
+          ).join(', '),
         }}
       >
         <NuqsAdapter>

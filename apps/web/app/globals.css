@@ -223,6 +223,11 @@
     line-height: 1.5;
     color: var(--foreground);
     background-color: var(--background);
+    /* The night sky (app/layout.tsx inlines its image layers): one 750px
+       strip, centered on the viewport and repeated both ways. */
+    background-size: 750px auto;
+    background-position: center top;
+    background-repeat: repeat;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 
@@ -295,6 +300,28 @@
   ul.surface > :last-child,
   ul.surface > :last-child > :is(a, div) {
     border-bottom-width: 0;
+  }
+}
+
+/* On a wide viewport the 750px sky strip repeats across the screen: a 1440px
+   window showed the same stars once left and once right of the column. From
+   md up each of the shell's sky layers becomes its own 750px column that
+   repeats vertically only, and each is a different way down the 3000px
+   strip, so neighbouring columns never show the same sky. Six columns cover
+   4500px around the center; the columns meet where the strip's wisps have
+   already faded to flat sky color, so their join is invisible. The x
+   positions are the viewport center plus half the strip's width (375px,
+   since a percentage resolves against the area minus the image). */
+@media (min-width: 768px) {
+  body {
+    background-repeat: repeat-y;
+    background-position:
+      calc(50% - 1875px) 0px,
+      calc(50% - 1125px) 600px,
+      calc(50% - 375px) 1200px,
+      calc(50% + 375px) 1800px,
+      calc(50% + 1125px) 2400px,
+      calc(50% + 1875px) 300px;
   }
 }
 
