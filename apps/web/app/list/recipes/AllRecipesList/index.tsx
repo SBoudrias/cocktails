@@ -101,8 +101,6 @@ export default function AllRecipesList({
         onSearchChange={setSearchTerm}
       />
       {searchTerm ? (
-        // Suggestions stack above the results, so a match appearing while the
-        // reader types never moves them sideways.
         <div className="mx-auto w-full max-w-(--reading-max-w) pt-2">
           <EntitySuggestions suggestions={entitySuggestions} />
           <RecipeSearchableList
