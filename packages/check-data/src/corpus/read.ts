@@ -10,35 +10,24 @@ import {
   PACKAGE_ROOT,
   TAXONOMY_PARITY_EXEMPTIONS_PATH,
 } from '../infra/paths.ts';
-import type { CorpusInputs } from './corpus.ts';
-
-/** One entry of a book source's folder: a chapter, or a recipe sitting at the book's root. */
-type BookEntry =
-  | { kind: 'recipe'; slug: string }
-  | { kind: 'directory'; name: string; recipeSlugs: readonly string[] };
-
-/** A book source's folder, entry by entry, in directory order. */
-export interface BookSource {
-  slug: string;
-  entries: readonly BookEntry[];
-}
+import type { BookFolders, CorpusInputs } from './corpus.ts';
 
 /**
  * Reads what the corpus holds besides the data files, once per run: the two
  * registries — with the problems of the ones that could not be read — and
- * the book folders' layout.
+ * the folders of each book source.
  */
 export async function readCorpusInputs(): Promise<Omit<CorpusInputs, 'formatKeys'>> {
-  const [approvedOverlaps, exemptions, bookSources] = await Promise.all([
+  const [approvedOverlaps, exemptions, bookFolders] = await Promise.all([
     readApprovedOverlaps(),
     readTaxonomyParityExemptions(),
-    readBookSources(),
+    readBookFolders(),
   ]);
   return {
     approvedOverlaps: approvedOverlaps.registry,
     taxonomyParityExemptions: exemptions.registry,
     registryProblems: [...approvedOverlaps.problems, ...exemptions.problems],
-    bookSources,
+    bookFolders,
   };
 }
 
@@ -106,42 +95,22 @@ async function readTaxonomyParityExemptions(): Promise<{
 }
 
 /**
- * Reads the book sources' folder layout. A store of files cannot show a folder
- * that holds no file — an empty chapter, a folder of loose notes — and the
- * chapter check reports those too, so the layout is read from the directories.
+ * Reads the folders of each book source. A store of files cannot show a
+ * folder that holds no file — an empty chapter, a folder of loose notes — and
+ * the chapter check reports those too, so the folders are read from disk; the
+ * recipes in them are read off the store, pass after pass.
  */
-async function readBookSources(): Promise<BookSource[]> {
+async function readBookFolders(): Promise<BookFolders[]> {
   const bookRoot = path.join(PACKAGE_ROOT, 'data/recipes/book');
+  const books = await fs.readdir(bookRoot, { withFileTypes: true });
   return Promise.all(
-    (await fs.readdir(bookRoot)).map(async (slug) => ({
-      slug,
-      entries: await readBookEntries(path.join(bookRoot, slug)),
-    })),
+    books
+      .filter((book) => book.isDirectory())
+      .map(async ({ name: slug }) => ({
+        slug,
+        folders: (await fs.readdir(path.join(bookRoot, slug), { withFileTypes: true }))
+          .filter((entry) => entry.isDirectory())
+          .map((entry) => entry.name),
+      })),
   );
-}
-
-async function readBookEntries(bookPath: string): Promise<BookEntry[]> {
-  const entries: BookEntry[] = [];
-
-  for (const entry of await fs.readdir(bookPath)) {
-    if (entry === '_source.json') continue;
-
-    const entryPath = path.join(bookPath, entry);
-    if (!(await fs.stat(entryPath)).isDirectory()) {
-      if (entry.endsWith('.json')) {
-        entries.push({ kind: 'recipe', slug: path.basename(entry, '.json') });
-      }
-      continue;
-    }
-
-    entries.push({
-      kind: 'directory',
-      name: entry,
-      recipeSlugs: (await fs.readdir(entryPath))
-        .filter((name) => name.endsWith('.json'))
-        .map((name) => path.basename(name, '.json')),
-    });
-  }
-
-  return entries;
 }

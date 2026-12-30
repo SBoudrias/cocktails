@@ -1,27 +1,39 @@
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { corpusOf } from '../../corpus/corpus.ts';
+import { PACKAGE_ROOT } from '../../infra/paths.ts';
 import { bookChapters } from './book-chapters.ts';
+
+/** Recipe files at these paths below a book's folder, as the store holds them. */
+function recipesIn(book: string, files: readonly string[]) {
+  return files.map((file) => ({
+    filepath: path.join(PACKAGE_ROOT, 'data/recipes/book', book, file),
+    data: { name: path.basename(file, '.json') },
+  }));
+}
 
 describe('book-chapters', () => {
   it('fails a folder that is not a chapter, an empty chapter and a duplicate slug', () => {
     const diagnostics = bookChapters.check(
       corpusOf({
-        bookSources: [
+        bookFolders: [
           {
             slug: 'easy-tiki',
-            entries: [
-              {
-                kind: 'directory',
-                name: '01_Classic Recipes',
-                recipeSlugs: ['pendulum'],
-              },
-              { kind: 'directory', name: '02_Modern Recipes', recipeSlugs: ['pendulum'] },
-              { kind: 'directory', name: '03_Empty Chapter', recipeSlugs: [] },
-              { kind: 'directory', name: 'loose-drinks', recipeSlugs: ['parity-loose'] },
-              { kind: 'recipe', slug: 'parity-flat' },
+            folders: [
+              '01_Classic Recipes',
+              '02_Modern Recipes',
+              '03_Empty Chapter',
+              'loose-drinks',
             ],
           },
         ],
+        recipes: recipesIn('easy-tiki', [
+          '01_Classic Recipes/pendulum.json',
+          '02_Modern Recipes/pendulum.json',
+          'loose-drinks/parity-loose.json',
+          'parity-flat.json',
+          '_source.json',
+        ]),
       }),
     );
 
@@ -54,46 +66,32 @@ describe('book-chapters', () => {
   it('accepts a book whose recipes all sit in its chapters', () => {
     const diagnostics = bookChapters.check(
       corpusOf({
-        bookSources: [
-          {
-            slug: 'easy-tiki',
-            entries: [
-              {
-                kind: 'directory',
-                name: '01_Classic Recipes',
-                recipeSlugs: ['pendulum'],
-              },
-            ],
-          },
-        ],
+        bookFolders: [{ slug: 'easy-tiki', folders: ['01_Classic Recipes'] }],
+        recipes: recipesIn('easy-tiki', ['01_Classic Recipes/pendulum.json']),
       }),
     );
 
     expect(diagnostics).toEqual([]);
   });
 
-  it('fails a flat recipe that repeats a slug of the book root', () => {
+  it('sees a recipe under the name the store holds it, after a rename', () => {
     const diagnostics = bookChapters.check(
       corpusOf({
-        bookSources: [
-          {
-            slug: 'coconuts-and-carnage',
-            entries: [
-              { kind: 'recipe', slug: 'cape-town-cooler' },
-              { kind: 'recipe', slug: 'cape-town-cooler' },
-            ],
-          },
+        bookFolders: [
+          { slug: 'easy-tiki', folders: ['01_Classic Recipes', '02_Modern Recipes'] },
         ],
+        // A file-name fix renamed 01_Classic Recipes/wrong-slug.json to
+        // pendulum.json in the store; the disk still holds the old name.
+        recipes: recipesIn('easy-tiki', [
+          '02_Modern Recipes/pendulum.json',
+          '01_Classic Recipes/pendulum.json',
+        ]),
       }),
     );
 
-    expect(diagnostics).toMatchInlineSnapshot(`
+    expect(diagnostics.map(({ message }) => message)).toMatchInlineSnapshot(`
       [
-        {
-          "message": "Book "coconuts-and-carnage": Duplicate recipe "cape-town-cooler" found in root and "root"",
-          "rule": "book-chapters",
-          "severity": "error",
-        },
+        "Book "easy-tiki": Duplicate recipe "pendulum" found in "02_Modern Recipes" and "01_Classic Recipes"",
       ]
     `);
   });

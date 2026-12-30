@@ -44,13 +44,13 @@ function printSection(
   let footer = 'Done!';
 
   for (const rule of rules) {
+    for (const diagnostic of input.applied) {
+      if (diagnostic.rule === rule.id) printApplied(diagnostic);
+    }
     const skipped = rule.skipWhen?.(input.corpus);
     if (skipped !== undefined) {
       footer = skipped;
       continue;
-    }
-    for (const diagnostic of input.applied) {
-      if (diagnostic.rule === rule.id) printApplied(diagnostic);
     }
     for (const diagnostic of input.remaining) {
       if (diagnostic.rule === rule.id) printLine(diagnostic);

@@ -1,4 +1,4 @@
-import type { BookSource } from '../../corpus/read.ts';
+import type { BookSource } from '../../corpus/corpus.ts';
 import { defineRule, type Finding } from '../../rules/rule.ts';
 
 function isChapterFolder(folder: string): boolean {

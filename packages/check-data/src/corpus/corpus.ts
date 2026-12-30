@@ -13,7 +13,6 @@ import type {
   FileOfKind,
   RecipeIngredient,
 } from './data-file.ts';
-import type { BookSource } from './read.ts';
 
 /**
  * The corpus: every data file of packages/data, parsed once per pass and
@@ -36,6 +35,23 @@ interface CategoryEntry {
   taxonomySlug?: string;
 }
 
+/** The folders of one book source, as the disk holds them, empty ones included. */
+export interface BookFolders {
+  slug: string;
+  folders: readonly string[];
+}
+
+/** One entry of a book source's folder: a chapter, or a recipe sitting at the book's root. */
+type BookEntry =
+  | { kind: 'recipe'; slug: string }
+  | { kind: 'directory'; name: string; recipeSlugs: readonly string[] };
+
+/** A book source's folder, entry by entry, in name order. */
+export interface BookSource {
+  slug: string;
+  entries: readonly BookEntry[];
+}
+
 /** A registry file the run could not read, as the registry rule reports it. */
 interface RegistryProblem {
   filepath: string;
@@ -50,13 +66,15 @@ export interface CorpusInputs {
   taxonomyParityExemptions: TaxonomyParityExemptions | undefined;
   /** The registries that could not be read or parsed. */
   registryProblems: readonly RegistryProblem[];
-  /** Each book source's folder layout, empty chapters included. */
-  bookSources: readonly BookSource[];
+  /** The folders of each book source, read from disk once. */
+  bookFolders: readonly BookFolders[];
   /** Puts a data object's keys in its schema's order. */
   formatKeys: (data: unknown) => unknown;
 }
 
 export interface Corpus extends CorpusInputs {
+  /** Each book source's layout: its folders, and the recipes the store holds in them. */
+  readonly bookSources: readonly BookSource[];
   /** Every data file, in store order. */
   readonly files: readonly DataFile[];
   readonly recipes: readonly FileOfKind<'recipe'>[];
@@ -154,7 +172,7 @@ export function corpusOf(input: CorpusInput = {}): Corpus {
       approvedOverlaps: input.approvedOverlaps ?? { author: [], bar: [], ingredient: [] },
       taxonomyParityExemptions: input.taxonomyParityExemptions,
       registryProblems: input.registryProblems ?? [],
-      bookSources: input.bookSources ?? [],
+      bookFolders: input.bookFolders ?? [],
       formatKeys: input.formatKeys ?? ((data) => data),
     },
   );
@@ -205,6 +223,7 @@ function corpusFrom(files: readonly DataFile[], inputs: CorpusInputs): Corpus {
       files.flatMap((file) => (file.kind === 'source' ? [file] : [])),
     ),
     youtubeChannels: collectSourceSlugs(files).get('youtube-channel') ?? new Set(),
+    bookSources: collectBookSources(files, inputs.bookFolders),
     referencedIngredientSlugs: collectReferencedIngredientSlugs(recipes, ingredients),
     barLocationUsages: collectBarLocationUsages(bars, recipes),
     barNameCasings: collectBarNameCasings(recipes),
@@ -353,6 +372,57 @@ function collectSourceSlugs(
   }
 
   return slugs;
+}
+
+/** Orders names the way the disk lists a folder: by code unit, not by locale. */
+function byName(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}
+
+/**
+ * Each book's layout as the store holds it now: the folders the disk shows,
+ * each with the recipes the store holds in it, and the recipes at the book's
+ * root — so a rename a fix made is seen by the next pass.
+ */
+function collectBookSources(
+  files: readonly DataFile[],
+  books: readonly BookFolders[],
+): readonly BookSource[] {
+  const recipesIn = Map.groupBy(
+    files.flatMap(({ filepath }) => {
+      const [recipes, type, book, ...rest] = dataSegments(filepath);
+      if (recipes !== 'recipes' || type !== 'book' || !book) return [];
+      const name = rest.at(-1);
+      if (rest.length > 2 || !name?.endsWith('.json') || name === '_source.json') {
+        return [];
+      }
+      return [{ folder: `${book}/${rest.length === 2 ? rest[0] : ''}`, name }];
+    }),
+    ({ folder }) => folder,
+  );
+  const slugsIn = (folder: string) =>
+    (recipesIn.get(folder) ?? []).map(({ name }) => path.basename(name, '.json'));
+
+  return books.map(({ slug, folders }) => ({
+    slug,
+    entries: [
+      ...folders.map((name) => ({
+        sortKey: name,
+        entry: {
+          kind: 'directory',
+          name,
+          recipeSlugs: slugsIn(`${slug}/${name}`),
+        } satisfies BookEntry,
+      })),
+      ...slugsIn(`${slug}/`).map((recipe) => ({
+        sortKey: `${recipe}.json`,
+        entry: { kind: 'recipe', slug: recipe } satisfies BookEntry,
+      })),
+    ]
+      .toSorted((a, b) => byName(a.sortKey, b.sortKey))
+      .map(({ entry }) => entry),
+  }));
 }
 
 function collectSourceNames(

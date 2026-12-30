@@ -77,7 +77,9 @@ export async function runFixLoop(
       options.write,
     );
     applied.push(...fixable.filter((diagnostic) => landed.has(diagnostic.fix)));
-    for (const problem of refused) problems.set(problem.message, problem);
+    for (const problem of refused) {
+      problems.set(`${problem.file}: ${problem.message}`, problem);
+    }
   }
 }
 
