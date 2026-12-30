@@ -76,6 +76,18 @@ describe('findDuplicateKeys', () => {
 
     expect(findDuplicateKeys(content)).toEqual([]);
   });
+
+  it('terminates on characters that can start no token, and keeps reading past them', () => {
+    const content = `{
+  'stray quote': "x",
+  "strict": true,
+  ; @ #
+  "strict": false
+}
+`;
+
+    expect(findDuplicateKeys(content)).toEqual([{ line: 5, key: 'strict' }]);
+  });
 });
 
 describe('isConfigFilePath', () => {

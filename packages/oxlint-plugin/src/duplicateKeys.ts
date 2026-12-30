@@ -90,10 +90,16 @@ function endOfNonToken(text: string, start: number): number {
   return start + 1;
 }
 
+/**
+ * Index just past the literal, and at least one character past `start`: a
+ * character that can start no token at all (a stray quote or semicolon in a
+ * hand-edited config) is consumed rather than left to be met again, which
+ * would spin the tokenizer forever.
+ */
 function endOfLiteral(text: string, start: number): number {
   let index = start;
   while (index < text.length && LITERAL_CHARACTERS.test(text[index] ?? '')) index++;
-  return index;
+  return Math.max(index, start + 1);
 }
 
 function* tokenize(text: string): Generator<Token> {

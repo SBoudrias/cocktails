@@ -21,11 +21,18 @@ const configFiles = (await listGitFiles()).filter(isConfigFilePath);
 
 let failures = 0;
 for (const path of configFiles) {
-  const content = await readFile(join(ROOT, path), 'utf8');
+  let content: string;
+  try {
+    content = await readFile(join(ROOT, path), 'utf8');
+  } catch {
+    // Unreadable right now (deleted-but-listed, permissions): git or the tool
+    // that reads the config fails on it already.
+    continue;
+  }
   for (const { line, key } of findDuplicateKeys(content)) {
     failures++;
     console.error(
-      `::error::${path}:${line}: duplicate key ${JSON.stringify(key)} in a JSON object — only the last occurrence is read, so this one is dead`,
+      `::error::${path}:${line}: duplicate key ${JSON.stringify(key)} in a JSON object — JSON.parse keeps only the last occurrence, so the earlier entry is dead`,
     );
   }
 }
