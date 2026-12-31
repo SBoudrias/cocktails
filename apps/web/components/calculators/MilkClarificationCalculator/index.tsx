@@ -3,8 +3,10 @@
 import { tryConvertVolume } from '@cocktails/conversion';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useReducer } from 'react';
+import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 import { CalculatorInstructions } from '#/components/calculators/CalculatorInstructions';
+import SplitColumns from '#/components/layout/SplitColumns';
 import UnitSelector, { type Unit } from '#/components/Quantity/Selector';
 import { Alert } from '#/components/ui/alert';
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
@@ -167,7 +169,12 @@ const milkClarificationCardHeader = (
   </>
 );
 
-function MilkClarificationCalculatorContent() {
+function MilkClarificationCalculatorContent({
+  aside,
+}: {
+  /** The page's right-column content below the steps (its recipe list). */
+  aside?: ReactNode;
+}) {
   const searchParams = useSearchParams();
   const [state, dispatch] = useReducer(calculatorReducer, searchParams, getInitialState);
   const {
@@ -198,108 +205,131 @@ function MilkClarificationCalculatorContent() {
   });
 
   return (
-    <>
-      <Card className="mx-(--page-inset-tight) my-2">
-        {milkClarificationCardHeader}
-        <CardContent>
-          <section aria-label="Milk quantity" className="flex flex-col gap-4">
-            <LabeledField
-              label="Cocktail batch volume"
-              unit={unit}
-              value={batchVolumeValue}
-              type="number"
-              onChange={(event) => {
-                dispatch({ type: 'change-batch-volume', value: event.target.value });
-              }}
-              error={!isBatchVolumeValid}
-              helperText={
-                isBatchVolumeValid
-                  ? 'Cocktail mixture before adding milk.'
-                  : 'Must be greater than 0'
-              }
-              min={0}
-              step="any"
-            />
-            <div className="flex flex-col gap-4 min-[600px]:flex-row">
-              <Select
-                label="Milk"
-                value={milkType}
-                options={milkOptions}
-                onChange={(value) => {
-                  dispatch({ type: 'change-milk-type', value });
-                }}
-                className="min-w-0 flex-1"
-              />
+    <SplitColumns
+      ratio="even"
+      stickyFirst
+      className="lg:pt-4"
+      first={
+        <Card className="mx-(--page-inset-tight) my-2">
+          {milkClarificationCardHeader}
+          <CardContent>
+            <section aria-label="Milk quantity" className="flex flex-col gap-4">
               <LabeledField
-                label={
-                  hasRecipeMilkRatio
-                    ? 'Recipe milk-to-batch ratio'
-                    : 'Milk-to-batch ratio'
+                label="Cocktail batch volume"
+                unit={unit}
+                value={batchVolumeValue}
+                type="number"
+                onChange={(event) => {
+                  dispatch({ type: 'change-batch-volume', value: event.target.value });
+                }}
+                error={!isBatchVolumeValid}
+                helperText={
+                  isBatchVolumeValid
+                    ? 'Cocktail mixture before adding milk.'
+                    : 'Must be greater than 0'
                 }
-                unit="%"
-                value={formatMilkRatioPercent(milkRatio)}
-                readOnly
-                className="min-w-0 flex-1"
+                min={0}
+                step="any"
               />
-            </div>
-            <UnitSelector
-              value={unit}
-              onChange={(nextUnit) => {
-                dispatch({ type: 'change-unit', value: nextUnit });
-              }}
-            />
-            <div role="status" aria-live="polite">
-              {isBatchVolumeValid ? (
-                <p className="text-2xl leading-8 font-normal">
-                  Add {formatAmount(milkVolume)} {unit} of {milkType.toLowerCase()}
-                </p>
-              ) : (
-                <p className="text-base">
-                  Enter a valid batch volume to calculate the milk to add.
+              <div className="flex flex-col gap-4 min-[600px]:flex-row">
+                <Select
+                  label="Milk"
+                  value={milkType}
+                  options={milkOptions}
+                  onChange={(value) => {
+                    dispatch({ type: 'change-milk-type', value });
+                  }}
+                  className="min-w-0 flex-1"
+                />
+                <LabeledField
+                  label={
+                    hasRecipeMilkRatio
+                      ? 'Recipe milk-to-batch ratio'
+                      : 'Milk-to-batch ratio'
+                  }
+                  unit="%"
+                  value={formatMilkRatioPercent(milkRatio)}
+                  readOnly
+                  className="min-w-0 flex-1"
+                />
+              </div>
+              <UnitSelector
+                value={unit}
+                onChange={(nextUnit) => {
+                  dispatch({ type: 'change-unit', value: nextUnit });
+                }}
+              />
+              <div role="status" aria-live="polite">
+                {isBatchVolumeValid ? (
+                  <p className="text-2xl leading-8 font-normal">
+                    Add {formatAmount(milkVolume)} {unit} of {milkType.toLowerCase()}
+                  </p>
+                ) : (
+                  <p className="text-base">
+                    Enter a valid batch volume to calculate the milk to add.
+                  </p>
+                )}
+                {milkGuidance && <p className="text-sm">{milkGuidance}</p>}
+              </div>
+              {!hasRecipeMilkRatio && (
+                <p className="text-sm">
+                  This uses a {formatMilkRatioPercent(milkRatio)}% milk-to-batch starting
+                  point from the{' '}
+                  <a
+                    href="https://www.campariacademy.com/en-us/training/tools-techniques/milk-punch-guide-and-recipes/"
+                    target="_blank"
+                    rel="noopener noreferrer nofollow"
+                    className="text-primary underline"
+                  >
+                    Campari Academy milk punch guide
+                  </a>
+                  . If following a recipe, use its specified milk quantity instead of this
+                  general starting point.
                 </p>
               )}
-              {milkGuidance && <p className="text-sm">{milkGuidance}</p>}
-            </div>
-            {!hasRecipeMilkRatio && (
-              <p className="text-sm">
-                This uses a {formatMilkRatioPercent(milkRatio)}% milk-to-batch starting
-                point from the{' '}
-                <a
-                  href="https://www.campariacademy.com/en-us/training/tools-techniques/milk-punch-guide-and-recipes/"
-                  target="_blank"
-                  rel="noopener noreferrer nofollow"
-                  className="text-primary underline"
-                >
-                  Campari Academy milk punch guide
-                </a>
-                . If following a recipe, use its specified milk quantity instead of this
-                general starting point.
-              </p>
-            )}
-            <Alert severity="warning">
-              Clarified dairy milk punch still contains dairy allergens. Check alternative
-              milks for nut or soy allergens.
-            </Alert>
-          </section>
-        </CardContent>
-      </Card>
-      <CalculatorInstructions steps={instructions} />
-    </>
+              <Alert severity="warning">
+                Clarified dairy milk punch still contains dairy allergens. Check
+                alternative milks for nut or soy allergens.
+              </Alert>
+            </section>
+          </CardContent>
+        </Card>
+      }
+      second={
+        <>
+          <CalculatorInstructions steps={instructions} />
+          {aside}
+        </>
+      }
+    />
   );
 }
 
-export default function MilkClarificationCalculator() {
+export default function MilkClarificationCalculator({
+  aside,
+}: {
+  /** The page's right-column content below the steps (its recipe list). */
+  aside?: ReactNode;
+}) {
   return (
     // Render the card header and intro as the Suspense fallback so the static
     // export ships them in HTML while useSearchParams suspends the inputs.
     <Suspense
       fallback={
-        <Card className="mx-(--page-inset-tight) my-2">
-          {milkClarificationCardHeader}
-        </Card>
+        <SplitColumns
+          ratio="even"
+          stickyFirst
+          className="lg:pt-4"
+          first={
+            <Card className="mx-(--page-inset-tight) my-2">
+              {milkClarificationCardHeader}
+            </Card>
+          }
+          second={aside}
+        />
       }
     >
-      <MilkClarificationCalculatorContent />
+      <MilkClarificationCalculatorContent aside={aside} />
     </Suspense>
   );
 }

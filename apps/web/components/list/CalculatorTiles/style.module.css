@@ -24,7 +24,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 0 16px 4px;
+  padding: 0 var(--page-inset) 4px;
   --tile-plate-inset: 3px;
   --tile-radius-lean: 15px 5px 15px 5px;
   --tile-radius-lean-mirrored: 5px 15px 5px 15px;

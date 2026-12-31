@@ -20,7 +20,7 @@ export default function CategoryChips({
     <div
       role="group"
       aria-label="Categories"
-      className="mx-4 -mt-1 mb-2 flex flex-wrap items-center gap-1.5"
+      className="mx-(--page-inset) -mt-1 mb-2 flex flex-wrap items-center gap-1.5"
     >
       {categories.map((category) => (
         <Chip key={category.slug} href={getCategoryUrl(category)}>

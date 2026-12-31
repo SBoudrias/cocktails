@@ -6,6 +6,7 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import AppHeader from '#/components/AppHeader';
 import PageColumn from '#/components/layout/PageColumn';
+import SplitColumns from '#/components/layout/SplitColumns';
 import { LinkList } from '#/components/list/LinkList';
 import RecipeLinkListItem from '#/components/list/RecipeLinkListItem';
 import Quantity from '#/components/Quantity';
@@ -144,12 +145,111 @@ function CatalogListState({
 }
 
 /**
+ * The page's list area: the loading state while the catalog lands, the search
+ * results while a search is running, or the page's own recipe list.
+ */
+function RecipeListArea({
+  catalogLoading,
+  failed,
+  listHeader,
+  recipeCount,
+  bakedRecipes,
+  allRecipes,
+  searchTerm,
+  isSearching,
+}: {
+  catalogLoading: boolean;
+  failed: boolean;
+  listHeader: string;
+  recipeCount: number | undefined;
+  bakedRecipes: (RecipeListItem | QuantityRecipeListItem)[];
+  allRecipes: (RecipeListItem | QuantityRecipeListItem)[];
+  searchTerm: string | null;
+  isSearching: boolean;
+}) {
+  if (catalogLoading) {
+    return (
+      <CatalogListState
+        failed={failed}
+        listHeader={listHeader}
+        recipeCount={recipeCount}
+        bakedRecipes={bakedRecipes}
+      />
+    );
+  }
+
+  if (allRecipes.length === 0) {
+    return null;
+  }
+
+  if (isSearching) {
+    return (
+      <RecipeSearchableList
+        items={allRecipes}
+        renderItem={renderRecipe}
+        searchTerm={searchTerm}
+        emptyState={
+          <>
+            <Card className="mx-(--page-inset) my-4">
+              <CardHeader>
+                <CardTitle>No results found</CardTitle>
+              </CardHeader>
+            </Card>
+            <SearchAllLink searchTerm={searchTerm} />
+          </>
+        }
+      />
+    );
+  }
+
+  return <LinkList header={listHeader} items={allRecipes} renderItem={renderRecipe} />;
+}
+
+/**
+ * Whether the page reads in two columns from lg: it needs a recipe list to
+ * show (the catalog's rows once they land, or the count the page knows while
+ * they load — so the split never pops in after the fetch) and reference
+ * content to set beside it. A search replaces the page with its results, and
+ * a page with no recipes leaves the reference content on its own, so both
+ * keep the one reading column.
+ *
+ * `underTitle` (the header band's chips) rides above the split, not in the
+ * left column, so it never earns one: only content the column will actually
+ * show does.
+ */
+function splitsIntoColumns({
+  isSearching,
+  allRecipes,
+  catalogLoading,
+  recipeCount,
+  hasReferenceContent,
+}: {
+  isSearching: boolean;
+  allRecipes: (RecipeListItem | QuantityRecipeListItem)[];
+  catalogLoading: boolean;
+  recipeCount: number | undefined;
+  hasReferenceContent: boolean;
+}) {
+  const hasList = allRecipes.length > 0 || (catalogLoading && (recipeCount ?? 0) > 0);
+
+  return !isSearching && hasList && hasReferenceContent;
+}
+
+/**
  * The search island of a page listing recipes: the search header, and the
  * page's recipes, searchable through the shared search index.
  *
- * The page's other content comes from the server as `children` (above the
- * recipe list) and `footer` (below it); both hide while a search is active,
- * when the search results replace the page.
+ * The page's other content comes from the server as `children` (the reference
+ * column: the video, the description, the substitutes, the taxonomy tree) and
+ * `footer` (the fix-this-page card under the list); both hide while a search
+ * is active, when the search results replace the page.
+ *
+ * From lg the page reads in two columns whenever it has that reference
+ * content beside a recipe list: the header band (the title and its chips)
+ * spans the wide column, the reference content takes the narrower left track
+ * and the list sits in the right one — so the recipes are on screen next to
+ * the reference instead of a scroll below it. A search or an empty list
+ * collapses the page back to the one reading column.
  *
  * Where the page passes `recipes`, those rows ship baked in the static HTML.
  * Where it passes `catalogKey` instead, the whole list resolves at runtime
@@ -167,6 +267,7 @@ export default function SearchableRecipePage({
   listHeader,
   underTitle,
   children,
+  hasReferenceContent,
   footer,
 }: {
   title?: string;
@@ -182,6 +283,11 @@ export default function SearchableRecipePage({
   recipeCount?: number;
   listHeader: string;
   children?: ReactNode;
+  /** Whether `children` will show anything in the reference column. A page
+   * whose blocks all own their empty state passes whether any of them has
+   * data: an empty column earns no split, and the page keeps the one reading
+   * column. Defaults to `children` being there at all. */
+  hasReferenceContent?: boolean;
   footer?: ReactNode;
 }) {
   const [searchTerm, setSearchTerm] = useQueryState('search');
@@ -204,9 +310,29 @@ export default function SearchableRecipePage({
   }, [recipes, catalogKey, catalog]);
 
   const catalogLoading = fromCatalog && catalog == null;
+  const twoColumns = splitsIntoColumns({
+    isSearching,
+    allRecipes,
+    catalogLoading,
+    recipeCount,
+    hasReferenceContent: hasReferenceContent ?? children != null,
+  });
+
+  const list = (
+    <RecipeListArea
+      catalogLoading={catalogLoading}
+      failed={failed}
+      listHeader={listHeader}
+      recipeCount={recipeCount}
+      bakedRecipes={recipes ?? []}
+      allRecipes={allRecipes}
+      searchTerm={searchTerm}
+      isSearching={isSearching}
+    />
+  );
 
   return (
-    <PageColumn>
+    <PageColumn width={twoColumns ? 'wide' : 'reading'}>
       {!fromCatalog && allRecipes.length === 0 && title != null ? (
         <AppHeader title={title} underTitle={underTitle} />
       ) : (
@@ -217,37 +343,30 @@ export default function SearchableRecipePage({
           underTitle={underTitle}
         />
       )}
-      {!isSearching && children}
-      {catalogLoading ? (
-        <CatalogListState
-          failed={failed}
-          listHeader={listHeader}
-          recipeCount={recipeCount}
-          bakedRecipes={recipes ?? []}
+      {twoColumns ? (
+        // The reference content keeps the narrower track and the list the
+        // wider one: the rows are what the page is for, the cards beside them
+        // are what the reader checks against. Neither column pins: a
+        // category's taxonomy tree runs well past one screen. The footer
+        // card rides the list's column — a card spanning the wide column
+        // would be past the frame's shear width.
+        <SplitColumns
+          ratio="aside"
+          first={children}
+          second={
+            <>
+              {list}
+              {footer}
+            </>
+          }
         />
       ) : (
-        allRecipes.length > 0 &&
-        (isSearching ? (
-          <RecipeSearchableList
-            items={allRecipes}
-            renderItem={renderRecipe}
-            searchTerm={searchTerm}
-            emptyState={
-              <>
-                <Card className="mx-(--page-inset) my-4">
-                  <CardHeader>
-                    <CardTitle>No results found</CardTitle>
-                  </CardHeader>
-                </Card>
-                <SearchAllLink searchTerm={searchTerm} />
-              </>
-            }
-          />
-        ) : (
-          <LinkList header={listHeader} items={allRecipes} renderItem={renderRecipe} />
-        ))
+        <>
+          {!isSearching && children}
+          {list}
+          {!isSearching && footer}
+        </>
       )}
-      {!isSearching && footer}
     </PageColumn>
   );
 }

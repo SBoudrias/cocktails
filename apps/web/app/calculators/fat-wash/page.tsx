@@ -5,6 +5,7 @@ import type { Metadata, Route } from 'next';
 import AppHeader from '#/components/AppHeader';
 import FatWashCalculator from '#/components/calculators/FatWashCalculator';
 import TechniqueRecipes from '#/components/calculators/TechniqueRecipes';
+import PageColumn from '#/components/layout/PageColumn';
 import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
 import { FAT_TYPES, getFatWashIngredients } from '#/modules/techniques/fatWash';
 
@@ -39,14 +40,20 @@ export default async function FatWashCalculatorPage() {
   const recipes = toRecipeListItems(fatWashedRecipes);
 
   return (
-    <>
+    <PageColumn width="wide">
       <AppHeader title="Fat Wash" />
-      <FatWashCalculator fatUrls={fatUrls} />
-      <TechniqueRecipes
-        title="Fat-washed recipes"
-        description="Every recipe with a fat-washed ingredient, alphabetically."
-        recipes={recipes}
+      {/* The calculator and the washed quantities pin on the left, the steps
+          and the recipes using the technique scroll on the right. */}
+      <FatWashCalculator
+        fatUrls={fatUrls}
+        aside={
+          <TechniqueRecipes
+            title="Fat-washed recipes"
+            description="Every recipe with a fat-washed ingredient, alphabetically."
+            recipes={recipes}
+          />
+        }
       />
-    </>
+    </PageColumn>
   );
 }
