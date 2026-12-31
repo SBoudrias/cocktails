@@ -9,9 +9,24 @@ const siteOrigin = process.env.NEXT_PUBLIC_SITE_ORIGIN || 'https://indexoti.ca';
 /** The site's name, as every page's structured data spells it. */
 export const SITE_NAME = 'Indexotica';
 
-/** A site path as the absolute url structured data must carry. */
+/**
+ * A site path as the absolute url structured data must carry. The export
+ * serves its pages with trailing slashes (next.config.ts `trailingSlash`) —
+ * the form the page's own canonical carries — so a page path gets one here
+ * too; the root, a file (an icon, the share card) and a `#fragment` keep
+ * their shape.
+ */
 export function getAbsoluteUrl(path: string): string {
-  return `${siteOrigin}${basePath}${path}`;
+  const hashAt = path.indexOf('#');
+  const beforeHash = hashAt === -1 ? path : path.slice(0, hashAt);
+  const hash = hashAt === -1 ? '' : path.slice(hashAt);
+  const queryAt = beforeHash.indexOf('?');
+  const pathname = queryAt === -1 ? beforeHash : beforeHash.slice(0, queryAt);
+  const query = queryAt === -1 ? '' : beforeHash.slice(queryAt);
+  const pagePath =
+    pathname.endsWith('/') || /\.[^/]+$/u.test(pathname) ? pathname : `${pathname}/`;
+
+  return `${siteOrigin}${basePath}${pagePath}${query}${hash}`;
 }
 
 /**

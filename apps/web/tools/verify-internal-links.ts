@@ -17,10 +17,26 @@ import path from 'node:path';
  * dependencies: the export is HTML files on disk.
  */
 
-/** The URL path an emitted file serves ("/" for the root index.html). */
+/**
+ * The URL path an emitted file serves. The export writes each route as a
+ * trailing-slash directory (`list/bars/x/index.html`, and the root
+ * `index.html`): the route is the directory, without the slash — links and
+ * route names are compared slash-normalized (see `withoutTrailingSlash`).
+ */
 function routeOf(relativeFilePath: string): string {
   const stripped = relativeFilePath.replace(/\.html$/, '');
-  return stripped === 'index' ? '/' : `/${stripped}`;
+  if (stripped === 'index') return '/';
+  if (stripped.endsWith('/index')) return `/${stripped.slice(0, -'/index'.length)}`;
+  return `/${stripped}`;
+}
+
+/**
+ * A route or href path without its trailing slash, so `/list/bars/x/` (what
+ * a trailing-slash build emits in its hrefs) resolves to the same page as
+ * `/list/bars/x` (what the export names it). The root stays `/`.
+ */
+function withoutTrailingSlash(route: string): string {
+  return route.replace(/\/$/u, '') || '/';
 }
 
 /**
@@ -89,7 +105,7 @@ export async function verifyInternalLinks(
     return [`${outDir} holds no HTML pages — run the build first`];
   }
 
-  const routes = new Set(pages.map((page) => page.route));
+  const routes = new Set(pages.map((page) => withoutTrailingSlash(page.route)));
   const failures: string[] = [];
 
   for (const { route, hrefs } of pages) {
@@ -111,9 +127,12 @@ export async function verifyInternalLinks(
         continue;
       }
 
-      const target = (
-        pathPart === basePath ? '/' : pathPart.slice(basePath.length)
-      ).replaceAll('%20', ' ');
+      const target = withoutTrailingSlash(
+        (pathPart === basePath ? '/' : pathPart.slice(basePath.length)).replaceAll(
+          '%20',
+          ' ',
+        ),
+      );
 
       if (!routes.has(target)) {
         failures.push(`${route}: href="${href}" — the export has no page at ${target}`);

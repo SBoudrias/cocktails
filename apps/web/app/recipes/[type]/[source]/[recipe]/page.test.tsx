@@ -787,7 +787,7 @@ describe('RecipePage', () => {
       '@context': 'https://schema.org',
       '@type': 'Recipe',
       name: 'Test Structured Drink',
-      url: `https://indexoti.ca${getRecipeUrl(recipe)}`,
+      url: `https://indexoti.ca${getRecipeUrl(recipe)}/`,
       recipeIngredient: ['2 oz Test Gin'],
       recipeInstructions: [{ '@type': 'HowToStep', text: instructions[0] }],
       author: [{ '@type': 'Person', name: 'Test Author' }],
@@ -813,13 +813,13 @@ describe('RecipePage', () => {
         '@type': 'ListItem',
         position: 2,
         name: attributedRecipe.source.name,
-        item: `https://indexoti.ca${getSourceUrl(attributedRecipe.source)}`,
+        item: `https://indexoti.ca${getSourceUrl(attributedRecipe.source)}/`,
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: attributedRecipe.name,
-        item: `https://indexoti.ca${getRecipeUrl(attributedRecipe)}`,
+        item: `https://indexoti.ca${getRecipeUrl(attributedRecipe)}/`,
       },
     ]);
   });

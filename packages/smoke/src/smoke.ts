@@ -88,7 +88,11 @@ function hasMarker(body: string, marker: string | RegExp) {
   return typeof marker === 'string' ? body.includes(marker) : marker.test(body);
 }
 
-async function checkPage(path: string, markers: (string | RegExp)[]) {
+async function checkPage(route: string, markers: (string | RegExp)[]) {
+  // The export serves its pages with trailing slashes (next.config.ts): the
+  // sitemap and search-index hrefs carry the route without one, and the
+  // deploy redirects it to the slash form — fetch the canonical one.
+  const path = route === '' || route.endsWith('/') ? route : `${route}/`;
   const label = `/${path}`;
   try {
     const { status, body } = await get(path);
@@ -185,7 +189,7 @@ async function main() {
   await waitUntilLive();
 
   // Home page: the static HTML must contain the header and the nav links.
-  await checkPage('', [`href="${basePath}list/recipes"`]);
+  await checkPage('', [`href="${basePath}list/recipes/"`]);
 
   // Search index route: a recipe to open on its own page, taken from it.
   const recipe = await checkResource('data/search-index.json', readSearchIndex);

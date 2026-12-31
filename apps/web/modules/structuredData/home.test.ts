@@ -14,7 +14,7 @@ describe('getWebsiteJsonLd', () => {
           "query-input": "required name=search_term_string",
           "target": {
             "@type": "EntryPoint",
-            "urlTemplate": "https://indexoti.ca/list/recipes?search={search_term_string}",
+            "urlTemplate": "https://indexoti.ca/list/recipes/?search={search_term_string}",
           },
         },
         "publisher": {

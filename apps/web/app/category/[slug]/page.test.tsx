@@ -1654,7 +1654,7 @@ describe('CategoryPage', () => {
       expect(jsonLd).toMatchObject({
         '@context': 'https://schema.org',
         name: TEST_CATEGORY.name,
-        url: `https://indexoti.ca${getCategoryUrl(testCategory)}`,
+        url: `https://indexoti.ca${getCategoryUrl(testCategory)}/`,
         description: testCategory.description,
         isPartOf: {
           '@type': 'WebSite',
@@ -1680,7 +1680,7 @@ describe('CategoryPage', () => {
           '@type': 'ListItem',
           position: index + 1,
           name: member.name,
-          url: `https://indexoti.ca${getIngredientUrl(member)}`,
+          url: `https://indexoti.ca${getIngredientUrl(member)}/`,
         })),
       });
       expect(linkedHrefs).toEqual(testMembers.map((member) => getIngredientUrl(member)));
@@ -1698,7 +1698,7 @@ describe('CategoryPage', () => {
       const jsonLd = getJsonLdDocument('CollectionPage');
       expect(jsonLd).toMatchObject({
         name: coverRum.name,
-        url: `https://indexoti.ca${getCategoryUrl(coverRum)}`,
+        url: `https://indexoti.ca${getCategoryUrl(coverRum)}/`,
         description: coverRum.description,
       });
 
@@ -1712,7 +1712,7 @@ describe('CategoryPage', () => {
           '@type': 'ListItem',
           position: index + 1,
           name: style.name,
-          url: `https://indexoti.ca${getCategoryUrl(style)}`,
+          url: `https://indexoti.ca${getCategoryUrl(style)}/`,
         })),
       });
       expect(getJsonLdDocuments().map((document_) => document_['@type'])).toEqual([
@@ -1739,7 +1739,7 @@ describe('CategoryPage', () => {
             '@type': 'ListItem',
             position: 2,
             name: TEST_CATEGORY.name,
-            item: `https://indexoti.ca${getCategoryUrl(testCategory)}`,
+            item: `https://indexoti.ca${getCategoryUrl(testCategory)}/`,
           },
         ],
       });

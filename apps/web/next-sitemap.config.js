@@ -15,6 +15,11 @@ const lastmod = loadSitemapLastmod();
 /** @type {import('next-sitemap').IConfig} */
 const config = {
   siteUrl: 'https://indexoti.ca',
+  // The export is served with trailing slashes (next.config.ts), and
+  // next-sitemap reads the option from this file only when the app exports
+  // (`output: 'export'` skips its export-marker probe), so the sitemap would
+  // otherwise list the no-slash form that 301s.
+  trailingSlash: true,
   generateRobotsTxt: true,
   outDir: 'out',
   exclude: [

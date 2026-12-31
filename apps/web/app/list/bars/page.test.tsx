@@ -53,7 +53,7 @@ describe('BarListPage', () => {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'All Bars',
-      url: `https://indexoti.ca${getBarListUrl()}`,
+      url: `https://indexoti.ca${getBarListUrl()}/`,
     });
 
     // The bars the loaded recipes credit, in the list's own A→Z order.
@@ -65,7 +65,7 @@ describe('BarListPage', () => {
           '@type': 'ListItem',
           position: 1,
           name: TEST_BAR.name,
-          url: `https://indexoti.ca${getBarRecipesUrl(TEST_BAR)}`,
+          url: `https://indexoti.ca${getBarRecipesUrl(TEST_BAR)}/`,
         },
       ],
     });
@@ -81,7 +81,7 @@ describe('BarListPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'All Bars',
-        item: `https://indexoti.ca${getBarListUrl()}`,
+        item: `https://indexoti.ca${getBarListUrl()}/`,
       },
     ]);
   });

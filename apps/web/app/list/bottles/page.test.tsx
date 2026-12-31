@@ -53,14 +53,14 @@ describe('BottlesPage', () => {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'All Bottles',
-      url: `https://indexoti.ca${getBottleListUrl()}`,
+      url: `https://indexoti.ca${getBottleListUrl()}/`,
     });
 
     const item = (position: number, name: string, path: string) => ({
       '@type': 'ListItem',
       position,
       name,
-      url: `https://indexoti.ca${path}`,
+      url: `https://indexoti.ca${path}/`,
     });
 
     // The bottles only (no juice or soda), in the order the letter groups
@@ -87,7 +87,7 @@ describe('BottlesPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'All Bottles',
-        item: `https://indexoti.ca${getBottleListUrl()}`,
+        item: `https://indexoti.ca${getBottleListUrl()}/`,
       },
     ]);
   });

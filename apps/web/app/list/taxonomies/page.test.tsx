@@ -183,7 +183,7 @@ describe('TaxonomyListPage', () => {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'Taxonomies',
-      url: `https://indexoti.ca${getTaxonomyListUrl()}`,
+      url: `https://indexoti.ca${getTaxonomyListUrl()}/`,
     });
 
     // Sorted by name, each taxonomy named once: Agave covers two spirits
@@ -197,7 +197,7 @@ describe('TaxonomyListPage', () => {
           '@type': 'ListItem',
           position: 1,
           name: agave.name,
-          url: `https://indexoti.ca${getCategoryUrl(tequila)}`,
+          url: `https://indexoti.ca${getCategoryUrl(tequila)}/`,
         },
         ...testTaxonomies
           .filter((taxonomy) => taxonomy !== agave)
@@ -206,7 +206,7 @@ describe('TaxonomyListPage', () => {
             '@type': 'ListItem',
             position: index + 2,
             name: taxonomy.name,
-            url: `https://indexoti.ca${getCategoryUrl(rum)}`,
+            url: `https://indexoti.ca${getCategoryUrl(rum)}/`,
           })),
       ],
     });
@@ -222,7 +222,7 @@ describe('TaxonomyListPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'Taxonomies',
-        item: `https://indexoti.ca${getTaxonomyListUrl()}`,
+        item: `https://indexoti.ca${getTaxonomyListUrl()}/`,
       },
     ]);
   });

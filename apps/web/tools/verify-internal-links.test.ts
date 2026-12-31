@@ -107,3 +107,57 @@ describe('verifyInternalLinks', () => {
     expect(failures[0]).toContain('holds no HTML pages');
   });
 });
+
+describe('verifyInternalLinks on the trailing-slash export', () => {
+  // The export serves its pages with trailing slashes (next.config.ts
+  // `trailingSlash`): every route is written as `<route>/index.html` and
+  // every internal href carries the slash. The gate must resolve that layout
+  // and still fail a dead link.
+  it('resolves trailing-slash hrefs against the directory export', async () => {
+    const dir = await exportDir();
+    await writePage(
+      dir,
+      'index.html',
+      '<a href="/list/bars/death-and-co-new-york-ny/">Death &amp; Co</a><a href="/">home</a>',
+    );
+    await writePage(
+      dir,
+      'list/bars/death-and-co-new-york-ny/index.html',
+      '<a href="/list/bars/no-such-bar/">ghost bar</a>',
+    );
+
+    expect(await verifyInternalLinks(dir, '')).toEqual([
+      '/list/bars/death-and-co-new-york-ny: href="/list/bars/no-such-bar/" — the export has no page at /list/bars/no-such-bar',
+    ]);
+  });
+
+  it('carries the basePath on a preview build', async () => {
+    const dir = await exportDir();
+    await writePage(
+      dir,
+      'index.html',
+      '<a href="/pr-preview/pr-12/list/recipes/">All recipes</a>',
+    );
+    await writePage(
+      dir,
+      'list/recipes/index.html',
+      '<a href="/pr-preview/pr-12/">home</a>',
+    );
+
+    expect(await verifyInternalLinks(dir, '/pr-preview/pr-12')).toEqual([]);
+  });
+
+  it('fails a trailing-slash link missing the basePath', async () => {
+    const dir = await exportDir();
+    await writePage(
+      dir,
+      'list/recipes/index.html',
+      '<a href="/list/ingredients/">All ingredients</a>',
+    );
+    await writePage(dir, 'list/ingredients/index.html', '<p>ok</p>');
+
+    expect(await verifyInternalLinks(dir, '/pr-preview/pr-12')).toEqual([
+      '/list/recipes: href="/list/ingredients/" is missing the basePath /pr-preview/pr-12',
+    ]);
+  });
+});

@@ -370,7 +370,7 @@ describe('RecipesPage', () => {
       '@type': 'CollectionPage',
       name: 'All Recipes',
       description: `Every cocktail recipe on Indexotica: ${testRecipes.length} drinks from books, bars, YouTube channels and podcasts.`,
-      url: `https://indexoti.ca${getRecipeListUrl()}`,
+      url: `https://indexoti.ca${getRecipeListUrl()}/`,
     });
 
     // The list's own order: letter groups A→Z, articles skipped, the same
@@ -383,7 +383,7 @@ describe('RecipesPage', () => {
         '@type': 'ListItem',
         position: index + 1,
         name: recipe.name,
-        url: `https://indexoti.ca${getRecipeUrl(recipe)}`,
+        url: `https://indexoti.ca${getRecipeUrl(recipe)}/`,
       })),
     });
 
@@ -398,7 +398,7 @@ describe('RecipesPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'All Recipes',
-        item: `https://indexoti.ca${getRecipeListUrl()}`,
+        item: `https://indexoti.ca${getRecipeListUrl()}/`,
       },
     ]);
   });

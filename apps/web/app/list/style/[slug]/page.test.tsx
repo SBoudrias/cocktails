@@ -115,7 +115,7 @@ describe('StyleRecipesPage', () => {
       '@type': 'CollectionPage',
       name: 'Tiki Recipes',
       description: 'Tropical drinks. 2 cocktail recipes in the Tiki style on Indexotica.',
-      url: 'https://indexoti.ca/list/style/tiki',
+      url: 'https://indexoti.ca/list/style/tiki/',
     });
 
     expect(page['mainEntity']).toEqual({
@@ -126,13 +126,13 @@ describe('StyleRecipesPage', () => {
           '@type': 'ListItem',
           position: 1,
           name: 'Zombie',
-          url: `https://indexoti.ca${getRecipeUrl(zombie)}`,
+          url: `https://indexoti.ca${getRecipeUrl(zombie)}/`,
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: 'Fog Cutter',
-          url: `https://indexoti.ca${getRecipeUrl(fogCutter)}`,
+          url: `https://indexoti.ca${getRecipeUrl(fogCutter)}/`,
         },
       ],
     });
@@ -148,13 +148,13 @@ describe('StyleRecipesPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'Cocktails by Style',
-        item: 'https://indexoti.ca/list/style',
+        item: 'https://indexoti.ca/list/style/',
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: 'Tiki Recipes',
-        item: 'https://indexoti.ca/list/style/tiki',
+        item: 'https://indexoti.ca/list/style/tiki/',
       },
     ]);
   });
