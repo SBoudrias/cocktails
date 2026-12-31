@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Rey Campero Pulquero",
+  "type": "spirit",
+  "categories": ["Mezcal madurado en vidrio"]
+}

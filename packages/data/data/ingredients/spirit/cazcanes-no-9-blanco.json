@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Cazcanes No. 9 Blanco",
+  "type": "spirit",
+  "categories": ["High-proof tequila (blanco)"]
+}
