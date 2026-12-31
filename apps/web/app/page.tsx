@@ -85,31 +85,27 @@ export default async function HomePage() {
       <JsonLd data={getOrganizationJsonLd()} />
       <PageColumn width="wide">
         <AppHeader title="Indexotica" />
-        {/* The two entry links: the one surface block the page has always
-            drawn below lg, its rows split into two cards from lg (see
-            page.module.css, on the hub columns' grid and gap). */}
-        <List className="mt-4">
-          <li>
-            <ul
-              className={cn(
-                'surface',
-                recentlyAddedRecipes.length > 0 && styles.entryPair,
-              )}
-            >
-              <LinkListItem
-                href={getRecipeListUrl()}
-                leading={<Search className="size-6 text-foreground" />}
-                primary="All Recipes"
-              />
-              {recentlyAddedRecipes.length > 0 && (
-                <LinkListItem
-                  href={getRecentlyAddedUrl()}
-                  leading={<History className="size-6 text-foreground" />}
-                  primary="Recently Added"
-                />
-              )}
-            </ul>
-          </li>
+        {/* The two entry links: an ungrouped list, its rows straight in the
+            one surface block below lg; from lg the same list's two rows become
+            two cards (page.module.css, on the hub columns' grid and gap). */}
+        <List
+          className={cn(
+            'mt-4 surface',
+            recentlyAddedRecipes.length > 0 && styles.entryPair,
+          )}
+        >
+          <LinkListItem
+            href={getRecipeListUrl()}
+            leading={<Search className="size-6 text-foreground" />}
+            primary="All Recipes"
+          />
+          {recentlyAddedRecipes.length > 0 && (
+            <LinkListItem
+              href={getRecentlyAddedUrl()}
+              leading={<History className="size-6 text-foreground" />}
+              primary="Recently Added"
+            />
+          )}
         </List>
         <List>
           {/* The calculators break the row-of-lists rhythm: their subheader
