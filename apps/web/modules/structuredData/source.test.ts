@@ -43,7 +43,7 @@ describe('getSourceJsonLd', () => {
         "sameAs": [
           "https://example.com/book",
         ],
-        "url": "https://indexoti.ca/source/book/test-book",
+        "url": "https://indexoti.ca/source/book/test-book/",
       }
     `);
   });
@@ -59,7 +59,7 @@ describe('getSourceJsonLd', () => {
           "https://example.com/channel",
           "https://example.com/elsewhere",
         ],
-        "url": "https://indexoti.ca/source/youtube-channel/test-channel",
+        "url": "https://indexoti.ca/source/youtube-channel/test-channel/",
       }
     `);
   });
@@ -74,7 +74,7 @@ describe('getSourceJsonLd', () => {
         "sameAs": [
           "https://example.com/podcast",
         ],
-        "url": "https://indexoti.ca/source/podcast/test-podcast",
+        "url": "https://indexoti.ca/source/podcast/test-podcast/",
       }
     `);
   });
@@ -95,7 +95,7 @@ describe('getSourceBreadcrumbJsonLd', () => {
           },
           {
             "@type": "ListItem",
-            "item": "https://indexoti.ca/source/book/test-book",
+            "item": "https://indexoti.ca/source/book/test-book/",
             "name": "Test Book",
             "position": 2,
           },

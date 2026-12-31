@@ -3,8 +3,9 @@
 /**
  * Offline verification harness for the built static export: drives headless
  * Chrome over the DevTools protocol against a local server that mirrors
- * GitHub Pages' URL layout (clean route → route.html), and asserts the full
- * offline story of the PWA end to end on the exact bytes a deploy ships.
+ * GitHub Pages' URL layout (route → route/index.html, the export's
+ * trailing-slash layout), and asserts the full offline story of the PWA end
+ * to end on the exact bytes a deploy ships.
  *
  *   node apps/web/tools/verify-offline.ts
  *
@@ -77,12 +78,12 @@ await assertFile('sw.js');
 await assertFile('data/catalog.json');
 await assertFile('data/search-index.json');
 await assertFile('index.html');
-await assertFile('offline.html');
+await assertFile('offline/index.html');
 // The /list/ hub pages the shell precaches, from the same derivation the
 // precache baker uses (list-hub-routes.ts) — a new hub page is verified with
 // no edit here, and the two can never drift apart.
 const LIST_HUBS = await listHubRoutes();
-await Promise.all(LIST_HUBS.map((hub) => assertFile(`${hub}.html`)));
+await Promise.all(LIST_HUBS.map((hub) => assertFile(`${hub}/index.html`)));
 
 const swSource = await readFile(path.join(outDir, 'sw.js'), 'utf8');
 if (swSource.includes('__SW_VERSION__') || swSource.includes('const PRECACHE = [];')) {
@@ -151,13 +152,13 @@ const unvisitedRecipeHref =
 if (!visitedRecipeName || !unvisitedRecipeHref) {
   throw new Error('catalog has no recipe hrefs to drive the matrix with');
 }
-await assertFile(`${visitedRecipeHref.replace(/^\//, '')}.html`);
-await assertFile(`${unvisitedRecipeHref.replace(/^\//, '')}.html`);
-await assertFile(`${VISITED_CATEGORY}.html`);
-await assertFile(`${VISITED_INGREDIENT}.html`);
-await assertFile(`${UNVISITED_CATEGORY}.html`);
-await assertFile(`${VISITED_AUTHOR}.html`);
-await assertFile(`${VISITED_BAR}.html`);
+await assertFile(`${visitedRecipeHref.replace(/^\//, '')}/index.html`);
+await assertFile(`${unvisitedRecipeHref.replace(/^\//, '')}/index.html`);
+await assertFile(`${VISITED_CATEGORY}/index.html`);
+await assertFile(`${VISITED_INGREDIENT}/index.html`);
+await assertFile(`${UNVISITED_CATEGORY}/index.html`);
+await assertFile(`${VISITED_AUTHOR}/index.html`);
+await assertFile(`${VISITED_BAR}/index.html`);
 
 // ---------------------------------------------------------------------------
 // Chrome discovery, before anything else runs.
@@ -192,7 +193,7 @@ const overlayDir = path.join(workDir, 'overlay');
 await mkdir(overlayDir);
 
 const recipePageHtml = await readFile(
-  path.join(outDir, `${visitedRecipeHref.replace(/^\//, '')}.html`),
+  path.join(outDir, `${visitedRecipeHref.replace(/^\//, '')}/index.html`),
   'utf8',
 );
 const referencedChunks = precacheUrls.filter(
@@ -346,8 +347,8 @@ await check(
     for (const required of [
       `${BASE_PATH}/data/catalog.json`,
       `${BASE_PATH}/data/search-index.json`,
-      `${BASE_PATH}/offline.html`,
-      ...LIST_HUBS.map((hub) => `${BASE_PATH}/${hub}.html`),
+      `${BASE_PATH}/offline/`,
+      ...LIST_HUBS.map((hub) => `${BASE_PATH}/${hub}/`),
     ]) {
       if (!precacheEntryPaths.has(required)) {
         throw new Error(`precache is missing ${required}`);
@@ -703,12 +704,20 @@ await check(
 await check('a list hub renders offline from the new deploy precache', async () => {
   criticalFailures.length = 0;
   await page.navigate('/list/ingredients');
+  // The hub's static HTML carries every row, but the virtualized list mounts
+  // only the rows near the viewport once it hydrates — so the row count is
+  // polled against the mounted rows, not the whole list. The offline
+  // fallback renders no ingredient row at all (and carries another title).
   await untilCount(
     page,
     'ingredient hub rows',
     `document.querySelectorAll('a[href*="${BASE_PATH}/ingredient/"]').length`,
-    (count) => count > 100,
+    (count) => count > 10,
   );
+  const title = await page.evaluateString('document.title');
+  if (!title.includes('Ingredients')) {
+    throw new Error(`the offline fallback was served instead: title "${title}"`);
+  }
   await sleep(2000);
   if (criticalFailures.length > 0) {
     throw new Error(`same-origin load failures: ${criticalFailures.join('; ')}`);

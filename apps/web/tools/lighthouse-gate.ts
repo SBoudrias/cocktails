@@ -152,7 +152,7 @@ const PAGE_TYPES: { label: string; match: string; fixed?: string }[] = [
   { label: 'recipe', match: 'recipes/' },
   { label: 'category', match: 'category/' },
   { label: 'ingredient', match: 'ingredient/' },
-  { label: 'ingredient list', match: '', fixed: 'list/ingredients' },
+  { label: 'ingredient list', match: '', fixed: 'list/ingredients/' },
   { label: 'author', match: 'list/authors/' },
   { label: 'bar', match: 'list/bars/' },
 ];

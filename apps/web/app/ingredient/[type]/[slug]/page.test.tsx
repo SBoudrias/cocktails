@@ -2004,7 +2004,7 @@ describe('IngredientPage', () => {
         '@context': 'https://schema.org',
         '@type': 'CollectionPage',
         name: TEST_JUICE.name,
-        url: `https://indexoti.ca${getIngredientUrl(pages[TEST_JUICE.slug]!)}`,
+        url: `https://indexoti.ca${getIngredientUrl(pages[TEST_JUICE.slug]!)}/`,
         isPartOf: {
           '@type': 'WebSite',
           '@id': 'https://indexoti.ca/#website',
@@ -2029,7 +2029,7 @@ describe('IngredientPage', () => {
           '@type': 'ListItem',
           position: index + 1,
           name: recipe.name,
-          url: `https://indexoti.ca${getRecipeUrl(recipe)}`,
+          url: `https://indexoti.ca${getRecipeUrl(recipe)}/`,
         })),
       });
       expect(juiceRecipes.map(getRecipeUrl)).toEqual(linkedHrefs);
@@ -2053,13 +2053,13 @@ describe('IngredientPage', () => {
             '@type': 'ListItem',
             position: 2,
             name: spiritCategory.name,
-            item: `https://indexoti.ca${getCategoryUrl(spiritCategory)}`,
+            item: `https://indexoti.ca${getCategoryUrl(spiritCategory)}/`,
           },
           {
             '@type': 'ListItem',
             position: 3,
             name: TEST_SPIRIT.name,
-            item: `https://indexoti.ca${getIngredientUrl(pages[TEST_SPIRIT.slug]!)}`,
+            item: `https://indexoti.ca${getIngredientUrl(pages[TEST_SPIRIT.slug]!)}/`,
           },
         ],
       });
@@ -2083,7 +2083,7 @@ describe('IngredientPage', () => {
             '@type': 'ListItem',
             position: 2,
             name: TEST_JUICE.name,
-            item: `https://indexoti.ca${getIngredientUrl(pages[TEST_JUICE.slug]!)}`,
+            item: `https://indexoti.ca${getIngredientUrl(pages[TEST_JUICE.slug]!)}/`,
           },
         ],
       });
@@ -2111,7 +2111,7 @@ describe('IngredientPage', () => {
         '@context': 'https://schema.org',
         '@type': 'Recipe',
         name: TEST_HOUSE_BLEND.name,
-        url: `https://indexoti.ca${getIngredientUrl(pages[TEST_HOUSE_BLEND.slug]!)}`,
+        url: `https://indexoti.ca${getIngredientUrl(pages[TEST_HOUSE_BLEND.slug]!)}/`,
         recipeIngredient: ['2 part Test component one', '1 part Test component two'],
         recipeInstructions: [
           {

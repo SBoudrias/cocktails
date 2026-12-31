@@ -74,7 +74,7 @@ describe('RecentlyAddedPage', () => {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'Recently Added',
-      url: `https://indexoti.ca${getRecentlyAddedUrl()}`,
+      url: `https://indexoti.ca${getRecentlyAddedUrl()}/`,
     });
 
     // Newest day first, the rows of a day in the order the data gives them.
@@ -86,19 +86,19 @@ describe('RecentlyAddedPage', () => {
           '@type': 'ListItem',
           position: 1,
           name: 'Daiquiri',
-          url: `https://indexoti.ca${getRecipeUrl(daiquiri)}`,
+          url: `https://indexoti.ca${getRecipeUrl(daiquiri)}/`,
         },
         {
           '@type': 'ListItem',
           position: 2,
           name: 'Mojito',
-          url: `https://indexoti.ca${getRecipeUrl(mojito)}`,
+          url: `https://indexoti.ca${getRecipeUrl(mojito)}/`,
         },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'Negroni',
-          url: `https://indexoti.ca${getRecipeUrl(negroni)}`,
+          url: `https://indexoti.ca${getRecipeUrl(negroni)}/`,
         },
       ],
     });
@@ -114,7 +114,7 @@ describe('RecentlyAddedPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'Recently Added',
-        item: `https://indexoti.ca${getRecentlyAddedUrl()}`,
+        item: `https://indexoti.ca${getRecentlyAddedUrl()}/`,
       },
     ]);
   });

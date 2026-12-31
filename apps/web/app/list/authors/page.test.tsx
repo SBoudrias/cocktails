@@ -39,7 +39,7 @@ describe('AuthorListPage', () => {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'All Authors',
-      url: `https://indexoti.ca${getAuthorListUrl()}`,
+      url: `https://indexoti.ca${getAuthorListUrl()}/`,
     });
 
     // The rows the list shows: the authors of the loaded recipes.
@@ -51,7 +51,7 @@ describe('AuthorListPage', () => {
           '@type': 'ListItem',
           position: 1,
           name: KNOWN_AUTHOR,
-          url: `https://indexoti.ca${getAuthorRecipesUrl(KNOWN_AUTHOR)}`,
+          url: `https://indexoti.ca${getAuthorRecipesUrl(KNOWN_AUTHOR)}/`,
         },
       ],
     });
@@ -67,7 +67,7 @@ describe('AuthorListPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'All Authors',
-        item: `https://indexoti.ca${getAuthorListUrl()}`,
+        item: `https://indexoti.ca${getAuthorListUrl()}/`,
       },
     ]);
   });

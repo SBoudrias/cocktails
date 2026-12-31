@@ -8,7 +8,7 @@ import {
 describe('getAbsoluteUrl', () => {
   it('puts a site path on the site origin', () => {
     expect(getAbsoluteUrl('/recipes/book/test-book/test-drink')).toBe(
-      `https://indexoti.ca/recipes/book/test-book/test-drink`,
+      `https://indexoti.ca/recipes/book/test-book/test-drink/`,
     );
     expect(getAbsoluteUrl('/')).toBe('https://indexoti.ca/');
   });

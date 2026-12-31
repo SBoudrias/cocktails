@@ -30,7 +30,7 @@ describe('getIngredientJsonLd', () => {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'Test Gin',
-      url: 'https://indexoti.ca/ingredient/spirit/test-gin',
+      url: 'https://indexoti.ca/ingredient/spirit/test-gin/',
       description: 'Test gin description',
       isPartOf: {
         '@type': 'WebSite',
@@ -46,13 +46,13 @@ describe('getIngredientJsonLd', () => {
             '@type': 'ListItem',
             position: 1,
             name: 'Test Daiquiri',
-            url: 'https://indexoti.ca/recipes/youtube-channel/test-channel/test-daiquiri',
+            url: 'https://indexoti.ca/recipes/youtube-channel/test-channel/test-daiquiri/',
           },
           {
             '@type': 'ListItem',
             position: 2,
             name: 'Test Gimlet',
-            url: 'https://indexoti.ca/recipes/youtube-channel/test-channel/test-gimlet',
+            url: 'https://indexoti.ca/recipes/youtube-channel/test-channel/test-gimlet/',
           },
         ],
       },
@@ -104,13 +104,13 @@ describe('getIngredientBreadcrumbJsonLd', () => {
           '@type': 'ListItem',
           position: 2,
           name: 'Test aged rum',
-          item: 'https://indexoti.ca/category/test-aged-rum',
+          item: 'https://indexoti.ca/category/test-aged-rum/',
         },
         {
           '@type': 'ListItem',
           position: 3,
           name: 'Test Gin',
-          item: 'https://indexoti.ca/ingredient/spirit/test-gin',
+          item: 'https://indexoti.ca/ingredient/spirit/test-gin/',
         },
       ],
     });
@@ -131,7 +131,7 @@ describe('getIngredientBreadcrumbJsonLd', () => {
           '@type': 'ListItem',
           position: 2,
           name: 'Test Gin',
-          item: 'https://indexoti.ca/ingredient/spirit/test-gin',
+          item: 'https://indexoti.ca/ingredient/spirit/test-gin/',
         },
       ],
     });
@@ -163,7 +163,7 @@ describe('getIngredientPreparationJsonLd', () => {
       '@context': 'https://schema.org',
       '@type': 'Recipe',
       name: 'Test House Blend',
-      url: 'https://indexoti.ca/ingredient/spirit/test-house-blend',
+      url: 'https://indexoti.ca/ingredient/spirit/test-house-blend/',
       recipeIngredient: ['2 part Test component one', '1 part Test component two'],
       recipeInstructions: [
         {

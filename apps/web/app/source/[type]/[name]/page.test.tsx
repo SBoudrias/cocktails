@@ -193,7 +193,7 @@ describe('SourcePage', () => {
           "sameAs": [
             "https://example.com",
           ],
-          "url": "https://indexoti.ca/source/youtube-channel/test-channel",
+          "url": "https://indexoti.ca/source/youtube-channel/test-channel/",
         }
       `);
       expect(getJsonLdDocument('BreadcrumbList')['itemListElement']).toEqual([
@@ -207,7 +207,7 @@ describe('SourcePage', () => {
           '@type': 'ListItem',
           position: 2,
           name: youtubeSource.name,
-          item: `https://indexoti.ca${getSourceUrl(youtubeSource)}`,
+          item: `https://indexoti.ca${getSourceUrl(youtubeSource)}/`,
         },
       ]);
     });
@@ -225,7 +225,7 @@ describe('SourcePage', () => {
           "sameAs": [
             "https://example.com",
           ],
-          "url": "https://indexoti.ca/source/book/test-plain-book",
+          "url": "https://indexoti.ca/source/book/test-plain-book/",
         }
       `);
       expect(
@@ -246,7 +246,7 @@ describe('SourcePage', () => {
           "sameAs": [
             "https://example.com/podcast",
           ],
-          "url": "https://indexoti.ca/source/podcast/test-podcast",
+          "url": "https://indexoti.ca/source/podcast/test-podcast/",
         }
       `);
     });

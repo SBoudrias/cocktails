@@ -1,4 +1,5 @@
-import { readdir } from 'node:fs/promises';
+import type { Dirent } from 'node:fs';
+import { readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 /**
@@ -13,9 +14,9 @@ import path from 'node:path';
  *   so a hub missing from the export stays a loud failure at the caller
  *   rather than silently dropping out of the list.
  * - the leaf pages of the families named in PRECACHED_LEAF_FAMILIES are read
- *   from the built export (`out/list/style/<slug>.html`): their params come
- *   from a code-defined closed set (the ~14 styles), so a new style is
- *   precached on the next build.
+ *   from the built export (`out/list/style/<slug>/index.html` — the export
+ *   serves trailing slashes): their params come from a code-defined closed
+ *   set (the ~14 styles), so a new style is precached on the next build.
  *
  * Both the precache baker (generate-sw-precache.ts) and the offline verifier
  * (verify-offline.ts) call this, so the manifest they check cannot drift from
@@ -87,18 +88,28 @@ async function listRoutePatterns(dir: string, segments: string[]): Promise<strin
 async function listLeafRoutes(outDir: string, family: string): Promise<string[]> {
   const familyDir = path.join(outDir, ...family.split('/'));
 
-  let entries: string[];
+  let entries: Dirent[];
   try {
-    entries = await readdir(familyDir);
+    entries = await readdir(familyDir, { withFileTypes: true });
   } catch {
     throw new Error(
       `precached list family ${family} has no exported pages: ${familyDir} not found — run \`yarn workspace @cocktails/web build\` before this script`,
     );
   }
 
-  const leaves = entries
-    .filter((name) => name.endsWith('.html'))
-    .map((name) => `${family}/${name.slice(0, -'.html'.length)}`);
+  // Each exported page is its own directory holding an index.html (the
+  // trailing-slash export layout); a directory without one is not a page.
+  const leaves = (
+    await Promise.all(
+      entries
+        .filter((entry) => entry.isDirectory())
+        .map(async (entry) => {
+          const indexHtml = path.join(familyDir, entry.name, 'index.html');
+          const isPage = (await stat(indexHtml).catch(() => undefined))?.isFile();
+          return isPage ? `${family}/${entry.name}` : undefined;
+        }),
+    )
+  ).filter((route) => route !== undefined);
 
   if (leaves.length === 0) {
     throw new Error(

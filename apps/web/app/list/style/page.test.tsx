@@ -72,7 +72,7 @@ describe('StyleListPage', () => {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'Cocktails by Style',
-      url: `https://indexoti.ca${getStyleListUrl()}`,
+      url: `https://indexoti.ca${getStyleListUrl()}/`,
     });
 
     // Julep carries no recipe, so no page of its own: it has no row either.
@@ -84,7 +84,7 @@ describe('StyleListPage', () => {
           '@type': 'ListItem',
           position: 1,
           name: 'Tiki',
-          url: `https://indexoti.ca${getStyleRecipesUrl({ slug: 'tiki' })}`,
+          url: `https://indexoti.ca${getStyleRecipesUrl({ slug: 'tiki' })}/`,
         },
       ],
     });
@@ -100,7 +100,7 @@ describe('StyleListPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'Cocktails by Style',
-        item: `https://indexoti.ca${getStyleListUrl()}`,
+        item: `https://indexoti.ca${getStyleListUrl()}/`,
       },
     ]);
   });

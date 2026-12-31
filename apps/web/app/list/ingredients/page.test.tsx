@@ -63,14 +63,14 @@ describe('IngredientsPage', () => {
       '@context': 'https://schema.org',
       '@type': 'CollectionPage',
       name: 'All Ingredients',
-      url: `https://indexoti.ca${getIngredientListUrl()}`,
+      url: `https://indexoti.ca${getIngredientListUrl()}/`,
     });
 
     const item = (position: number, name: string, path: string) => ({
       '@type': 'ListItem',
       position,
       name,
-      url: `https://indexoti.ca${path}`,
+      url: `https://indexoti.ca${path}/`,
     });
 
     // Every row the list shows, ingredients and categories interleaved, in
@@ -98,7 +98,7 @@ describe('IngredientsPage', () => {
         '@type': 'ListItem',
         position: 2,
         name: 'All Ingredients',
-        item: `https://indexoti.ca${getIngredientListUrl()}`,
+        item: `https://indexoti.ca${getIngredientListUrl()}/`,
       },
     ]);
   });

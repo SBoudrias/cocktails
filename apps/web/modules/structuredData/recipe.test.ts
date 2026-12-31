@@ -72,7 +72,7 @@ describe('getRecipeJsonLd', () => {
           "¾ oz Test Lime Juice",
           "2 dash Test Absinthe (optional)",
         ],
-        "url": "https://indexoti.ca/recipes/youtube-channel/test-channel/test-daiquiri",
+        "url": "https://indexoti.ca/recipes/youtube-channel/test-channel/test-daiquiri/",
       }
     `);
   });
@@ -234,13 +234,13 @@ describe('getRecipeBreadcrumbJsonLd', () => {
           },
           {
             "@type": "ListItem",
-            "item": "https://indexoti.ca/source/youtube-channel/test-channel",
+            "item": "https://indexoti.ca/source/youtube-channel/test-channel/",
             "name": "Test Channel",
             "position": 2,
           },
           {
             "@type": "ListItem",
-            "item": "https://indexoti.ca/recipes/youtube-channel/test-channel/test-daiquiri",
+            "item": "https://indexoti.ca/recipes/youtube-channel/test-channel/test-daiquiri/",
             "name": "Test Daiquiri",
             "position": 3,
           },

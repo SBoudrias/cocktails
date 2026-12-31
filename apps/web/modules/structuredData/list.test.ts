@@ -36,25 +36,25 @@ describe('getCollectionPageJsonLd', () => {
               "@type": "ListItem",
               "name": "Entry 1",
               "position": 1,
-              "url": "https://indexoti.ca/recipes/book/test-book/entry-1",
+              "url": "https://indexoti.ca/recipes/book/test-book/entry-1/",
             },
             {
               "@type": "ListItem",
               "name": "Entry 2",
               "position": 2,
-              "url": "https://indexoti.ca/recipes/book/test-book/entry-2",
+              "url": "https://indexoti.ca/recipes/book/test-book/entry-2/",
             },
             {
               "@type": "ListItem",
               "name": "Entry 3",
               "position": 3,
-              "url": "https://indexoti.ca/recipes/book/test-book/entry-3",
+              "url": "https://indexoti.ca/recipes/book/test-book/entry-3/",
             },
           ],
           "numberOfItems": 3,
         },
         "name": "All Recipes",
-        "url": "https://indexoti.ca/list/recipes",
+        "url": "https://indexoti.ca/list/recipes/",
       }
     `);
   });
@@ -104,7 +104,7 @@ describe('getListBreadcrumbJsonLd', () => {
             },
             {
               "@type": "ListItem",
-              "item": "https://indexoti.ca/list/recipes",
+              "item": "https://indexoti.ca/list/recipes/",
               "name": "All Recipes",
               "position": 2,
             },
@@ -127,8 +127,8 @@ describe('getListBreadcrumbJsonLd', () => {
     ]);
     expect(breadcrumb.itemListElement.map((item) => item.item)).toEqual([
       'https://indexoti.ca/',
-      'https://indexoti.ca/list/style',
-      'https://indexoti.ca/list/style/tiki',
+      'https://indexoti.ca/list/style/',
+      'https://indexoti.ca/list/style/tiki/',
     ]);
   });
 });

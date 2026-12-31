@@ -130,11 +130,12 @@ async function cacheFirst(request) {
 }
 
 // Offline, in order: the page if it was visited before (ignoring the query
-// string), then a precached route page — navigations use clean URLs
-// (/list/recipes) while precached pages are stored at their file form
-// (/list/recipes.html; the home page at the scope root) — and otherwise the
-// offline fallback page. A real network response, 404 included, is always
-// passed through as-is: only an offline miss (undefined) falls back.
+// string), then a precached route page — navigations use the route's
+// trailing-slash URL (/list/recipes/), which is also how the precache holds
+// it (the export is served with trailing slashes; the home page sits at the
+// scope root) — and otherwise the offline fallback page. A real network
+// response, 404 included, is always passed through as-is: only an offline
+// miss (undefined) falls back.
 async function navigationResponse(request, page, offline) {
   const response = await networkFirst(request, { ignoreSearch: true });
   if (response) return response;
@@ -171,13 +172,13 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (request.mode === 'navigate') {
-    const offline = new URL('offline.html', scope).href;
+    const offline = new URL('offline/', scope).href;
     const scopePath = scope.pathname.replace(/\/+$/, '');
     const cleanPath = url.pathname.replace(/\/+$/, '');
     const page =
       cleanPath === scopePath
         ? new URL('./', scope).href
-        : new URL(`${cleanPath}.html`, scope).href;
+        : new URL(`${cleanPath}/`, scope).href;
     event.respondWith(navigationResponse(request, page, offline));
     return;
   }

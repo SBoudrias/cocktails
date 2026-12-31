@@ -157,7 +157,7 @@ describe('HomePage', () => {
         '@type': 'SearchAction',
         target: {
           '@type': 'EntryPoint',
-          urlTemplate: 'https://indexoti.ca/list/recipes?search={search_term_string}',
+          urlTemplate: 'https://indexoti.ca/list/recipes/?search={search_term_string}',
         },
         'query-input': 'required name=search_term_string',
       },

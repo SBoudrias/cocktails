@@ -44,8 +44,11 @@ const repoRoot = path.resolve(import.meta.dirname, '..', '..', '..');
 const outDir = path.join(repoRoot, 'apps', 'web', 'out');
 const swPath = path.join(outDir, 'sw.js');
 
-/** A route's file form in the export: /list/recipes is emitted as recipes.html. */
-const toHtmlFile = (route: string) => `${route}.html`;
+/**
+ * A route's file form in the export: routes export with trailing slashes
+ * (next.config.ts), so /list/recipes is emitted as list/recipes/index.html.
+ */
+const toHtmlFile = (route: string) => `${route}/index.html`;
 
 // The app shell pages of the export: the home page and the offline fallback
 // for uncached navigations. The /list/ hub pages join them at runtime, from
@@ -53,7 +56,7 @@ const toHtmlFile = (route: string) => `${route}.html`;
 // fallback's "Go to all recipes" link (and every nav destination) is a real
 // page offline even on a fresh install that never visited it, each is tens
 // of KB.
-const SHELL_ENTRIES = ['index.html', 'offline.html'];
+const SHELL_ENTRIES = ['index.html', toHtmlFile('offline')];
 
 // Shared data files served from /data/: precached in full so the lists that
 // render from them work offline on a fresh install. catalog.json is ~3 MB
@@ -120,7 +123,8 @@ async function main(): Promise<void> {
   const requiredFiles = [...pageEntries, ...DATA_FILES, ...ICON_FILES];
 
   // Every file the offline experience needs must be present in the export.
-  const missing = requiredFiles.filter((file) => !relative.includes(file));
+  const exportedFiles = new Set(relative);
+  const missing = requiredFiles.filter((file) => !exportedFiles.has(file));
   if (missing.length > 0) {
     throw new Error(
       `required export files missing from out/: ${missing.join(', ')} — the build output is incomplete; refusing to bake a service worker that would ship a broken offline experience`,
@@ -141,23 +145,32 @@ async function main(): Promise<void> {
   // Sorted once, up front: the URL list, the hash fold, and the printed
   // manifest all follow a stable order (readdir's is not guaranteed stable),
   // so two builds of identical content bake byte-identical SWs.
+  const precachedPages = new Set(pageEntries);
+  const sharedData = new Set(DATA_FILES);
   const precache = relative
     .filter((file) => {
-      if (pageEntries.includes(file)) return true;
+      if (precachedPages.has(file)) return true;
       // Hashed build assets: JS chunks, extracted CSS, fonts, bundled media.
       if (file.startsWith(`_next${path.sep}`)) return true;
       // Shared data already served as static files.
-      if (DATA_FILES.includes(file)) return true;
+      if (sharedData.has(file)) return true;
       // PWA icons referenced by the manifest.
       if (file.startsWith(path.join('icons') + path.sep)) return true;
       return false;
     })
     .toSorted();
 
-  // index.html is served as /, not /index.html. Every other entry keeps its
-  // file path — including the .html suffix for route pages, which is exactly
-  // the form the SW's own `caches.match(offline)` looks up.
-  const urls = precache.map((file) => (file === 'index.html' ? './' : `./${file}`));
+  // A precached URL is the URL the file is served at, which is the form the
+  // SW's own cache lookups use: the home page sits at the scope root, a route
+  // page at its trailing-slash URL (/list/recipes/ is served by
+  // list/recipes/index.html), everything else at its own path.
+  const urls = precache.map((file) => {
+    if (file === 'index.html') return './';
+    if (file.endsWith(`${path.sep}index.html`)) {
+      return `./${file.slice(0, -'index.html'.length)}`;
+    }
+    return `./${file}`;
+  });
 
   // Read each precached file once. The hash folds the pairs in list order
   // (not resolution order), so the version is deterministic across builds

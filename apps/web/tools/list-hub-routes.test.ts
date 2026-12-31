@@ -44,8 +44,9 @@ async function writeAppRoutes(
 }
 
 async function writeStyleLeaves(exportDir: string, slugs: string[]): Promise<void> {
+  // The export writes each route as its own directory with an index.html.
   for (const slug of slugs) {
-    await writePage(exportDir, `list/style/${slug}.html`);
+    await writePage(exportDir, `list/style/${slug}/index.html`);
   }
 }
 
