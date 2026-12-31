@@ -94,7 +94,16 @@ function IngredientControls({
 
   return (
     <div className="flex min-h-14 items-center gap-2 px-(--page-inset-tight) min-[600px]:min-h-16">
-      {showUnitControl && <UnitSelector value={preferredUnit} onChange={onUnitChange} />}
+      {showUnitControl && (
+        // The row rides the page art: the picker takes the same glass as the
+        // ingredients block above it, so it stays legible when the column
+        // passes over the lighter footer section. The glass goes on a
+        // wrapper because the group paints a transparent fill of its own,
+        // which would sit over the surface utility's.
+        <div className="rounded-lg surface">
+          <UnitSelector value={preferredUnit} onChange={onUnitChange} />
+        </div>
+      )}
       {showServingControl && (
         <div className="ml-auto">
           <ServingSelector servings={servings} onChange={onServingsChange} />

@@ -204,6 +204,14 @@ describe('ServingSelector', () => {
     expect(group).toHaveClass('bg-transparent', 'text-foreground');
   });
 
+  it('paints the list glass behind the field, so it stays legible over the page art', () => {
+    render(<ServingSelector servings={2} onChange={() => {}} />);
+
+    // The fieldset is the painted outline — the glass goes there, never on
+    // the input group, whose fill would cover the legend notch.
+    expect(document.querySelector('fieldset')).toHaveClass('surface', 'rounded-lg');
+  });
+
   it('focuses the input when the addon padding is pressed, not when a button is', () => {
     render(<ServingSelector servings={2} onChange={() => {}} />);
     const input = screen.getByLabelText('Number of servings');

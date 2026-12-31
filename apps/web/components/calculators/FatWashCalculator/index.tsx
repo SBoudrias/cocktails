@@ -238,7 +238,11 @@ function WashIngredients({
               Enter a valid spirit volume and percentage to calculate the fat to add.
             </p>
             <div className="flex min-h-14 items-center justify-between px-2 min-[600px]:min-h-16 min-[600px]:px-6">
-              <UnitSelector value={unit} onChange={onUnitChange} />
+              {/* The same glass the valid branch's toolbar paints under the
+                  picker: this row sits on the page art on its own. */}
+              <div className="rounded-lg surface">
+                <UnitSelector value={unit} onChange={onUnitChange} />
+              </div>
             </div>
           </div>
         )}

@@ -223,6 +223,20 @@ describe('IngredientList', () => {
     expect(url.pathname).toBe('/ingredient/spirit/four-roses-bourbon');
   });
 
+  it('paints the list glass under both toolbar controls', () => {
+    render(<IngredientList ingredients={mockIngredients} />);
+
+    // The toolbar rides the page art: both controls take the same surface
+    // the ingredients block above them is painted with, and the pair reads
+    // as one control group. The picker's glass sits on its wrapper, since
+    // the group paints a transparent fill of its own over the surface's.
+    const unitPicker = screen.getByRole('radiogroup', {
+      name: 'Preferred measurement unit',
+    });
+    expect(unitPicker.parentElement).toHaveClass('surface', 'rounded-lg');
+    expect(document.querySelector('fieldset')).toHaveClass('surface', 'rounded-lg');
+  });
+
   it('shows only the requested toolbar controls', () => {
     const { rerender } = render(
       <IngredientList ingredients={mockIngredients} controls="unit" />,

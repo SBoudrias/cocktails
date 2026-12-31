@@ -69,7 +69,11 @@ export default function ServingSelector({
     <div className="group relative w-[151px] min-[600px]:w-[166px]">
       <fieldset
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -top-1.25 rounded-sm border border-input px-2.25 group-focus-within:border-2 group-focus-within:border-primary"
+        // The outline carries the glass surface too: the sticky toolbar
+        // passes over the page art, and an unpainted field lost its contrast
+        // there. `rounded-lg` is this theme's 4px, the same radius the OZ|ML
+        // pills beside it carry.
+        className="pointer-events-none absolute inset-0 -top-1.25 rounded-lg border border-input surface px-2.25 group-focus-within:border-2 group-focus-within:border-primary"
       >
         <legend
           id={labelId}
