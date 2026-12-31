@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Mexa Ancestral Blanco",
+  "type": "spirit",
+  "categories": ["Tequila ancestral"]
+}

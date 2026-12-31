@@ -1,0 +1,6 @@
+{
+  "$schema": "../../../schemas/ingredient.schema.json",
+  "name": "Mal de Amor Madrecuishe-Coyote",
+  "type": "spirit",
+  "categories": ["Mezcal madurado en vidrio"]
+}
