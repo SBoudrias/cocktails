@@ -34,7 +34,10 @@ export default function SplitColumns({
       <div
         className={cn(
           stickyFirst &&
-            'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)] lg:max-h-[calc(100dvh-var(--app-bar-height)-2rem)] lg:overflow-y-auto',
+            // The scroll container would also clip the column's own shadows
+            // and focus rings on its side edges; a 4px padded margin gives
+            // them room without moving the content off the track.
+            'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)] lg:-mx-1 lg:max-h-[calc(100dvh-var(--app-bar-height)-2rem)] lg:overflow-y-auto lg:px-1',
         )}
       >
         {first}
