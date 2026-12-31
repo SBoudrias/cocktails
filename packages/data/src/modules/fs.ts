@@ -23,16 +23,14 @@ function isNotFoundError(error: unknown): boolean {
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 /**
  * Turn what the loader or node:fs handed back into the file's record, minus
  * the `$schema` pointer the file opens with.
  *
- * The bundler resolves a JSON module to its namespace — the file's keys as
- * named exports plus a `default` export holding the record itself — while
- * node:fs hands back the record. The `$schema` pointer is a relative path
+ * The `$schema` pointer is a relative path
  * (`../../schemas/recipe.schema.json`) meant for editors and for check-data,
  * which read the files themselves. In the app it rides into component props
  * and the serialized page payload, where a crawler resolves it against the
@@ -43,8 +41,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 function withoutSchemaPointer<T>(loaded: unknown): T {
   if (!isRecord(loaded)) return loaded as T;
 
-  const source = isRecord(loaded.default) ? loaded.default : loaded;
-  const record: Record<string, unknown> = { ...source };
+  const record: Record<string, unknown> = { ...loaded };
   delete record.$schema;
   return record as T;
 }
@@ -60,9 +57,14 @@ async function readRawJSONFile(filepath: string): Promise<unknown> {
   // shared module objects, so clone each one before handing it out.
   const loader = getJSONLoader(path.relative(PACKAGE_ROOT, filepath));
   if (loader) {
-    // structuredClone gives every caller its own object, matching a node:fs
-    // read (the module object Turbopack returns clones fine).
-    return structuredClone(await loader());
+    // The bundler resolves a JSON module to its namespace — the file's keys as
+    // named exports plus a `default` export holding the record itself — while
+    // node:fs hands back the record. Take the record before cloning: the
+    // namespace is a shared module object, so every caller needs its own copy,
+    // but copying the namespace only to drop its `default` copies it twice.
+    const loaded = await loader();
+    const record = isRecord(loaded) && isRecord(loaded.default) ? loaded.default : loaded;
+    return structuredClone(record);
   }
 
   // Under Vitest, the data corpus (~4,800 JSON files, ~3.9 MB total) is
