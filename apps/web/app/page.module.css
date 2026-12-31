@@ -28,8 +28,9 @@
     background-color: var(--card);
     background-image: var(--surface-overlay);
     box-shadow: var(--surface-shadow);
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    /* The card wears the same frame as the framed lists (globals.css). */
+    border: var(--surface-frame-border);
+    border-radius: var(--surface-frame-radius);
     overflow: hidden;
   }
 
