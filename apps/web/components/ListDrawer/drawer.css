@@ -54,3 +54,19 @@
 [data-slot='drawer-handle'] {
   touch-action: pan-y !important;
 }
+
+/* From md up globals.css frames `ul.surface` as a block floating on the night
+   sky (1px border, 0.5rem radius, overflow hidden). Inside a sheet the sheet
+   itself is the floating container — its scrolling body has no horizontal
+   padding, so a frame draws vertical borders flush against the sheet's own
+   walls and its rounded corners cut into the flush rows. Drop the frame and
+   keep the surface paint: the row bands still separate from the
+   ListSubheader bands as they do under md. The trailing-divider removal in
+   globals.css stays: no hairline above the sheet's bottom padding.
+   Unlayered, like everything here, so its (0,2,1) beats globals' (0,1,1)
+   whatever the stylesheet order, and it covers every caller of the sheet. */
+[data-slot='drawer-content'] ul.surface {
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
