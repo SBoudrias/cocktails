@@ -80,7 +80,7 @@ export default function ServingSelector({
       </fieldset>
       <InputGroup
         aria-labelledby={labelId}
-        className="h-10 border-0 px-3.5 has-[[data-slot=input-group-control]:focus-visible]:ring-0"
+        className="h-10 border-0 bg-transparent px-3.5 text-foreground has-[[data-slot=input-group-control]:focus-visible]:ring-0"
       >
         <InputGroupAddon className="mr-2">
           <InputGroupButton

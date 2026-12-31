@@ -195,6 +195,15 @@ describe('ServingSelector', () => {
     expect(onChange).toHaveBeenCalledWith(2);
   });
 
+  it('paints no fill of its own, so the Servings legend reads through', () => {
+    render(<ServingSelector servings={2} onChange={() => {}} />);
+
+    // ui-sdk's web.css gives every input group an opaque dark fill that would
+    // sit over the fieldset's legend notch behind it.
+    const group = screen.getByRole('group', { name: 'Servings' });
+    expect(group).toHaveClass('bg-transparent', 'text-foreground');
+  });
+
   it('focuses the input when the addon padding is pressed, not when a button is', () => {
     render(<ServingSelector servings={2} onChange={() => {}} />);
     const input = screen.getByLabelText('Number of servings');
