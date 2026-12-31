@@ -23,6 +23,9 @@ vi.mock(import('../../globs'), () => ({
     if (relativePath.endsWith('/namespace.json')) {
       return () => Promise.resolve(namespace);
     }
+    if (relativePath.endsWith('/array.json')) {
+      return () => Promise.resolve({ default: ['rye', 'sweet vermouth'] });
+    }
     if (relativePath.endsWith('/record.json')) {
       return () =>
         Promise.resolve({ $schema: '../schemas/recipe.schema.json', name: 'Mojito' });
@@ -38,6 +41,12 @@ describe('readJSONFile through the bundler loader', () => {
     );
 
     expect(loaded).toStrictEqual({ name: 'Orgeat' });
+  });
+
+  it('unwraps a namespace whose record is an array', async () => {
+    const loaded = await readJSONFile<string[]>(path.join(CATEGORY_ROOT, 'array.json'));
+
+    expect(loaded).toStrictEqual(['rye', 'sweet vermouth']);
   });
 
   it('drops the pointer when the loader resolves straight to the record', async () => {

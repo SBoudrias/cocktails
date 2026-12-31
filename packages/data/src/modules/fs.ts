@@ -63,7 +63,10 @@ async function readRawJSONFile(filepath: string): Promise<unknown> {
     // namespace is a shared module object, so every caller needs its own copy,
     // but copying the namespace only to drop its `default` copies it twice.
     const loaded = await loader();
-    const record = isRecord(loaded) && isRecord(loaded.default) ? loaded.default : loaded;
+    const record =
+      isRecord(loaded) && (isRecord(loaded.default) || Array.isArray(loaded.default))
+        ? loaded.default
+        : loaded;
     return structuredClone(record);
   }
 
