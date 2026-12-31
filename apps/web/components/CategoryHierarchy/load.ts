@@ -37,7 +37,7 @@ export type HierarchyCategory = {
 };
 
 /** A category paired with the number of bottles it classifies. */
-export type CategoryWithCount = HierarchyCategory & {
+type CategoryWithCount = HierarchyCategory & {
   bottleCount: number;
 };
 
