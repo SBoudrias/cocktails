@@ -20,7 +20,8 @@ export type VirtuosoContext = {
 // The fixed app bar covers the top of the window: this wrapper is the sticky
 // element — it carries the app bar's height as its top offset (per
 // orientation and breakpoint) and, once rows slide beneath it, the moonlit
-// glass that keeps them from bleeding through. It also reports whichever group
+// glass that keeps them from bleeding through and the surface frame
+// (globals.css). It also reports whichever group
 // virtuoso pins at the top so the index bar tracks the visible header (not
 // rangeChanged's startIndex, which leads by the 800px overscan buffer).
 export function StickyTopItemList({
@@ -79,11 +80,8 @@ export function StickyTopItemList({
   return (
     <div
       ref={ref}
-      className={
-        stuck
-          ? 'sticky z-1 border-b md:border-x md:border-border md:shadow-(--surface-shadow)'
-          : 'sticky z-1'
-      }
+      className="sticky z-1"
+      data-frame={stuck ? 'stuck' : undefined}
       style={{ ...style, top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
       {children}

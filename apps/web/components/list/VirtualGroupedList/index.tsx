@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from 'cn';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -199,20 +198,19 @@ export default function VirtualGroupedList<const T extends { href: string }>({
             const item = items[index];
             // Each row is its own surface block (virtuoso puts positioning
             // wrappers between rows, so a group cannot be one <ul>): the
-            // first row of a group closes the frame at the top, the last
-            // one at the bottom.
+            // group's frame is painted a row at a time, so the first row
+            // closes it at the top and the last one at the bottom. The
+            // frame rules read these marks from globals.css.
             const groupStart = groupStarts[groupIndex] ?? 0;
             const isFirst = index === groupStart;
             const isLast = index === groupStart + (groupCounts[groupIndex] ?? 0) - 1;
+            const edge = `${isFirst ? 'start' : ''} ${isLast ? 'end' : ''}`.trim();
 
             return (
               <div
-                className={cn(
-                  'surface md:border-x md:border-border',
-                  isFirst && 'md:overflow-hidden md:rounded-t-[0.5rem] md:border-t',
-                  isLast &&
-                    'md:overflow-hidden md:rounded-b-[0.5rem] md:border-b md:[&>*]:border-b-0',
-                )}
+                className="surface"
+                data-frame="row"
+                data-edge={edge || undefined}
                 role="listitem"
                 aria-setsize={setSize}
                 aria-posinset={itemPositions[index]}
