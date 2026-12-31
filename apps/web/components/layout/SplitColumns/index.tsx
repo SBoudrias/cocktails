@@ -23,12 +23,20 @@ export default function SplitColumns({
   second,
   ratio = 'even',
   stickyFirst = false,
+  className,
 }: {
   first: ReactNode;
-  second: ReactNode;
+  /** The second column; a page with nothing to put there keeps its one column. */
+  second?: ReactNode;
   ratio?: keyof typeof RATIO_CLASS;
   stickyFirst?: boolean;
+  /** The caller's own spacing around the split (mt-4, space-y-3 …). */
+  className?: string;
 }) {
+  if (second == null) {
+    return <div className={className}>{first}</div>;
+  }
+
   return (
     // The top padding matches the sticky column's offset: the first column
     // starts where it will pin, so nothing jumps when the page scrolls and a
@@ -38,6 +46,7 @@ export default function SplitColumns({
         'lg:grid lg:items-start lg:gap-6',
         stickyFirst && 'lg:pt-4',
         RATIO_CLASS[ratio],
+        className,
       )}
     >
       <div

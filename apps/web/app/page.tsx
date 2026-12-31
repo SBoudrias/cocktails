@@ -1,7 +1,6 @@
 import type { Source } from '@cocktails/data';
 import { getRecentlyAddedRecipes } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
-import { cn } from 'cn';
 import { Book, Calculator, History, Podcast, Search } from 'lucide-react';
 import { siYoutube } from 'simple-icons';
 import AppHeader from '#/components/AppHeader';
@@ -84,29 +83,32 @@ export default async function HomePage() {
       <JsonLd data={getOrganizationJsonLd()} />
       <PageColumn width="wide">
         <AppHeader title="Indexotica" />
-        {/* The two entry links: one surface block of two rows below lg, as
-            the page has always read, and from lg the same block laid out as
-            two halves side by side, a hairline between them. */}
-        <List
-          className={cn(
-            'mt-4 surface',
-            recentlyAddedRecipes.length > 0 &&
-              'lg:grid lg:grid-cols-2 lg:divide-x lg:divide-border lg:[&>li>*]:border-b-0',
-          )}
-        >
-          <LinkListItem
-            href={getRecipeListUrl()}
-            leading={<Search className="size-6 text-foreground" />}
-            primary="All Recipes"
-          />
-          {recentlyAddedRecipes.length > 0 && (
-            <LinkListItem
-              href={getRecentlyAddedUrl()}
-              leading={<History className="size-6 text-foreground" />}
-              primary="Recently Added"
-            />
-          )}
-        </List>
+        {/* The two entry links: two entries of their own, a stack below lg
+            and a pair of equal cards from lg, on the hub columns' edges. */}
+        <SplitColumns
+          className="mt-4 space-y-3 lg:space-y-0"
+          ratio="even"
+          first={
+            <List className="surface">
+              <LinkListItem
+                href={getRecipeListUrl()}
+                leading={<Search className="size-6 text-foreground" />}
+                primary="All Recipes"
+              />
+            </List>
+          }
+          second={
+            recentlyAddedRecipes.length > 0 ? (
+              <List className="surface">
+                <LinkListItem
+                  href={getRecentlyAddedUrl()}
+                  leading={<History className="size-6 text-foreground" />}
+                  primary="Recently Added"
+                />
+              </List>
+            ) : undefined
+          }
+        />
         <List>
           {/* The calculators break the row-of-lists rhythm: their subheader
             sits above a grid of square icon tiles (CalculatorTiles) instead
