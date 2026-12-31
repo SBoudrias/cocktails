@@ -8,7 +8,7 @@
 export type StoredPreference<Value> = {
   /** The stored value, or the fallback when nothing is stored. */
   read: () => Value;
-  /** Store the value; the fallback clears the key. */
+  /** Store the value (or clear the key, when its encoder returns undefined). */
   write: (value: Value) => void;
   /** Listen for changes: made here, or in another tab of the site. */
   subscribe: (listener: () => void) => () => void;

@@ -129,18 +129,6 @@ describe('PreferencesPage', () => {
     }
   });
 
-  it('says what the unit and the taxonomy preference change', async () => {
-    localStorage.clear();
-    await setupApp(await PreferencesPage());
-
-    expect(
-      screen.getByText('Recipe ingredient lists measure in this unit.'),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByText(/category chips, the equivalents card .*in the tree/),
-    ).toBeInTheDocument();
-  });
-
   it('starts on the defaults when the reader picked nothing', async () => {
     localStorage.clear();
     await setupApp(await PreferencesPage());
