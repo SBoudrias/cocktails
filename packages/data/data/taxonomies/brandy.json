@@ -172,7 +172,7 @@
     {
       "name": "Botanical brandy",
       "categoryType": "spirit",
-      "description": "Mostly unsweetened spirits, often called eau-de-vie, made with herbs, vegetables or nuts; this group also includes a sweet tomato liqueur. Each plant tastes different, so use the one a recipe names rather than swapping between plants or with fruit brandy.",
+      "description": "Unsweetened spirits, often called eau-de-vie, made with herbs, vegetables or nuts. Each plant tastes different, so use the one a recipe names rather than swapping between plants or with fruit brandy.",
       "parents": ["Brandy"],
       "substitutable": false
     },
@@ -204,12 +204,6 @@
       "name": "Shiso eau-de-vie",
       "categoryType": "spirit",
       "description": "An unsweetened spirit made with shiso, an aromatic leaf used in Japanese cooking with flavors reminiscent of mint and clove. A small amount gives cocktails a fresh herbal flavor.",
-      "parents": ["Botanical brandy"]
-    },
-    {
-      "name": "Tomato brandy",
-      "categoryType": "liqueur",
-      "description": "A sweet tomato liqueur, combining ripe tomato flavor with a savory edge. Use a small amount in cocktails for tomato flavor and sweetness, rather than as a substitute for unsweetened fruit brandy.",
       "parents": ["Botanical brandy"]
     }
   ]

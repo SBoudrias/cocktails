@@ -1,0 +1,6 @@
+{
+  "$schema": "../../schemas/category.schema.json",
+  "name": "Tomato liqueur",
+  "categoryType": "liqueur",
+  "description": "Ripe tomatoes macerated in eau-de-vie and bottled sweet, the style Laurent Cazottes makes in the Tarn from dozens of tomato varieties. Use a small amount in cocktails for tomato flavor and sweetness, rather than as a substitute for the unsweetened eau-de-vies."
+}
