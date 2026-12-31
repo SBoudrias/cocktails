@@ -22,16 +22,47 @@ function isNotFoundError(error: unknown): boolean {
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+/**
+ * Turn what the loader or node:fs handed back into the file's record, minus
+ * the `$schema` pointer the file opens with.
+ *
+ * The bundler resolves a JSON module to its namespace — the file's keys as
+ * named exports plus a `default` export holding the record itself — while
+ * node:fs hands back the record. The `$schema` pointer is a relative path
+ * (`../../schemas/recipe.schema.json`) meant for editors and for check-data,
+ * which read the files themselves. In the app it rides into component props
+ * and the serialized page payload, where a crawler resolves it against the
+ * page URL and fetches a path that doesn't exist
+ * (`/recipes/schemas/category.schema.json`). Nothing in the app reads it, so
+ * it stops at the loader.
+ */
+function withoutSchemaPointer<T>(loaded: unknown): T {
+  if (!isRecord(loaded)) return loaded as T;
+
+  const source = isRecord(loaded.default) ? loaded.default : loaded;
+  const record: Record<string, unknown> = { ...source };
+  delete record.$schema;
+  return record as T;
+}
+
 export async function readJSONFile<T>(filepath: string): Promise<T | undefined> {
+  const data = await readRawJSONFile(filepath);
+  return data === undefined ? undefined : withoutSchemaPointer<T>(data);
+}
+
+async function readRawJSONFile(filepath: string): Promise<unknown> {
   // Prefer loading through the bundler's module graph so data files
   // participate in dev hot-reload (see ../../globs.ts). Loader results are
   // shared module objects, so clone each one before handing it out.
   const loader = getJSONLoader(path.relative(PACKAGE_ROOT, filepath));
   if (loader) {
     // structuredClone gives every caller its own object, matching a node:fs
-    // read (the module object Turbopack returns clones fine). The cast carries
-    // the untyped JSON to T, as JSON.parse's return did.
-    return structuredClone(await loader()) as T;
+    // read (the module object Turbopack returns clones fine).
+    return structuredClone(await loader());
   }
 
   // Under Vitest, the data corpus (~4,800 JSON files, ~3.9 MB total) is
