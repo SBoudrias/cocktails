@@ -3,10 +3,11 @@ import { getTaxonomies } from '@cocktails/data/taxonomies';
 import type { Metadata } from 'next';
 import AppHeader from '#/components/AppHeader';
 import PageColumn from '#/components/layout/PageColumn';
-import PreferencesPicker, { type PreferenceRow } from './PreferencesPicker';
+import TaxonomyPreference, { type TaxonomyFamily } from './TaxonomyPreference';
+import UnitPreference from './UnitPreference';
 
 const DESCRIPTION =
-  'Pick the taxonomy you read each spirit in — Smuggler’s Cove or Minimalist Tiki for rum — and the catalog leads with it.';
+  'Pick the unit your recipes measure in and, where two taxonomies classify one spirit, the one you read it in. Both stay in this browser.';
 
 export const metadata: Metadata = {
   title: 'Preferences',
@@ -14,9 +15,10 @@ export const metadata: Metadata = {
 };
 
 /**
- * The reader's settings: which taxonomy they read a spirit in. The choice
- * lives in the browser only (a static export holds nothing server-side), so
- * the page is a plain static page around one client-side picker.
+ * The reader's settings for reading the catalog: the unit recipe lists
+ * measure in, and the taxonomy they read a spirit in. Both live in the
+ * browser only (a static export holds nothing server-side), so the page is a
+ * plain static page around two client-side pickers.
  */
 export default async function PreferencesPage() {
   const taxonomies = await Promise.all(
@@ -28,48 +30,38 @@ export default async function PreferencesPage() {
     })),
   );
 
-  // How many taxonomies each spirit has: a spirit with several (Rum: the
-  // Smuggler's Cove and Minimalist Tiki guides) is where the choice bites, so
-  // its taxonomies lead the rows, grouped by the spirit they sort; a spirit
-  // with one guide follows by name.
-  const guidesPerCover = new Map<string, number>();
+  // A taxonomy choice only means something where several taxonomies classify
+  // the same spirit (rum: Smuggler's Cove or Minimalist Tiki): the taxonomies
+  // are grouped by the spirit they cover, and the families holding a single
+  // taxonomy — Gin, Whiskey, Amaro… — are left out, as there is nothing to
+  // pick between there. A taxonomy covering several contested spirits is
+  // listed once, under the first of them.
+  const taxonomiesByCover = new Map<string, typeof taxonomies>();
   for (const taxonomy of taxonomies) {
     for (const cover of taxonomy.covers) {
-      guidesPerCover.set(cover, (guidesPerCover.get(cover) ?? 0) + 1);
+      taxonomiesByCover.set(cover, [...(taxonomiesByCover.get(cover) ?? []), taxonomy]);
     }
   }
-  const contestedCover = (covers: string[]) =>
-    covers.find((cover) => (guidesPerCover.get(cover) ?? 0) > 1);
-
-  const rows: PreferenceRow[] = taxonomies
-    .toSorted((a, b) => {
-      const coverA = contestedCover(a.covers);
-      const coverB = contestedCover(b.covers);
-      return (
-        Number(coverA === undefined) - Number(coverB === undefined) ||
-        (coverA ?? '').localeCompare(coverB ?? '') ||
-        a.name.localeCompare(b.name)
-      );
-    })
-    .map((taxonomy) => ({
-      slug: taxonomy.slug,
-      name: taxonomy.name,
-      description: taxonomy.description,
-      // A one-guide spirit names its own taxonomy (Gin, Whiskey): the suffix
-      // would only repeat the row's name.
-      cover: taxonomy.covers.some((cover) => cover !== taxonomy.name)
-        ? taxonomy.covers.join(', ')
-        : undefined,
-    }));
+  const listed = new Set<string>();
+  const families: TaxonomyFamily[] = [...taxonomiesByCover.entries()]
+    .filter(([, covering]) => covering.length > 1)
+    .toSorted(([a], [b]) => a.localeCompare(b))
+    .map(([name, covering]) => ({
+      name,
+      taxonomies: covering
+        .toSorted((a, b) => a.name.localeCompare(b.name))
+        .filter(({ slug }) => !listed.has(slug) && Boolean(listed.add(slug))),
+    }))
+    .filter(({ taxonomies: covering }) => covering.length > 0);
 
   return (
     <PageColumn>
       <AppHeader title="Preferences" />
       <p className="mt-4 mb-2 px-(--page-inset) text-sm leading-snug text-muted-foreground">
-        Pick the taxonomy you read a spirit in: its rows lead the category chips, the
-        equivalents and the trees across the catalog. Your choice stays in this browser.
+        Your reading settings for the catalog. Both stay in this browser.
       </p>
-      <PreferencesPicker taxonomies={rows} />
+      <UnitPreference />
+      <TaxonomyPreference families={families} />
     </PageColumn>
   );
 }

@@ -2,7 +2,7 @@ import type { Taxonomy } from '@cocktails/data';
 import { getCoveredCategories } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { category } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
@@ -17,17 +17,10 @@ vi.mock(import('@cocktails/data/categories'), async (importOriginal) => ({
   getCoveredCategories: vi.fn(),
 }));
 
-// Two guides for Rum, one for the other spirits: Rum is the reader's real
-// choice (Smuggler's Cove or Minimalist Tiki), the rest name one guide each.
-const testTaxonomies: Taxonomy[] = [
-  {
-    name: 'Gin',
-    slug: 'test-gin',
-    description: 'Gin by style.',
-    covers: ['Gin'],
-    refs: [],
-    nodes: [],
-  },
+// Two taxonomies for Rum, one for every other spirit: Rum is where a reader
+// has a real choice (Smuggler's Cove or Minimalist Tiki), the rest name a
+// single guide each.
+const rumTaxonomies: Taxonomy[] = [
   {
     name: 'Minimalist Tiki',
     slug: 'test-minimalist-tiki',
@@ -41,6 +34,17 @@ const testTaxonomies: Taxonomy[] = [
     slug: 'test-smugglers-cove',
     description: 'Rum by production.',
     covers: ['Rum'],
+    refs: [],
+    nodes: [],
+  },
+];
+
+const singleGuideTaxonomies: Taxonomy[] = [
+  {
+    name: 'Gin',
+    slug: 'test-gin',
+    description: 'Gin by style.',
+    covers: ['Gin'],
     refs: [],
     nodes: [],
   },
@@ -69,7 +73,7 @@ const gin = category('Gin');
 const amaro = category('Amaro');
 const bitterAperitifs = category('Bitter apéritif');
 
-vi.mocked(getTaxonomies).mockResolvedValue(testTaxonomies);
+vi.mocked(getTaxonomies).mockResolvedValue([...singleGuideTaxonomies, ...rumTaxonomies]);
 vi.mocked(getCoveredCategories).mockImplementation(async (taxonomy) => {
   const covers: Record<string, (typeof rum)[]> = {
     'test-gin': [gin],
@@ -81,94 +85,164 @@ vi.mocked(getCoveredCategories).mockImplementation(async (taxonomy) => {
   return covers[taxonomy.slug] ?? [];
 });
 
-/** The rows the picker draws, read off the list items in their page order. */
-const pickerRows = () =>
-  screen.getAllByRole('listitem').map((row) => row.textContent ?? '');
+/** The unit radioset and the taxonomy radioset the page draws. */
+const unitsGroup = () => screen.getByRole('radiogroup', { name: 'Units' });
+const taxonomyGroup = () =>
+  screen.getByRole('radiogroup', { name: 'Preferred taxonomy' });
 
-const radioNamed = (name: RegExp) => screen.getByRole('radio', { name });
+const radioNamed = (scope: HTMLElement, name: RegExp) =>
+  within(scope).getByRole('radio', { name });
+
+/** The text each radio row of a radioset carries, in page order. */
+const radioRowLabels = (scope: HTMLElement) =>
+  within(scope)
+    .getAllByRole('radio')
+    .map((radio) => radio.closest('label')?.textContent ?? '');
 
 describe('PreferencesPage', () => {
-  it('leads with the spirits that have more than one guide, then names each guide once', async () => {
+  it('offers the unit and the one spirit two taxonomies classify', async () => {
     localStorage.clear();
     await setupApp(await PreferencesPage());
 
-    // Rum's two guides lead, sorted by name; every single-guide taxonomy
-    // follows alphabetically. The cover trails a row only where it says more
-    // than the taxonomy's own name.
-    expect(pickerRows()).toMatchInlineSnapshot(`
-      [
-        "No preferenceUse the catalog's default ordering.",
-        "Minimalist Tiki· RumRum by flavor profile.",
-        "Smuggler's Cove· RumRum by production.",
-        "Agave· Tequila, MezcalTequila and mezcal.",
-        "Amaro· Amaro, Bitter apéritifThe amaro families.",
-        "GinGin by style.",
-      ]
-    `);
     expect(
       screen.getByRole('heading', { level: 1, name: 'Preferences' }),
     ).toBeInTheDocument();
-  });
 
-  it('starts on the default ordering when the reader picked nothing', async () => {
-    localStorage.clear();
-    await setupApp(await PreferencesPage());
+    expect(
+      within(unitsGroup())
+        .getAllByRole('listitem')
+        .map((row) => row.textContent),
+    ).toEqual(['Ounces (oz)', 'Millilitres (ml)']);
 
-    expect(radioNamed(/no preference/i)).toBeChecked();
-    for (const taxonomy of testTaxonomies) {
-      expect(radioNamed(new RegExp(taxonomy.name))).not.toBeChecked();
+    const taxonomies = taxonomyGroup();
+    // Rum's two taxonomies and the off row: the spirits with a single guide
+    // (Gin, Agave, Amaro) offer nothing to choose between, so they are left
+    // out of the page.
+    expect(within(taxonomies).getByText('Rum')).toBeInTheDocument();
+    expect(radioRowLabels(taxonomies)).toEqual([
+      "No preferenceUse the catalog's default ordering.",
+      'Minimalist TikiRum by flavor profile.',
+      "Smuggler's CoveRum by production.",
+    ]);
+    for (const taxonomy of singleGuideTaxonomies) {
+      expect(screen.queryByText(taxonomy.name)).not.toBeInTheDocument();
     }
   });
 
-  it('remembers the taxonomy picked in the browser', async () => {
+  it('says what the unit and the taxonomy preference change', async () => {
+    localStorage.clear();
+    await setupApp(await PreferencesPage());
+
+    expect(
+      screen.getByText('Recipe ingredient lists measure in this unit.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/category chips, the equivalents card .*in the tree/),
+    ).toBeInTheDocument();
+  });
+
+  it('starts on the defaults when the reader picked nothing', async () => {
+    localStorage.clear();
+    await setupApp(await PreferencesPage());
+
+    expect(radioNamed(unitsGroup(), /ounces/i)).toBeChecked();
+    expect(radioNamed(unitsGroup(), /millilitres/i)).not.toBeChecked();
+    expect(radioNamed(taxonomyGroup(), /no preference/i)).toBeChecked();
+    for (const taxonomy of rumTaxonomies) {
+      expect(radioNamed(taxonomyGroup(), new RegExp(taxonomy.name))).not.toBeChecked();
+    }
+  });
+
+  it('stores the unit the recipe toolbar reads, as JSON', async () => {
+    localStorage.clear();
     onTestFinished(() => {
       localStorage.clear();
     });
     const { user } = await setupApp(await PreferencesPage());
 
-    await user.click(radioNamed(/smuggler's cove/i));
+    await user.click(radioNamed(unitsGroup(), /millilitres/i));
+
+    // The recipe toolbar's own key, JSON-encoded the way `useLocalStorage`
+    // writes it, so the two pages read the same preference.
+    expect(JSON.parse(localStorage.getItem('preferred_unit') ?? 'null')).toBe('ml');
+    expect(radioNamed(unitsGroup(), /millilitres/i)).toBeChecked();
+    expect(radioNamed(unitsGroup(), /ounces/i)).not.toBeChecked();
+  });
+
+  it('opens on the unit stored by the recipe toolbar', async () => {
+    localStorage.clear();
+    localStorage.setItem('preferred_unit', JSON.stringify('ml'));
+    onTestFinished(() => {
+      localStorage.clear();
+    });
+    await setupApp(await PreferencesPage());
+
+    expect(radioNamed(unitsGroup(), /millilitres/i)).toBeChecked();
+  });
+
+  it('remembers the taxonomy picked in the browser', async () => {
+    localStorage.clear();
+    onTestFinished(() => {
+      localStorage.clear();
+    });
+    const { user } = await setupApp(await PreferencesPage());
+
+    await user.click(radioNamed(taxonomyGroup(), /smuggler's cove/i));
 
     expect(localStorage.getItem('preferred-taxonomy')).toBe('test-smugglers-cove');
-    expect(radioNamed(/smuggler's cove/i)).toBeChecked();
-    expect(radioNamed(/minimalist tiki/i)).not.toBeChecked();
+    expect(radioNamed(taxonomyGroup(), /smuggler's cove/i)).toBeChecked();
+    expect(radioNamed(taxonomyGroup(), /minimalist tiki/i)).not.toBeChecked();
   });
 
   it('goes back to the default ordering when No preference is picked', async () => {
+    localStorage.clear();
     localStorage.setItem('preferred-taxonomy', 'test-smugglers-cove');
     onTestFinished(() => {
       localStorage.clear();
     });
     const { user } = await setupApp(await PreferencesPage());
 
-    expect(radioNamed(/smuggler's cove/i)).toBeChecked();
+    expect(radioNamed(taxonomyGroup(), /smuggler's cove/i)).toBeChecked();
 
-    await user.click(radioNamed(/no preference/i));
+    await user.click(radioNamed(taxonomyGroup(), /no preference/i));
 
     expect(localStorage.getItem('preferred-taxonomy')).toBeNull();
-    expect(radioNamed(/no preference/i)).toBeChecked();
+    expect(radioNamed(taxonomyGroup(), /no preference/i)).toBeChecked();
   });
 
   it('opens on the taxonomy stored in the browser', async () => {
-    localStorage.setItem('preferred-taxonomy', 'test-agave');
+    localStorage.clear();
+    localStorage.setItem('preferred-taxonomy', 'test-minimalist-tiki');
     onTestFinished(() => {
       localStorage.clear();
     });
     await setupApp(await PreferencesPage());
 
-    expect(radioNamed(/agave/i)).toBeChecked();
-    expect(radioNamed(/no preference/i)).not.toBeChecked();
+    expect(radioNamed(taxonomyGroup(), /minimalist tiki/i)).toBeChecked();
+    expect(radioNamed(taxonomyGroup(), /no preference/i)).not.toBeChecked();
   });
 
   it('falls back to the default row for a slug the catalog no longer lists', async () => {
+    localStorage.clear();
     localStorage.setItem('preferred-taxonomy', 'test-renamed-taxonomy');
     onTestFinished(() => {
       localStorage.clear();
     });
     await setupApp(await PreferencesPage());
 
-    expect(radioNamed(/no preference/i)).toBeChecked();
-    for (const taxonomy of testTaxonomies) {
-      expect(radioNamed(new RegExp(taxonomy.name))).not.toBeChecked();
-    }
+    expect(radioNamed(taxonomyGroup(), /no preference/i)).toBeChecked();
+  });
+
+  it('says no spirit has two taxonomies when none does', async () => {
+    localStorage.clear();
+    vi.mocked(getTaxonomies).mockResolvedValueOnce(singleGuideTaxonomies);
+    await setupApp(await PreferencesPage());
+
+    expect(
+      screen.getByText('No spirit is classified by more than one taxonomy yet.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByRole('radiogroup', { name: 'Preferred taxonomy' }),
+    ).not.toBeInTheDocument();
   });
 });

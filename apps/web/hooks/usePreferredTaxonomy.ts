@@ -1,10 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import {
-  readPreferredTaxonomy,
-  subscribeToPreferredTaxonomy,
-} from '#/modules/preferences/preferredTaxonomy';
+import { preferredTaxonomy } from '#/modules/preferences/preferredTaxonomy';
 
 /**
  * The reader's preferred taxonomy slug, or null when they have none. The
@@ -14,8 +11,8 @@ import {
  */
 export default function usePreferredTaxonomy(): string | null {
   return useSyncExternalStore(
-    subscribeToPreferredTaxonomy,
-    readPreferredTaxonomy,
+    preferredTaxonomy.subscribe,
+    preferredTaxonomy.read,
     () => null,
   );
 }
