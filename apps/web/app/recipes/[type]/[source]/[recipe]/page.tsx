@@ -95,13 +95,31 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
       <JsonLd data={getRecipeBreadcrumbJsonLd(recipe)} />
       {/* The root layout carries the one <main> landmark; per-page mains
           would nest (Lighthouse landmark-one-main). */}
-      <PageColumn>
+      <PageColumn width="wide">
         <AppHeader title={recipe.name} />
-        <RecipeBadges recipe={recipe} />
         <RecipePreparation
+          badges={<RecipeBadges recipe={recipe} />}
           ingredients={recipe.ingredients}
           techniques={recipe.techniques}
           defaultServings={recipe.servings}
+          afterPreparation={
+            <>
+              <RecipeAttributionList recipe={recipe} />
+              <SourceAboutCard
+                source={recipe.source}
+                chapterName={recipe.chapter?.name}
+                refs={recipe.refs}
+                sourceUrl={getSourceUrl(recipe.source)}
+                className="mx-(--page-inset-tight) my-2"
+              />
+              <VideoListCard refs={videos} className="mx-(--page-inset-tight) my-2" />
+              <WebsiteListCard refs={websites} className="mx-(--page-inset-tight) my-2" />
+              <FixBugCard
+                fixUrl={getRecipeEditUrl(recipe)}
+                className="mx-(--page-inset-tight) my-2"
+              />
+            </>
+          }
         >
           <FatWashInstructions
             ingredients={recipe.ingredients}
@@ -109,20 +127,6 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           />
           <InstructionList title="The build" instructions={recipe.instructions} />
         </RecipePreparation>
-        <RecipeAttributionList recipe={recipe} />
-        <SourceAboutCard
-          source={recipe.source}
-          chapterName={recipe.chapter?.name}
-          refs={recipe.refs}
-          sourceUrl={getSourceUrl(recipe.source)}
-          className="mx-(--page-inset-tight) my-2"
-        />
-        <VideoListCard refs={videos} className="mx-(--page-inset-tight) my-2" />
-        <WebsiteListCard refs={websites} className="mx-(--page-inset-tight) my-2" />
-        <FixBugCard
-          fixUrl={getRecipeEditUrl(recipe)}
-          className="mx-(--page-inset-tight) my-2"
-        />
       </PageColumn>
     </>
   );

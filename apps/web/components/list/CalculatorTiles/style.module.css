@@ -149,6 +149,24 @@
   line-height: 1.15;
 }
 
+/* The home row spans the wide column from lg, so its seven tiles grow past
+   their 88px row size: the icon and label step up with the square, keeping
+   the proportion the phone carousel's tiles carry. */
+@media (min-width: 1024px) {
+  .rowGrid {
+    gap: 10px;
+  }
+
+  .rowGrid .tile > svg {
+    inline-size: 40px;
+    block-size: 40px;
+  }
+
+  .rowGrid .label {
+    font-size: 12.5px;
+  }
+}
+
 /* The icon paint: the recipe-badges' "moonlit glass" recipe — glass
    outlines, gold liquids, pale-turquoise water and motion, opaque vessels
    in their material — so the tiles read as the same family as the recipe
