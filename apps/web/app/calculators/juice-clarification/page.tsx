@@ -22,6 +22,7 @@ export default function JuiceClarificationCalculatorPage() {
       <SplitColumns
         ratio="even"
         stickyFirst
+        className="lg:pt-4"
         first={<JuiceClarificationCalculator />}
         second={
           <>

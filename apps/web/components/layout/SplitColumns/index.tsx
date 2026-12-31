@@ -23,14 +23,16 @@ export default function SplitColumns({
   second,
   ratio = 'even',
   stickyFirst = false,
+  className,
 }: {
   first: ReactNode;
   second: ReactNode;
   ratio?: keyof typeof RATIO_CLASS;
   stickyFirst?: boolean;
+  className?: string;
 }) {
   return (
-    <div className={cn('lg:grid lg:items-start lg:gap-6', RATIO_CLASS[ratio])}>
+    <div className={cn('lg:grid lg:items-start lg:gap-6', RATIO_CLASS[ratio], className)}>
       {/* A pinned column starts one group header down when it sticks: the
           list's own subheader margin (md:mt-6) is the gap under the app bar. */}
       <div className={cn(stickyFirst && 'lg:sticky lg:top-(--app-bar-height)')}>

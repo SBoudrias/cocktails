@@ -28,6 +28,7 @@ export default async function CalculatorsPage() {
       <SplitColumns
         ratio="even"
         stickyFirst
+        className="lg:pt-4"
         first={
           <Suspense>
             <AcidAdjustingCalculator defaultAcidity={1} />

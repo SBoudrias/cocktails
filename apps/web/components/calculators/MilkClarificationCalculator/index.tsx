@@ -208,6 +208,7 @@ function MilkClarificationCalculatorContent({
     <SplitColumns
       ratio="even"
       stickyFirst
+      className="lg:pt-4"
       first={
         <Card className="mx-(--page-inset-tight) my-2">
           {milkClarificationCardHeader}
@@ -318,6 +319,7 @@ export default function MilkClarificationCalculator({
         <SplitColumns
           ratio="even"
           stickyFirst
+          className="lg:pt-4"
           first={
             <Card className="mx-(--page-inset-tight) my-2">
               {milkClarificationCardHeader}

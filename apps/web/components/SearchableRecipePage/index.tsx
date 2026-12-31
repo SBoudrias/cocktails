@@ -267,7 +267,7 @@ export default function SearchableRecipePage({
   listHeader,
   underTitle,
   children,
-  hasReferenceContent = children != null,
+  hasReferenceContent,
   footer,
 }: {
   title?: string;
@@ -315,7 +315,7 @@ export default function SearchableRecipePage({
     allRecipes,
     catalogLoading,
     recipeCount,
-    hasReferenceContent,
+    hasReferenceContent: hasReferenceContent ?? children != null,
   });
 
   const list = (

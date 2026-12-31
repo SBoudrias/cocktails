@@ -323,6 +323,7 @@ function FatWashCalculatorContent({
     <SplitColumns
       ratio="even"
       stickyFirst
+      className="lg:pt-4"
       first={
         <>
           <Card className="mx-(--page-inset-tight) my-2">
@@ -416,6 +417,7 @@ export default function FatWashCalculator({
         <SplitColumns
           ratio="even"
           stickyFirst
+          className="lg:pt-4"
           first={
             <Card className="mx-(--page-inset-tight) my-2">{fatWashCardHeader}</Card>
           }

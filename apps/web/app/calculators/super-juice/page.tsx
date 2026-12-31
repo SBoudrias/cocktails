@@ -23,6 +23,7 @@ export default function SuperJuiceCalculatorPage() {
       <SplitColumns
         ratio="even"
         stickyFirst
+        className="lg:pt-4"
         first={
           <Suspense>
             <SuperJuiceCalculator />
