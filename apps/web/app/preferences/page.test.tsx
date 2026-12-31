@@ -3,7 +3,7 @@ import { getCoveredCategories } from '@cocktails/data/categories';
 import type * as CategoriesModule from '@cocktails/data/categories';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import { screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { category } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
 import PreferencesPage from './page';
@@ -121,6 +121,9 @@ describe('PreferencesPage', () => {
   });
 
   it('remembers the taxonomy picked in the browser', async () => {
+    onTestFinished(() => {
+      localStorage.clear();
+    });
     const { user } = await setupApp(await PreferencesPage());
 
     await user.click(radioNamed(/smuggler's cove/i));
@@ -128,11 +131,13 @@ describe('PreferencesPage', () => {
     expect(localStorage.getItem('preferred-taxonomy')).toBe('test-smugglers-cove');
     expect(radioNamed(/smuggler's cove/i)).toBeChecked();
     expect(radioNamed(/minimalist tiki/i)).not.toBeChecked();
-    localStorage.clear();
   });
 
   it('goes back to the default ordering when No preference is picked', async () => {
     localStorage.setItem('preferred-taxonomy', 'test-smugglers-cove');
+    onTestFinished(() => {
+      localStorage.clear();
+    });
     const { user } = await setupApp(await PreferencesPage());
 
     expect(radioNamed(/smuggler's cove/i)).toBeChecked();
@@ -141,15 +146,29 @@ describe('PreferencesPage', () => {
 
     expect(localStorage.getItem('preferred-taxonomy')).toBeNull();
     expect(radioNamed(/no preference/i)).toBeChecked();
-    localStorage.clear();
   });
 
   it('opens on the taxonomy stored in the browser', async () => {
     localStorage.setItem('preferred-taxonomy', 'test-agave');
+    onTestFinished(() => {
+      localStorage.clear();
+    });
     await setupApp(await PreferencesPage());
 
     expect(radioNamed(/agave/i)).toBeChecked();
     expect(radioNamed(/no preference/i)).not.toBeChecked();
-    localStorage.clear();
+  });
+
+  it('falls back to the default row for a slug the catalog no longer lists', async () => {
+    localStorage.setItem('preferred-taxonomy', 'test-renamed-taxonomy');
+    onTestFinished(() => {
+      localStorage.clear();
+    });
+    await setupApp(await PreferencesPage());
+
+    expect(radioNamed(/no preference/i)).toBeChecked();
+    for (const taxonomy of testTaxonomies) {
+      expect(radioNamed(new RegExp(taxonomy.name))).not.toBeChecked();
+    }
   });
 });

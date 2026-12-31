@@ -46,13 +46,20 @@ export default function PreferencesPicker({
     },
     ...taxonomies,
   ];
+  // A stored slug the catalog no longer lists (a renamed taxonomy) reads as
+  // no preference, the same way the pages that name it fall back to the
+  // default ordering: the default row is the one shown checked.
+  const selected =
+    preferred !== null && taxonomies.some(({ slug }) => slug === preferred)
+      ? preferred
+      : NO_PREFERENCE;
 
   return (
     <>
       <ListSubheader id={headingId}>Preferred taxonomy</ListSubheader>
       <RadioGroup
         aria-labelledby={headingId}
-        value={preferred ?? NO_PREFERENCE}
+        value={selected}
         onValueChange={(next) => {
           setPreferredTaxonomy(next === NO_PREFERENCE ? null : next);
         }}

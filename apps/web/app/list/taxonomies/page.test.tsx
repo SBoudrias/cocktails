@@ -5,7 +5,7 @@ import { getIngredientsForTaxonomy } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { getCategoryUrl, getPreferencesUrl, getTaxonomyListUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { bottle, category } from '#/testing/mockIngredient';
@@ -250,6 +250,9 @@ describe('TaxonomyListPage', () => {
 
     it('names the preference and marks the taxonomy’s rows in gold', async () => {
       localStorage.setItem('preferred-taxonomy', 'test-smugglers-cove');
+      onTestFinished(() => {
+        localStorage.clear();
+      });
       await setupApp(await TaxonomyListPage());
 
       expect(
@@ -263,7 +266,6 @@ describe('TaxonomyListPage', () => {
       expect(screen.getAllByText('Preferred')).toHaveLength(1);
       const row = rowOf(screen.getByRole('group', { name: 'Rum' }), testTaxonomies[1]!);
       expect(row).toHaveTextContent('Preferred');
-      localStorage.clear();
     });
   });
 });

@@ -7,7 +7,7 @@ import { match } from 'ts-pattern';
 import { LinkListItem } from '#/components/list/LinkList';
 import SubstitutionLists, { RelatedCategoriesList } from '#/components/SubstitutionLists';
 import { DROP_IN_SUBSTITUTES } from '#/components/SubstitutionLists/labels';
-import { renderTaxonomyOption } from '#/components/TaxonomyOptionsList';
+import { renderTaxonomyOption } from '#/components/TaxonomyOptionsList/renderTaxonomyOption';
 import { ingredientHasData } from '#/modules/catalog/hasData';
 import { getIngredientUrl } from '#/modules/url';
 import SubstitutionPreview from './SubstitutionPreview';

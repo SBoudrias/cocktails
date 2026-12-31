@@ -15,7 +15,7 @@ import { getTaxonomies, getTaxonomyNodes } from '@cocktails/data/taxonomies';
 import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import {
   getCategoryUrl,
@@ -983,6 +983,9 @@ describe('IngredientPage', () => {
     describe('preferred taxonomy', () => {
       it("leads a bottle's chips with the reader's preferred taxonomy", async () => {
         localStorage.setItem('preferred-taxonomy', classifiedTaxonomy.slug);
+        onTestFinished(() => {
+          localStorage.clear();
+        });
         serveIngredientCatalog();
         await setupApp(getPage(TEST_LOOSE_FIRST.slug));
 
@@ -994,11 +997,13 @@ describe('IngredientPage', () => {
             .getAllByRole('link')
             .map((link) => link.textContent),
         ).toEqual([classifiedShelf.name, classifiedLoose.name]);
-        localStorage.clear();
       });
 
       it('keeps the page order for a bottle in no preferred category', async () => {
         localStorage.setItem('preferred-taxonomy', 'test-other-taxonomy');
+        onTestFinished(() => {
+          localStorage.clear();
+        });
         serveIngredientCatalog();
         await setupApp(getPage(TEST_LOOSE_FIRST.slug));
 
@@ -1008,11 +1013,13 @@ describe('IngredientPage', () => {
             .getAllByRole('link')
             .map((link) => link.textContent),
         ).toEqual([classifiedLoose.name, classifiedShelf.name]);
-        localStorage.clear();
       });
 
       it('previews the equivalents of the reader’s preferred taxonomy first', async () => {
         localStorage.setItem('preferred-taxonomy', 'test-preferred-guide');
+        onTestFinished(() => {
+          localStorage.clear();
+        });
         serveIngredientCatalog();
         await setupApp(getPage(TEST_TWO_GUIDES.slug));
 
@@ -1042,7 +1049,6 @@ describe('IngredientPage', () => {
         expect(
           preferred.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING,
         ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-        localStorage.clear();
       });
 
       it('keeps the page order of the equivalents without a preference', async () => {

@@ -23,7 +23,7 @@ import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
 import { createAgent } from '@ui-sdk/react/agent';
 import mockRouter from 'next-router-mock';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import { getCategoryEditUrl, getCategoryUrl, getIngredientUrl } from '#/modules/url';
 import { getJsonLdDocument, getJsonLdDocuments } from '#/testing/jsonLd';
@@ -1248,6 +1248,9 @@ describe('CategoryPage', () => {
       vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
       vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
       localStorage.setItem('preferred-taxonomy', coverTaxonomy.slug);
+      onTestFinished(() => {
+        localStorage.clear();
+      });
 
       await setupApp(await getCategoryPage(coverRum.slug));
 
@@ -1264,7 +1267,6 @@ describe('CategoryPage', () => {
       expect(
         screen.getByRole('tab', { name: tikiTaxonomy.name, selected: false }),
       ).toBeInTheDocument();
-      localStorage.clear();
     });
 
     it('leads the equivalents with the reader’s preferred taxonomy', async () => {
@@ -1280,6 +1282,9 @@ describe('CategoryPage', () => {
         { taxonomy: secondTaxonomy, categories: [category('Test second mapped style')] },
       ]);
       localStorage.setItem('preferred-taxonomy', secondTaxonomy.slug);
+      onTestFinished(() => {
+        localStorage.clear();
+      });
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
@@ -1301,7 +1306,6 @@ describe('CategoryPage', () => {
       expect(
         secondLink.compareDocumentPosition(firstLink) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-      localStorage.clear();
     });
 
     it('marks the hierarchy rows of the reader’s preferred taxonomy in gold', async () => {
@@ -1320,6 +1324,9 @@ describe('CategoryPage', () => {
         new Map([[childCategories[0]!.slug, 4]]),
       );
       localStorage.setItem('preferred-taxonomy', preferredTaxonomy.slug);
+      onTestFinished(() => {
+        localStorage.clear();
+      });
 
       await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
 
@@ -1344,7 +1351,6 @@ describe('CategoryPage', () => {
       expect(within(hierarchy).getAllByText('(preferred taxonomy)')).toHaveLength(
         [rootGin, parentCategory, childCategories[0], testCategory].length,
       );
-      localStorage.clear();
     });
   });
 
