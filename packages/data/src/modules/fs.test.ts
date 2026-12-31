@@ -10,7 +10,7 @@ const categoryFile = path.join(CATEGORY_ROOT, 'grapefruit-bitters.json');
 
 /** A scratch file outside the corpus, so no loader knows it and the node:fs read runs. */
 async function withScratchFile(
-  contents: Record<string, unknown>,
+  contents: unknown,
   run: (filepath: string) => Promise<void>,
 ): Promise<void> {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'cocktails-fs-test-'));
@@ -50,6 +50,13 @@ describe('readJSONFile', () => {
         expect(loaded).toEqual({ name: 'Orgeat', type: 'syrup' });
       },
     );
+  });
+
+  it('keeps an array root an array instead of spreading its indexes', async () => {
+    await withScratchFile(['rye', 'sweet vermouth'], async (filepath) => {
+      const loaded = await readJSONFile<string[]>(filepath);
+      expect(loaded).toStrictEqual(['rye', 'sweet vermouth']);
+    });
   });
 
   it('returns undefined for a missing file', async () => {
