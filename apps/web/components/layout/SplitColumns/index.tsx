@@ -14,9 +14,9 @@ const RATIO_CLASS = {
  * Two columns inside a wide PageColumn: side by side from lg, one column below
  * it, where the page reads as the single column it always has. The first
  * column can pin under the app bar — a workbench that stays in view while the
- * other column scrolls — and is then capped to the viewport with its own
- * scroll, so a tall first column (a twelve-ingredient tiki spec) never leaves
- * its bottom controls below the fold.
+ * other column scrolls — keeping its natural height: a tall first column (a
+ * twelve-ingredient tiki spec) scrolls with the page like a short one, rather
+ * than inside a nested scrollbar that would hide its bottom controls.
  */
 export default function SplitColumns({
   first,
@@ -30,14 +30,19 @@ export default function SplitColumns({
   stickyFirst?: boolean;
 }) {
   return (
-    <div className={cn('lg:grid lg:items-start lg:gap-6', RATIO_CLASS[ratio])}>
+    // The top padding matches the sticky column's offset: the first column
+    // starts where it will pin, so nothing jumps when the page scrolls and a
+    // column taller than the viewport starts level with a short one.
+    <div
+      className={cn(
+        'lg:grid lg:items-start lg:gap-6',
+        stickyFirst && 'lg:pt-4',
+        RATIO_CLASS[ratio],
+      )}
+    >
       <div
         className={cn(
-          stickyFirst &&
-            // The scroll container would also clip the column's own shadows
-            // and focus rings on its side edges; a 4px padded margin gives
-            // them room without moving the content off the track.
-            'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)] lg:-mx-1 lg:max-h-[calc(100dvh-var(--app-bar-height)-2rem)] lg:overflow-y-auto lg:px-1',
+          stickyFirst && 'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)]',
         )}
       >
         {first}
