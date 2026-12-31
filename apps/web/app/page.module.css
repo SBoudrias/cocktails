@@ -1,0 +1,40 @@
+/* The two home entry links: below lg they stay the single surface block the
+   page has always drawn. From lg the same list lays its rows out as two cards
+   of their own, on the hub columns' grid — the same two tracks and gap
+   (SplitColumns' lg:gap-6) — with the block's frame moving from the list to
+   each row. */
+.entryPair {
+  display: block;
+}
+
+@media (min-width: 1024px) {
+  .entryPair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1.5rem;
+  }
+
+  /* `ul.entryPair` outranks the unlayered `ul.surface` frame in globals.css:
+     the list stops painting the block, and each row below paints a card. */
+  ul.entryPair {
+    background: none;
+    box-shadow: none;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+  }
+
+  ul.entryPair > li {
+    background-color: var(--card);
+    background-image: var(--surface-overlay);
+    box-shadow: var(--surface-shadow);
+    border: 1px solid var(--border);
+    border-radius: 0.5rem;
+    overflow: hidden;
+  }
+
+  /* One row per card: no divider under it. */
+  ul.entryPair > li > :is(a, div) {
+    border-bottom-width: 0;
+  }
+}

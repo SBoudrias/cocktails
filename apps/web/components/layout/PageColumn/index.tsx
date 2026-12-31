@@ -2,8 +2,12 @@ import { cn } from 'cn';
 import type { ReactNode } from 'react';
 
 // How the page reads: `reading` is the single column every list block and card
-// shares.
-const WIDTH_CLASS = { reading: 'max-w-(--reading-max-w)' } as const;
+// shares. `wide` stays the reading column until lg, where it fills the shell
+// so a SplitColumns pair can sit inside it.
+const WIDTH_CLASS = {
+  reading: 'max-w-(--reading-max-w)',
+  wide: 'max-w-(--reading-max-w) lg:max-w-none',
+} as const;
 
 /**
  * The page's own content column: the one element that decides how wide the

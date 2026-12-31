@@ -12,6 +12,15 @@
   }
 }
 
+/* From lg the badges head the ingredients column on its own row, the split
+   below starting level on both sides: no bottom margin — the ingredient
+   list's subheader margin is the one gap between the captions and the list. */
+@media (min-width: 1024px) {
+  .badges {
+    margin-block: 20px 0;
+  }
+}
+
 .badge {
   display: flex;
   flex-direction: column;

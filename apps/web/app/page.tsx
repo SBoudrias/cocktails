@@ -1,12 +1,14 @@
 import type { Source } from '@cocktails/data';
 import { getRecentlyAddedRecipes } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
+import { cn } from 'cn';
 import { Book, Calculator, History, Podcast, Search } from 'lucide-react';
 import { siYoutube } from 'simple-icons';
 import AppHeader from '#/components/AppHeader';
 import BrandIcon from '#/components/icons/BrandIcon';
 import JsonLd from '#/components/JsonLd';
 import PageColumn from '#/components/layout/PageColumn';
+import SplitColumns from '#/components/layout/SplitColumns';
 import CalculatorTiles from '#/components/list/CalculatorTiles';
 import { LinkListItem } from '#/components/list/LinkList';
 import { List, ListSubheader } from '#/components/ui/list';
@@ -22,6 +24,7 @@ import {
   getStyleListUrl,
   getTaxonomyListUrl,
 } from '#/modules/url';
+import styles from './page.module.css';
 
 // The root layout's `title.default` is the home page's title; a string here
 // would get the layout's brand template appended to it.
@@ -80,25 +83,31 @@ export default async function HomePage() {
     <>
       <JsonLd data={getWebsiteJsonLd()} />
       <JsonLd data={getOrganizationJsonLd()} />
-      <PageColumn>
+      <PageColumn width="wide">
         <AppHeader title="Indexotica" />
-        <List className="mt-4">
-          <li>
-            <ul className="surface">
-              <LinkListItem
-                href={getRecipeListUrl()}
-                leading={<Search className="size-6 text-foreground" />}
-                primary="All Recipes"
-              />
-              {recentlyAddedRecipes.length > 0 && (
-                <LinkListItem
-                  href={getRecentlyAddedUrl()}
-                  leading={<History className="size-6 text-foreground" />}
-                  primary="Recently Added"
-                />
-              )}
-            </ul>
-          </li>
+        {/* The two entry links: an ungrouped list, its rows straight in the
+            one surface block below lg; from lg the same list's two rows become
+            two cards (page.module.css, on the hub columns' grid and gap). */}
+        <List
+          className={cn(
+            'mt-4 surface',
+            recentlyAddedRecipes.length > 0 && styles.entryPair,
+          )}
+        >
+          <LinkListItem
+            href={getRecipeListUrl()}
+            leading={<Search className="size-6 text-foreground" />}
+            primary="All Recipes"
+          />
+          {recentlyAddedRecipes.length > 0 && (
+            <LinkListItem
+              href={getRecentlyAddedUrl()}
+              leading={<History className="size-6 text-foreground" />}
+              primary="Recently Added"
+            />
+          )}
+        </List>
+        <List>
           {/* The calculators break the row-of-lists rhythm: their subheader
             sits above a grid of square icon tiles (CalculatorTiles) instead
             of a surface block of rows. */}
@@ -111,33 +120,44 @@ export default async function HomePage() {
             </ListSubheader>
             <CalculatorTiles />
           </li>
-          <HomeSection icon={<Book className="size-6" />} title="By Books">
-            {books.map((source) => (
-              <SourceListItem source={source} key={source.name} />
-            ))}
-          </HomeSection>
-          <HomeSection
-            icon={<BrandIcon icon={siYoutube} size="lg" />}
-            title="By Youtube Channels"
-          >
-            {ytChannels.map((source) => (
-              <SourceListItem source={source} key={source.name} />
-            ))}
-          </HomeSection>
-          <HomeSection icon={<Podcast className="size-6" />} title="By Podcasts">
-            {podcasts.map((source) => (
-              <SourceListItem source={source} key={source.name} />
-            ))}
-          </HomeSection>
-          <HomeSection title="Other lists">
-            <LinkListItem href={getStyleListUrl()} primary="By Style" />
-            <LinkListItem href={getTaxonomyListUrl()} primary="By Taxonomy" />
-            <LinkListItem href={getAuthorListUrl()} primary="By Author" />
-            <LinkListItem href={getBarListUrl()} primary="By Bar" />
-            <LinkListItem href={getBottleListUrl()} primary="All Bottles" />
-            <LinkListItem href={getIngredientListUrl()} primary="All Ingredients" />
-          </HomeSection>
         </List>
+        <SplitColumns
+          ratio="even"
+          first={
+            <List>
+              <HomeSection icon={<Book className="size-6" />} title="By Books">
+                {books.map((source) => (
+                  <SourceListItem source={source} key={source.name} />
+                ))}
+              </HomeSection>
+              <HomeSection icon={<Podcast className="size-6" />} title="By Podcasts">
+                {podcasts.map((source) => (
+                  <SourceListItem source={source} key={source.name} />
+                ))}
+              </HomeSection>
+            </List>
+          }
+          second={
+            <List>
+              <HomeSection
+                icon={<BrandIcon icon={siYoutube} size="lg" />}
+                title="By Youtube Channels"
+              >
+                {ytChannels.map((source) => (
+                  <SourceListItem source={source} key={source.name} />
+                ))}
+              </HomeSection>
+              <HomeSection title="Other lists">
+                <LinkListItem href={getStyleListUrl()} primary="By Style" />
+                <LinkListItem href={getTaxonomyListUrl()} primary="By Taxonomy" />
+                <LinkListItem href={getAuthorListUrl()} primary="By Author" />
+                <LinkListItem href={getBarListUrl()} primary="By Bar" />
+                <LinkListItem href={getBottleListUrl()} primary="All Bottles" />
+                <LinkListItem href={getIngredientListUrl()} primary="All Ingredients" />
+              </HomeSection>
+            </List>
+          }
+        />
       </PageColumn>
     </>
   );

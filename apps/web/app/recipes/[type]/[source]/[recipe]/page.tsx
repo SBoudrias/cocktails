@@ -95,13 +95,37 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
       <JsonLd data={getRecipeBreadcrumbJsonLd(recipe)} />
       {/* The root layout carries the one <main> landmark; per-page mains
           would nest (Lighthouse landmark-one-main). */}
-      <PageColumn>
+      <PageColumn width="wide">
         <AppHeader title={recipe.name} />
-        <RecipeBadges recipe={recipe} />
+        {/* The badges ride the ingredients column's 5fr track above the split,
+            so from lg the preparation column starts level with the ingredient
+            list instead of beside the badges. Below lg the row is a plain
+            block: the badges sit right above the ingredients, as before. */}
+        <div className="lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-6">
+          <RecipeBadges recipe={recipe} />
+        </div>
         <RecipePreparation
           ingredients={recipe.ingredients}
           techniques={recipe.techniques}
           defaultServings={recipe.servings}
+          afterPreparation={
+            <>
+              <RecipeAttributionList recipe={recipe} />
+              <SourceAboutCard
+                source={recipe.source}
+                chapterName={recipe.chapter?.name}
+                refs={recipe.refs}
+                sourceUrl={getSourceUrl(recipe.source)}
+                className="mx-(--page-inset-tight) my-2"
+              />
+              <VideoListCard refs={videos} className="mx-(--page-inset-tight) my-2" />
+              <WebsiteListCard refs={websites} className="mx-(--page-inset-tight) my-2" />
+              <FixBugCard
+                fixUrl={getRecipeEditUrl(recipe)}
+                className="mx-(--page-inset-tight) my-2"
+              />
+            </>
+          }
         >
           <FatWashInstructions
             ingredients={recipe.ingredients}
@@ -109,20 +133,6 @@ export default async function RecipePage({ params }: { params: Promise<Params> }
           />
           <InstructionList title="The build" instructions={recipe.instructions} />
         </RecipePreparation>
-        <RecipeAttributionList recipe={recipe} />
-        <SourceAboutCard
-          source={recipe.source}
-          chapterName={recipe.chapter?.name}
-          refs={recipe.refs}
-          sourceUrl={getSourceUrl(recipe.source)}
-          className="mx-(--page-inset-tight) my-2"
-        />
-        <VideoListCard refs={videos} className="mx-(--page-inset-tight) my-2" />
-        <WebsiteListCard refs={websites} className="mx-(--page-inset-tight) my-2" />
-        <FixBugCard
-          fixUrl={getRecipeEditUrl(recipe)}
-          className="mx-(--page-inset-tight) my-2"
-        />
       </PageColumn>
     </>
   );
