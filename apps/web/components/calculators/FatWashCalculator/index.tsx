@@ -6,9 +6,11 @@ import slugify from '@sindresorhus/slugify';
 import type { Route } from 'next';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useReducer } from 'react';
+import type { ReactNode } from 'react';
 import { match } from 'ts-pattern';
 import { CalculatorInstructions } from '#/components/calculators/CalculatorInstructions';
 import IngredientList from '#/components/IngredientList';
+import SplitColumns from '#/components/layout/SplitColumns';
 import UnitSelector, { type Unit } from '#/components/Quantity/Selector';
 import { Card, CardContent, CardHeader, CardTitle } from '#/components/ui/card';
 import { LabeledField } from '#/components/ui/labeled-field';
@@ -260,8 +262,11 @@ const fatWashCardHeader = (
 
 function FatWashCalculatorContent({
   fatUrls = EMPTY_FAT_URLS,
+  aside,
 }: {
   fatUrls?: Record<string, Route<`/ingredient/${string}/${string}`>>;
+  /** The page's right-column content below the steps (its recipe list). */
+  aside?: ReactNode;
 }) {
   const searchParams = useSearchParams();
   const [state, dispatch] = useReducer(calculatorReducer, searchParams, getInitialState);
@@ -315,85 +320,110 @@ function FatWashCalculatorContent({
   );
 
   return (
-    <>
-      <Card className="mx-(--page-inset-tight) my-2">
-        {fatWashCardHeader}
-        <CardContent>
-          <section aria-label="Fat quantity" className="flex flex-col gap-4">
-            <LabeledField
-              label="Spirit volume"
-              unit={unit}
-              value={spiritVolumeValue}
-              type="number"
-              onChange={(event) => {
-                dispatch({ type: 'change-spirit-volume', value: event.target.value });
-              }}
-              error={!isSpiritVolumeValid}
-              helperText={isSpiritVolumeValid ? undefined : 'Must be greater than 0'}
-              min={0}
-              step="any"
-            />
-            <div className="flex flex-col gap-4 min-[600px]:flex-row">
-              <Select
-                label="Fat"
-                value={fatType}
-                options={getFatTypeOptions(customFat?.label)}
-                onChange={(value) => {
-                  dispatch({ type: 'change-fat-type', value });
-                }}
-                className="min-w-0 flex-1"
-              />
-              <LabeledField
-                label="Fat percentage"
-                unit="%"
-                value={fatPercentageValue}
-                type="number"
-                onChange={(event) => {
-                  dispatch({ type: 'change-percentage', value: event.target.value });
-                }}
-                error={!isPercentageValid}
-                helperText={isPercentageValid ? undefined : 'Must be between 0 and 100'}
-                min={0}
-                max={100}
-                step="any"
-                className="min-w-0 flex-1"
-              />
-            </div>
-          </section>
-        </CardContent>
-      </Card>
-      <WashIngredients
-        isValid={isWashValid}
-        fatVolume={fatVolume}
-        spiritVolume={spiritVolume}
-        unit={unit}
-        onUnitChange={(nextUnit) => {
-          dispatch({ type: 'change-unit', value: nextUnit });
-        }}
-        fatDisplayName={fatDisplayName}
-        fatSlug={fatSlug}
-        fatUrl={fatUrl}
-      />
-      <CalculatorInstructions steps={instructions} controls={instructionControls} />
-    </>
+    <SplitColumns
+      ratio="even"
+      stickyFirst
+      first={
+        <>
+          <Card className="mx-(--page-inset-tight) my-2">
+            {fatWashCardHeader}
+            <CardContent>
+              <section aria-label="Fat quantity" className="flex flex-col gap-4">
+                <LabeledField
+                  label="Spirit volume"
+                  unit={unit}
+                  value={spiritVolumeValue}
+                  type="number"
+                  onChange={(event) => {
+                    dispatch({ type: 'change-spirit-volume', value: event.target.value });
+                  }}
+                  error={!isSpiritVolumeValid}
+                  helperText={isSpiritVolumeValid ? undefined : 'Must be greater than 0'}
+                  min={0}
+                  step="any"
+                />
+                <div className="flex flex-col gap-4 min-[600px]:flex-row">
+                  <Select
+                    label="Fat"
+                    value={fatType}
+                    options={getFatTypeOptions(customFat?.label)}
+                    onChange={(value) => {
+                      dispatch({ type: 'change-fat-type', value });
+                    }}
+                    className="min-w-0 flex-1"
+                  />
+                  <LabeledField
+                    label="Fat percentage"
+                    unit="%"
+                    value={fatPercentageValue}
+                    type="number"
+                    onChange={(event) => {
+                      dispatch({ type: 'change-percentage', value: event.target.value });
+                    }}
+                    error={!isPercentageValid}
+                    helperText={
+                      isPercentageValid ? undefined : 'Must be between 0 and 100'
+                    }
+                    min={0}
+                    max={100}
+                    step="any"
+                    className="min-w-0 flex-1"
+                  />
+                </div>
+              </section>
+            </CardContent>
+          </Card>
+          <WashIngredients
+            isValid={isWashValid}
+            fatVolume={fatVolume}
+            spiritVolume={spiritVolume}
+            unit={unit}
+            onUnitChange={(nextUnit) => {
+              dispatch({ type: 'change-unit', value: nextUnit });
+            }}
+            fatDisplayName={fatDisplayName}
+            fatSlug={fatSlug}
+            fatUrl={fatUrl}
+          />
+        </>
+      }
+      second={
+        <>
+          <CalculatorInstructions steps={instructions} controls={instructionControls} />
+          {aside}
+        </>
+      }
+    />
   );
 }
 
 export default function FatWashCalculator({
   fatUrls = EMPTY_FAT_URLS,
+  aside,
 }: {
   /** Known fat ingredient pages keyed by slug, resolved on the server so
    * every fat links to its actual type folder (e.g. Baileys under liqueur/)
    * and unknown fats stay plain text instead of 404ing. */
   fatUrls?: Record<string, Route<`/ingredient/${string}/${string}`>>;
+  /** The page's right-column content below the steps (its recipe list). */
+  aside?: ReactNode;
 }) {
   return (
     // Render the card header and intro as the Suspense fallback so the static
     // export ships them in HTML while useSearchParams suspends the inputs.
     <Suspense
-      fallback={<Card className="mx-(--page-inset-tight) my-2">{fatWashCardHeader}</Card>}
+      fallback={
+        <SplitColumns
+          ratio="even"
+          stickyFirst
+          first={
+            <Card className="mx-(--page-inset-tight) my-2">{fatWashCardHeader}</Card>
+          }
+          second={aside}
+        />
+      }
     >
-      <FatWashCalculatorContent fatUrls={fatUrls} />
+      <FatWashCalculatorContent fatUrls={fatUrls} aside={aside} />
     </Suspense>
   );
 }

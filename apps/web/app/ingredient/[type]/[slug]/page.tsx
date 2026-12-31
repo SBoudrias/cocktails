@@ -105,20 +105,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
         }
         recipeCount={relatedRecipes.length}
         listHeader={`Recipes using ${ingredient.name}`}
-        underTitle={
-          <>
-            <CategoryChips categories={ingredient.categories} />
-            {hasSubstitutes && (
-              <SubstitutionSection
-                ingredientName={ingredient.name}
-                substitutes={substitution?.substitutes ?? []}
-                relatedCategories={substitution?.relatedCategories ?? []}
-                taxonomyOptions={taxonomyOptions}
-                recipeCounts={recipeCounts}
-              />
-            )}
-          </>
-        }
+        underTitle={<CategoryChips categories={ingredient.categories} />}
         footer={
           <FixBugCard
             fixUrl={getIngredientEditUrl(ingredient)}
@@ -128,6 +115,15 @@ export default async function IngredientPage({ params }: { params: Promise<Param
       >
         <Video video={firstVideo} />
         <DescriptionCard text={ingredient.description} />
+        {hasSubstitutes && (
+          <SubstitutionSection
+            ingredientName={ingredient.name}
+            substitutes={substitution?.substitutes ?? []}
+            relatedCategories={substitution?.relatedCategories ?? []}
+            taxonomyOptions={taxonomyOptions}
+            recipeCounts={recipeCounts}
+          />
+        )}
         <CategoryCards categories={ingredient.categories} />
         <IngredientList ingredients={ingredient.ingredients} />
         <InstructionList instructions={ingredient.instructions} />

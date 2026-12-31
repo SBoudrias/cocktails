@@ -4,6 +4,8 @@ import { Suspense } from 'react';
 import AppHeader from '#/components/AppHeader';
 import AcidAdjustingCalculator from '#/components/calculators/AcidAdjustingCalculator';
 import TechniqueRecipes from '#/components/calculators/TechniqueRecipes';
+import PageColumn from '#/components/layout/PageColumn';
+import SplitColumns from '#/components/layout/SplitColumns';
 import { Card, CardContent } from '#/components/ui/card';
 import Video from '#/components/Video';
 import { toRecipeListItems } from '#/modules/recipe/recipeListItem';
@@ -18,21 +20,34 @@ export default async function CalculatorsPage() {
   const recipes = toRecipeListItems(await getAcidAdjustedRecipes());
 
   return (
-    <>
+    <PageColumn width="wide">
       <AppHeader title="Acid Adjusting" />
-      <Suspense>
-        <AcidAdjustingCalculator defaultAcidity={1} />
-      </Suspense>
-      <Card className="mx-(--page-inset-tight) my-2">
-        <CardContent>
-          <Video video={{ videoId: 'dcw6IJSice4' }} />
-        </CardContent>
-      </Card>
-      <TechniqueRecipes
-        title="Acid-adjusted recipes"
-        description="Every recipe that acid-adjusts one of its juices, alphabetically."
-        recipes={recipes}
+      {/* The calculator pins on the left while the walkthrough and its
+          recipes scroll on the right: the numbers and what to do with them
+          stay in view together. */}
+      <SplitColumns
+        ratio="even"
+        stickyFirst
+        first={
+          <Suspense>
+            <AcidAdjustingCalculator defaultAcidity={1} />
+          </Suspense>
+        }
+        second={
+          <>
+            <Card className="mx-(--page-inset-tight) my-2">
+              <CardContent>
+                <Video video={{ videoId: 'dcw6IJSice4' }} />
+              </CardContent>
+            </Card>
+            <TechniqueRecipes
+              title="Acid-adjusted recipes"
+              description="Every recipe that acid-adjusts one of its juices, alphabetically."
+              recipes={recipes}
+            />
+          </>
+        }
       />
-    </>
+    </PageColumn>
   );
 }
