@@ -25,3 +25,15 @@ describe('ListDrawer sheet sizing', () => {
     expect(css).toMatch(/max-height: none;/);
   });
 });
+
+describe('ListDrawer list framing', () => {
+  it('drops the framed-block border, radius and clipping on lists inside the sheet', () => {
+    // globals.css frames `ul.surface` from md up; inside the sheet that
+    // frame draws borders flush against the sheet's own walls. The sheet's
+    // scoped override has to out-specify the page rule (unlayered, two
+    // attribute classes more specific) and neutralise all three.
+    expect(css).toMatch(
+      /\[data-slot='drawer-content'\] ul\.surface\s*{\s*border: 0;\s*border-radius: 0;\s*overflow: visible;\s*}/,
+    );
+  });
+});
