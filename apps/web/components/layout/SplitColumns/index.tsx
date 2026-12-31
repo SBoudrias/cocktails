@@ -23,37 +23,17 @@ export default function SplitColumns({
   second,
   ratio = 'even',
   stickyFirst = false,
-  className,
 }: {
   first: ReactNode;
-  /** The second column; a page with nothing to put there keeps its one column. */
-  second?: ReactNode;
+  second: ReactNode;
   ratio?: keyof typeof RATIO_CLASS;
   stickyFirst?: boolean;
-  /** The caller's own spacing around the split (mt-4, space-y-3 …). */
-  className?: string;
 }) {
-  if (second == null) {
-    return <div className={className}>{first}</div>;
-  }
-
   return (
-    // The top padding matches the sticky column's offset: the first column
-    // starts where it will pin, so nothing jumps when the page scrolls and a
-    // column taller than the viewport starts level with a short one.
-    <div
-      className={cn(
-        'lg:grid lg:items-start lg:gap-6',
-        stickyFirst && 'lg:pt-4',
-        RATIO_CLASS[ratio],
-        className,
-      )}
-    >
-      <div
-        className={cn(
-          stickyFirst && 'lg:sticky lg:top-[calc(var(--app-bar-height)+1rem)]',
-        )}
-      >
+    <div className={cn('lg:grid lg:items-start lg:gap-6', RATIO_CLASS[ratio])}>
+      {/* A pinned column starts one group header down when it sticks: the
+          list's own subheader margin (md:mt-6) is the gap under the app bar. */}
+      <div className={cn(stickyFirst && 'lg:sticky lg:top-(--app-bar-height)')}>
         {first}
       </div>
       <div>{second}</div>

@@ -12,23 +12,20 @@ import { calculateScaleFactor } from '#/modules/recipe/scaling';
 /**
  * Coordinates the preferred unit and serving scale between the recipe's
  * ingredient list and its milk clarification instructions, while keeping the
- * server-rendered badges, prep and cocktail instructions, origins and cards
- * passed as slots and `children` out of the client bundle.
+ * server-rendered prep and cocktail instructions, origins and cards passed as
+ * slots and `children` out of the client bundle.
  *
- * The workbench is a SplitColumns: the badges and the scaled ingredient list
- * with its unit and servings toolbar pin on the left, the build and everything
- * after it scroll on the right.
+ * The workbench is a SplitColumns: the scaled ingredient list with its unit
+ * and servings toolbar pins on the left, the build and everything after it
+ * scroll on the right, both starting level under the badges row.
  */
 export default function RecipePreparation({
-  badges,
   ingredients,
   techniques,
   defaultServings = 1,
   children,
   afterPreparation,
 }: {
-  /** The recipe's badges, above the ingredient list in the left column. */
-  badges?: ReactNode;
   ingredients: Recipe['ingredients'];
   techniques?: Recipe['techniques'];
   defaultServings?: number;
@@ -46,17 +43,14 @@ export default function RecipePreparation({
       ratio="aside"
       stickyFirst
       first={
-        <>
-          {badges}
-          <IngredientList
-            ingredients={ingredients}
-            defaultServings={defaultServings}
-            preferredUnit={preferredUnit}
-            onUnitChange={setPreferredUnit}
-            servings={servings}
-            onServingsChange={setServings}
-          />
-        </>
+        <IngredientList
+          ingredients={ingredients}
+          defaultServings={defaultServings}
+          preferredUnit={preferredUnit}
+          onUnitChange={setPreferredUnit}
+          servings={servings}
+          onServingsChange={setServings}
+        />
       }
       second={
         <>

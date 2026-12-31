@@ -1,6 +1,7 @@
 import type { Source } from '@cocktails/data';
 import { getRecentlyAddedRecipes } from '@cocktails/data/recipes';
 import { getAllSources } from '@cocktails/data/sources';
+import { cn } from 'cn';
 import { Book, Calculator, History, Podcast, Search } from 'lucide-react';
 import { siYoutube } from 'simple-icons';
 import AppHeader from '#/components/AppHeader';
@@ -23,6 +24,7 @@ import {
   getStyleListUrl,
   getTaxonomyListUrl,
 } from '#/modules/url';
+import styles from './page.module.css';
 
 // The root layout's `title.default` is the home page's title; a string here
 // would get the layout's brand template appended to it.
@@ -83,32 +85,32 @@ export default async function HomePage() {
       <JsonLd data={getOrganizationJsonLd()} />
       <PageColumn width="wide">
         <AppHeader title="Indexotica" />
-        {/* The two entry links: two entries of their own, a stack below lg
-            and a pair of equal cards from lg, on the hub columns' edges. */}
-        <SplitColumns
-          className="mt-4 space-y-3 lg:space-y-0"
-          ratio="even"
-          first={
-            <List className="surface">
+        {/* The two entry links: the one surface block the page has always
+            drawn below lg, its rows split into two cards from lg (see
+            page.module.css, on the hub columns' grid and gap). */}
+        <List className="mt-4">
+          <li>
+            <ul
+              className={cn(
+                'surface',
+                recentlyAddedRecipes.length > 0 && styles.entryPair,
+              )}
+            >
               <LinkListItem
                 href={getRecipeListUrl()}
                 leading={<Search className="size-6 text-foreground" />}
                 primary="All Recipes"
               />
-            </List>
-          }
-          second={
-            recentlyAddedRecipes.length > 0 ? (
-              <List className="surface">
+              {recentlyAddedRecipes.length > 0 && (
                 <LinkListItem
                   href={getRecentlyAddedUrl()}
                   leading={<History className="size-6 text-foreground" />}
                   primary="Recently Added"
                 />
-              </List>
-            ) : undefined
-          }
-        />
+              )}
+            </ul>
+          </li>
+        </List>
         <List>
           {/* The calculators break the row-of-lists rhythm: their subheader
             sits above a grid of square icon tiles (CalculatorTiles) instead
