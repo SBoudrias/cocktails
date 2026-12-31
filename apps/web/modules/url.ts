@@ -165,6 +165,11 @@ export function getTaxonomyListUrl(): Route {
   return '/list/taxonomies';
 }
 
+/** The reader's own settings: which taxonomy they read a spirit in. */
+export function getPreferencesUrl(): Route {
+  return '/preferences';
+}
+
 export function getMilkClarificationCalculatorUrl({
   milkType,
   batchQuantity,

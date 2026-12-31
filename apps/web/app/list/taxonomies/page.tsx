@@ -6,6 +6,8 @@ import AppHeader from '#/components/AppHeader';
 import JsonLd from '#/components/JsonLd';
 import PageColumn from '#/components/layout/PageColumn';
 import { LinkList, LinkListItem } from '#/components/list/LinkList';
+import PreferredTaxonomyChip from '#/components/PreferredTaxonomyChip';
+import PreferredTaxonomyLink from '#/components/PreferredTaxonomyLink';
 import {
   getCollectionPageJsonLd,
   getListBreadcrumbJsonLd,
@@ -69,6 +71,12 @@ export default async function TaxonomyListPage() {
       />
       <PageColumn>
         <AppHeader title="Taxonomies" />
+        <PreferredTaxonomyLink
+          taxonomies={taxonomies.map(({ taxonomy }) => ({
+            slug: taxonomy.slug,
+            name: taxonomy.name,
+          }))}
+        />
         <div className="mt-4">
           <LinkList
             items={rows}
@@ -90,6 +98,7 @@ export default async function TaxonomyListPage() {
                     {countOf(bottleCount, ['bottle', 'bottles'])}
                   </>
                 }
+                tertiary={<PreferredTaxonomyChip taxonomySlug={taxonomy.slug} />}
               />
             )}
           />

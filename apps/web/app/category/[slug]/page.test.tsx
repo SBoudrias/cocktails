@@ -1237,6 +1237,117 @@ describe('CategoryPage', () => {
     });
   });
 
+  describe('preferred taxonomy', () => {
+    /** The hierarchy block's group: the page's lineage lives there. */
+    function hierarchyGroup() {
+      return screen.getByRole('group', { name: 'Hierarchy' });
+    }
+
+    it('opens the cover on the guide of the reader’s preferred taxonomy, its tab bookmarked', async () => {
+      setupCategoryPage();
+      vi.mocked(getTaxonomies).mockResolvedValue([coverTaxonomy, tikiTaxonomy]);
+      vi.mocked(getCoveredCategories).mockResolvedValue([coverRum]);
+      localStorage.setItem('preferred-taxonomy', coverTaxonomy.slug);
+
+      await setupApp(await getCategoryPage(coverRum.slug));
+
+      // Minimalist Tiki leads the tabs alphabetically, but the preference
+      // opens the page on Smuggler's Cove and marks that tab.
+      expect(
+        screen.getByRole('tab', {
+          name: `${coverTaxonomy.name} (preferred taxonomy)`,
+          selected: true,
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByText(coverTaxonomy.description)).toBeVisible();
+      expect(screen.getByText(tikiTaxonomy.description)).not.toBeVisible();
+      expect(
+        screen.getByRole('tab', { name: tikiTaxonomy.name, selected: false }),
+      ).toBeInTheDocument();
+      localStorage.clear();
+    });
+
+    it('leads the equivalents with the reader’s preferred taxonomy', async () => {
+      setupCategoryPage();
+      const firstTaxonomy = { name: 'Test first taxonomy', slug: 'test-first-taxonomy' };
+      const secondTaxonomy = {
+        name: 'Test second taxonomy',
+        slug: 'test-second-taxonomy',
+      };
+      vi.mocked(getCategoryTaxonomies).mockResolvedValue([firstTaxonomy, secondTaxonomy]);
+      vi.mocked(getMappedCategories).mockResolvedValue([
+        { taxonomy: firstTaxonomy, categories: [category('Test first mapped style')] },
+        { taxonomy: secondTaxonomy, categories: [category('Test second mapped style')] },
+      ]);
+      localStorage.setItem('preferred-taxonomy', secondTaxonomy.slug);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      const secondLabel = within(hierarchy).getByText(
+        `${secondTaxonomy.name} equivalent`,
+      );
+      const firstLabel = within(hierarchy).getByText(`${firstTaxonomy.name} equivalent`);
+      expect(
+        secondLabel.compareDocumentPosition(firstLabel) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+
+      // The header's taxonomy links lead with it too.
+      const secondLink = within(hierarchy).getByRole('link', {
+        name: secondTaxonomy.name,
+      });
+      const firstLink = within(hierarchy).getByRole('link', { name: firstTaxonomy.name });
+      expect(
+        secondLink.compareDocumentPosition(firstLink) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      localStorage.clear();
+    });
+
+    it('marks the hierarchy rows of the reader’s preferred taxonomy in gold', async () => {
+      setupCategoryPage();
+      const preferredTaxonomy = {
+        name: 'Test preferred taxonomy',
+        slug: 'test-preferred-taxonomy',
+      };
+      // Every row but the second child belongs to the preferred taxonomy.
+      const otherTaxonomy = { name: 'Test other taxonomy', slug: 'test-other-taxonomy' };
+      vi.mocked(getCategoryTaxonomies).mockImplementation(async (target) =>
+        target.slug === childCategories[1]!.slug ? [otherTaxonomy] : [preferredTaxonomy],
+      );
+      vi.mocked(getDirectChildCategories).mockResolvedValue(childCategories);
+      vi.mocked(getCategoryBottleCounts).mockResolvedValue(
+        new Map([[childCategories[0]!.slug, 4]]),
+      );
+      localStorage.setItem('preferred-taxonomy', preferredTaxonomy.slug);
+
+      await setupApp(await getCategoryPage(TEST_CATEGORY.slug));
+
+      const hierarchy = hierarchyGroup();
+      const ancestorLink = within(hierarchy).getByRole('link', {
+        name: `${parentCategory.name} (preferred taxonomy)`,
+      });
+      expect(ancestorLink).toHaveClass('border-secondary/40');
+      const childLink = within(hierarchy).getByRole('link', {
+        name: `${childCategories[0]!.name} (preferred taxonomy) 4`,
+      });
+      expect(childLink).toHaveClass('border-secondary/40');
+      // The row outside the preferred taxonomy keeps its quiet frame and no
+      // bookmark.
+      const otherChild = within(hierarchy).getByRole('link', {
+        name: `${childCategories[1]!.name} 0`,
+      });
+      expect(otherChild).not.toHaveClass('border-secondary/40');
+      expect(otherChild).not.toHaveTextContent('(preferred taxonomy)');
+      // Both ancestors, the first child and the current category carry the
+      // bookmark; the current box keeps its jade frame over the gold.
+      expect(within(hierarchy).getAllByText('(preferred taxonomy)')).toHaveLength(
+        [rootGin, parentCategory, childCategories[0], testCategory].length,
+      );
+      localStorage.clear();
+    });
+  });
+
   describe('basic rendering', () => {
     it('links the fix card to the taxonomy file of a node-defined category', async () => {
       setupCategoryPage();

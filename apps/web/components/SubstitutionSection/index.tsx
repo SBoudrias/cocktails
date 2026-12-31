@@ -3,17 +3,14 @@ import type {
   RootIngredient,
   TaxonomySubstitutionOptions,
 } from '@cocktails/data';
-import { useId } from 'react';
 import { match } from 'ts-pattern';
 import { LinkListItem } from '#/components/list/LinkList';
-import StickyGroupHeader from '#/components/list/StickyGroupHeader';
-import ListDrawer from '#/components/ListDrawer';
 import SubstitutionLists, { RelatedCategoriesList } from '#/components/SubstitutionLists';
 import { DROP_IN_SUBSTITUTES } from '#/components/SubstitutionLists/labels';
 import { renderTaxonomyOption } from '#/components/TaxonomyOptionsList';
-import { List } from '#/components/ui/list';
 import { ingredientHasData } from '#/modules/catalog/hasData';
 import { getIngredientUrl } from '#/modules/url';
+import SubstitutionPreview from './SubstitutionPreview';
 
 /**
  * How many bottle rows still fit on the page as-is: that many drop-in
@@ -89,7 +86,6 @@ export default function SubstitutionSection({
   /** Recipe reference counts by ingredient slug, shown next to each name. */
   recipeCounts: Map<string, number>;
 }) {
-  const headerId = useId();
   // An equivalent that is already one of the drop-in bottles says nothing the
   // drop-in list does not: another guide's name for a bottle the page lists
   // first earns its group only when it brings bottles the page has not shown.
@@ -127,26 +123,9 @@ export default function SubstitutionSection({
     );
   }
 
-  // The large shape: the first group fills the preview — the drop-ins lead,
-  // the equivalents of the mapping when the bottle has no sibling bottle —
-  // and the drawer holds the rest.
-  const previewGroup = [
-    {
-      header: DROP_IN_SUBSTITUTES.header,
-      rows: substitutes
-        .slice(0, PREVIEW_COUNT)
-        .map((substitute) => renderSubstitute(substitute, recipeCounts)),
-    },
-    ...equivalents.map(({ taxonomy, options }) => ({
-      header: `${taxonomy.name} equivalents`,
-      rows: options
-        .slice(0, PREVIEW_COUNT)
-        .map((option) => renderTaxonomyOption(option, recipeCounts)),
-    })),
-  ].find(({ rows }) => rows.length > 0);
-
-  if (previewGroup === undefined) return null;
-
+  // The large shape: one group fills the preview — the drop-ins lead, the
+  // equivalents of the mapping when the bottle has no sibling bottle, the
+  // reader's preferred taxonomy's among them — and the drawer holds the rest.
   const drawerDescription = match({
     hasDropIns: substitutes.length > 0,
     hasEquivalents: equivalents.length > 0,
@@ -161,35 +140,37 @@ export default function SubstitutionSection({
 
   return (
     <>
-      <List>
-        <li>
-          <div role="group" aria-labelledby={headerId}>
-            <StickyGroupHeader id={headerId}>
-              {previewGroup.header} for {ingredientName}
-            </StickyGroupHeader>
-            <ul className="surface">
-              {previewGroup.rows}
-              <li>
-                <ListDrawer
-                  title="Substitutions"
-                  description={drawerDescription}
-                  closeLabel="Close substitutions"
-                  trigger={`See all ${bottleCount} substitutions`}
-                  triggerClassName="flex w-full items-center justify-center gap-1 px-4 py-3 text-sm text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                  keepContentMounted
-                >
-                  <SubstitutionLists
-                    substitutes={substitutes}
-                    recipeCounts={recipeCounts}
-                    taxonomyOptions={equivalents}
-                    headerMode="flow"
-                  />
-                </ListDrawer>
-              </li>
-            </ul>
-          </div>
-        </li>
-      </List>
+      <SubstitutionPreview
+        ingredientName={ingredientName}
+        bottleCount={bottleCount}
+        drawerDescription={drawerDescription}
+        dropIn={
+          substitutes.length > 0
+            ? {
+                header: DROP_IN_SUBSTITUTES.header,
+                rows: substitutes
+                  .slice(0, PREVIEW_COUNT)
+                  .map((substitute) => renderSubstitute(substitute, recipeCounts)),
+              }
+            : undefined
+        }
+        equivalents={equivalents.map(({ taxonomy, options }) => ({
+          key: taxonomy.slug,
+          taxonomySlugs: [taxonomy.slug],
+          header: `${taxonomy.name} equivalents`,
+          rows: options
+            .slice(0, PREVIEW_COUNT)
+            .map((option) => renderTaxonomyOption(option, recipeCounts)),
+        }))}
+        drawer={
+          <SubstitutionLists
+            substitutes={substitutes}
+            recipeCounts={recipeCounts}
+            taxonomyOptions={equivalents}
+            headerMode="flow"
+          />
+        }
+      />
       <RelatedCategoriesList categories={relatedCategories} />
     </>
   );

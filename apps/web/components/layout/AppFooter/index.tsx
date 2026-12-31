@@ -1,10 +1,13 @@
+import { SlidersHorizontal } from 'lucide-react';
 import Link from 'next/link';
 import { siGithub } from 'simple-icons';
 import BrandIcon from '#/components/icons/BrandIcon';
 import TikiMark from '#/components/TikiMark';
+import { getPreferencesUrl } from '#/modules/url';
 
 // The footer: the two brand links pulled to the bottom edge of a tall flex
-// row — Indexotica's home on the left, the GitHub link on the right.
+// row — Indexotica's home on the left, the reader's settings and the GitHub
+// link on the right.
 export default function AppFooter() {
   return (
     <div className="mx-auto flex min-h-[350px] w-full max-w-(--reading-max-w) items-end justify-between px-(--page-inset) py-4">
@@ -20,14 +23,22 @@ export default function AppFooter() {
       <Link href="/" className="flex items-end gap-1.5 text-foreground">
         <TikiMark size={32} className="translate-y-0.5" /> Indexotica
       </Link>
-      <a
-        href="https://github.com/SBoudrias/cocktails/"
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center gap-1 text-foreground"
-      >
-        <BrandIcon icon={siGithub} size="lg" /> Contribute on GitHub
-      </a>
+      <div className="flex flex-col items-end gap-2 sm:flex-row sm:gap-5">
+        <Link
+          href={getPreferencesUrl()}
+          className="flex items-center gap-1 text-foreground"
+        >
+          <SlidersHorizontal className="size-4" aria-hidden="true" /> Preferences
+        </Link>
+        <a
+          href="https://github.com/SBoudrias/cocktails/"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center gap-1 text-foreground"
+        >
+          <BrandIcon icon={siGithub} size="lg" /> Contribute on GitHub
+        </a>
+      </div>
     </div>
   );
 }

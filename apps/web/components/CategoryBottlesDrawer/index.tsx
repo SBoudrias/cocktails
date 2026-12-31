@@ -35,6 +35,7 @@ export function CategoryBottlesDrawerProvider({ children }: { children: ReactNod
  */
 export function CategoryBottlesTrigger({
   name,
+  mark,
   countLabel,
   countClassName,
   interactive,
@@ -42,6 +43,9 @@ export function CategoryBottlesTrigger({
   interactiveClassName,
 }: {
   name: string;
+  /** A glyph trailing the name — the preferred taxonomy's bookmark when the
+   * category belongs to the reader's taxonomy. */
+  mark?: ReactNode;
   /** The count's label ("3 bottles"). */
   countLabel: string;
   /** The hierarchy's count text recipe, so the active box's count matches the
@@ -63,6 +67,7 @@ export function CategoryBottlesTrigger({
         />
         <span className="min-w-0 flex-1 text-sm font-semibold wrap-anywhere whitespace-normal text-foreground">
           {name}
+          {mark}
         </span>
       </span>
       <span

@@ -28,19 +28,28 @@ function ancestorChains(category: Category): Category[][] {
   return category.parents.flatMap((parent) => chainsTo(parent, new Set([category.slug])));
 }
 
-/** A category paired with the number of bottles it classifies. */
-export type CategoryWithCount = {
+/** A category the card draws as a row, with the taxonomies classifying it:
+ * the reader's preferred taxonomy marks its rows in gold. */
+export type HierarchyCategory = {
   category: Category;
+  /** Slugs of the taxonomies classifying the category (getCategoryTaxonomies). */
+  taxonomySlugs: string[];
+};
+
+/** A category paired with the number of bottles it classifies. */
+export type CategoryWithCount = HierarchyCategory & {
   bottleCount: number;
 };
 
 /** Everything the hierarchy card draws. */
 export type CategoryHierarchyData = {
   category: Category;
+  /** The taxonomies classifying the category itself. */
+  taxonomySlugs: string[];
   /** Bottles the category classifies, its child categories included. */
   bottleCount: number;
   /** The ancestor trails above the category, one per parent path. */
-  chains: Category[][];
+  chains: HierarchyCategory[][];
   /** The direct subcategories, in taxonomy node order (alpha fallback), with their counts. */
   children: CategoryWithCount[];
   /** Sibling counts per parent whose children substitute for each other. */
@@ -113,18 +122,43 @@ export async function getCategoryHierarchy(
   const nodeOrder =
     childCategories.length > 1 ? await getTaxonomyNodeOrder() : new Map<string, number>();
 
+  // Every row the card draws carries the taxonomies classifying its category:
+  // the reader's preferred taxonomy marks its rows in gold, the current
+  // category included.
+  const taxonomySlugsOf = new Map<string, string[]>([
+    [category.slug, taxonomies.map(({ slug }) => slug)],
+  ]);
+  await Promise.all(
+    [...chains.flat(), ...childCategories].map(async (row) => {
+      if (taxonomySlugsOf.has(row.slug)) return;
+      const refs = await getCategoryTaxonomies(row);
+      taxonomySlugsOf.set(
+        row.slug,
+        refs.map(({ slug }) => slug),
+      );
+    }),
+  );
+  const taxonomySlugs = (slug: string) => taxonomySlugsOf.get(slug) ?? [];
+
   const children = childCategories
     .toSorted((a, b) => {
       const orderA = nodeOrder.get(a.slug) ?? Number.POSITIVE_INFINITY;
       const orderB = nodeOrder.get(b.slug) ?? Number.POSITIVE_INFINITY;
       return orderA === orderB ? a.name.localeCompare(b.name) : orderA - orderB;
     })
-    .map((child) => ({ category: child, bottleCount: counts.get(child.slug) ?? 0 }));
+    .map((child) => ({
+      category: child,
+      bottleCount: counts.get(child.slug) ?? 0,
+      taxonomySlugs: taxonomySlugs(child.slug),
+    }));
 
   return {
     category,
+    taxonomySlugs: taxonomySlugs(category.slug),
     bottleCount,
-    chains,
+    chains: chains.map((chain) =>
+      chain.map((row) => ({ category: row, taxonomySlugs: taxonomySlugs(row.slug) })),
+    ),
     children,
     siblingGroups,
     taxonomies: taxonomyLinks,
