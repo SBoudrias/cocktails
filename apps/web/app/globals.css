@@ -226,6 +226,14 @@
     height: 100%;
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    /* Reserve the scrollbar gutter whether or not the page is tall enough to
+       scroll. Without it the scrollbar's width joins the layout viewport only
+       on the long pages, so the centered shell, the app bar's middle track,
+       the reading column and the sky all shift sideways as you move between a
+       short page (a calculator, a small category) and a long one (a recipe,
+       /category/rum). Overlay scrollbars (the macOS default, iOS, Android)
+       reserve no space, and the scrollbar itself is left alone. */
+    scrollbar-gutter: stable;
   }
 
   body {
