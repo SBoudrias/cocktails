@@ -1,6 +1,0 @@
-{
-  "$schema": "../../../schemas/ingredient.schema.json",
-  "name": "Dolin Rouge Vermouth",
-  "type": "wine",
-  "categories": ["Sweet vermouth"]
-}

@@ -1,6 +1,0 @@
-{
-  "$schema": "../../../schemas/ingredient.schema.json",
-  "name": "Lustau Amontillado Sherry",
-  "type": "wine",
-  "categories": ["Sherry (Amontillado)"]
-}
