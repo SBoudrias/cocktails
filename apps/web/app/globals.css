@@ -98,6 +98,13 @@
   --surface-shadow:
     0px 2px 1px -1px rgb(0 0 0 / 0.2), 0px 1px 1px 0px rgb(0 0 0 / 0.14),
     0px 1px 3px 0px rgb(0 0 0 / 0.12);
+  /* The surface frame, once: the border and corner of the card a surface
+     block becomes from md up. The rules below read them for the three
+     shapes that wear the frame — a group's own ul.surface, the row blocks
+     of a virtualized group, and a pinned group header with rows sliding
+     under it. */
+  --surface-frame-border: 1px solid var(--border);
+  --surface-frame-radius: 0.5rem;
   /* The fixed app bar's own overlay and elevation: brighter than the
      surface recipe (chrome reads above content) and a deeper shadow. */
   --app-bar-overlay: linear-gradient(rgb(255 255 255 / 0.092), rgb(255 255 255 / 0.092));
@@ -303,14 +310,26 @@
   box-shadow: var(--surface-shadow);
 }
 
-/* From md up a list block is framed as a block floating on the night sky,
-   with no divider running along the inside of the rounded bottom edge. The
-   bare .surface stays square: VirtualGroupedList paints it on single rows
-   (see components/list/VirtualGroupedList). */
+/* The surface frame: from md up a surface block is framed as a card floating
+   on the night sky, with no divider running along the inside of the rounded
+   bottom edge. The bare .surface stays square below md.
+
+   The frame is written once here; the three shapes that wear it read it:
+   a group's own ul.surface, the row blocks of a virtualized group
+   (components/list/VirtualGroupedList splits a group's frame across its rows
+   because virtuoso places every row apart), and a pinned group header
+   (StickyGroupHeader, StickyTopItemList) with rows sliding under it.
+
+   A pinned header wears the frame's bottom seam at every width — below md
+   the lists sit edge to edge, with no sides to line up with. */
+[data-frame='stuck'] {
+  border-bottom: var(--surface-frame-border);
+}
+
 @media (min-width: 768px) {
   ul.surface {
-    border: 1px solid var(--border);
-    border-radius: 0.5rem;
+    border: var(--surface-frame-border);
+    border-radius: var(--surface-frame-radius);
     overflow: hidden;
   }
 
@@ -319,6 +338,39 @@
   ul.surface > :last-child,
   ul.surface > :last-child > :is(a, div) {
     border-bottom-width: 0;
+  }
+
+  /* Every row of a virtualized group paints the frame's sides; the group's
+     first and last rows close its top and bottom edges (data-edge carries
+     the edge tokens the row closes: 'start', 'end', or both on a one-row
+     group). The last row's own divider is the frame's bottom border. */
+  [data-frame='row'] {
+    border-inline: var(--surface-frame-border);
+  }
+
+  [data-frame='row'][data-edge~='start'] {
+    border-top: var(--surface-frame-border);
+    border-top-left-radius: var(--surface-frame-radius);
+    border-top-right-radius: var(--surface-frame-radius);
+    overflow: hidden;
+  }
+
+  [data-frame='row'][data-edge~='end'] {
+    border-bottom: var(--surface-frame-border);
+    border-bottom-left-radius: var(--surface-frame-radius);
+    border-bottom-right-radius: var(--surface-frame-radius);
+    overflow: hidden;
+  }
+
+  [data-frame='row'][data-edge~='end'] > * {
+    border-bottom-width: 0;
+  }
+
+  /* The pinned group header wears the frame's sides and elevation across
+     itself while rows slide beneath it, sealing the row band below. */
+  [data-frame='stuck'] {
+    border-inline: var(--surface-frame-border);
+    box-shadow: var(--surface-shadow);
   }
 }
 

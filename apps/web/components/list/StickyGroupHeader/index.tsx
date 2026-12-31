@@ -1,6 +1,5 @@
 'use client';
 
-import { cn } from 'cn';
 import { useRef } from 'react';
 import { ListSubheader } from '#/components/ui/list';
 import { useStuck } from '#/hooks/useStuck';
@@ -38,13 +37,11 @@ export default function StickyGroupHeader({
     <div
       ref={ref}
       // position: sticky inside the group; the rows scroll under it. The
-      // background and bottom seam come separately (useStuck): the header stays
-      // see-through in flow and only wears glass + border once rows slide
-      // beneath it.
-      className={cn(
-        'sticky z-1',
-        stuck && 'border-b md:border-x md:border-border md:shadow-(--surface-shadow)',
-      )}
+      // background and frame come separately (useStuck): the header stays
+      // see-through in flow and only wears glass + the surface frame once
+      // rows slide beneath it. The frame rules live in globals.css.
+      className="sticky z-1"
+      data-frame={stuck ? 'stuck' : undefined}
       style={{ top: 'var(--app-bar-height)', ...(stuck ? stuckGlass : null) }}
     >
       <ListSubheader className="my-0 pt-3 pb-2 md:my-0" caption={caption}>

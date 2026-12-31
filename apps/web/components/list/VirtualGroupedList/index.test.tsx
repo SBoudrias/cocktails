@@ -80,6 +80,33 @@ describe('VirtualGroupedList', () => {
     );
   });
 
+  it('marks each group’s first and last row with the frame edges they close', async () => {
+    await setupApp(
+      <VirtualGroupedList
+        groups={[
+          { label: 'A', count: 3 },
+          { label: 'B', count: 1 },
+        ]}
+        items={rows}
+        renderItem={renderRow}
+      />,
+    );
+
+    const edgeOf = (name: string) =>
+      screen
+        .getByRole('link', { name })
+        .closest("[data-frame='row']")
+        ?.getAttribute('data-edge');
+
+    // The frame of a three-row group: its first row closes the top edge, its
+    // last the bottom, and the row between closes neither
+    expect(edgeOf('Apple')).toBe('start');
+    expect(edgeOf('Avocado')).toBeNull();
+    expect(edgeOf('Banana')).toBe('end');
+    // A one-row group closes both edges itself
+    expect(edgeOf('Cherry')).toBe('start end');
+  });
+
   it('letters each group on the rail', async () => {
     await setupList();
 
