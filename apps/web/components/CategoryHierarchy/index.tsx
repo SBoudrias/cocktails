@@ -163,7 +163,7 @@ function TreeHierarchyCard({ data }: { data: CategoryHierarchyData }) {
   const currentBox = (
     <CategoryBottlesTrigger
       name={category.name}
-      mark={<PreferredTaxonomyMark taxonomySlugs={taxonomySlugs} className="ml-1" />}
+      mark={<PreferredTaxonomyMark taxonomySlugs={taxonomySlugs} />}
       countLabel={bottlesLabel(bottleCount)}
       countClassName={cn(
         treeCountClass(bottleCount === 0),

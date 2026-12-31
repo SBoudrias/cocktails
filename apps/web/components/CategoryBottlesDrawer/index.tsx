@@ -67,8 +67,8 @@ export function CategoryBottlesTrigger({
         />
         <span className="min-w-0 flex-1 text-sm font-semibold wrap-anywhere whitespace-normal text-foreground">
           {name}
-          {mark}
         </span>
+        {mark}
       </span>
       <span
         className={cn(

@@ -25,10 +25,7 @@ export default function PreferredTaxonomyMark({
   return (
     <>
       <Bookmark
-        className={cn(
-          'inline size-3.5 shrink-0 fill-secondary/30 text-secondary',
-          className,
-        )}
+        className={cn('size-3.5 shrink-0 fill-secondary/30 text-secondary', className)}
         aria-hidden="true"
       />
       <span className="sr-only"> (preferred taxonomy)</span>

@@ -51,7 +51,6 @@ export default function TaxonomyNodeBox({
           )}
         >
           {name}
-          <PreferredTaxonomyMark taxonomySlugs={[taxonomySlug]} className="ml-1" />
         </span>
         {!muted && description && (
           <span className="line-clamp-1 text-xs leading-[1.35] text-muted-foreground">
@@ -59,6 +58,7 @@ export default function TaxonomyNodeBox({
           </span>
         )}
       </span>
+      <PreferredTaxonomyMark taxonomySlugs={[taxonomySlug]} />
       <span className={treeCountClass(muted)}>{bottleCount}</span>
       <ChevronRight
         className={cn(

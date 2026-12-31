@@ -34,10 +34,8 @@ export function AncestorBox({ slug, name, taxonomySlugs }: HierarchyRow) {
         'flex items-center gap-2 text-sm wrap-anywhere',
       )}
     >
-      <span className="min-w-0 flex-1 wrap-anywhere">
-        {name}
-        <PreferredTaxonomyMark taxonomySlugs={taxonomySlugs} className="ml-1" />
-      </span>
+      <span className="min-w-0 flex-1 wrap-anywhere">{name}</span>
+      <PreferredTaxonomyMark taxonomySlugs={taxonomySlugs} />
       <ChevronRight
         className="size-3.5 shrink-0 text-muted-foreground"
         aria-hidden="true"
@@ -76,8 +74,8 @@ export function ChildBox({
         )}
       >
         {name}
-        <PreferredTaxonomyMark taxonomySlugs={taxonomySlugs} className="ml-1" />
       </span>
+      <PreferredTaxonomyMark taxonomySlugs={taxonomySlugs} />
       <span className={treeCountClass(muted)}>{bottleCount}</span>
       <ChevronRight
         className={cn(
