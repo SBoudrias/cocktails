@@ -981,22 +981,27 @@ describe('IngredientPage', () => {
     });
 
     describe('preferred taxonomy', () => {
+      /** The chips a bottle page draws, in the order they render. */
+      async function chipLabels(slug: string): Promise<string[]> {
+        serveIngredientCatalog();
+        await setupApp(getPage(slug));
+        return within(screen.getByRole('group', { name: 'Categories' }))
+          .getAllByRole('link')
+          .map((link) => link.textContent ?? '');
+      }
+
       it("leads a bottle's chips with the reader's preferred taxonomy", async () => {
         localStorage.setItem('preferred-taxonomy', classifiedTaxonomy.slug);
         onTestFinished(() => {
           localStorage.clear();
         });
-        serveIngredientCatalog();
-        await setupApp(getPage(TEST_LOOSE_FIRST.slug));
 
         // The shelf is second in the bottle's file: the preference moves its
         // chip ahead of the loose category without touching the rest.
-        const chipsGroup = screen.getByRole('group', { name: 'Categories' });
-        expect(
-          within(chipsGroup)
-            .getAllByRole('link')
-            .map((link) => link.textContent),
-        ).toEqual([classifiedShelf.name, classifiedLoose.name]);
+        expect(await chipLabels(TEST_LOOSE_FIRST.slug)).toEqual([
+          classifiedShelf.name,
+          classifiedLoose.name,
+        ]);
       });
 
       it('keeps the page order for a bottle in no preferred category', async () => {
@@ -1004,15 +1009,11 @@ describe('IngredientPage', () => {
         onTestFinished(() => {
           localStorage.clear();
         });
-        serveIngredientCatalog();
-        await setupApp(getPage(TEST_LOOSE_FIRST.slug));
 
-        const chipsGroup = screen.getByRole('group', { name: 'Categories' });
-        expect(
-          within(chipsGroup)
-            .getAllByRole('link')
-            .map((link) => link.textContent),
-        ).toEqual([classifiedLoose.name, classifiedShelf.name]);
+        expect(await chipLabels(TEST_LOOSE_FIRST.slug)).toEqual([
+          classifiedLoose.name,
+          classifiedShelf.name,
+        ]);
       });
 
       it('previews the equivalents of the reader’s preferred taxonomy first', async () => {
