@@ -1,3 +1,4 @@
+import type { RootIngredient, WebsiteRef, YoutubeRef } from '@cocktails/data';
 import {
   getIngredient,
   getIngredientRecipeCounts,
@@ -31,11 +32,45 @@ import {
   getIngredientJsonLd,
   getIngredientPreparationJsonLd,
 } from '#/modules/structuredData/ingredient';
+import { getIngredientCalculators } from '#/modules/techniques/ingredientCalculators';
 import { getIngredientEditUrl } from '#/modules/url';
 import IngredientCalculators from './IngredientCalculators';
 import IngredientCalculatorTiles from './IngredientCalculatorTiles';
 
 type Params = { type: string; slug: string };
+
+/**
+ * Whether the reference column beside the recipe list will show anything:
+ * every block the page renders there owns its empty state, so a bare bottle —
+ * no video, no description, no substitutes, no described category, no
+ * composition of its own, no calculator, no refs — would leave the column
+ * empty and the page reads better as the one centered column it was.
+ */
+function hasReferenceContent({
+  ingredient,
+  firstVideo,
+  hasSubstitutes,
+  additionalVideos,
+  websites,
+}: {
+  ingredient: RootIngredient;
+  firstVideo: YoutubeRef | undefined;
+  hasSubstitutes: boolean;
+  additionalVideos: YoutubeRef[];
+  websites: WebsiteRef[];
+}) {
+  return (
+    firstVideo !== undefined ||
+    Boolean(ingredient.description) ||
+    hasSubstitutes ||
+    ingredient.categories.some((category) => category.description) ||
+    ingredient.ingredients.length > 0 ||
+    (ingredient.instructions?.length ?? 0) > 0 ||
+    getIngredientCalculators(ingredient).length > 0 ||
+    additionalVideos.length > 0 ||
+    websites.length > 0
+  );
+}
 
 export async function generateStaticParams(): Promise<Params[]> {
   return getIngredientPageParams();
@@ -86,6 +121,14 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   const { videos, websites } = getIngredientRefs(ingredient);
   const [firstVideo, ...additionalVideos] = videos;
 
+  const referenceContent = hasReferenceContent({
+    ingredient,
+    firstVideo,
+    hasSubstitutes,
+    additionalVideos,
+    websites,
+  });
+
   const preparation = getIngredientPreparationJsonLd(ingredient);
 
   return (
@@ -106,6 +149,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
         recipeCount={relatedRecipes.length}
         listHeader={`Recipes using ${ingredient.name}`}
         underTitle={<CategoryChips categories={ingredient.categories} />}
+        hasReferenceContent={referenceContent}
         footer={
           <FixBugCard
             fixUrl={getIngredientEditUrl(ingredient)}

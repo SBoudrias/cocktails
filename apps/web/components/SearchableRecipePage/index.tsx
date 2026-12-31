@@ -212,25 +212,27 @@ function RecipeListArea({
  * content to set beside it. A search replaces the page with its results, and
  * a page with no recipes leaves the reference content on its own, so both
  * keep the one reading column.
+ *
+ * `underTitle` (the header band's chips) rides above the split, not in the
+ * left column, so it never earns one: only content the column will actually
+ * show does.
  */
 function splitsIntoColumns({
   isSearching,
   allRecipes,
   catalogLoading,
   recipeCount,
-  children,
-  underTitle,
+  hasReferenceContent,
 }: {
   isSearching: boolean;
   allRecipes: (RecipeListItem | QuantityRecipeListItem)[];
   catalogLoading: boolean;
   recipeCount: number | undefined;
-  children: ReactNode;
-  underTitle: ReactNode;
+  hasReferenceContent: boolean;
 }) {
   const hasList = allRecipes.length > 0 || (catalogLoading && (recipeCount ?? 0) > 0);
 
-  return !isSearching && hasList && (children != null || underTitle != null);
+  return !isSearching && hasList && hasReferenceContent;
 }
 
 /**
@@ -265,6 +267,7 @@ export default function SearchableRecipePage({
   listHeader,
   underTitle,
   children,
+  hasReferenceContent = children != null,
   footer,
 }: {
   title?: string;
@@ -280,6 +283,11 @@ export default function SearchableRecipePage({
   recipeCount?: number;
   listHeader: string;
   children?: ReactNode;
+  /** Whether `children` will show anything in the reference column. A page
+   * whose blocks all own their empty state passes whether any of them has
+   * data: an empty column earns no split, and the page keeps the one reading
+   * column. Defaults to `children` being there at all. */
+  hasReferenceContent?: boolean;
   footer?: ReactNode;
 }) {
   const [searchTerm, setSearchTerm] = useQueryState('search');
@@ -307,8 +315,7 @@ export default function SearchableRecipePage({
     allRecipes,
     catalogLoading,
     recipeCount,
-    children,
-    underTitle,
+    hasReferenceContent,
   });
 
   const list = (

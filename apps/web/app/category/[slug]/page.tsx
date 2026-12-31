@@ -94,6 +94,19 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
   );
   const hierarchy = await getCategoryHierarchy(category, members.length);
 
+  // Whether the reference column beside the recipe list will show anything:
+  // every block below owns its empty state, so a bare category (no video, no
+  // description, no hierarchy or guides, no members, no refs) would leave an
+  // empty column, and the page reads as the one centered column it was.
+  const hasReferenceContent =
+    firstVideo !== undefined ||
+    (guides.length === 0 && Boolean(category.description)) ||
+    hierarchy !== undefined ||
+    guides.length > 0 ||
+    members.length > 0 ||
+    additionalVideos.length > 0 ||
+    websites.length > 0;
+
   return (
     <>
       <JsonLd data={getCategoryJsonLd(category, members, guides)} />
@@ -106,6 +119,7 @@ export default async function CategoryPage({ params }: { params: Promise<Params>
         catalogKey={relatedRecipes.length > 0 ? `category/${category.slug}` : undefined}
         recipeCount={relatedRecipes.length}
         listHeader={`Recipes using ${category.name}`}
+        hasReferenceContent={hasReferenceContent}
         footer={
           <FixBugCard
             fixUrl={getCategoryEditUrl(category, taxonomy)}
