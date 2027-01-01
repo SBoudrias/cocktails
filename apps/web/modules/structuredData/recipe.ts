@@ -3,6 +3,7 @@ import { match, P } from 'ts-pattern';
 import { formatInstruction, type Instruction } from '#/modules/recipe/instructions';
 import { formatQuantity } from '#/modules/recipe/quantity';
 import { formatIngredientName } from '#/modules/recipe/technique';
+import { recipeDescription } from '#/modules/seo/seoMetadata';
 import {
   getAbsoluteUrl,
   getOrganizationNode,
@@ -114,8 +115,10 @@ function formatRecipeYield(servings: number): string {
 
 /**
  * The recipe itself: everything here comes from the recipe's own data file.
- * `image` is left out on purpose — the catalog holds no per-recipe photo, and
- * a made-up or generic image would misrepresent the drink.
+ * `description` is the page's own meta description, so the result card and the
+ * page say the same thing. `image` is left out on purpose — the catalog holds
+ * no per-recipe photo, and a made-up or generic image would misrepresent the
+ * drink.
  */
 export function getRecipeJsonLd(recipe: Recipe) {
   const steps = getInstructionSteps(recipe);
@@ -126,6 +129,7 @@ export function getRecipeJsonLd(recipe: Recipe) {
     '@type': 'Recipe',
     name: recipe.name,
     url: getAbsoluteUrl(getRecipeUrl(recipe)),
+    description: recipeDescription(recipe),
     recipeIngredient: recipe.ingredients.map(formatIngredientLine),
     ...(steps.length > 0
       ? {

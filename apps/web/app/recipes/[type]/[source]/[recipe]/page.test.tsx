@@ -787,6 +787,8 @@ describe('RecipePage', () => {
       '@context': 'https://schema.org',
       '@type': 'Recipe',
       name: 'Test Structured Drink',
+      description:
+        'Test Structured Drink cocktail recipe from Test Channel: Test Gin. Shaken, served up.',
       url: `https://indexoti.ca${getRecipeUrl(recipe)}/`,
       recipeIngredient: ['2 oz Test Gin'],
       recipeInstructions: [{ '@type': 'HowToStep', text: instructions[0] }],
@@ -794,6 +796,16 @@ describe('RecipePage', () => {
       recipeYield: '2 servings',
       publisher: { '@type': 'Organization', name: 'Indexotica' },
     });
+  });
+
+  it('describes the Recipe structured data with the same text as the page metadata', async () => {
+    window.localStorage.clear();
+    const metadata = await generateMetadata({
+      params: getRecipePageParams(attributedRecipe),
+    });
+    await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
+
+    expect(getJsonLdDocument('Recipe').description).toBe(metadata.description);
   });
 
   it('emits a BreadcrumbList from the home page through the source to the recipe', async () => {
