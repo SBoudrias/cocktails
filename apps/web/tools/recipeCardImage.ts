@@ -95,9 +95,13 @@ type CardLayout = {
   readonly ingredients: {
     readonly dotX: number;
     readonly x: number;
-    readonly size: number;
-    readonly pitch: number;
     readonly gapAbove: number;
+    /** The type ladder the lines are set in, and the pitch between them. */
+    readonly sizes: readonly number[];
+    readonly pitch: number;
+    /** The ladder and pitch when a wrapped name has pushed the list down. */
+    readonly wrappedSizes: readonly number[];
+    readonly wrappedPitch: number;
     readonly maxWidth: number;
   };
   readonly badges: {
@@ -118,6 +122,16 @@ type CardLayout = {
   };
 };
 
+/**
+ * The ingredient list's type ladders: the full one, and the tightened one a
+ * card falls to when a wrapped name has pushed the list towards the bottom.
+ */
+const INGREDIENT_SIZES = [27, 24, 21, 18, 16];
+const WRAPPED_INGREDIENT_SIZES = [24, 21, 18, 16];
+
+/** What an ingredient line hangs below its baseline: the room it needs under it. */
+const DESCENDER = 12;
+
 /** The 16:9 card: the share card's original drawing, the badges beside the list. */
 const WIDE_LAYOUT: CardLayout = {
   wordmark: { x: 72, baseline: 104, size: 24, letterSpacing: 6 },
@@ -130,7 +144,16 @@ const WIDE_LAYOUT: CardLayout = {
   },
   source: { x: 72, size: 26, gapAboveName: 58 },
   divider: { x: 72, width: 1056, gapAbove: 32, shortWidth: 630 },
-  ingredients: { dotX: 80, x: 94, size: 27, pitch: 36, gapAbove: 55, maxWidth: 604 },
+  ingredients: {
+    dotX: 80,
+    x: 94,
+    gapAbove: 55,
+    maxWidth: 604,
+    sizes: INGREDIENT_SIZES,
+    pitch: 36,
+    wrappedSizes: WRAPPED_INGREDIENT_SIZES,
+    wrappedPitch: 32,
+  },
   badges: {
     centers: [780, 940, 1100],
     cy: 388,
@@ -182,8 +205,8 @@ const stackedBadges = ({
  * The 4:3 and 1:1 cards: the same rows, spaced for the taller frame, with the
  * badge row centred under the ingredient list and the wordmark's url still
  * 56px off the bottom edge. The badge row is pinned to the bottom of the
- * card, so the longest list (a wrapped name at the compact pitch, six lines)
- * still clears the bubbles above it — `renderRecipeCard` checks that.
+ * card, so the longest list (a wrapped name, six lines) still clears the
+ * bubbles above it — `renderRecipeCard` checks that.
  */
 const TALL_LAYOUTS = {
   '4x3': {
@@ -205,7 +228,14 @@ const TALL_LAYOUTS = {
   '1x1': {
     ...WIDE_LAYOUT,
     // 1200 tall: 20px more per line in the list; the badge row centred at 880.
-    ingredients: { ...WIDE_LAYOUT.ingredients, pitch: 56, maxWidth: 1056 },
+    // A wrapped name costs the list no room here: it keeps its full ladder.
+    ingredients: {
+      ...WIDE_LAYOUT.ingredients,
+      pitch: 56,
+      maxWidth: 1056,
+      wrappedSizes: INGREDIENT_SIZES,
+      wrappedPitch: 56,
+    },
     divider: { ...WIDE_LAYOUT.divider, shortWidth: 1056 },
     badges: stackedBadges({
       cy: 880,
@@ -700,25 +730,26 @@ function sceneSvg(
 // --- the card -------------------------------------------------------------
 
 /**
- * The ingredient lines, sized to the room they have beside the badges: the
- * largest of the block's sizes at which every line fits. A name that wrapped
- * to two lines pushes the block down, so it gets the compact set instead (a
- * sixth line has to stay off the card's bottom edge).
+ * The ingredient lines, sized to the room they have: the largest of the
+ * shape's ladder at which every line fits. A name that wrapped to two lines
+ * pushes the block down, so the card sets it in the wrapped ladder and pitch
+ * instead — the wide card has to tighten both to keep a sixth line off its
+ * bottom edge, the taller frames only the pitch, and the square none of it.
  *
  * The ladder runs down to 16px because the runner's rasteriser sets the same
  * face a few percent wider than a Mac's: the widest line in the catalog
  * (a 64-character bottle name) measures ~600px here and ~633px there, and
- * 16px holds both in the 604px beside the badges. A line that still does not
- * fit is cut with an ellipsis — visibly shortened, never replaced by another
- * ingredient, and never left to overflow the badges.
+ * 16px holds both in the 604px beside the wide card's badges. A line that
+ * still does not fit is cut with an ellipsis — visibly shortened, never
+ * replaced by another ingredient, and never left to overflow the badges.
  */
 async function fitIngredientLines(
   lines: string[],
-  compact: boolean,
+  wrapped: boolean,
   layout: CardLayout,
 ): Promise<{ size: number; pitch: number; rendered: RenderedLine[] }> {
-  const sizes = compact ? [24, 21, 18, 16] : [layout.ingredients.size, 24, 21, 18, 16];
-  const pitch = compact ? 32 : layout.ingredients.pitch;
+  const sizes = wrapped ? layout.ingredients.wrappedSizes : layout.ingredients.sizes;
+  const pitch = wrapped ? layout.ingredients.wrappedPitch : layout.ingredients.pitch;
   for (const size of sizes) {
     const rendered = await Promise.all(
       lines.map((text) => renderLine(text, { size, color: COLOR.ingredient })),
@@ -849,10 +880,11 @@ export async function renderRecipeCard(
 
   // A card whose badge row sits under the ingredient list has to keep the two
   // apart: a recipe whose list reaches the bubbles prints an ingredient over
-  // an icon. The wide card's badges sit beside the list, so only the stacked
+  // an icon. The list's bottom is its last baseline plus the descenders under
+  // it. The wide card's badges sit beside the list, so only the stacked
   // shapes can collide.
   const listBottom =
-    ingredientTop + (ingredients.rendered.length - 1) * ingredients.pitch;
+    ingredientTop + (ingredients.rendered.length - 1) * ingredients.pitch + DESCENDER;
   if (layout.badges.underList && listBottom > cy - radius) {
     throw new Error(
       `the ingredient list reaches ${listBottom}px, into the badge row that starts at ${cy - radius}px on the ${shape.ratio} card`,

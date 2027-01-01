@@ -187,7 +187,7 @@ export function recipeCardFileName(
 }
 
 /**
- * The card's URL path on the site: `/<recipe-cards/<hash>.jpg>`. The leading
+ * The card's URL path on the site: `/recipe-cards/<hash>.jpg`. The leading
  * slash is what `getAbsoluteUrl` concatenates (structured data); the page's
  * metadata drops it, because Next joins an image URL onto `metadataBase`
  * with `path.posix.join` — a leading slash there would drop the deploy
