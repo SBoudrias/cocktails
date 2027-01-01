@@ -1,9 +1,13 @@
 import type { Recipe, RecipeIngredient } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
 import {
+  RECIPE_CARD_SHAPES,
+  RECIPE_CARD_WIDE_SHAPE,
   recipeCardContent,
   recipeCardFileName,
   recipeCardImage,
+  recipeCardPath,
+  type RecipeCardShape,
 } from '#/modules/seo/recipeCard';
 import { bottle } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
@@ -90,28 +94,31 @@ describe('recipeCardContent', () => {
 });
 
 describe('recipeCardFileName', () => {
+  const wide = RECIPE_CARD_WIDE_SHAPE;
+
   it('names the card after a hash of what it draws', () => {
     const content = recipeCardContent(recipe());
-    const fileName = recipeCardFileName(content);
+    const fileName = recipeCardFileName(content, wide);
 
     expect(fileName).toMatch(/^[\da-f]{8}\.jpg$/u);
-    expect(recipeCardFileName(recipeCardContent(recipe()))).toBe(fileName);
+    expect(recipeCardFileName(recipeCardContent(recipe()), wide)).toBe(fileName);
   });
 
   it('changes the name when the recipe changes any drawn part', () => {
-    const base = recipeCardFileName(recipeCardContent(recipe()));
+    const base = recipeCardFileName(recipeCardContent(recipe()), wide);
 
     expect(
-      recipeCardFileName(recipeCardContent(recipe({ name: 'Cobra Fang' }))),
+      recipeCardFileName(recipeCardContent(recipe({ name: 'Cobra Fang' })), wide),
     ).not.toBe(base);
     expect(
-      recipeCardFileName(recipeCardContent(recipe({ glassware: 'coupe' }))),
+      recipeCardFileName(recipeCardContent(recipe({ glassware: 'coupe' })), wide),
     ).not.toBe(base);
     expect(
       recipeCardFileName(
         recipeCardContent(
           recipe({ ingredients: [pour('Angostura bitters', 4, 'dash')] }),
         ),
+        wide,
       ),
     ).not.toBe(base);
   });
@@ -121,22 +128,56 @@ describe('recipeCardFileName', () => {
     // keeps its card — and the build copies it instead of drawing it again.
     const edited = recipe({ instructions: ['Shake with ice.', 'Strain.'] });
 
-    expect(recipeCardFileName(recipeCardContent(edited))).toBe(
-      recipeCardFileName(recipeCardContent(recipe())),
+    expect(recipeCardFileName(recipeCardContent(edited), wide)).toBe(
+      recipeCardFileName(recipeCardContent(recipe()), wide),
     );
+  });
+
+  it('gives each of a recipe’s shapes a name of its own', () => {
+    // The shape is hashed, so the 4:3 and 1:1 cards of a recipe can never take
+    // the 16:9 card's file name — and its URL never changes meaning.
+    const content = recipeCardContent(recipe());
+    const names = RECIPE_CARD_SHAPES.map((shape) => recipeCardFileName(content, shape));
+
+    expect(new Set(names).size).toBe(RECIPE_CARD_SHAPES.length);
+  });
+});
+
+describe('recipeCardPath', () => {
+  it('is the card’s URL path on the site, rooted for getAbsoluteUrl', () => {
+    const content = recipeCardContent(recipe());
+
+    for (const shape of RECIPE_CARD_SHAPES) {
+      expect(recipeCardPath(content, shape)).toBe(
+        `/recipe-cards/${recipeCardFileName(content, shape)}`,
+      );
+    }
   });
 });
 
 describe('recipeCardImage', () => {
   it('is the page social image: the card URL, its size and what it shows', () => {
     const image = recipeCardImage(recipeCardContent(recipe()));
+    const content = recipeCardContent(recipe());
 
     expect(image.url).toBe(
-      `recipe-cards/${recipeCardFileName(recipeCardContent(recipe()))}`,
+      `recipe-cards/${recipeCardFileName(content, RECIPE_CARD_WIDE_SHAPE)}`,
     );
     expect(image).toMatchObject({ width: 1200, height: 630 });
     expect(image.alt).toBe(
       "Cobra's Fang — Death & Co: Modern Classic Cocktails: shaken, crushed ice, tiki",
     );
+  });
+
+  it('stays the 16:9 card whatever the other shapes are', () => {
+    // Link previews expect 1200×630: the wide card is the one og:image and
+    // twitter:image carry, and it is the first of the shapes.
+    expect(RECIPE_CARD_SHAPES[0]).toBe(RECIPE_CARD_WIDE_SHAPE);
+    expect(RECIPE_CARD_WIDE_SHAPE).toMatchObject({ width: 1200, height: 630 });
+    expect(RECIPE_CARD_SHAPES.map((shape: RecipeCardShape) => shape.ratio)).toEqual([
+      '16x9',
+      '4x3',
+      '1x1',
+    ]);
   });
 });

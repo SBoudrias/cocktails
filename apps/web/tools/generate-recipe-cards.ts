@@ -12,17 +12,21 @@ import {
   CARD_FONT_SHA256,
   CARD_RENDERER,
   RECIPE_CARD_DIR,
+  RECIPE_CARD_SHAPES,
   recipeCardContent,
   recipeCardFileName,
   type RecipeCardContent,
   type RecipeCardIngredient,
   type RecipeCardRecipe,
+  type RecipeCardShape,
 } from '#/modules/seo/recipeCard.ts';
 import { CARD_FONT_PATH, renderRecipeCard } from './recipeCardImage.ts';
 
 /**
- * Draw the per-recipe share card of every recipe into the export, before
- * `next build` copies public/ into out/.
+ * Draw the per-recipe share cards of every recipe into the export, before
+ * `next build` copies public/ into out/ — one card per recipe per shape, the
+ * same drawing at 16:9 (1200×630, the page's `og:image`), 4:3 (1200×900) and
+ * 1:1 (1200×1200), which is the set Google's Recipe results ask for.
  *
  * Each card is named by a hash of what it draws (modules/seo/recipeCard.ts), so
  * a page's `og:image` points at exactly the card its recipe produced, and a
@@ -42,9 +46,9 @@ import { CARD_FONT_PATH, renderRecipeCard } from './recipeCardImage.ts';
  * This script FAILS LOUDLY. Nothing it writes can be wrong quietly: a recipe
  * file it cannot read, a value no badge shape covers, a character the face
  * has no glyph for, two different cards hashing to one name, or a drawn card
- * that is not the 1200×630 JPEG every link preview expects — each exits
- * non-zero with the recipe named, before a build can publish a page whose
- * `og:image` is a card it does not have.
+ * that is not the JPEG of the shape it was asked for — each exits non-zero
+ * with the recipe named, before a build can publish a page whose `og:image`
+ * or structured data is a card it does not have.
  *
  * Run from the repo root: node apps/web/tools/generate-recipe-cards.ts
  */
@@ -211,7 +215,12 @@ function sourceName(sourceDir: string): string {
   return name;
 }
 
-type Card = { fileName: string; content: RecipeCardContent; source: string };
+type Card = {
+  fileName: string;
+  content: RecipeCardContent;
+  shape: RecipeCardShape;
+  source: string;
+};
 
 async function collectCards(): Promise<Card[]> {
   // Every recipe file and every source's `_source.json` in one parallel
@@ -237,16 +246,18 @@ async function collectCards(): Promise<Card[]> {
     const recipe = parseRecipe(raw, file);
     const source = sourceName(sourceDir);
     const content = recipeCardContent({ ...recipe, source: { name: source } });
-    const fileName = recipeCardFileName(content);
-    const drawn = JSON.stringify(content);
-    const previous = seen.get(fileName);
-    if (previous !== undefined && previous !== drawn) {
-      throw new Error(
-        `${path.relative(repoRoot, file)} and its twin hash to the same card name ${fileName} but draw different cards — bump TEMPLATE_VERSION or widen the hash`,
-      );
+    for (const shape of RECIPE_CARD_SHAPES) {
+      const fileName = recipeCardFileName(content, shape);
+      const drawn = JSON.stringify({ content, shape });
+      const previous = seen.get(fileName);
+      if (previous !== undefined && previous !== drawn) {
+        throw new Error(
+          `${path.relative(repoRoot, file)} and its twin hash to the same card name ${fileName} but draw different cards — bump TEMPLATE_VERSION or widen the hash`,
+        );
+      }
+      seen.set(fileName, drawn);
+      cards.push({ fileName, content, shape, source });
     }
-    seen.set(fileName, drawn);
-    cards.push({ fileName, content, source });
   }
   return cards;
 }
@@ -315,7 +326,7 @@ async function main(): Promise<void> {
           bytes += cached.byteLength;
           continue;
         }
-        const image = await renderRecipeCard(card.content);
+        const image = await renderRecipeCard(card.content, card.shape);
         await writeFile(path.join(cacheDir, card.fileName), image);
         await writeFile(path.join(outDir, card.fileName), image);
         rendered += 1;
@@ -363,8 +374,9 @@ async function main(): Promise<void> {
   }
 
   const seconds = (performance.now() - started) / 1000;
+  const ratios = RECIPE_CARD_SHAPES.map((shape) => shape.ratio).join(', ');
   console.log(
-    `recipe cards: ${cards.length} cards (${rendered} drawn, ${copied} from cache), ${(bytes / 1024 / 1024).toFixed(1)} MB in ${seconds.toFixed(1)} s`,
+    `recipe cards: ${cards.length} cards (${cards.length / RECIPE_CARD_SHAPES.length} recipes in ${ratios}; ${rendered} drawn, ${copied} from cache), ${(bytes / 1024 / 1024).toFixed(1)} MB in ${seconds.toFixed(1)} s`,
   );
   console.log(`  written to ${path.relative(repoRoot, outDir)}`);
   console.log(`  cache ${path.relative(repoRoot, cacheDir)} — renderer ${CARD_RENDERER}`);

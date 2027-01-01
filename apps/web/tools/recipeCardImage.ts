@@ -7,17 +7,18 @@ import type { OverlayOptions } from 'sharp';
 import { match } from 'ts-pattern';
 import type { Shape } from '#/modules/recipe/recipeBadgeShapes.ts';
 import {
-  RECIPE_CARD_HEIGHT as HEIGHT,
   RECIPE_CARD_SITE,
-  RECIPE_CARD_WIDTH as WIDTH,
+  RECIPE_CARD_WIDE_SHAPE,
   type RecipeCardContent,
+  type RecipeCardShape,
 } from '#/modules/seo/recipeCard.ts';
 
 /**
- * Draws one recipe share card: a 1200×630 JPEG of the badges-row design —
+ * Draws one recipe share card: a JPEG of the badges-row design —
  * the drink's name, source and first ingredient lines on the left, the
- * preparation / serve / glassware badges on the right, over the app's night
- * sky. Built for tools/generate-recipe-cards.ts; nothing here runs in the
+ * preparation / serve / glassware badges beside them (16:9) or under them as
+ * a centred row (4:3, 1:1), over the app's night sky. Built for
+ * tools/generate-recipe-cards.ts; nothing here runs in the
  * browser or in a request.
  *
  * Two renderers, on purpose:
@@ -59,8 +60,66 @@ const COLOR = {
   url: '#CA8E75',
 };
 
-/** Layout, in pixels from the card's top-left; baselines, not boxes. */
-const LAYOUT = {
+/**
+ * Where a card's rows sit, in pixels from its top-left; baselines, not boxes.
+ * Every shape draws the same type scale, columns and widths — a taller frame
+ * gives the ingredient lines more pitch and puts the badge row under them as
+ * a centred row of its own instead of beside them.
+ */
+type CardLayout = {
+  readonly wordmark: {
+    readonly x: number;
+    readonly baseline: number;
+    readonly size: number;
+    readonly letterSpacing: number;
+  };
+  readonly name: {
+    readonly x: number;
+    readonly baseline: number;
+    readonly maxWidth: number;
+    readonly oneLineSizes: readonly number[];
+    readonly twoLineSizes: readonly number[];
+  };
+  readonly source: {
+    readonly x: number;
+    readonly size: number;
+    readonly gapAboveName: number;
+  };
+  readonly divider: {
+    readonly x: number;
+    readonly width: number;
+    readonly gapAbove: number;
+    /** The divider stops short of the badge row when the name above it wrapped. */
+    readonly shortWidth: number;
+  };
+  readonly ingredients: {
+    readonly dotX: number;
+    readonly x: number;
+    readonly size: number;
+    readonly pitch: number;
+    readonly gapAbove: number;
+    readonly maxWidth: number;
+  };
+  readonly badges: {
+    readonly centers: readonly number[];
+    readonly cy: number;
+    readonly radius: number;
+    readonly iconSize: number;
+    readonly captionSize: number;
+    readonly captionGap: number;
+    readonly captionMaxWidth: number;
+    /** Whether the row sits under the ingredient list rather than beside it. */
+    readonly underList: boolean;
+  };
+  readonly url: {
+    readonly right: number;
+    readonly baseline: number;
+    readonly size: number;
+  };
+};
+
+/** The 16:9 card: the share card's original drawing, the badges beside the list. */
+const WIDE_LAYOUT: CardLayout = {
   wordmark: { x: 72, baseline: 104, size: 24, letterSpacing: 6 },
   name: {
     x: 72,
@@ -70,9 +129,7 @@ const LAYOUT = {
     twoLineSizes: [66, 56, 50, 44],
   },
   source: { x: 72, size: 26, gapAboveName: 58 },
-  divider: { x: 72, width: 1056, gapAbove: 32 },
-  /** The divider stops short of the badge row when the name above it wrapped. */
-  dividerShortWidth: 630,
+  divider: { x: 72, width: 1056, gapAbove: 32, shortWidth: 630 },
   ingredients: { dotX: 80, x: 94, size: 27, pitch: 36, gapAbove: 55, maxWidth: 604 },
   badges: {
     centers: [780, 940, 1100],
@@ -82,11 +139,97 @@ const LAYOUT = {
     captionSize: 22,
     captionGap: 96,
     captionMaxWidth: 152,
+    underList: false,
   },
   url: { right: 1128, baseline: 574, size: 24 },
+};
+
+/**
+ * The badge row of a taller card: centred across the card under the
+ * ingredient list, its three bubbles a little larger than the wide card's to
+ * match the taller frame. `cy` is the bubbles' own centre; the captions hang
+ * `captionGap` under it.
+ */
+const stackedBadges = ({
+  cy,
+  radius,
+  iconSize,
+  captionSize,
+  captionGap,
+  captionMaxWidth,
+  spacing,
+}: {
+  cy: number;
+  radius: number;
+  iconSize: number;
+  captionSize: number;
+  captionGap: number;
+  captionMaxWidth: number;
+  spacing: number;
+}): CardLayout['badges'] => ({
+  ...WIDE_LAYOUT.badges,
+  centers: [600 - spacing, 600, 600 + spacing],
+  cy,
+  radius,
+  iconSize,
+  captionSize,
+  captionGap,
+  captionMaxWidth,
+  underList: true,
+});
+
+/**
+ * The 4:3 and 1:1 cards: the same rows, spaced for the taller frame, with the
+ * badge row centred under the ingredient list and the wordmark's url still
+ * 56px off the bottom edge. The badge row is pinned to the bottom of the
+ * card, so the longest list (a wrapped name at the compact pitch, six lines)
+ * still clears the bubbles above it — `renderRecipeCard` checks that.
+ */
+const TALL_LAYOUTS = {
+  '4x3': {
+    ...WIDE_LAYOUT,
+    // 900 tall: 8px more per line in the list; the badge row centred at 690.
+    ingredients: { ...WIDE_LAYOUT.ingredients, pitch: 44, maxWidth: 1056 },
+    divider: { ...WIDE_LAYOUT.divider, shortWidth: 1056 },
+    badges: stackedBadges({
+      cy: 690,
+      radius: 70,
+      iconSize: 88,
+      captionSize: 24,
+      captionGap: 108,
+      captionMaxWidth: 172,
+      spacing: 180,
+    }),
+    url: { ...WIDE_LAYOUT.url, baseline: 900 - 56 },
+  },
+  '1x1': {
+    ...WIDE_LAYOUT,
+    // 1200 tall: 20px more per line in the list; the badge row centred at 880.
+    ingredients: { ...WIDE_LAYOUT.ingredients, pitch: 56, maxWidth: 1056 },
+    divider: { ...WIDE_LAYOUT.divider, shortWidth: 1056 },
+    badges: stackedBadges({
+      cy: 880,
+      radius: 82,
+      iconSize: 104,
+      captionSize: 26,
+      captionGap: 124,
+      captionMaxWidth: 186,
+      spacing: 210,
+    }),
+    url: { ...WIDE_LAYOUT.url, baseline: 1200 - 56 },
+  },
 } as const;
 
-/** The card's stars, as [x, y, radius, opacity]. */
+/** The layout one shape's card is drawn with. */
+function cardLayout(shape: RecipeCardShape): CardLayout {
+  return match(shape.ratio)
+    .with('16x9', () => WIDE_LAYOUT)
+    .with('4x3', () => TALL_LAYOUTS['4x3'])
+    .with('1x1', () => TALL_LAYOUTS['1x1'])
+    .exhaustive();
+}
+
+/** The card's stars, as [x, y, radius, opacity] on the 630-tall card. */
 const STARS: readonly (readonly [number, number, number, number])[] = [
   [980, 78, 3, 0.55],
   [1130, 152, 2.2, 0.4],
@@ -396,7 +539,10 @@ function place(line: RenderedLine, { baseline, align, at }: Placement): OverlayO
  * which never grows past the one-line sizes (a two-line name at 86px would
  * swallow the badges). Real widths decide, not a character-count guess.
  */
-async function fitName(name: string): Promise<{ size: number; lines: RenderedLine[] }> {
+async function fitName(
+  name: string,
+  layout: CardLayout,
+): Promise<{ size: number; lines: RenderedLine[] }> {
   const style = (size: number): TextStyle => ({
     size,
     bold: true,
@@ -404,13 +550,13 @@ async function fitName(name: string): Promise<{ size: number; lines: RenderedLin
     letterSpacing: -1,
   });
 
-  for (const size of LAYOUT.name.oneLineSizes) {
+  for (const size of layout.name.oneLineSizes) {
     const single = await renderLine(name, style(size));
-    if (inkWidth(single) <= LAYOUT.name.maxWidth) return { size, lines: [single] };
+    if (inkWidth(single) <= layout.name.maxWidth) return { size, lines: [single] };
   }
 
   const words = name.split(' ');
-  for (const size of LAYOUT.name.twoLineSizes) {
+  for (const size of layout.name.twoLineSizes) {
     if (words.length < 2) break;
     // Two lines: the split whose widest line is narrowest.
     let best: { lines: RenderedLine[]; width: number } | undefined;
@@ -420,7 +566,7 @@ async function fitName(name: string): Promise<{ size: number; lines: RenderedLin
         await renderLine(words.slice(cut).join(' '), style(size)),
       ];
       const width = Math.max(inkWidth(lines[0]!), inkWidth(lines[1]!));
-      if (width <= LAYOUT.name.maxWidth && (best === undefined || width < best.width)) {
+      if (width <= layout.name.maxWidth && (best === undefined || width < best.width)) {
         best = { lines, width };
       }
     }
@@ -430,7 +576,7 @@ async function fitName(name: string): Promise<{ size: number; lines: RenderedLin
   // Nothing fitted: the smallest size, checked by the caller. Report which
   // recipe cannot be drawn rather than print a name over the badge row.
   throw new Error(
-    `the name ${JSON.stringify(name)} does not fit the card's ${LAYOUT.name.maxWidth}px in one line at ${LAYOUT.name.oneLineSizes.at(-1)}px or two lines at ${LAYOUT.name.twoLineSizes.at(-1)}px`,
+    `the name ${JSON.stringify(name)} does not fit the card's ${layout.name.maxWidth}px in one line at ${layout.name.oneLineSizes.at(-1)}px or two lines at ${layout.name.twoLineSizes.at(-1)}px`,
   );
 }
 
@@ -497,24 +643,33 @@ function iconSvg(
   </g>`;
 }
 
+/** Where the rows under the divider landed: what the scene paints around them. */
+type SceneRows = {
+  divider: { y: number; width: number };
+  ingredientTop: number;
+  ingredientPitch: number;
+};
+
 /** The night sky, stars, divider, ingredient bullets and the badges' bubbles. */
 function sceneSvg(
   content: RecipeCardContent,
-  divider: { y: number; width: number },
-  ingredientTop: number,
-  ingredientPitch: number,
+  layout: CardLayout,
+  shape: RecipeCardShape,
+  { divider, ingredientTop, ingredientPitch }: SceneRows,
 ): string {
-  const { centers, cy, radius, iconSize } = LAYOUT.badges;
+  const { centers, cy, radius, iconSize } = layout.badges;
 
+  // The star field is drawn on the wide card's 630px and stretched over the
+  // taller shapes' sky, so the stars stay clear of the rows of either.
   const stars = STARS.map(
     ([x, y, r, opacity]) =>
-      `<circle cx="${x}" cy="${y}" r="${r}" fill="${COLOR.goldLight}" opacity="${opacity}"/>`,
+      `<circle cx="${x}" cy="${Math.round((y * shape.height) / RECIPE_CARD_WIDE_SHAPE.height)}" r="${r}" fill="${COLOR.goldLight}" opacity="${opacity}"/>`,
   ).join('');
 
   const dots = content.ingredientLines
     .map(
       (_, index) =>
-        `<circle cx="${LAYOUT.ingredients.dotX}" cy="${ingredientTop + index * ingredientPitch - 9}" r="2.6" fill="${COLOR.goldLight}" opacity="0.9"/>`,
+        `<circle cx="${layout.ingredients.dotX}" cy="${ingredientTop + index * ingredientPitch - 9}" r="2.6" fill="${COLOR.goldLight}" opacity="0.9"/>`,
     )
     .join('');
 
@@ -526,7 +681,7 @@ function sceneSvg(
     })
     .join('');
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${shape.width}" height="${shape.height}" viewBox="0 0 ${shape.width} ${shape.height}">
   <defs>
     <linearGradient id="sky" x1="0%" y1="0%" x2="0%" y2="100%">
       <stop offset="0%" stop-color="${COLOR.sky.top}"/>
@@ -534,9 +689,9 @@ function sceneSvg(
       <stop offset="100%" stop-color="${COLOR.sky.bottom}"/>
     </linearGradient>
   </defs>
-  <rect width="${WIDTH}" height="${HEIGHT}" fill="url(#sky)"/>
+  <rect width="${shape.width}" height="${shape.height}" fill="url(#sky)"/>
   ${stars}
-  <rect x="${LAYOUT.divider.x}" y="${divider.y}" width="${divider.width}" height="1" fill="${COLOR.foreground}" fill-opacity="0.12"/>
+  <rect x="${layout.divider.x}" y="${divider.y}" width="${divider.width}" height="1" fill="${COLOR.foreground}" fill-opacity="0.12"/>
   ${dots}
   ${badges}
 </svg>`;
@@ -560,14 +715,15 @@ function sceneSvg(
 async function fitIngredientLines(
   lines: string[],
   compact: boolean,
+  layout: CardLayout,
 ): Promise<{ size: number; pitch: number; rendered: RenderedLine[] }> {
-  const sizes = compact ? [24, 21, 18, 16] : [LAYOUT.ingredients.size, 24, 21, 18, 16];
-  const pitch = compact ? 32 : LAYOUT.ingredients.pitch;
+  const sizes = compact ? [24, 21, 18, 16] : [layout.ingredients.size, 24, 21, 18, 16];
+  const pitch = compact ? 32 : layout.ingredients.pitch;
   for (const size of sizes) {
     const rendered = await Promise.all(
       lines.map((text) => renderLine(text, { size, color: COLOR.ingredient })),
     );
-    if (rendered.every((line) => inkWidth(line) <= LAYOUT.ingredients.maxWidth)) {
+    if (rendered.every((line) => inkWidth(line) <= layout.ingredients.maxWidth)) {
       return { size, pitch, rendered };
     }
   }
@@ -583,9 +739,9 @@ async function fitIngredientLines(
     pitch,
     rendered: await Promise.all(
       rendered.map((line, index) =>
-        inkWidth(line) <= LAYOUT.ingredients.maxWidth
+        inkWidth(line) <= layout.ingredients.maxWidth
           ? line
-          : truncateIngredientLine(lines[index]!, line, size),
+          : truncateIngredientLine(lines[index]!, line, size, layout),
       ),
     ),
   };
@@ -596,10 +752,11 @@ async function truncateIngredientLine(
   text: string,
   whole: RenderedLine,
   size: number,
+  layout: CardLayout,
 ): Promise<RenderedLine> {
-  if (inkWidth(whole) <= LAYOUT.ingredients.maxWidth) return whole;
+  const maxWidth = layout.ingredients.maxWidth;
+  if (inkWidth(whole) <= maxWidth) return whole;
 
-  const maxWidth = LAYOUT.ingredients.maxWidth;
   const style: TextStyle = { size, color: COLOR.ingredient };
   const words = text.split(' ');
   for (let keep = words.length - 1; keep > 0; keep -= 1) {
@@ -620,70 +777,88 @@ async function truncateIngredientLine(
 }
 
 /**
- * Renders one card: the JPEG bytes, exactly 1200×630 and opaque (the sky
- * covers every pixel), drawn only from `content`.
+ * Renders one card in one shape: the JPEG bytes, exactly the shape's size and
+ * opaque (the sky covers every pixel), drawn only from `content`.
  */
-export async function renderRecipeCard(content: RecipeCardContent): Promise<Buffer> {
+export async function renderRecipeCard(
+  content: RecipeCardContent,
+  shape: RecipeCardShape,
+): Promise<Buffer> {
+  const layout = cardLayout(shape);
   const layers: OverlayOptions[] = [];
 
   const wordmark = await renderLine('INDEXOTICA', {
-    size: LAYOUT.wordmark.size,
+    size: layout.wordmark.size,
     color: COLOR.coral,
-    letterSpacing: LAYOUT.wordmark.letterSpacing,
+    letterSpacing: layout.wordmark.letterSpacing,
   });
   layers.push(
     place(wordmark, {
-      baseline: LAYOUT.wordmark.baseline,
+      baseline: layout.wordmark.baseline,
       align: 'left',
-      at: LAYOUT.wordmark.x,
+      at: layout.wordmark.x,
     }),
   );
 
-  const name = await fitName(content.name);
+  const name = await fitName(content.name, layout);
   const namePitch = Math.round(name.size * 1.12);
   name.lines.forEach((line, index) => {
     layers.push(
       place(line, {
-        baseline: LAYOUT.name.baseline + index * namePitch,
+        baseline: layout.name.baseline + index * namePitch,
         align: 'left',
-        at: LAYOUT.name.x,
+        at: layout.name.x,
       }),
     );
   });
 
-  const lastBaseline = LAYOUT.name.baseline + (name.lines.length - 1) * namePitch;
-  const sourceBaseline = lastBaseline + LAYOUT.source.gapAboveName;
+  const lastBaseline = layout.name.baseline + (name.lines.length - 1) * namePitch;
+  const sourceBaseline = lastBaseline + layout.source.gapAboveName;
   const source = await renderLine(content.source, {
-    size: LAYOUT.source.size,
+    size: layout.source.size,
     color: COLOR.muted,
   });
-  if (inkWidth(source) > LAYOUT.name.maxWidth) {
+  if (inkWidth(source) > layout.name.maxWidth) {
     throw new Error(
-      `the source ${JSON.stringify(content.source)} is ${inkWidth(source)}px wide at ${LAYOUT.source.size}px, wider than the card's ${LAYOUT.name.maxWidth}px`,
+      `the source ${JSON.stringify(content.source)} is ${inkWidth(source)}px wide at ${layout.source.size}px, wider than the card's ${layout.name.maxWidth}px`,
     );
   }
   layers.push(
-    place(source, { baseline: sourceBaseline, align: 'left', at: LAYOUT.source.x }),
+    place(source, { baseline: sourceBaseline, align: 'left', at: layout.source.x }),
   );
 
-  const dividerY = sourceBaseline + LAYOUT.divider.gapAbove;
-  const ingredientTop = dividerY + 1 + LAYOUT.ingredients.gapAbove;
+  const dividerY = sourceBaseline + layout.divider.gapAbove;
+  const ingredientTop = dividerY + 1 + layout.ingredients.gapAbove;
 
   const ingredients = await fitIngredientLines(
     content.ingredientLines,
     name.lines.length > 1,
+    layout,
   );
   ingredients.rendered.forEach((line, index) => {
     layers.push(
       place(line, {
         baseline: ingredientTop + index * ingredients.pitch,
         align: 'left',
-        at: LAYOUT.ingredients.x,
+        at: layout.ingredients.x,
       }),
     );
   });
 
-  const { centers, cy, captionSize, captionGap, captionMaxWidth } = LAYOUT.badges;
+  const { centers, cy, radius, captionSize, captionGap, captionMaxWidth } = layout.badges;
+
+  // A card whose badge row sits under the ingredient list has to keep the two
+  // apart: a recipe whose list reaches the bubbles prints an ingredient over
+  // an icon. The wide card's badges sit beside the list, so only the stacked
+  // shapes can collide.
+  const listBottom =
+    ingredientTop + (ingredients.rendered.length - 1) * ingredients.pitch;
+  if (layout.badges.underList && listBottom > cy - radius) {
+    throw new Error(
+      `the ingredient list reaches ${listBottom}px, into the badge row that starts at ${cy - radius}px on the ${shape.ratio} card`,
+    );
+  }
+
   for (const [index, badge] of content.badges.entries()) {
     const caption = await renderLine(badge.caption, {
       size: captionSize,
@@ -704,20 +879,26 @@ export async function renderRecipeCard(content: RecipeCardContent): Promise<Buff
   }
 
   const url = await renderLine(RECIPE_CARD_SITE, {
-    size: LAYOUT.url.size,
+    size: layout.url.size,
     color: COLOR.url,
     letterSpacing: 1,
   });
   layers.push(
-    place(url, { baseline: LAYOUT.url.baseline, align: 'right', at: LAYOUT.url.right }),
+    place(url, { baseline: layout.url.baseline, align: 'right', at: layout.url.right }),
   );
 
   const divider = {
     y: dividerY,
-    width: name.lines.length > 1 ? LAYOUT.dividerShortWidth : LAYOUT.divider.width,
+    width: name.lines.length > 1 ? layout.divider.shortWidth : layout.divider.width,
   };
   const card = await sharp(
-    Buffer.from(sceneSvg(content, divider, ingredientTop, ingredients.pitch)),
+    Buffer.from(
+      sceneSvg(content, layout, shape, {
+        divider,
+        ingredientTop,
+        ingredientPitch: ingredients.pitch,
+      }),
+    ),
   )
     .composite(layers)
     .removeAlpha()
@@ -727,9 +908,13 @@ export async function renderRecipeCard(content: RecipeCardContent): Promise<Buff
   // Verify what would be written: a card of the wrong size is cropped or
   // letterboxed by every link preview, silently.
   const meta = await sharp(card).metadata();
-  if (meta.format !== 'jpeg' || meta.width !== WIDTH || meta.height !== HEIGHT) {
+  if (
+    meta.format !== 'jpeg' ||
+    meta.width !== shape.width ||
+    meta.height !== shape.height
+  ) {
     throw new Error(
-      `card verification failed: expected a ${WIDTH}x${HEIGHT} JPEG, got ${meta.width}x${meta.height} ${meta.format ?? 'unknown'}`,
+      `card verification failed: expected a ${shape.width}x${shape.height} JPEG, got ${meta.width}x${meta.height} ${meta.format ?? 'unknown'}`,
     );
   }
   return card;

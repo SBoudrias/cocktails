@@ -45,9 +45,9 @@ export async function generateMetadata({ params }: { params: Promise<Params> }) 
       description: recipeDescription(recipe),
       // The recipe's own build-time card, in place of the layout's brand card
       // (tools/generate-recipe-cards.ts draws one per recipe and the build
-      // refuses to emit the page without it). A drawn card is not a photo of
-      // the drink, so it stays out of the Recipe JSON-LD, whose `image` asks
-      // for the completed dish.
+      // refuses to emit the page without it). The wide card is the one every
+      // link preview wants; the Recipe JSON-LD carries this card in all three
+      // ratios.
       ...socialMetadata([recipeCardImage(recipeCardContent(recipe))]),
     };
   } catch (error) {
