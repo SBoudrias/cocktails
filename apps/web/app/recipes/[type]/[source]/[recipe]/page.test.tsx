@@ -8,7 +8,12 @@ import { getRecipe } from '@cocktails/data/recipes';
 import type * as RecipesModule from '@cocktails/data/recipes';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { recipeCardContent, recipeCardImage } from '#/modules/seo/recipeCard';
+import {
+  RECIPE_CARD_SHAPES,
+  recipeCardContent,
+  recipeCardImage,
+  recipeCardPath,
+} from '#/modules/seo/recipeCard';
 import {
   getAuthorRecipesUrl,
   getBarRecipesUrl,
@@ -329,6 +334,34 @@ describe('RecipePage', () => {
     expect(metadata.twitter).toEqual({ card: 'summary_large_image', images: [card] });
     // The card the build draws for this recipe, not the layout's brand card.
     expect(card.url).toMatch(/^recipe-cards\/[\da-f]{8}\.jpg$/u);
+  });
+
+  it('lists the same card, in all three ratios, as the Recipe structured data image', async () => {
+    window.localStorage.clear();
+    const metadata = await generateMetadata({
+      params: getRecipePageParams(attributedRecipe),
+    });
+    await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
+    const content = recipeCardContent(attributedRecipe);
+    const card = recipeCardImage(content);
+
+    expect(getJsonLdDocument('Recipe').image).toEqual(
+      RECIPE_CARD_SHAPES.map((shape) => ({
+        '@type': 'ImageObject',
+        url: `https://indexoti.ca${recipeCardPath(content, shape)}`,
+        width: shape.width,
+        height: shape.height,
+      })),
+    );
+    // The 16:9 card the page points its link previews at is in the list too:
+    // the og:image URL is the structured data's first image.
+    expect(metadata.openGraph?.images).toEqual([card]);
+    expect(getJsonLdDocument('Recipe').image).toContainEqual({
+      '@type': 'ImageObject',
+      url: `https://indexoti.ca/${card.url}`,
+      width: card.width,
+      height: card.height,
+    });
   });
 
   it('keeps a recipe with many bottles inside the description budget', async () => {

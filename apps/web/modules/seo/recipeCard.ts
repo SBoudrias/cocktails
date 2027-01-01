@@ -9,8 +9,9 @@ import {
 import type { SocialImage } from './seoMetadata.ts';
 
 /**
- * The per-recipe share card: the 1200×630 `og:image` / `twitter:image` a
- * recipe page carries (app/recipes/[type]/[source]/[recipe]/page.tsx).
+ * The per-recipe share card: a recipe page's `og:image` / `twitter:image`
+ * (app/recipes/[type]/[source]/[recipe]/page.tsx) and the image of its Recipe
+ * structured data, in the three aspect ratios Google's Recipe results ask for.
  *
  * The card is drawn at build time by tools/generate-recipe-cards.ts, which
  * runs before `next build` and writes it to public/recipe-cards. Nothing is
@@ -23,6 +24,7 @@ import type { SocialImage } from './seoMetadata.ts';
  * What the card shows is exactly what `recipeCardContent` returns: the name,
  * the source, up to six ingredient lines, and the three badges
  * (preparation, serve, glassware) drawn from the app's own icon geometry.
+ * One content, three shapes: the same drawing at 16:9, 4:3 and 1:1.
  */
 
 /**
@@ -49,8 +51,23 @@ export const CARD_FONT_SHA256 =
  */
 export const CARD_RENDERER = 'sharp@0.35.6';
 
-export const RECIPE_CARD_WIDTH = 1200;
-export const RECIPE_CARD_HEIGHT = 630;
+/**
+ * The card's three shapes. Google's Recipe results ask for images "with the
+ * following aspect ratios: 16x9, 4x3, and 1x1", at least 50K pixels each — so
+ * every recipe draws one card per shape, the same content in three frames.
+ * The wide one is the page's `og:image` / `twitter:image` (every link preview
+ * expects 1200×630) and the three together are the Recipe JSON-LD `image`.
+ */
+export const RECIPE_CARD_SHAPES = [
+  { ratio: '16x9', width: 1200, height: 630 },
+  { ratio: '4x3', width: 1200, height: 900 },
+  { ratio: '1x1', width: 1200, height: 1200 },
+] as const;
+
+export type RecipeCardShape = (typeof RECIPE_CARD_SHAPES)[number];
+
+/** The wide card: the one `og:image` / `twitter:image` carries. */
+export const RECIPE_CARD_WIDE_SHAPE: RecipeCardShape = RECIPE_CARD_SHAPES[0];
 
 /** Where the export serves the cards, relative to the site root. */
 export const RECIPE_CARD_DIR = 'recipe-cards';
@@ -145,15 +162,21 @@ export function recipeCardContent(recipe: RecipeCardRecipe): RecipeCardContent {
 
 /**
  * The card's content-addressed file name: the hash of everything that decides
- * its pixels — the drawn content (icon geometry included), the template
- * version, the face and the rasteriser. Eight hex characters, with the
- * generator refusing to write two different cards under one name.
+ * its pixels — the drawn content (icon geometry included), the shape it is
+ * drawn in, the template version, the face and the rasteriser. Eight hex
+ * characters, with the generator refusing to write two different cards under
+ * one name. The shape is hashed so two ratios of one recipe can never take
+ * each other's name.
  */
-export function recipeCardFileName(content: RecipeCardContent): string {
+export function recipeCardFileName(
+  content: RecipeCardContent,
+  shape: RecipeCardShape,
+): string {
   const digest = createHash('sha256')
     .update(
       JSON.stringify({
         content,
+        shape: { ratio: shape.ratio, width: shape.width, height: shape.height },
         template: TEMPLATE_VERSION,
         font: CARD_FONT_SHA256,
         renderer: CARD_RENDERER,
@@ -163,13 +186,22 @@ export function recipeCardFileName(content: RecipeCardContent): string {
   return `${digest.slice(0, 8)}.jpg`;
 }
 
-/** The card's URL path on the site, relative to metadataBase (`recipe-cards/<hash>.jpg`). */
-function recipeCardUrlPath(content: RecipeCardContent): string {
-  return `${RECIPE_CARD_DIR}/${recipeCardFileName(content)}`;
+/**
+ * The card's URL path on the site: `/recipe-cards/<hash>.jpg`. The leading
+ * slash is what `getAbsoluteUrl` concatenates (structured data); the page's
+ * metadata drops it, because Next joins an image URL onto `metadataBase`
+ * with `path.posix.join` — a leading slash there would drop the deploy
+ * preview's `/pr-preview/pr-N` prefix.
+ */
+export function recipeCardPath(
+  content: RecipeCardContent,
+  shape: RecipeCardShape,
+): string {
+  return `/${RECIPE_CARD_DIR}/${recipeCardFileName(content, shape)}`;
 }
 
 /**
- * The page's `og:image` / `twitter:image` entry for this card: the URL the
+ * The page's `og:image` / `twitter:image` entry for the wide card: the URL the
  * build wrote it to, the size, and what it shows in words — the name, the
  * source and the three badge captions, which is everything the card prints
  * as text.
@@ -177,9 +209,11 @@ function recipeCardUrlPath(content: RecipeCardContent): string {
 export function recipeCardImage(content: RecipeCardContent): SocialImage {
   const [preparation, servedOn, glassware] = content.badges.map((badge) => badge.caption);
   return {
-    url: recipeCardUrlPath(content),
-    width: RECIPE_CARD_WIDTH,
-    height: RECIPE_CARD_HEIGHT,
+    // Rootless: Next joins it onto metadataBase, which already carries the
+    // origin and the preview's /pr-preview/pr-N prefix.
+    url: recipeCardPath(content, RECIPE_CARD_WIDE_SHAPE).slice(1),
+    width: RECIPE_CARD_WIDE_SHAPE.width,
+    height: RECIPE_CARD_WIDE_SHAPE.height,
     alt: `${content.name} — ${content.source}: ${preparation}, ${servedOn}, ${glassware}`,
   };
 }

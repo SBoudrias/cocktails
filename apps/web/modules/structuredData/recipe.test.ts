@@ -1,5 +1,10 @@
 import type { Recipe, Source } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
+import {
+  RECIPE_CARD_SHAPES,
+  recipeCardContent,
+  recipeCardPath,
+} from '#/modules/seo/recipeCard';
 import { recipeDescription } from '#/modules/seo/seoMetadata';
 import {
   getRecipeBreadcrumbJsonLd,
@@ -56,6 +61,26 @@ describe('getRecipeJsonLd', () => {
         "@context": "https://schema.org",
         "@type": "Recipe",
         "description": "Test Daiquiri cocktail recipe from Test Channel: Test Rum, Test Lime Juice, Test Absinthe. Shaken, served up.",
+        "image": [
+          {
+            "@type": "ImageObject",
+            "height": 630,
+            "url": "https://indexoti.ca/recipe-cards/7328be4e.jpg",
+            "width": 1200,
+          },
+          {
+            "@type": "ImageObject",
+            "height": 900,
+            "url": "https://indexoti.ca/recipe-cards/eaaa950c.jpg",
+            "width": 1200,
+          },
+          {
+            "@type": "ImageObject",
+            "height": 1200,
+            "url": "https://indexoti.ca/recipe-cards/349adc46.jpg",
+            "width": 1200,
+          },
+        ],
         "name": "Test Daiquiri",
         "publisher": {
           "@id": "https://indexoti.ca/#organization",
@@ -77,6 +102,34 @@ describe('getRecipeJsonLd', () => {
         "url": "https://indexoti.ca/recipes/youtube-channel/test-channel/test-daiquiri/",
       }
     `);
+  });
+
+  it('lists the recipe card in all three aspect ratios Google asks for, each with its size', () => {
+    const recipe = mockRecipe('Test Daiquiri', {
+      slug: 'test-daiquiri',
+      source: youtubeSource,
+      ingredients: [gin('Test Rum', 2)],
+    });
+    const content = recipeCardContent(recipe);
+
+    expect(getRecipeJsonLd(recipe).image).toEqual(
+      RECIPE_CARD_SHAPES.map((shape) => ({
+        '@type': 'ImageObject',
+        url: `https://indexoti.ca${recipeCardPath(content, shape)}`,
+        width: shape.width,
+        height: shape.height,
+      })),
+    );
+    // The shapes Google's Recipe results name: 16:9, 4:3 and 1:1, all printable
+    // as a thumbnail and each over the 50K pixels the doc asks for.
+    expect(RECIPE_CARD_SHAPES.map((shape) => shape.width / shape.height)).toEqual([
+      1200 / 630,
+      4 / 3,
+      1,
+    ]);
+    expect(
+      RECIPE_CARD_SHAPES.every((shape) => shape.width * shape.height >= 50_000),
+    ).toBe(true);
   });
 
   it('names the recipe technique on a fat-washed ingredient and orders the technique steps around the build', () => {
@@ -208,10 +261,21 @@ describe('getRecipeJsonLd', () => {
     ).not.toHaveProperty('recipeYield');
   });
 
-  it('never emits an image: the catalog holds no per-recipe photo', () => {
+  it('emits the recipe card as its image: the catalog holds no per-recipe photo', () => {
     const recipe = mockRecipe('Test Drink', { ingredients: [gin()] });
 
-    expect(getRecipeJsonLd(recipe)).not.toHaveProperty('image');
+    expect(getRecipeJsonLd(recipe).image).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          '@type': 'ImageObject',
+          width: 1200,
+          height: 630,
+          url: expect.stringMatching(
+            /^https:\/\/indexoti\.ca\/recipe-cards\/[\da-f]{8}\.jpg$/u,
+          ),
+        }),
+      ]),
+    );
   });
 
   it('names the styles the recipe derives as its recipe cuisine', () => {

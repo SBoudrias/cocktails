@@ -4,6 +4,11 @@ import { match, P } from 'ts-pattern';
 import { formatInstruction, type Instruction } from '#/modules/recipe/instructions';
 import { formatQuantity } from '#/modules/recipe/quantity';
 import { formatIngredientName } from '#/modules/recipe/technique';
+import {
+  RECIPE_CARD_SHAPES,
+  recipeCardContent,
+  recipeCardPath,
+} from '#/modules/seo/recipeCard';
 import { recipeDescription } from '#/modules/seo/seoMetadata';
 import {
   getAbsoluteUrl,
@@ -115,13 +120,31 @@ function formatRecipeYield(servings: number): string {
 }
 
 /**
- * The recipe itself: everything here comes from the recipe's own data file.
+ * The recipe's own share cards as the node's images: the three drawings
+ * tools/generate-recipe-cards.ts writes for this recipe before the build, in
+ * the aspect ratios Google's Recipe results ask for (16:9, 4:3 and 1:1). The
+ * catalog holds no photo of the drink, and Google's Recipe result requires an
+ * image, so the recipe's own card stands in for one rather than a generic site
+ * image. The URL is absolute: the recipe page's `og:image` names the same
+ * 16:9 file, and the cards are content-addressed, so the two cannot drift.
+ */
+function getRecipeImageNodes(recipe: Recipe) {
+  const content = recipeCardContent(recipe);
+  return RECIPE_CARD_SHAPES.map((shape) => ({
+    '@type': 'ImageObject',
+    url: getAbsoluteUrl(recipeCardPath(content, shape)),
+    width: shape.width,
+    height: shape.height,
+  }));
+}
+
+/**
+ * The recipe itself: everything here comes from the recipe's own data file —
+ * the image is the set of cards the build draws from that same file.
  * `description` is the page's own meta description, so the result card and the
- * page say the same thing. `image` is left out on purpose — the catalog holds
- * no per-recipe photo, and a made-up or generic image would misrepresent the
- * drink. `recipeCuisine` carries the drink styles the recipe belongs to (Tiki,
- * Punch, Daiquiri family...): the catalog files no country cuisine, and the
- * style is the label the data actually backs.
+ * page say the same thing. `recipeCuisine` carries the drink styles the recipe
+ * belongs to (Tiki, Punch, Daiquiri family...): the catalog files no country
+ * cuisine, and the style is the label the data actually backs.
  */
 export function getRecipeJsonLd(recipe: Recipe) {
   const steps = getInstructionSteps(recipe);
@@ -134,6 +157,7 @@ export function getRecipeJsonLd(recipe: Recipe) {
     name: recipe.name,
     url: getAbsoluteUrl(getRecipeUrl(recipe)),
     description: recipeDescription(recipe),
+    image: getRecipeImageNodes(recipe),
     ...(cuisines.length === 0 ? {} : { recipeCuisine: cuisines }),
     recipeIngredient: recipe.ingredients.map(formatIngredientLine),
     ...(steps.length > 0
