@@ -46,6 +46,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin and blend.",
+    "Pour into a chilled coupe."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

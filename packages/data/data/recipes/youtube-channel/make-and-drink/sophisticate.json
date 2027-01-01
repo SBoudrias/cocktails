@@ -38,6 +38,12 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker and dry shake.",
+    "Add ice and shake until chilled.",
+    "Strain into a chilled coupe.",
+    "Drop a cherry in the hollow stem of the glass if you have one."
+  ],
   "attributions": [
     {
       "relation": "bar",

@@ -62,6 +62,12 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a shaker tin.",
+    "Add ice and shake.",
+    "Strain into an old fashioned glass over crushed ice.",
+    "Garnish with the spent lime shell, mint and apple slices."
+  ],
   "refs": [
     {
       "type": "youtube",

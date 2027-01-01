@@ -110,6 +110,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend, or shake with ice.",
+    "Pour into a tiki mug over crushed ice.",
+    "Garnish with a lime shell filled with crushed star anise and 151 rum, and set it on fire."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

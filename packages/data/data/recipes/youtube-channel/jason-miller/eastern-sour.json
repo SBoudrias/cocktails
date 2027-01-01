@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a shaker with ice and shake well.",
+    "Dump the whole shaker into the glass.",
+    "Garnish with a cocktail cherry, a cocktail umbrella and a straw."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

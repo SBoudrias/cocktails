@@ -94,6 +94,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a collins glass over crushed ice.",
+    "Garnish with mint, a pineapple spear, a cinnamon stick, an orchid and a straw."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

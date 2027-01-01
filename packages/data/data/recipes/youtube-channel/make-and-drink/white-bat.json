@@ -38,6 +38,7 @@
       }
     }
   ],
+  "instructions": ["Build all ingredients in a collins glass with ice and stir."],
   "attributions": [
     {
       "relation": "recipe author",

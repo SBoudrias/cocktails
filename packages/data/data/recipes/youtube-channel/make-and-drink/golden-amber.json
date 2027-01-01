@@ -38,6 +38,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a chilled glass over crushed ice.",
+    "No garnish (or a slice of pineapple, optional)."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

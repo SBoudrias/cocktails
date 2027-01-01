@@ -54,6 +54,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice and shake until frosted.",
+    "Dump the whole shaker, ice included, into a tiki glass.",
+    "Garnish with pineapple fronds."
+  ],
   "attributions": [
     {
       "relation": "bar",

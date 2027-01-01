@@ -54,6 +54,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a small old fashioned glass.",
+    "Garnish with a lime wedge."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

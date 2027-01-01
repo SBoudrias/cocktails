@@ -72,6 +72,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine the lemon juice, grapefruit juice, cinnamon syrup, guava syrup, brandy, Coruba rum and bourbon in a shaker with ice.",
+    "Shake and strain into a coupe.",
+    "Garnish with mint and add five or six drops of Peychaud's bitters."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

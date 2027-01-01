@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a chilled coupe.",
+    "Garnish with mint and a cherry."
+  ],
   "attributions": [
     {
       "relation": "book",

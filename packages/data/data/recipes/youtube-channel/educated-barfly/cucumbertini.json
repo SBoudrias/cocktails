@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a chilled martini glass.",
+    "No garnish."
+  ],
   "attributions": [
     {
       "relation": "bar",

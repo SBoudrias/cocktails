@@ -63,6 +63,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend, or shake with ice.",
+    "Pour into a collins glass over crushed ice.",
+    "Garnish with the spent lime shell, a slice of pineapple and mint."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

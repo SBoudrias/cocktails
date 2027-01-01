@@ -38,6 +38,10 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a mixing glass with ice and stir.",
+    "Strain into a chilled old fashioned glass."
+  ],
   "refs": [
     {
       "type": "youtube",

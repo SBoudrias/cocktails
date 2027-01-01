@@ -54,6 +54,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add the ingredients to a blender and blend until they come together.",
+    "Add one heaping cup of crushed or nugget ice and blend again.",
+    "Add more crushed ice as needed to reach a slushy texture, then pour into an old fashioned glass."
+  ],
   "refs": [
     {
       "type": "youtube",

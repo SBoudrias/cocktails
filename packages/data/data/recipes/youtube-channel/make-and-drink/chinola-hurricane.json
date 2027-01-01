@@ -55,6 +55,10 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a drink mixer tin with crushed ice and flash blend, or shake with ice.",
+    "Pour into a hurricane glass over crushed ice."
+  ],
   "refs": [
     {
       "type": "youtube",

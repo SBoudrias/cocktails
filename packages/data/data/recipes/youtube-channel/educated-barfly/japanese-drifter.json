@@ -46,6 +46,12 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake until chilled.",
+    "Strain into a chilled coupe.",
+    "Garnish with yuzu or lemon powder."
+  ],
   "attributions": [
     {
       "relation": "bar",

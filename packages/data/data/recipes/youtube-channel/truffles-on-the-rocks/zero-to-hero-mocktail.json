@@ -26,6 +26,7 @@
       }
     }
   ],
+  "instructions": ["Pour the cordial over ice.", "Gently float the matcha tea on top."],
   "refs": [
     {
       "type": "youtube",

@@ -54,6 +54,12 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into an old fashioned glass over crushed ice.",
+    "Drop the spent lime shell into the drink.",
+    "Garnish with mint, a pineapple stick and an orchid."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

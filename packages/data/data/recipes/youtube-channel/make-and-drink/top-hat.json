@@ -30,6 +30,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine the whiskey, Dr Pepper and bitters in a mixing glass with ice and stir.",
+    "Strain into a chilled glass.",
+    "Garnish with a cherry."
+  ],
   "attributions": [
     {
       "relation": "book",

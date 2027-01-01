@@ -54,6 +54,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a collins glass over crushed ice.",
+    "Garnish with mint, a Trader Vic fruit stick and an orchid."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to an electric drink mixer with crushed ice and blend.",
+    "Pour into a tiki mug over crushed ice.",
+    "Garnish with mint and an extra long straw."
+  ],
   "attributions": [
     {
       "relation": "book",

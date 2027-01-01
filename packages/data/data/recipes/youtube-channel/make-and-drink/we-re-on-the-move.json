@@ -54,6 +54,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend, or shake with ice.",
+    "Serve as it is, with no garnish."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

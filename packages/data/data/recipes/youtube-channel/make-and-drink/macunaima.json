@@ -39,6 +39,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Strain into a chilled coupe.",
+    "No garnish."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

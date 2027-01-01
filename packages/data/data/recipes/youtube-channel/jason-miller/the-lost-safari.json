@@ -38,6 +38,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a shaker with ice and shake well.",
+    "Dump the whole shaker into a tiki glass.",
+    "Garnish with a cocktail umbrella, a cocktail cherry and a pineapple leaf."
+  ],
   "attributions": [
     {
       "relation": "bar",

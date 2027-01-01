@@ -30,6 +30,11 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a drink mixer tin with ice and flash blend.",
+    "Strain into a chilled coupe.",
+    "No garnish."
+  ],
   "refs": [
     {
       "type": "youtube",

@@ -70,6 +70,10 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a drink mixer tin with crushed ice and flash blend.",
+    "Pour into a collins glass over crushed ice."
+  ],
   "refs": [
     {
       "type": "youtube",

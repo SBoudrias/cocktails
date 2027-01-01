@@ -54,6 +54,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a tiki mug over crushed ice.",
+    "Garnish with mint."
+  ],
   "attributions": [
     {
       "relation": "bar",

@@ -38,6 +38,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into an old fashioned glass over a large ice cube.",
+    "Garnish with mint and an orange wedge on the side of the glass."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

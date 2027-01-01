@@ -68,6 +68,11 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients except the IPA in a small shaker tin and shake.",
+    "Strain into a tiki mug over crushed ice.",
+    "Top with the IPA."
+  ],
   "refs": [
     {
       "type": "youtube",

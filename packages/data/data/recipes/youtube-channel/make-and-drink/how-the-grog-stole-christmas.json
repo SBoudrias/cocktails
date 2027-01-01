@@ -54,6 +54,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend.",
+    "Pour into an old fashioned glass over crushed ice.",
+    "Garnish with mint, an umbrella, an orchid, nutmeg and powdered sugar."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

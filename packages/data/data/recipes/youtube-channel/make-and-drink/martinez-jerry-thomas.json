@@ -30,6 +30,12 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a shaker tin and add two lumps of ice.",
+    "Shake until chilled.",
+    "Strain into a chilled coupe.",
+    "Garnish with a lime peel dropped right in."
+  ],
   "refs": [
     {
       "type": "youtube",

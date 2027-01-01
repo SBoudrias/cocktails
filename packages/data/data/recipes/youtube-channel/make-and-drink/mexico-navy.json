@@ -38,6 +38,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into an old fashioned glass over crushed ice.",
+    "Garnish with candied ginger on the side of the glass."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

@@ -46,6 +46,12 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with a scoop of pebble ice.",
+    "Whip shake until the ice has dissolved.",
+    "Pour into the glass.",
+    "Garnish with mint and a spent lime shell."
+  ],
   "refs": [
     {
       "type": "youtube",

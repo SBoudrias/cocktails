@@ -62,6 +62,12 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a mixing glass with ice.",
+    "Stir until chilled.",
+    "Strain over a large ice cube in an old fashioned glass.",
+    "Express an orange peel over the top and garnish with a large orange twist."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

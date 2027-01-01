@@ -30,6 +30,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Strain into a cocktail glass.",
+    "Garnish with a cherry."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

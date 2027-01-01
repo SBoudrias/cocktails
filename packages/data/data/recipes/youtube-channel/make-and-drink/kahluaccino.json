@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend.",
+    "Pour into a collins glass over crushed ice.",
+    "Garnish with dusted cinnamon."
+  ],
   "refs": [
     {
       "type": "youtube",

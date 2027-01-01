@@ -62,6 +62,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with ice and blend.",
+    "Put a cherry at the bottom of a tiki glass, then dump in the drink.",
+    "Garnish with orchids around the outside."
+  ],
   "refs": [
     {
       "type": "youtube",

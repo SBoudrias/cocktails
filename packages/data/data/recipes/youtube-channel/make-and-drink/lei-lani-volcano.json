@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend, or shake with ice.",
+    "Pour into a tiki mug over crushed ice.",
+    "Garnish with an orange slice and cherry flag."
+  ],
   "attributions": [
     {
       "relation": "bar",

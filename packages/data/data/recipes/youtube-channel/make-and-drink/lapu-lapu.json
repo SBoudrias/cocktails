@@ -88,6 +88,12 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients except the 151 float to a drink mixer tin with ice and flash blend for 5 seconds.",
+    "Pour into a tiki mug full of crushed ice.",
+    "Float the 151 on top and garnish with mint.",
+    "Fill half a passion fruit with 151 and set it on fire to serve."
+  ],
   "refs": [
     {
       "type": "youtube",

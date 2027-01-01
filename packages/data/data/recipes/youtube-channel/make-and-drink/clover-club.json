@@ -46,6 +46,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin and blend for about 5 seconds.",
+    "Pour into a chilled coupe."
+  ],
   "refs": [
     {
       "type": "youtube",
