@@ -30,6 +30,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake for 10 seconds.",
+    "Strain into a chilled coupe."
+  ],
   "refs": [
     {
       "type": "youtube",

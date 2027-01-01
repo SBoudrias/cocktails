@@ -54,6 +54,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend, or shake with ice.",
+    "Pour into a tiki mug over crushed ice.",
+    "Garnish with pineapple fronds and a lime wheel."
+  ],
   "attributions": [
     {
       "relation": "bar",

@@ -56,6 +56,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a tiki mug over crushed ice.",
+    "Garnish with mint and a slice of orange."
+  ],
   "attributions": [
     {
       "relation": "book",

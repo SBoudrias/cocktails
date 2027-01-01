@@ -30,6 +30,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add the Jasper's Mix and rum to a glass with ice.",
+    "Swizzle, then top with more ice and swizzle again.",
+    "Grate fresh nutmeg over the top and garnish with mint."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

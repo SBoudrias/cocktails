@@ -38,6 +38,12 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a shaker tin.",
+    "Add ice and shake for 10 seconds.",
+    "Strain into an old fashioned glass with fresh ice.",
+    "Garnish with a lime peel."
+  ],
   "attributions": [
     {
       "relation": "bar",

@@ -38,6 +38,11 @@
       }
     }
   ],
+  "instructions": [
+    "Build the gin, bitters and lemon juice in a glass with ice.",
+    "Top with about 3 oz of Dr Pepper.",
+    "Garnish with a lemon twist."
+  ],
   "attributions": [
     {
       "relation": "book",

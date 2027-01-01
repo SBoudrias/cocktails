@@ -30,6 +30,10 @@
       }
     }
   ],
+  "instructions": [
+    "Fill the glass with ice and add the rum and Dr Pepper.",
+    "Add a dash of lemon juice and stir."
+  ],
   "attributions": [
     {
       "relation": "book",

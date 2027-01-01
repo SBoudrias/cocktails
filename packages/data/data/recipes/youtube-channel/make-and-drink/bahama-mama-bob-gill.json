@@ -58,6 +58,12 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients except the 151-proof rum to a shaker with ice and shake.",
+    "Strain into a highball glass over ice.",
+    "Float the 151-proof demerara rum on top.",
+    "Garnish with a pineapple slice, a cherry and an orchid."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

@@ -63,6 +63,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with ice and blend.",
+    "Pour into a punch bowl over ice."
+  ],
   "attributions": [
     {
       "relation": "book",

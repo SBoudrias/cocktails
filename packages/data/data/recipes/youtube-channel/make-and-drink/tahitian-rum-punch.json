@@ -86,6 +86,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend, or shake with ice.",
+    "Pour into a tiki mug over crushed ice."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

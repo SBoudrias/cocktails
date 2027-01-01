@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with ice and blend, or shake well.",
+    "Strain into an old fashioned glass over ice.",
+    "Garnish with fresh mint and a slice of pineapple with a cherry."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

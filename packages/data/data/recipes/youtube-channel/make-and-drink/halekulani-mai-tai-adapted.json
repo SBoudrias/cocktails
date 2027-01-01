@@ -59,6 +59,12 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients except the 151 rum in a shaker tin.",
+    "Add ice and shake.",
+    "Dump into an old fashioned glass and top with more ice.",
+    "Float the Lemon Hart 151 on top."
+  ],
   "attributions": [
     {
       "relation": "bar",

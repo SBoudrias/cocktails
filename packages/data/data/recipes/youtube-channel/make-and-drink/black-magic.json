@@ -115,6 +115,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin and flash blend for 5 seconds.",
+    "Strain into a chilled coupe."
+  ],
   "attributions": [
     {
       "relation": "bar",

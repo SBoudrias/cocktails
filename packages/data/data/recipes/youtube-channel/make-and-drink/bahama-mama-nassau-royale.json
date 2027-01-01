@@ -38,6 +38,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice and shake.",
+    "Strain into a highball glass over ice.",
+    "Garnish with a cherry and a slice of orange."
+  ],
   "refs": [
     {
       "type": "youtube",

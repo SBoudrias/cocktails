@@ -58,6 +58,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients except the seltzer in a shaker with ice and shake.",
+    "Strain into a mule mug with ice.",
+    "Top with seltzer."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

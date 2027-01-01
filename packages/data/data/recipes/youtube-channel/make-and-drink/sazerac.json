@@ -43,6 +43,12 @@
       }
     }
   ],
+  "instructions": [
+    "Fill one glass with ice to chill it, then discard the ice and rinse that glass with absinthe.",
+    "Combine the rye whiskey, simple syrup and Peychaud's bitters in a second glass with ice.",
+    "Stir exactly 30 times.",
+    "Strain into the absinthe-rinsed glass and express a lemon peel over the top."
+  ],
   "refs": [
     {
       "type": "youtube",

@@ -50,6 +50,12 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients except the beer in a shaker with ice and shake.",
+    "Fill a highball glass with ice and add about 3 oz of Miller High Life.",
+    "Top with the contents of the shaker.",
+    "Garnish with a lime wheel."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

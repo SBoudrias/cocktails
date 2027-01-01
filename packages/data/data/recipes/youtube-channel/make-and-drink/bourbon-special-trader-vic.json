@@ -54,6 +54,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients, ginger beer included, in a shaker with ice.",
+    "Shake and strain into a collins glass full of ice cubes.",
+    "No garnish."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

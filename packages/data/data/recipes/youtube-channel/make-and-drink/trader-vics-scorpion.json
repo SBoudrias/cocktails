@@ -46,6 +46,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with ice and blend, or shake well.",
+    "Strain into an old fashioned glass over ice."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

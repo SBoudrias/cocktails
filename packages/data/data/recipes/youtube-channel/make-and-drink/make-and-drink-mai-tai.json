@@ -54,6 +54,12 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a small shaker tin.",
+    "Add ice and shake.",
+    "Strain into an old fashioned glass over crushed ice.",
+    "Garnish with mint and serve with a straw."
+  ],
   "refs": [
     {
       "type": "youtube",

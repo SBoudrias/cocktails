@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake for 10 to 20 seconds.",
+    "Strain into an old fashioned glass over crushed ice."
+  ],
   "attributions": [
     {
       "relation": "bar",

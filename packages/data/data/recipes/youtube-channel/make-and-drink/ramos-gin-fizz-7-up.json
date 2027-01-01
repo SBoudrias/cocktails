@@ -66,6 +66,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients except the 7 Up in a shaker with ice.",
+    "Shake well and strain into a chilled collins glass.",
+    "Top with 7 Up."
+  ],
   "refs": [
     {
       "type": "youtube",

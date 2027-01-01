@@ -39,6 +39,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a blender and blend to combine.",
+    "Pour into an old fashioned glass with ice."
+  ],
   "refs": [
     {
       "type": "youtube",

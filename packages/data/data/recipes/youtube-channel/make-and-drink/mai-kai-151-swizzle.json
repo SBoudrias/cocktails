@@ -71,6 +71,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a tiki mug filled with crushed ice.",
+    "Swizzle until well chilled.",
+    "Top with more crushed ice."
+  ],
   "attributions": [
     {
       "relation": "bar",

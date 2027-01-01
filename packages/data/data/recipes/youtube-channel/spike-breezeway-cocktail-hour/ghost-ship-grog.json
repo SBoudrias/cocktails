@@ -62,6 +62,11 @@
       }
     }
   ],
+  "instructions": [
+    "Build all ingredients in a tiki mug with 8 oz of ice.",
+    "Hit it with a spindle mixer until chilled.",
+    "Top with more crushed ice."
+  ],
   "attributions": [
     {
       "relation": "bar",

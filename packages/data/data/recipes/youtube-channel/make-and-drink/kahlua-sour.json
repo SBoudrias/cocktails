@@ -38,6 +38,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker and dry shake.",
+    "Add ice and shake.",
+    "Strain into an old fashioned glass with ice."
+  ],
   "refs": [
     {
       "type": "youtube",

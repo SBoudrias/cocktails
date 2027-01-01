@@ -58,6 +58,12 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a mixing glass with ice.",
+    "Stir until well chilled.",
+    "Rinse the inside of an old fashioned glass with absinthe.",
+    "Double strain into the glass."
+  ],
   "refs": [
     {
       "type": "youtube",

@@ -50,6 +50,12 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients except the Demerara rum in a shaker with ice and shake.",
+    "Strain into an old fashioned glass over crushed ice.",
+    "Float the Demerara rum on top.",
+    "Garnish with mint."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

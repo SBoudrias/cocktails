@@ -70,6 +70,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a collins glass over crushed ice.",
+    "Garnish as over the top and tacky as you can."
+  ],
   "attributions": [
     {
       "relation": "bar",

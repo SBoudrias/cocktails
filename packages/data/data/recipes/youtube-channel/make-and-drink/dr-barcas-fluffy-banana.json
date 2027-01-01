@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a blender and blend until the ice is dissolved.",
+    "Strain into a chilled coupe.",
+    "No garnish."
+  ],
   "attributions": [
     {
       "relation": "bar",

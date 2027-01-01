@@ -55,6 +55,12 @@
       }
     }
   ],
+  "instructions": [
+    "Blend the eggs with the sugar until the sugar has dissolved.",
+    "Add the cream and the milk and blend to combine.",
+    "Add the tequila and the sherry and stir to combine.",
+    "Chill in the fridge for a couple of hours before serving."
+  ],
   "attributions": [
     {
       "relation": "bar",

@@ -42,6 +42,11 @@
       }
     }
   ],
+  "instructions": [
+    "Fill a highball glass with crushed ice.",
+    "Add the whiskey, lemon juice and bitters.",
+    "Fill with chilled 7 Up and garnish with a lemon peel."
+  ],
   "refs": [
     {
       "type": "youtube",

@@ -22,6 +22,11 @@
       }
     }
   ],
+  "instructions": [
+    "Build the grapefruit juice and vodka in a highball glass.",
+    "Add ice and stir gently.",
+    "Garnish with half a grapefruit slice."
+  ],
   "refs": [
     {
       "type": "youtube",

@@ -46,6 +46,12 @@
       }
     }
   ],
+  "instructions": [
+    "Fill a highball glass with ice.",
+    "Add the orgeat, orange curaçao, POG juice and gold rum.",
+    "Float the dark rum on top.",
+    "Garnish with pineapple, an umbrella and a lime slice."
+  ],
   "refs": [
     {
       "type": "youtube",

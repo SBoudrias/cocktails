@@ -46,6 +46,11 @@
       }
     }
   ],
+  "instructions": [
+    "Combine all ingredients in a shaker with ice.",
+    "Shake and strain into a tiki mug over crushed ice.",
+    "Garnish with pineapple fronds and coffee beans."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

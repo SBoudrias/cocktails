@@ -42,6 +42,10 @@
       }
     }
   ],
+  "instructions": [
+    "Build the apple juice, gin and rum in a highball glass with ice.",
+    "Top with Coca-Cola."
+  ],
   "refs": [
     {
       "type": "youtube",

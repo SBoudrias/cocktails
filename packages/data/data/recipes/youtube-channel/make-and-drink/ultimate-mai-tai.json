@@ -48,6 +48,10 @@
       }
     }
   ],
+  "instructions": [
+    "Add all ingredients to a drink mixer tin with crushed ice and flash blend.",
+    "Pour into an old fashioned glass over crushed ice."
+  ],
   "attributions": [
     {
       "relation": "recipe author",

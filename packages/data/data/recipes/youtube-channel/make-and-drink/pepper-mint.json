@@ -27,6 +27,11 @@
       }
     }
   ],
+  "instructions": [
+    "Fill a glass with shaved ice and add 1 1/2 oz of crème de menthe.",
+    "Fill with Dr Pepper.",
+    "Decorate with a cherry and serve with short straws."
+  ],
   "attributions": [
     {
       "relation": "book",
