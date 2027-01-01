@@ -824,6 +824,19 @@ describe('RecipePage', () => {
     ]);
   });
 
+  it('points the Recipe image at the same card the page sets as its og:image', async () => {
+    window.localStorage.clear();
+    await setupApp(await RecipePage({ params: getRecipePageParams(attributedRecipe) }));
+    const card = recipeCardImage(recipeCardContent(attributedRecipe));
+
+    expect(getJsonLdDocument('Recipe').image).toEqual({
+      '@type': 'ImageObject',
+      url: `https://indexoti.ca/${card.url}`,
+      width: card.width,
+      height: card.height,
+    });
+  });
+
   it('leaves out recipeInstructions when the recipe has no instructions', async () => {
     window.localStorage.clear();
     const recipe = mockRecipe('Test Data-Only Drink', {

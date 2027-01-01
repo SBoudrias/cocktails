@@ -1,9 +1,11 @@
 import type { Recipe, RecipeIngredient } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
 import {
+  RECIPE_CARD_DIR,
   recipeCardContent,
   recipeCardFileName,
   recipeCardImage,
+  recipeCardPath,
 } from '#/modules/seo/recipeCard';
 import { bottle } from '#/testing/mockIngredient';
 import { mockRecipe } from '#/testing/mockRecipe';
@@ -124,6 +126,17 @@ describe('recipeCardFileName', () => {
     expect(recipeCardFileName(recipeCardContent(edited))).toBe(
       recipeCardFileName(recipeCardContent(recipe())),
     );
+  });
+});
+
+describe('recipeCardPath', () => {
+  it('is the card’s path from the site root: the metadata url, with its slash', () => {
+    const content = recipeCardContent(recipe());
+
+    expect(recipeCardPath(content)).toBe(
+      `/${RECIPE_CARD_DIR}/${recipeCardFileName(content)}`,
+    );
+    expect(recipeCardPath(content)).toBe(`/${recipeCardImage(content).url}`);
   });
 });
 

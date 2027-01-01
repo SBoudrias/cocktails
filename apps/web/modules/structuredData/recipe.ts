@@ -4,6 +4,12 @@ import { formatInstruction, type Instruction } from '#/modules/recipe/instructio
 import { formatQuantity } from '#/modules/recipe/quantity';
 import { formatIngredientName } from '#/modules/recipe/technique';
 import {
+  RECIPE_CARD_HEIGHT,
+  RECIPE_CARD_WIDTH,
+  recipeCardContent,
+  recipeCardPath,
+} from '#/modules/seo/recipeCard';
+import {
   getAbsoluteUrl,
   getOrganizationNode,
   SITE_NAME,
@@ -113,9 +119,24 @@ function formatRecipeYield(servings: number): string {
 }
 
 /**
- * The recipe itself: everything here comes from the recipe's own data file.
- * `image` is left out on purpose — the catalog holds no per-recipe photo, and
- * a made-up or generic image would misrepresent the drink.
+ * The recipe's own share card as the node's image: the 1200×630 drawing
+ * tools/generate-recipe-cards.ts writes for this recipe before the build, the
+ * same file the page's og:image points at. The catalog holds no photo of the
+ * drink, and Google's Recipe result requires an image, so the recipe's own
+ * card stands in for one rather than a generic site image.
+ */
+function getRecipeImageNode(recipe: Recipe) {
+  return {
+    '@type': 'ImageObject',
+    url: getAbsoluteUrl(recipeCardPath(recipeCardContent(recipe))),
+    width: RECIPE_CARD_WIDTH,
+    height: RECIPE_CARD_HEIGHT,
+  };
+}
+
+/**
+ * The recipe itself: everything here comes from the recipe's own data file —
+ * the image is the card the build draws from that same file.
  */
 export function getRecipeJsonLd(recipe: Recipe) {
   const steps = getInstructionSteps(recipe);
@@ -126,6 +147,7 @@ export function getRecipeJsonLd(recipe: Recipe) {
     '@type': 'Recipe',
     name: recipe.name,
     url: getAbsoluteUrl(getRecipeUrl(recipe)),
+    image: getRecipeImageNode(recipe),
     recipeIngredient: recipe.ingredients.map(formatIngredientLine),
     ...(steps.length > 0
       ? {

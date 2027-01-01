@@ -169,6 +169,17 @@ function recipeCardUrlPath(content: RecipeCardContent): string {
 }
 
 /**
+ * The card's path from the site root (`/recipe-cards/<hash>.jpg`): the same
+ * file the metadata url names, with the leading slash that url drops. Next
+ * joins a relative url onto metadataBase, which already carries the origin
+ * and the basePath; structured data cites a site path instead, through
+ * `getAbsoluteUrl` (modules/structuredData/shared.ts), which prefixes both.
+ */
+export function recipeCardPath(content: RecipeCardContent): string {
+  return `/${recipeCardUrlPath(content)}`;
+}
+
+/**
  * The page's `og:image` / `twitter:image` entry for this card: the URL the
  * build wrote it to, the size, and what it shows in words — the name, the
  * source and the three badge captions, which is everything the card prints

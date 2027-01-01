@@ -1,6 +1,12 @@
 import type { Recipe, Source } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
 import {
+  RECIPE_CARD_HEIGHT,
+  RECIPE_CARD_WIDTH,
+  recipeCardContent,
+  recipeCardFileName,
+} from '#/modules/seo/recipeCard';
+import {
   getRecipeBreadcrumbJsonLd,
   getRecipeJsonLd,
 } from '#/modules/structuredData/recipe';
@@ -54,6 +60,12 @@ describe('getRecipeJsonLd', () => {
       {
         "@context": "https://schema.org",
         "@type": "Recipe",
+        "image": {
+          "@type": "ImageObject",
+          "height": 630,
+          "url": "https://indexoti.ca/recipe-cards/ec84c831.jpg",
+          "width": 1200,
+        },
         "name": "Test Daiquiri",
         "publisher": {
           "@id": "https://indexoti.ca/#organization",
@@ -206,10 +218,17 @@ describe('getRecipeJsonLd', () => {
     ).not.toHaveProperty('recipeYield');
   });
 
-  it('never emits an image: the catalog holds no per-recipe photo', () => {
+  it('carries the recipe’s own share card as its image', () => {
     const recipe = mockRecipe('Test Drink', { ingredients: [gin()] });
 
-    expect(getRecipeJsonLd(recipe)).not.toHaveProperty('image');
+    expect(getRecipeJsonLd(recipe).image).toEqual({
+      '@type': 'ImageObject',
+      url: `https://indexoti.ca/recipe-cards/${recipeCardFileName(
+        recipeCardContent(recipe),
+      )}`,
+      width: RECIPE_CARD_WIDTH,
+      height: RECIPE_CARD_HEIGHT,
+    });
   });
 });
 
