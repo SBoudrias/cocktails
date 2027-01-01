@@ -214,6 +214,33 @@ describe('getRecipeJsonLd', () => {
     expect(getRecipeJsonLd(recipe)).not.toHaveProperty('image');
   });
 
+  it('names the styles the recipe derives as its recipe cuisine', () => {
+    const punch = mockRecipe('Test Rum Punch', {
+      ingredients: [
+        gin('Test Rum', 2),
+        {
+          ...bottle('Test Lime Juice'),
+          type: 'juice',
+          quantity: { amount: 0.75, unit: 'oz' },
+        },
+        {
+          ...bottle('Test Syrup'),
+          type: 'syrup',
+          quantity: { amount: 0.75, unit: 'oz' },
+        },
+      ],
+      servings: 8,
+    });
+
+    expect(getRecipeJsonLd(punch).recipeCuisine).toEqual(['Daiquiri family', 'Punch']);
+  });
+
+  it('leaves out recipeCuisine when the recipe belongs to no style', () => {
+    const recipe = mockRecipe('Test Unstyled Drink', { ingredients: [gin()] });
+
+    expect(getRecipeJsonLd(recipe)).not.toHaveProperty('recipeCuisine');
+  });
+
   it('describes the recipe with the same text the page carries as its meta description', () => {
     const recipe = mockRecipe('Test Clipped Drink', {
       source: bookSource,

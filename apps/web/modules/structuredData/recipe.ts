@@ -1,4 +1,5 @@
 import type { Attribution, Recipe } from '@cocktails/data';
+import { getRecipeStylesFor } from '@cocktails/data/styles';
 import { match, P } from 'ts-pattern';
 import { formatInstruction, type Instruction } from '#/modules/recipe/instructions';
 import { formatQuantity } from '#/modules/recipe/quantity';
@@ -118,11 +119,14 @@ function formatRecipeYield(servings: number): string {
  * `description` is the page's own meta description, so the result card and the
  * page say the same thing. `image` is left out on purpose — the catalog holds
  * no per-recipe photo, and a made-up or generic image would misrepresent the
- * drink.
+ * drink. `recipeCuisine` carries the drink styles the recipe belongs to (Tiki,
+ * Punch, Daiquiri family...): the catalog files no country cuisine, and the
+ * style is the label the data actually backs.
  */
 export function getRecipeJsonLd(recipe: Recipe) {
   const steps = getInstructionSteps(recipe);
   const authors = getAuthorNodes(recipe.attributions);
+  const cuisines = getRecipeStylesFor(recipe).map(({ name }) => name);
 
   return {
     '@context': 'https://schema.org',
@@ -130,6 +134,7 @@ export function getRecipeJsonLd(recipe: Recipe) {
     name: recipe.name,
     url: getAbsoluteUrl(getRecipeUrl(recipe)),
     description: recipeDescription(recipe),
+    ...(cuisines.length === 0 ? {} : { recipeCuisine: cuisines }),
     recipeIngredient: recipe.ingredients.map(formatIngredientLine),
     ...(steps.length > 0
       ? {
