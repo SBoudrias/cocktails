@@ -798,6 +798,22 @@ describe('RecipePage', () => {
     });
   });
 
+  it('names the styles the recipe belongs to as its recipe cuisine', async () => {
+    window.localStorage.clear();
+    await setupApp(await RecipePage({ params: getRecipePageParams(warmRecipe) }));
+
+    expect(getJsonLdDocument('Recipe').recipeCuisine).toEqual(['Warm']);
+  });
+
+  it('leaves recipeCuisine out on a recipe no style matches', async () => {
+    window.localStorage.clear();
+    await setupApp(
+      await RecipePage({ params: getRecipePageParams(straightSpiritRecipe) }),
+    );
+
+    expect(getJsonLdDocument('Recipe')).not.toHaveProperty('recipeCuisine');
+  });
+
   it('describes the Recipe structured data with the same text as the page metadata', async () => {
     window.localStorage.clear();
     const metadata = await generateMetadata({
