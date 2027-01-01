@@ -1,5 +1,6 @@
 import type { Recipe, Source } from '@cocktails/data';
 import { describe, expect, it } from 'vitest';
+import { recipeDescription } from '#/modules/seo/seoMetadata';
 import {
   getRecipeBreadcrumbJsonLd,
   getRecipeJsonLd,
@@ -54,6 +55,7 @@ describe('getRecipeJsonLd', () => {
       {
         "@context": "https://schema.org",
         "@type": "Recipe",
+        "description": "Test Daiquiri cocktail recipe from Test Channel: Test Rum, Test Lime Juice, Test Absinthe. Shaken, served up.",
         "name": "Test Daiquiri",
         "publisher": {
           "@id": "https://indexoti.ca/#organization",
@@ -210,6 +212,18 @@ describe('getRecipeJsonLd', () => {
     const recipe = mockRecipe('Test Drink', { ingredients: [gin()] });
 
     expect(getRecipeJsonLd(recipe)).not.toHaveProperty('image');
+  });
+
+  it('describes the recipe with the same text the page carries as its meta description', () => {
+    const recipe = mockRecipe('Test Clipped Drink', {
+      source: bookSource,
+      ingredients: [gin('Test Gin', 2), gin('Test Vermouth', 1), gin('Test Campari', 1)],
+    });
+
+    expect(getRecipeJsonLd(recipe).description).toBe(recipeDescription(recipe));
+    expect(getRecipeJsonLd(recipe).description).toBe(
+      'Test Clipped Drink cocktail recipe from Test Book: Test Gin, Test Vermouth, Test Campari. Shaken, served up.',
+    );
   });
 });
 
