@@ -13,6 +13,8 @@
   ],
   // yt-dlp: external binary shelled out to by youtube-sync.
   "ignoreBinaries": ["yt-dlp"],
+  // Feasibility spike run by hand with its own tsconfig, not part of any workspace.
+  "ignore": ["docs/content-mapper-spike/**"],
   "workspaces": {
     "apps/web": {
       "entry": [

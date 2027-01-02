@@ -1,0 +1,21 @@
+{
+  "$schema": "../../../packages/data/schemas/recipe.schema.json",
+  "name": "Broken Daiquiri",
+  "preparation": "shaken",
+  "served_on": "up",
+  "glassware": "pint glass",
+  "servings": 0,
+  "ingredients": [
+    {
+      "name": "White rum",
+      "type": "spirit",
+      "quantity": { "amount": 2, "unit": "oz" }
+    },
+    {
+      "name": "Lime juice",
+      "type": "juice",
+      "quantity": { "amount": 0.75, "unit": "cups" }
+    }
+  ],
+  "garnish": "lime wheel"
+}
