@@ -89,25 +89,23 @@ function dataUrls(file: string, taxonomyCategoryUrls: Map<string, string[]>): st
   const [first = '', second = ''] = rest;
   const leaf = withoutJson(rest.at(-1) ?? '');
 
-  return (
-    match(bucket)
-      .with('recipes', () => {
-        if (leaf === '_source') return [`/source/${first}/${second}`];
-        // The source page lists its recipes, so a recipe's change is its page's
-        // change too.
-        return [`/recipes/${first}/${second}/${leaf}`, `/source/${first}/${second}`];
-      })
-      .with('ingredients', () => [`/ingredient/${first}/${leaf}`])
-      .with('categories', () => [`/category/${leaf}`])
-      // A taxonomy has no page of its own: its cover categories' pages draw its
-      // tree, so a change to the classification moves those pages. Its nodes are
-      // category pages whose definition lives in the taxonomy file (getCategory
-      // falls back to the taxonomy nodes).
-      .with('taxonomies', () => taxonomyCategoryUrls.get(leaf) ?? [])
-      .with('authors', () => [`/list/authors/${leaf}`])
-      .with('bars', () => [`/list/bars/${leaf}`])
-      .otherwise(() => [])
-  );
+  return match(bucket)
+    .with('recipes', () => {
+      if (leaf === '_source') return [`/source/${first}/${second}`];
+      // The source page lists its recipes, so a recipe's change is its page's
+      // change too.
+      return [`/recipes/${first}/${second}/${leaf}`, `/source/${first}/${second}`];
+    })
+    .with('ingredients', () => [`/ingredient/${first}/${leaf}`])
+    .with('categories', () => [`/category/${leaf}`])
+    // A taxonomy has no page of its own: its cover categories' pages draw its
+    // tree, so a change to the classification moves those pages. Its nodes are
+    // category pages whose definition lives in the taxonomy file (getCategory
+    // falls back to the taxonomy nodes).
+    .with('taxonomies', () => taxonomyCategoryUrls.get(leaf) ?? [])
+    .with('authors', () => [`/list/authors/${leaf}`])
+    .with('bars', () => [`/list/bars/${leaf}`])
+    .otherwise(() => []);
 }
 
 /**

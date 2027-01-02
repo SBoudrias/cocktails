@@ -15,36 +15,34 @@ const attributionRelationLabels = {
 } as const;
 
 function getAttributionView(attribution: Attribution) {
-  return (
-    match(attribution)
-      .with(
-        { relation: P.union('recipe author', 'adapted by') },
-        ({ relation, source }) => ({
-          key: `${relation}:${source}`,
-          href: getAuthorRecipesUrl(source),
-          label: attributionRelationLabels[relation],
-          location: undefined,
-          externalUrl: undefined,
-        }),
-      )
-      .with({ relation: 'bar' }, ({ relation, source, location }) => ({
+  return match(attribution)
+    .with(
+      { relation: P.union('recipe author', 'adapted by') },
+      ({ relation, source }) => ({
         key: `${relation}:${source}`,
-        href: getBarRecipesUrl({ name: source, location }),
-        label: attributionRelationLabels[relation],
-        location,
-        externalUrl: undefined,
-      }))
-      // Only book attributions keep an external url — author and bar urls
-      // live on the entity files and their list pages.
-      .with({ relation: 'book' }, ({ relation, source, url }) => ({
-        key: `${relation}:${source}`,
-        href: undefined,
+        href: getAuthorRecipesUrl(source),
         label: attributionRelationLabels[relation],
         location: undefined,
-        externalUrl: url,
-      }))
-      .exhaustive()
-  );
+        externalUrl: undefined,
+      }),
+    )
+    .with({ relation: 'bar' }, ({ relation, source, location }) => ({
+      key: `${relation}:${source}`,
+      href: getBarRecipesUrl({ name: source, location }),
+      label: attributionRelationLabels[relation],
+      location,
+      externalUrl: undefined,
+    }))
+    // Only book attributions keep an external url — author and bar urls
+    // live on the entity files and their list pages.
+    .with({ relation: 'book' }, ({ relation, source, url }) => ({
+      key: `${relation}:${source}`,
+      href: undefined,
+      label: attributionRelationLabels[relation],
+      location: undefined,
+      externalUrl: url,
+    }))
+    .exhaustive();
 }
 
 /**

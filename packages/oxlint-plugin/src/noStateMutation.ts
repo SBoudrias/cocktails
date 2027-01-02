@@ -155,27 +155,25 @@ function childNodes(node: AstNode): AstNode[] {
  */
 function patternNames(pattern: unknown): string[] {
   if (!isNode(pattern)) return [];
-  return (
-    match(pattern)
-      .returnType<string[]>()
-      .with({ type: 'Identifier' }, (node) => {
-        const name = nodeString(node.name);
-        return name === undefined ? [] : [name];
-      })
-      .with({ type: 'AssignmentPattern' }, (node) => patternNames(node.left))
-      .with({ type: 'RestElement' }, (node) => patternNames(node.argument))
-      // A constructor parameter property binds the parameter it wraps.
-      .with({ type: 'TSParameterProperty' }, (node) => patternNames(node.parameter))
-      .with({ type: 'ObjectPattern' }, (node) =>
-        nodeList(node.properties).flatMap((property) =>
-          patternNames(property.value ?? property.argument),
-        ),
-      )
-      .with({ type: 'ArrayPattern' }, (node) =>
-        nodeList(node.elements).flatMap((element) => patternNames(element)),
-      )
-      .otherwise(() => [])
-  );
+  return match(pattern)
+    .returnType<string[]>()
+    .with({ type: 'Identifier' }, (node) => {
+      const name = nodeString(node.name);
+      return name === undefined ? [] : [name];
+    })
+    .with({ type: 'AssignmentPattern' }, (node) => patternNames(node.left))
+    .with({ type: 'RestElement' }, (node) => patternNames(node.argument))
+    // A constructor parameter property binds the parameter it wraps.
+    .with({ type: 'TSParameterProperty' }, (node) => patternNames(node.parameter))
+    .with({ type: 'ObjectPattern' }, (node) =>
+      nodeList(node.properties).flatMap((property) =>
+        patternNames(property.value ?? property.argument),
+      ),
+    )
+    .with({ type: 'ArrayPattern' }, (node) =>
+      nodeList(node.elements).flatMap((element) => patternNames(element)),
+    )
+    .otherwise(() => []);
 }
 
 /**
@@ -245,19 +243,17 @@ function functionScope(node: AstNode): Scope {
 function rootIdentifier(value: unknown): string | undefined {
   const node = childNode(value);
   if (node === undefined) return undefined;
-  return (
-    match(node)
-      .returnType<string | undefined>()
-      .with({ type: 'Identifier' }, () => nodeString(node.name))
-      .with({ type: 'MemberExpression' }, () => rootIdentifier(node.object))
-      .when(
-        () => TRANSPARENT_WRAPPERS.has(node.type),
-        () => rootIdentifier(node.expression),
-      )
-      // A call in the chain (`path.split('/').pop()`) hands the mutation a
-      // value the call produced, not the receiver it was called on.
-      .otherwise(() => undefined)
-  );
+  return match(node)
+    .returnType<string | undefined>()
+    .with({ type: 'Identifier' }, () => nodeString(node.name))
+    .with({ type: 'MemberExpression' }, () => rootIdentifier(node.object))
+    .when(
+      () => TRANSPARENT_WRAPPERS.has(node.type),
+      () => rootIdentifier(node.expression),
+    )
+    // A call in the chain (`path.split('/').pop()`) hands the mutation a
+    // value the call produced, not the receiver it was called on.
+    .otherwise(() => undefined);
 }
 
 export const noStateMutation = {
