@@ -204,7 +204,7 @@ __metadata:
     "@cocktails/ingredient-sorting": "workspace:*"
     "@cocktails/jsonschema-formatter": "workspace:*"
     "@sindresorhus/slugify": "npm:^4.0.1"
-    ajv: "npm:^8.20.0"
+    ajv: "npm:^8.21.0"
     mem-fs: "npm:^6.1"
     mem-fs-editor: "npm:^13.2"
     oxfmt: "npm:^0.84.0"
@@ -229,7 +229,7 @@ __metadata:
     "@cocktails/check-data": "workspace:*"
     "@cocktails/conversion": "workspace:*"
     "@sindresorhus/slugify": "npm:^4.0.1"
-    ajv: "npm:^8.20.0"
+    ajv: "npm:^8.21.0"
     lodash: "npm:^4.18.1"
     ts-pattern: "npm:^5.9.2"
   languageName: unknown
@@ -3187,7 +3187,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ajv@npm:^8.0.0":
+"ajv@npm:^8.0.0, ajv@npm:^8.21.0":
   version: 8.21.0
   resolution: "ajv@npm:8.21.0"
   dependencies:
@@ -3196,18 +3196,6 @@ __metadata:
     json-schema-traverse: "npm:^1.0.0"
     require-from-string: "npm:^2.0.2"
   checksum: 10c0/68f002fe4fad6d1f253c31f8f94a6befa9cb9b2e4e7559bf38531de9156a5355e5ec2f148cb9206a250a63483a1609c651ba370abb54a2e0b720db39e4638178
-  languageName: node
-  linkType: hard
-
-"ajv@npm:^8.20.0":
-  version: 8.20.0
-  resolution: "ajv@npm:8.20.0"
-  dependencies:
-    fast-deep-equal: "npm:^3.1.3"
-    fast-uri: "npm:^3.0.1"
-    json-schema-traverse: "npm:^1.0.0"
-    require-from-string: "npm:^2.0.2"
-  checksum: 10c0/5df9a1c8f83863cde1bd3a9ddb426f599718f88e3dc9153616c79fb28e0be455335830d7f21d745576519f057b371352daa31047b6a33d7036fe08777d60cf2a
   languageName: node
   linkType: hard
 
