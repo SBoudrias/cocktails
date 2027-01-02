@@ -285,7 +285,7 @@ __metadata:
     "@types/react": "npm:19.3.4"
     "@types/react-dom": "npm:19.3.0"
     "@ui-sdk/core": "npm:^0.1.0-beta.25"
-    "@ui-sdk/react": "npm:^0.1.0-beta.25"
+    "@ui-sdk/react": "npm:^0.1.0-beta.26"
     class-variance-authority: "npm:0.7.1"
     cn: "npm:0.5.2"
     core-js: "npm:^3.52.0"
@@ -2980,18 +2980,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ui-sdk/react@npm:^0.1.0-beta.25":
-  version: 0.1.0-beta.25
-  resolution: "@ui-sdk/react@npm:0.1.0-beta.25"
+"@ui-sdk/react@npm:^0.1.0-beta.26":
+  version: 0.1.0-beta.26
+  resolution: "@ui-sdk/react@npm:0.1.0-beta.26"
   peerDependencies:
     "@types/react": ">=19.2.10"
-    "@ui-sdk/core": ^0.1.0-beta.25
+    "@ui-sdk/core": ^0.1.0-beta.26
     react: ">=19"
     react-dom: ">=19"
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/ac3ba88071385454596c4e91fef0f4d2b2c0aaa9c464446190185c81c7b4629a831d34816b9d7cb5750b51c1eaff943bbf589f2d0c2ac17e388abeab8d54af3d
+  checksum: 10c0/71dd137f75e795b82d5733612d0498c2cfe4e453e3a0d0fedf5722b44d550ddef52896fd0942d4ee9b2ab94a8b5cd4ff464fda008c2413d44cecff1d29d01f19
   languageName: node
   linkType: hard
 
