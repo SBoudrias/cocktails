@@ -13,7 +13,7 @@
     "@cocktails/ingredient-sorting": "workspace:*",
     "@cocktails/jsonschema-formatter": "workspace:*",
     "@sindresorhus/slugify": "^4.0.1",
-    "ajv": "^8.20.0",
+    "ajv": "^8.21.0",
     "mem-fs": "^6.1",
     "mem-fs-editor": "^13.2",
     "oxfmt": "^0.84.0",
