@@ -111,7 +111,7 @@ jobs:
       # the next main build renders anyway.
       - name: Save recipe cards 🎴
         if: steps.cards.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .cache/recipe-cards
           key: ${{ steps.cards.outputs.cache-primary-key }}
