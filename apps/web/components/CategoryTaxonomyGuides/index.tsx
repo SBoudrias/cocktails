@@ -68,7 +68,7 @@ export default function CategoryTaxonomyGuides({
                 </p>
               )}
               <div className="px-4">
-                <TaxonomyTree items={guide.items} />
+                <TaxonomyTree items={guide.items} taxonomySlug={guide.taxonomy.slug} />
               </div>
               {websites.length > 0 && <Citations refs={websites} />}
             </>

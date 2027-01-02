@@ -1,4 +1,5 @@
 import type { RootIngredient, WebsiteRef, YoutubeRef } from '@cocktails/data';
+import { getCategoryTaxonomies } from '@cocktails/data/categories';
 import {
   getIngredient,
   getIngredientRecipeCounts,
@@ -118,6 +119,16 @@ export default async function IngredientPage({ params }: { params: Promise<Param
   );
   const hasSubstitutes = substitution !== undefined || taxonomyOptions.length > 0;
 
+  // The chips carry the taxonomies classifying each category, so the page
+  // leads with the reader's preferred one once it is read in the browser.
+  const chips = await Promise.all(
+    ingredient.categories.map(async (category) => ({
+      slug: category.slug,
+      name: category.name,
+      taxonomySlugs: (await getCategoryTaxonomies(category)).map(({ slug }) => slug),
+    })),
+  );
+
   const { videos, websites } = getIngredientRefs(ingredient);
   const [firstVideo, ...additionalVideos] = videos;
 
@@ -148,7 +159,7 @@ export default async function IngredientPage({ params }: { params: Promise<Param
         }
         recipeCount={relatedRecipes.length}
         listHeader={`Recipes using ${ingredient.name}`}
-        underTitle={<CategoryChips categories={ingredient.categories} />}
+        underTitle={<CategoryChips categories={chips} />}
         hasReferenceContent={referenceContent}
         footer={
           <FixBugCard

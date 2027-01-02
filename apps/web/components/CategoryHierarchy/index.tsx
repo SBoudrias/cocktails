@@ -5,38 +5,19 @@ import Link from 'next/link';
 import { useId } from 'react';
 import { P, match } from 'ts-pattern';
 import { CategoryBottlesTrigger } from '#/components/CategoryBottlesDrawer';
+import PreferredTaxonomyMark from '#/components/PreferredTaxonomyMark';
+import PreferredTaxonomyOrder from '#/components/PreferredTaxonomyOrder';
 import { TreeBranch, TreeBranchRow } from '#/components/TreeBranch';
 import { treeBoxClass, treeCountClass } from '#/components/TreeBranch/styles';
 import { Card } from '#/components/ui/card';
 import { Chip } from '#/components/ui/chip';
 import { getCategoryUrl } from '#/modules/url';
-import type { CategoryHierarchyData, CategoryWithCount } from './load';
+import type { CategoryHierarchyData, HierarchyCategory } from './load';
+import { AncestorBox, ChildBox } from './TreeRows';
 
 /** "1 bottle", "3 bottles": a bottle count with its unit. */
 function bottlesLabel(count: number): string {
   return `${count} ${count === 1 ? 'bottle' : 'bottles'}`;
-}
-
-/**
- * An ancestor box on the path down to the current category: a quiet box the
- * next level hangs off on a rail.
- */
-function AncestorBox({ category }: { category: Category }) {
-  return (
-    <Link
-      href={getCategoryUrl(category)}
-      className={cn(
-        treeBoxClass('quiet'),
-        'flex items-center gap-2 text-sm wrap-anywhere',
-      )}
-    >
-      <span className="min-w-0 flex-1 wrap-anywhere">{category.name}</span>
-      <ChevronRight
-        className="size-3.5 shrink-0 text-muted-foreground"
-        aria-hidden="true"
-      />
-    </Link>
-  );
 }
 
 /**
@@ -49,7 +30,7 @@ function AncestorChain({
   children,
 }: {
   /** Root first, parent last. */
-  chain: Category[];
+  chain: HierarchyCategory[];
   children?: React.ReactNode;
 }) {
   const [ancestor, ...rest] = chain;
@@ -57,9 +38,13 @@ function AncestorChain({
 
   return (
     <>
-      <AncestorBox category={ancestor} />
+      <AncestorBox
+        slug={ancestor.category.slug}
+        name={ancestor.category.name}
+        taxonomySlugs={ancestor.taxonomySlugs}
+      />
       {(rest.length > 0 || Boolean(children)) && (
-        <TreeBranch label={`${ancestor.name} subcategories`} className="ml-3">
+        <TreeBranch label={`${ancestor.category.name} subcategories`} className="ml-3">
           {rest.length === 0 ? (
             children
           ) : (
@@ -70,40 +55,6 @@ function AncestorChain({
         </TreeBranch>
       )}
     </>
-  );
-}
-
-/** One direct subcategory of the current category: a quiet box with its count. */
-function ChildBox({
-  category,
-  bottleCount,
-  muted,
-}: CategoryWithCount & { muted: boolean }) {
-  return (
-    <Link
-      href={getCategoryUrl(category)}
-      className={cn(
-        treeBoxClass('quiet'),
-        'flex items-center gap-2 text-sm wrap-anywhere',
-      )}
-    >
-      <span
-        className={cn(
-          'min-w-0 flex-1 wrap-anywhere',
-          muted ? 'text-foreground/55' : 'text-foreground',
-        )}
-      >
-        {category.name}
-      </span>
-      <span className={treeCountClass(muted)}>{bottleCount}</span>
-      <ChevronRight
-        className={cn(
-          'size-3.5 shrink-0',
-          muted ? 'text-muted-foreground/50' : 'text-muted-foreground',
-        )}
-        aria-hidden="true"
-      />
-    </Link>
   );
 }
 
@@ -124,7 +75,8 @@ function PillSection({ label, categories }: { label: string; categories: Categor
 }
 
 /** The taxonomies the category belongs to, each a jade link to its own guide
- * on its cover's page, where the taxonomy's tree is drawn. */
+ * on its cover's page, where the taxonomy's tree is drawn — the reader's
+ * preferred taxonomy first. */
 function TaxonomyLinks({
   taxonomies,
 }: {
@@ -134,17 +86,22 @@ function TaxonomyLinks({
 
   return (
     <span className="flex max-w-full min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1">
-      {taxonomies.map((taxonomy) => (
-        <Link
-          key={taxonomy.slug}
-          href={getCategoryUrl(taxonomy.cover, { guide: taxonomy })}
-          className="inline-flex max-w-full min-w-0 items-center gap-1 text-xs font-medium wrap-anywhere text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-        >
-          <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
-          <span className="min-w-0 wrap-anywhere">{taxonomy.name}</span>
-          <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
-        </Link>
-      ))}
+      <PreferredTaxonomyOrder
+        items={taxonomies.map((taxonomy) => ({
+          key: taxonomy.slug,
+          taxonomySlugs: [taxonomy.slug],
+          content: (
+            <Link
+              href={getCategoryUrl(taxonomy.cover, { guide: taxonomy })}
+              className="inline-flex max-w-full min-w-0 items-center gap-1 text-xs font-medium wrap-anywhere text-(--primary-light) transition-colors outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+            >
+              <BookOpen className="size-3.5 shrink-0" aria-hidden="true" />
+              <span className="min-w-0 wrap-anywhere">{taxonomy.name}</span>
+              <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+            </Link>
+          ),
+        }))}
+      />
     </span>
   );
 }
@@ -186,17 +143,27 @@ function SiblingBox({
 
 /** Hierarchy tree card for non-cover categories. */
 function TreeHierarchyCard({ data }: { data: CategoryHierarchyData }) {
-  const { category, bottleCount, chains, children, siblingGroups, taxonomies, mappings } =
-    data;
+  const {
+    category,
+    taxonomySlugs,
+    bottleCount,
+    chains,
+    children,
+    siblingGroups,
+    taxonomies,
+    mappings,
+  } = data;
 
   const titleId = useId();
   const childrenHaveBottles = children.some((child) => child.bottleCount > 0);
 
   /** The current category's box: the hierarchy's anchor, opening the bottle
-   * drawer when it holds bottles. */
+   * drawer when it holds bottles; bookmarked when the category belongs to the
+   * reader's preferred taxonomy. */
   const currentBox = (
     <CategoryBottlesTrigger
       name={category.name}
+      mark={<PreferredTaxonomyMark taxonomySlugs={taxonomySlugs} />}
       countLabel={bottlesLabel(bottleCount)}
       countClassName={cn(
         treeCountClass(bottleCount === 0),
@@ -220,7 +187,9 @@ function TreeHierarchyCard({ data }: { data: CategoryHierarchyData }) {
           {children.map((child, index) => (
             <TreeBranchRow key={child.category.slug} last={index === children.length - 1}>
               <ChildBox
-                category={child.category}
+                slug={child.category.slug}
+                name={child.category.name}
+                taxonomySlugs={child.taxonomySlugs}
                 bottleCount={child.bottleCount}
                 muted={childrenHaveBottles && child.bottleCount === 0}
               />
@@ -287,7 +256,7 @@ function TreeHierarchyCard({ data }: { data: CategoryHierarchyData }) {
               <ul aria-label="Ancestor categories" className="flex flex-col gap-2.5">
                 {allChains.map((chain) => (
                   <li
-                    key={chain.map(({ slug }) => slug).join('/')}
+                    key={chain.map(({ category }) => category.slug).join('/')}
                     className="flex flex-col"
                   >
                     <AncestorChain chain={chain} />
@@ -302,13 +271,18 @@ function TreeHierarchyCard({ data }: { data: CategoryHierarchyData }) {
           ))}
       </div>
 
-      {mappings.map(({ taxonomy, categories }) => (
-        <PillSection
-          key={taxonomy.slug}
-          label={`${taxonomy.name} ${categories.length === 1 ? 'equivalent' : 'equivalents'}`}
-          categories={categories}
-        />
-      ))}
+      <PreferredTaxonomyOrder
+        items={mappings.map(({ taxonomy, categories }) => ({
+          key: taxonomy.slug,
+          taxonomySlugs: [taxonomy.slug],
+          content: (
+            <PillSection
+              label={`${taxonomy.name} ${categories.length === 1 ? 'equivalent' : 'equivalents'}`}
+              categories={categories}
+            />
+          ),
+        }))}
+      />
     </Card>
   );
 }

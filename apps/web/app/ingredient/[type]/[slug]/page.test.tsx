@@ -15,7 +15,7 @@ import { getTaxonomies, getTaxonomyNodes } from '@cocktails/data/taxonomies';
 import type * as TaxonomiesModule from '@cocktails/data/taxonomies';
 import { screen, waitFor, within } from '@testing-library/react';
 import mockRouter from 'next-router-mock';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
 import { buildCatalog } from '#/modules/catalog/buildCatalog';
 import {
   getCategoryUrl,
@@ -96,6 +96,15 @@ const TEST_HOUSE_BLEND = {
   name: 'Test House Blend',
 } as const;
 
+// The two-guide page: equivalents from two taxonomies, more rows than fit
+// inline, so the reader's preferred taxonomy decides the group the preview
+// leads with.
+const TEST_TWO_GUIDES = {
+  type: 'spirit',
+  slug: 'test-two-guides-bottle',
+  name: 'Test Two Guides Bottle',
+} as const;
+
 // The taxonomy-mapped page: the mapped node of the other taxonomy holds
 // bottles, so the option is a bottle with its recipe count, not a category.
 const TEST_MAPPED_BOTTLE = {
@@ -117,6 +126,14 @@ const TEST_CLASSIFIED = {
   type: 'spirit',
   slug: 'test-classified-bottle',
   name: 'Test Classified Bottle',
+} as const;
+
+// The same two categories in the other order: the classified one leads only
+// once it is the reader's preferred taxonomy.
+const TEST_LOOSE_FIRST = {
+  type: 'spirit',
+  slug: 'test-loose-first-bottle',
+  name: 'Test Loose First Bottle',
 } as const;
 
 // A flavor island in a non-substituting family: only its family root remains.
@@ -346,6 +363,29 @@ const taxonomyOnlyTaxonomyOptions: TaxonomySubstitutionOptions[] = [
   },
 ];
 
+const twoGuidesFirstOptions = Array.from({ length: 2 }, (unused, index) =>
+  category(`Test first guide option ${index + 1}`),
+);
+const twoGuidesPreferredOptions = Array.from({ length: 5 }, (unused, index) =>
+  category(`Test preferred guide option ${index + 1}`),
+);
+const twoGuidesTaxonomyOptions: TaxonomySubstitutionOptions[] = [
+  {
+    taxonomy: { name: 'Test first guide', slug: 'test-first-guide' },
+    options: twoGuidesFirstOptions.map((mapped) => ({
+      type: 'category',
+      category: mapped,
+    })),
+  },
+  {
+    taxonomy: { name: 'Test preferred guide', slug: 'test-preferred-guide' },
+    options: twoGuidesPreferredOptions.map((mapped) => ({
+      type: 'category',
+      category: mapped,
+    })),
+  },
+];
+
 // The taxonomy-mapped page's option: a bottle of the mapped node, with its
 // own recipe count.
 const mappedBottleCategory = category('Test mapped node');
@@ -429,6 +469,14 @@ const pages: Record<string, RootIngredient> = {
     refs: [],
     ingredients: [],
   },
+  [TEST_TWO_GUIDES.slug]: {
+    name: TEST_TWO_GUIDES.name,
+    slug: TEST_TWO_GUIDES.slug,
+    type: 'spirit',
+    categories: [taxonomyOnlyCategory],
+    refs: [],
+    ingredients: [],
+  },
   [TEST_SMALL_SHELF_BOTTLE.slug]: {
     name: TEST_SMALL_SHELF_BOTTLE.name,
     slug: TEST_SMALL_SHELF_BOTTLE.slug,
@@ -458,6 +506,14 @@ const pages: Record<string, RootIngredient> = {
     slug: TEST_CLASSIFIED.slug,
     type: 'spirit',
     categories: [classifiedShelf, classifiedLoose],
+    refs: [],
+    ingredients: [],
+  },
+  [TEST_LOOSE_FIRST.slug]: {
+    name: TEST_LOOSE_FIRST.name,
+    slug: TEST_LOOSE_FIRST.slug,
+    type: 'spirit',
+    categories: [classifiedLoose, classifiedShelf],
     refs: [],
     ingredients: [],
   },
@@ -558,6 +614,7 @@ const substitutionBySlug = new Map<
   ],
   [TEST_MAPPED_BOTTLE.slug, { substitutes: [], relatedCategories: [] }],
   [TEST_TAXONOMY_ONLY.slug, { substitutes: [], relatedCategories: [] }],
+  [TEST_TWO_GUIDES.slug, { substitutes: [], relatedCategories: [] }],
 ]);
 
 /** The taxonomy mapping's options each bottle page gets, keyed by slug. */
@@ -565,6 +622,7 @@ const taxonomyOptionsBySlug = new Map<string, TaxonomySubstitutionOptions[]>([
   [TEST_JAMAICAN_RUM.slug, jamaicanRumTaxonomyOptions],
   [TEST_DUPLICATE_EQUIVALENTS.slug, duplicateEquivalentsTaxonomyOptions],
   [TEST_TAXONOMY_ONLY.slug, taxonomyOnlyTaxonomyOptions],
+  [TEST_TWO_GUIDES.slug, twoGuidesTaxonomyOptions],
   [
     TEST_MAPPED_BOTTLE.slug,
     [
@@ -920,6 +978,91 @@ describe('IngredientPage', () => {
       expect(screen.getByRole('group', { name: 'Categories' })).toHaveTextContent(
         spiritCategory.name,
       );
+    });
+
+    describe('preferred taxonomy', () => {
+      /** The chips a bottle page draws, in the order they render. */
+      async function chipLabels(slug: string): Promise<string[]> {
+        serveIngredientCatalog();
+        await setupApp(getPage(slug));
+        return within(screen.getByRole('group', { name: 'Categories' }))
+          .getAllByRole('link')
+          .map((link) => link.textContent ?? '');
+      }
+
+      it("leads a bottle's chips with the reader's preferred taxonomy", async () => {
+        localStorage.setItem('preferred-taxonomy', classifiedTaxonomy.slug);
+        onTestFinished(() => {
+          localStorage.clear();
+        });
+
+        // The shelf is second in the bottle's file: the preference moves its
+        // chip ahead of the loose category without touching the rest.
+        expect(await chipLabels(TEST_LOOSE_FIRST.slug)).toEqual([
+          classifiedShelf.name,
+          classifiedLoose.name,
+        ]);
+      });
+
+      it('keeps the page order for a bottle in no preferred category', async () => {
+        localStorage.setItem('preferred-taxonomy', 'test-other-taxonomy');
+        onTestFinished(() => {
+          localStorage.clear();
+        });
+
+        expect(await chipLabels(TEST_LOOSE_FIRST.slug)).toEqual([
+          classifiedLoose.name,
+          classifiedShelf.name,
+        ]);
+      });
+
+      it('previews the equivalents of the reader’s preferred taxonomy first', async () => {
+        localStorage.setItem('preferred-taxonomy', 'test-preferred-guide');
+        onTestFinished(() => {
+          localStorage.clear();
+        });
+        serveIngredientCatalog();
+        await setupApp(getPage(TEST_TWO_GUIDES.slug));
+
+        // The second mapping in the bottle's file fills the preview: its
+        // header names it and its first three options are the rows.
+        const section = screen.getByRole('group', {
+          name: `Test preferred guide equivalents for ${TEST_TWO_GUIDES.name}`,
+        });
+        expect(
+          within(section)
+            .getAllByRole('link')
+            .map((link) => link.getAttribute('href')),
+        ).toEqual(
+          twoGuidesPreferredOptions.slice(0, 3).map((mapped) => getCategoryUrl(mapped)),
+        );
+
+        // The sheet lists the preferred guide's equivalents first as well.
+        const sheet = screen.getAllByRole('dialog', { hidden: true })[0]!;
+        const preferred = within(sheet).getByRole('link', {
+          name: twoGuidesPreferredOptions[0]!.name,
+          hidden: true,
+        });
+        const other = within(sheet).getByRole('link', {
+          name: twoGuidesFirstOptions[0]!.name,
+          hidden: true,
+        });
+        expect(
+          preferred.compareDocumentPosition(other) & Node.DOCUMENT_POSITION_FOLLOWING,
+        ).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+      });
+
+      it('keeps the page order of the equivalents without a preference', async () => {
+        localStorage.clear();
+        serveIngredientCatalog();
+        await setupApp(getPage(TEST_TWO_GUIDES.slug));
+
+        expect(
+          screen.getByRole('group', {
+            name: `Test first guide equivalents for ${TEST_TWO_GUIDES.name}`,
+          }),
+        ).toBeInTheDocument();
+      });
     });
 
     it("navigates in-app to a category from its description card's Learn more", async () => {

@@ -14,6 +14,7 @@ import { metadata as recentlyAdded } from './list/recently-added/page';
 import { metadata as styleList } from './list/style/page';
 import { metadata as taxonomies } from './list/taxonomies/page';
 import { metadata as offline } from './offline/page';
+import { metadata as preferences } from './preferences/page';
 
 /**
  * The pages whose metadata is static: each sets a title and a description of
@@ -36,6 +37,7 @@ const pages = {
   'list/style': styleList,
   'list/taxonomies': taxonomies,
   offline,
+  preferences,
 } as const;
 
 const described = Object.entries(pages).map(([route, metadata]) => ({

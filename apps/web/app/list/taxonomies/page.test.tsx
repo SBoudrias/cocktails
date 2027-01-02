@@ -5,8 +5,8 @@ import { getIngredientsForTaxonomy } from '@cocktails/data/ingredients';
 import type * as IngredientsModule from '@cocktails/data/ingredients';
 import { getTaxonomies } from '@cocktails/data/taxonomies';
 import { screen, within } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
-import { getCategoryUrl, getTaxonomyListUrl } from '#/modules/url';
+import { describe, expect, it, onTestFinished, vi } from 'vitest';
+import { getCategoryUrl, getPreferencesUrl, getTaxonomyListUrl } from '#/modules/url';
 import { getJsonLdDocument } from '#/testing/jsonLd';
 import { bottle, category } from '#/testing/mockIngredient';
 import { setupApp } from '#/vitest.setup';
@@ -235,5 +235,37 @@ describe('TaxonomyListPage', () => {
     expect(
       within(rum).getByRole('link', { name: /test unused taxonomy/i }),
     ).toHaveTextContent('1 category · 0 bottles');
+  });
+
+  describe('preferred taxonomy', () => {
+    it('prompts the reader to set one until they picked a taxonomy', async () => {
+      localStorage.clear();
+      await setupApp(await TaxonomyListPage());
+
+      expect(
+        screen.getByRole('link', { name: 'Set preferred taxonomy' }),
+      ).toHaveAttribute('href', getPreferencesUrl());
+      expect(screen.queryByText('Preferred')).not.toBeInTheDocument();
+    });
+
+    it('names the preference and marks the taxonomy’s rows in gold', async () => {
+      localStorage.setItem('preferred-taxonomy', 'test-smugglers-cove');
+      onTestFinished(() => {
+        localStorage.clear();
+      });
+      await setupApp(await TaxonomyListPage());
+
+      expect(
+        screen.getByRole('link', {
+          name: "Preferred taxonomy: Test Smuggler's Cove",
+        }),
+      ).toHaveAttribute('href', getPreferencesUrl());
+
+      // The preferred taxonomy's row wears the gold chip; its siblings' rows
+      // do not.
+      expect(screen.getAllByText('Preferred')).toHaveLength(1);
+      const row = rowOf(screen.getByRole('group', { name: 'Rum' }), testTaxonomies[1]!);
+      expect(row).toHaveTextContent('Preferred');
+    });
   });
 });
